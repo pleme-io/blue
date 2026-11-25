@@ -16,7 +16,7 @@ pub fn is_blue(text: &[u8]) -> bool {
 #[must_use]
 pub fn allow_word<'a>(words: &[&'a str]) -> Option<(&'a str, usize)> {
     match words {
-        ["--allow", cap, ..] => Some((cap, 2)),
+        ["--allow", cap, ..] if !cap.starts_with('-') => Some((cap, 2)),
         [word, ..] => word.strip_prefix("--allow=").map(|cap| (cap, 1)),
         [] => None,
     }
@@ -34,6 +34,12 @@ pub fn declared(text: &str) -> Declared {
     let mut at = 0;
     while at < words.len() {
         if let Some((cap, taken)) = allow_word(&words[at..]) {
+            if spelled_names(cap).is_empty() {
+                return Declared::Unreadable(format!(
+                    "`{}` names no capability",
+                    words[at..at + taken].join(" ")
+                ));
+            }
             if cap.contains(',') {
                 return Declared::Unreadable(format!(
                     "`--allow {cap}` names several capabilities in one word; blue writes `{}`",
@@ -80,11 +86,20 @@ pub fn canonical(text: &str) -> Option<String> {
     let mut at = 0;
     while at < words.len() {
         if let Some((cap, taken)) = allow_word(&words[at..]) {
-            out.extend(cap.split(',').filter(|c| !c.is_empty()).map(allow_one));
-            after_allow = true;
+            let named = spelled_names(cap);
+            after_allow = !named.is_empty();
+            if after_allow {
+                out.extend(named.iter().map(|n| format!("--allow {n}")));
+            } else {
+                out.extend(words[at..at + taken].iter().map(|w| (*w).to_string()));
+            }
             at += taken;
         } else if after_allow && !words[at].starts_with('-') {
-            out.push(allow_one(words[at]));
+            out.extend(
+                spelled_names(words[at])
+                    .iter()
+                    .map(|n| format!("--allow {n}")),
+            );
             at += 1;
         } else {
             out.push(words[at].to_string());
@@ -105,15 +120,18 @@ fn spelled(name: &str) -> String {
     name.trim_start_matches(':').replace('-', "_")
 }
 
-fn allow_one(name: &str) -> String {
-    format!("--allow {}", spelled(name))
+fn spelled_names(word: &str) -> Vec<String> {
+    word.split(',')
+        .map(spelled)
+        .filter(|n| !n.is_empty())
+        .collect()
 }
 
 fn one_each<'a>(names: impl IntoIterator<Item = &'a str>) -> String {
     names
         .into_iter()
-        .filter(|n| !n.is_empty())
-        .map(allow_one)
+        .flat_map(spelled_names)
+        .map(|n| format!("--allow {n}"))
         .collect::<Vec<_>>()
         .join(" ")
 }
@@ -289,7 +307,67 @@ mod tests {
         assert_eq!(allow_word(&["--allow", "clock", "x.b"]), Some(("clock", 2)));
         assert_eq!(allow_word(&["--allow=clock", "x.b"]), Some(("clock", 1)));
         assert_eq!(allow_word(&["--allow"]), None);
+        assert_eq!(allow_word(&["--allow", "--quiet", "x.b"]), None);
         assert_eq!(allow_word(&["x.b"]), None);
         assert_eq!(allow_word(&[]), None);
+    }
+
+    #[test]
+    fn a_word_blue_cannot_spell_stays_as_written_and_a_second_pass_changes_nothing() {
+        let line = |words: &str| format!("#!/usr/bin/env -S blue {words}\n");
+        for (written, once) in [
+            ("--allow :", None),
+            ("--allow=:", None),
+            ("--allow ::", None),
+            ("--allow ,", None),
+            ("--allow=", None),
+            ("--allow --quiet", None),
+            ("--allow : clock", None),
+            ("--allow clock :", Some("--allow clock")),
+            ("--allow clock,:", Some("--allow clock")),
+            (
+                "--allow host process,clock",
+                Some("--allow host --allow process --allow clock"),
+            ),
+        ] {
+            let written = line(written);
+            let once = once.map(line);
+            assert_eq!(canonical(&written), once, "{written}");
+            let fixed = once.unwrap_or_else(|| written.clone());
+            assert_eq!(canonical(&fixed), None, "{fixed}");
+        }
+        for refused in [
+            "--allow :",
+            "--allow=:",
+            "--allow ::",
+            "--allow ,",
+            "--allow=",
+            "--allow --quiet",
+            "--allow : clock",
+        ] {
+            let Declared::Unreadable(why) = declared(&line(refused)) else {
+                panic!("{refused} reads");
+            };
+            assert!(why.ends_with("names no capability"), "{refused}: {why}");
+        }
+        for listed in [
+            "--allow clock :",
+            "--allow clock,:",
+            "--allow host process,clock",
+            "--allow filesystem,process",
+        ] {
+            let Declared::Unreadable(why) = declared(&line(listed)) else {
+                panic!("{listed} reads");
+            };
+            let fixed = canonical(&line(listed)).expect(listed);
+            let words = fixed
+                .trim_end()
+                .strip_prefix("#!/usr/bin/env -S blue ")
+                .expect(listed);
+            assert!(
+                why.ends_with(&format!("blue writes `{words}`")),
+                "{listed}: {why}"
+            );
+        }
     }
 }

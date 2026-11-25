@@ -381,6 +381,30 @@ fn a_line_one_blue_cannot_read_is_refused_alike_on_every_door() {
 
 #[cfg(unix)]
 #[test]
+fn a_line_one_word_blue_cannot_spell_is_refused_on_every_door_and_kept_as_written() {
+    let dir = scratch("unspellable");
+    let data = dir.join("data");
+    put(&data, "data\n");
+    for words in ["--allow :", "--allow=:", "--allow ,", "--allow --quiet"] {
+        let script = dir.join("odd.b");
+        let written =
+            format!("#!/usr/bin/env -S blue {words}\ndef main()\n  write_stdout(\"ran\")\nend\n");
+        put(&script, &written);
+        for (door, o) in every_door(&script, &data, false) {
+            assert!(!o.status.success(), "{words} {door}: {}", out(&o));
+            assert!(!out(&o).contains("ran"), "{words} {door}: {}", out(&o));
+            assert_eq!(
+                std::fs::read_to_string(&script).unwrap(),
+                written,
+                "{words} {door}: {}",
+                err(&o)
+            );
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
 fn a_comment_on_line_one_ends_its_words_on_every_door_and_stays_as_written() {
     let dir = scratch("comment");
     let data = dir.join("data");

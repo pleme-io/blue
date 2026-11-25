@@ -42,7 +42,9 @@ pub fn route(argv: Vec<OsString>, cli: &clap::Command) -> Vec<OsString> {
     if words.get(at) == Some(&"--allow") {
         return argv;
     }
-    let allow: Vec<OsString> = argv[1..=at].to_vec();
+    let Some(allow) = argv.get(1..=at).map(<[OsString]>::to_vec) else {
+        return argv;
+    };
     let at = at + 1;
     let Some(first) = argv.get(at) else {
         return argv;
@@ -149,6 +151,11 @@ mod tests {
             routed(&["blue", "--allow", "none", "test", "x.b"]),
             ["blue", "--allow", "none", "test", "x.b"]
         );
+    }
+
+    #[test]
+    fn an_empty_argument_vector_is_left_to_clap() {
+        assert!(route(Vec::new(), &crate::Cli::command()).is_empty());
     }
 
     #[test]

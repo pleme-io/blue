@@ -177,7 +177,7 @@ fn doc_texts(src: &str) -> Vec<String> {
 /// 52 files on 2026-09-27.
 pub fn format_source_lossless(src: &str) -> Result<String, FormatError> {
     let tree = blue_lang_syntax::parse_program_documented(src)?;
-    lossless(src, &tree, true)
+    format_tree_lossless(src, &tree)
 }
 
 /// [`format_source_lossless`] for a caller that already holds `src`'s tree,
@@ -188,10 +188,6 @@ pub fn format_source_lossless(src: &str) -> Result<String, FormatError> {
 /// output that does not carry every doc text of `src` is refused, as a lost
 /// comment is.
 pub fn format_tree_lossless(src: &str, tree: &[Spanned]) -> Result<String, FormatError> {
-    lossless(src, tree, false)
-}
-
-fn lossless(src: &str, tree: &[Spanned], parse_of_src: bool) -> Result<String, FormatError> {
     let written = blue_lang_syntax::try_op::narrow(src, tree.to_vec());
     let tree = blue_lang_syntax::guard::raise(
         src,
@@ -213,7 +209,7 @@ fn lossless(src: &str, tree: &[Spanned], parse_of_src: bool) -> Result<String, F
     let mut lost: Vec<usize> = at.iter().map(|a| line_of(src, *a)).collect();
     lost.extend(hidden_comments(src).into_iter().map(|a| line_of(src, a)));
     if lost.is_empty() {
-        if !(parse_of_src && out == src) {
+        if out != src {
             keeps_meaning(src, &written, &out)?;
         }
         return Ok(out);

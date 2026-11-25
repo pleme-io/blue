@@ -52,6 +52,8 @@ const NESTED: &[&str] = &[
     "def half(n)\n  if n % 2 == 0\n    {ok: true, value: n / 2}\n  else\n    {ok: false, refusal: [:odd, n]}\n  end\nend\n\ndef in_case(c, n)\n  case c\n  when :go\n    if n < 0\n      return :negative\n    end\n    h = half(n)?\n    return [:half, h]\n  end\n  :other\nend\n",
     "def both(go, n)\n  if go\n    if n < 0\n      return :negative\n    else\n      return :positive\n    end\n  end\n  :other\nend\n",
     "def tail(c)\n  if c\n    return 1\n  end\nend\n",
+    "def bare_leaf(c, n)\n  case c\n  when :go\n    if n < 0\n      return\n    else\n      return :positive\n    end\n  end\n  :other\nend\n",
+    "def bare_in_case(c, d)\n  case c\n  when :x\n    case d\n    when :y\n      return\n    else\n      return :z\n    end\n  end\n  :other\nend\n",
 ];
 
 fn def_hashes(src: &str) -> std::collections::BTreeMap<String, String> {

@@ -10,25 +10,42 @@ const KEPT: &[&str] = &[
     "def both(c, n)\n  case c\n  when :go\n    if n < 0\n      return :negative\n    else\n      return :positive\n    end\n  end\n  :other\nend\n",
     "def returned_if(c, n)\n  case c\n  when :go\n    return if n < 0\n      :negative\n    else\n      :positive\n    end\n  end\n  :other\nend\n",
     "def nested(c, n)\n  case c\n  when :go\n    if n > 0\n      if n > 10\n        return :big\n      end\n      return :small\n    else\n      return :nonpositive\n    end\n  end\n  :other\nend\n",
+    "def bare_leaf(c, n)\n  case c\n  when :go\n    if n < 0\n      return\n    else\n      return :positive\n    end\n  end\n  :other\nend\n",
+    "def bare_in_case(c, d)\n  case c\n  when :x\n    case d\n    when :y\n      return\n    else\n      return :z\n    end\n  end\n  :other\nend\n",
+    "def try_leaf(c, n)\n  case c\n  when :go\n    if n < 0\n      return\n    else\n      h = half(n)?\n      return [:half, h]\n    end\n  end\n  :other\nend\n",
+    "def commented(c, n)\n  case c\n  when :go\n    # either way we return\n    if n < 0\n      return :negative\n    else\n      return :positive\n    end\n  end\n  :other\nend\n",
+    "def bare_then_elsif(c, a, b)\n  case c\n  when :go\n    if a\n      return\n    elsif b\n      return :b\n    else\n      return :neither\n    end\n  end\n  :other\nend\n",
 ];
 
 /// Red run: printing the lowered tree as it stands turned the first guard
 /// into `if s > 10 :big elsif s < 0 nil else [s, s + 1] end`.
 #[test]
 fn a_guard_formats_as_written_from_either_tree() {
+    let mut otherwise = Vec::new();
     for src in KEPT {
-        assert_eq!(
-            format_source_lossless(src).unwrap_or_else(|e| panic!("{src}\n{e}")),
-            *src,
-            "from the surface tree"
-        );
         let lowered = blue_lang_syntax::parse_program_tree(src).unwrap();
-        assert_eq!(
-            format_tree_lossless(src, &lowered).unwrap_or_else(|e| panic!("{src}\n{e}")),
-            *src,
-            "from the lowered tree the check stage hands the formatter"
-        );
+        for (tree, out) in [
+            ("the surface tree", format_source_lossless(src)),
+            ("the lowered tree", format_tree_lossless(src, &lowered)),
+        ] {
+            match out {
+                Ok(out) if out == *src => {}
+                Ok(out) => otherwise.push(format!("from {tree}:\n{src}--- printed\n{out}")),
+                Err(e) => otherwise.push(format!("from {tree}:\n{src}--- refused: {e}")),
+            }
+        }
     }
+    assert!(otherwise.is_empty(), "{}", otherwise.join("\n"));
+}
+
+#[test]
+fn a_returned_nil_on_a_leaf_formats_as_a_bare_return() {
+    let src = "def f(c, n)\n  case c\n  when :go\n    if n < 0\n      return nil\n    else\n      return :positive\n    end\n  end\n  :other\nend\n";
+    let lowered = blue_lang_syntax::parse_program_tree(src).unwrap();
+    assert_eq!(
+        format_tree_lossless(src, &lowered).unwrap(),
+        src.replace("return nil", "return")
+    );
 }
 
 #[test]

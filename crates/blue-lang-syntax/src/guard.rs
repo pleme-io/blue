@@ -9,8 +9,11 @@
 //! place stays in the tree, and the check stage refuses it as B0080, naming
 //! the form in the way. `docs/GUARD-RETURN.md`.
 
+use std::cell::OnceCell;
+
 use tatara_lisp::{Span, Spanned, SpannedForm};
 
+use crate::lex::{lex, TokenKind};
 use crate::parse::{cover, list_at, sym_at, ParseError};
 
 pub const RETURN: &str = "return";
@@ -182,10 +185,41 @@ fn lower_seq(stmts: Vec<Spanned>, rest: &[Spanned], at: Span) -> Result<Spanned,
 /// the canonical form writes the value.
 #[must_use]
 pub fn raise(src: &str, forms: Vec<Spanned>) -> Vec<Spanned> {
-    forms.into_iter().map(|f| raise_form(src, f)).collect()
+    let src = Source::new(src);
+    forms.into_iter().map(|f| raise_form(&src, f)).collect()
 }
 
-fn raise_form(src: &str, form: Spanned) -> Spanned {
+struct Source<'s> {
+    text: &'s str,
+    tokens: OnceCell<Vec<(Span, bool)>>,
+}
+
+impl<'s> Source<'s> {
+    fn new(text: &'s str) -> Self {
+        Self {
+            text,
+            tokens: OnceCell::new(),
+        }
+    }
+
+    /// Where the `return` keyword written before `at` starts, or `at` when the
+    /// source holds none there (the value was a branch's last statement).
+    fn keyword_before(&self, at: usize) -> usize {
+        let tokens = self.tokens.get_or_init(|| {
+            lex(self.text)
+                .unwrap_or_default()
+                .into_iter()
+                .map(|t| (t.span, matches!(&t.kind, TokenKind::Ident(w) if w == RETURN)))
+                .collect()
+        });
+        match tokens[..tokens.partition_point(|(span, _)| span.end <= at)].last() {
+            Some(&(span, true)) => span.start,
+            _ => at,
+        }
+    }
+}
+
+fn raise_form(src: &Source, form: Spanned) -> Spanned {
     let span = form.span;
     let SpannedForm::List(items) = form.form else {
         return form;
@@ -226,7 +260,7 @@ fn continuation(form: &Spanned, end: usize) -> Option<Vec<Spanned>> {
         .find_map(|s| branches(s).and_then(|bs| bs.into_iter().find_map(|b| continuation(b, end))))
 }
 
-fn raise_seq(src: &str, stmts: Vec<Spanned>, limit: usize) -> Vec<Spanned> {
+fn raise_seq(src: &Source, stmts: Vec<Spanned>, limit: usize) -> Vec<Spanned> {
     let mut out = Vec::new();
     for s in stmts {
         if s.span.start >= limit {
@@ -245,7 +279,7 @@ fn raise_seq(src: &str, stmts: Vec<Spanned>, limit: usize) -> Vec<Spanned> {
     out
 }
 
-fn raise_branch(src: &str, branch: Spanned, end: usize) -> Option<Spanned> {
+fn raise_branch(src: &Source, branch: Spanned, end: usize) -> Option<Spanned> {
     let at = branch.span;
     let returned = !reaches_beyond(&branch, end);
     let mut own = raise_seq(src, statements(branch), end);
@@ -260,7 +294,7 @@ fn raise_branch(src: &str, branch: Spanned, end: usize) -> Option<Spanned> {
             .map(|v| v.span);
         let value = value.filter(|v| !matches!(v.form, SpannedForm::Nil));
         let span = match (&value, bare) {
-            (Some(v), _) => Span::new(keyword_before(src, v.span.start), v.span.end),
+            (Some(v), _) => Span::new(src.keyword_before(v.span.start), v.span.end),
             (None, Some(b)) => b,
             (None, None) => Span::new(at.start, at.start),
         };
@@ -269,26 +303,23 @@ fn raise_branch(src: &str, branch: Spanned, end: usize) -> Option<Spanned> {
         list_at(span, node)
     };
     match last {
-        Some(l) if branches(&l).is_some() && keyword_before(src, l.span.start) == l.span.start => {
-            own.push(returned_branches(src, l, end));
+        Some(l) if branches(&l).is_some() && src.keyword_before(l.span.start) == l.span.start => {
+            own.push(raise_branches(src, l, end));
         }
         other => own.push(ret(other)),
     }
     Some(sequence(own, at))
 }
 
-fn returned_branches(src: &str, form: Spanned, end: usize) -> Spanned {
-    map_branches(form, &mut |body| match body.form {
-        SpannedForm::Nil => body,
-        _ => raised_or_nil(src, body, end),
-    })
+fn raise_branches(src: &Source, form: Spanned, end: usize) -> Spanned {
+    map_branches(form, &mut |body| raised_or_nil(src, body, end))
 }
 
 fn head_of(form: &Spanned) -> Option<&str> {
     form.as_list()?.first()?.as_symbol()
 }
 
-fn raised_or_nil(src: &str, body: Spanned, end: usize) -> Spanned {
+fn raised_or_nil(src: &Source, body: Spanned, end: usize) -> Spanned {
     let at = body.span;
     raise_branch(src, body, end)
         .unwrap_or_else(|| Spanned::new(Span::new(at.start, at.start), SpannedForm::Nil))
@@ -332,19 +363,9 @@ pub(crate) fn map_branches(form: Spanned, f: &mut dyn FnMut(Spanned) -> Spanned)
     list_at(span, items)
 }
 
-/// Where the `return` keyword written before `at` starts, or `at` when the
-/// source holds none there (the value was a branch's last statement).
-fn keyword_before(src: &str, at: usize) -> usize {
-    let head = src.get(..at).unwrap_or_default().trim_end();
-    match head.strip_suffix(RETURN) {
-        Some(rest) if !rest.ends_with(|c: char| c.is_alphanumeric() || c == '_') => rest.len(),
-        _ => at,
-    }
-}
-
-fn raise_guard(src: &str, form: Spanned, end: usize) -> Spanned {
+fn raise_guard(src: &Source, form: Spanned, end: usize) -> Spanned {
     if head_of(&form) == Some("let") {
-        return map_branches(form, &mut |body| raised_or_nil(src, body, end));
+        return raise_branches(src, form, end);
     }
     let span = form.span;
     let SpannedForm::List(mut items) = form.form else {

@@ -153,7 +153,7 @@ row(
   "control.comment",
   join_lines(
     [
-      "# waive B0102: the row covers this name itself",
+      "# waive B0103: the row covers this name itself",
       "comment(anything, at, all)"
     ]
   ),
@@ -199,8 +199,8 @@ row(
 row(
   "control.comment.is_a_hash_line",
   "comment(\"hello\")",
-  diagnoses(["B0102"]),
-  covers("rule:B0102")
+  diagnoses(["B0103"]),
+  covers("rule:B0103")
 )
 
 row(

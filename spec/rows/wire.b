@@ -196,6 +196,7 @@ row(
   "wire.evict.a_plain_process_moves_with_its_frames",
   join_lines(
     [
+      "# waive B0102: the row observes that a closure and its process share one frame across the move",
       "def tally(parent)",
       "  count = 0",
       "  peek = () -> count",

@@ -1242,6 +1242,11 @@ fn check_stage_in(
             .retain(|d| !(d.code == blue_lang_check::Code::B0002 && silenced.contains(&d.span)));
         outcome.diagnostics.extend(found);
     }
+    if let Some(file) = program.file(ResolvedProgram::ENTRY) {
+        outcome
+            .diagnostics
+            .extend(blue_lang_check::rebind::captured(forms, &is_entry, &file.text));
+    }
     outcome
         .diagnostics
         .extend(blue_lang_check::contracts::check(

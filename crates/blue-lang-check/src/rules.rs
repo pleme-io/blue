@@ -2143,6 +2143,35 @@ after each definition it names; it returns nil and changes nothing a program
 does.",
     }
     B0102 {
+        slug: "captured-rebind",
+        severity: Error,
+        fix: Suggested,
+        law: "a name a closure reads is not defined again after the closure is made",
+        witness: "def probe()\n  x = 1\n  f = () -> x\n  x = 2\n  [f(), x]\nend\n",
+        waivable: true,
+        ratchet: 0,
+        fixes: "test \"t\"\n  x = 1\n  f = () -> x\n  x = 2\n  assert f() == 2\nend\n",
+        explanation: "\
+A closure on the walker and the VM reads a name when it runs, so a name
+defined again after the closure is made changes what the closure sees. Flat
+closures, the memory model of docs/PURE-BLUE.md (L1, M3), keep the value the
+name had when the closure was made. The two meanings agree only when no
+closure reads a name that changes, so a value that changes lives in a cell:
+`x = cell(1)` makes it, `cell_get(x)` reads it, `cell_put(x, 2)` changes it,
+and every closure reads the cell when it runs.
+
+A name defined again with no closure reading it, or only after the last
+closure that reads it, is a new value under an old name that no one can
+observe; it is not refused. A parameter counts as the name's first
+definition, and `set!` as a later one. `blue check --fix` rewrites the name
+into a cell when each definition is `x = …` in the body that owns it and no
+code reads the name before its first one; elsewhere the finding says how to
+move it by hand. The walker and the VM agree on what such a program means, so
+a program that observes a shared frame on purpose (a test that a process
+carries its frames across a move) takes `# waive B0102: reason` above the
+definition.",
+    }
+    B0103 {
         slug: "comment-form",
         severity: Error,
         fix: None,

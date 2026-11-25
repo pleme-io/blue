@@ -244,7 +244,7 @@ pub const NAMES: &[NameDoc] = names! {
     Form: "quasiquote" "quote … end" "What quote with unquote lowers to inside defmacro.";
     Form: "try" "try(expr, catch(e(), handler))" "The Lisp form begin … rescue lowers to. Written `expr rescue fallback` or a begin … rescue e … end block (B0037).";
     Form: "while" "while(c, body)" "Evaluate body while c is truthy; nil. Needs set! to make progress, so map, filter and reduce are usually the better word.";
-    Form: "comment" "comment(anything...)" "Ignores its arguments and is nil. Written as a `#` comment (B0102).";
+    Form: "comment" "comment(anything...)" "Ignores its arguments and is nil. Written as a `#` comment (B0103).";
     Form: "eval" "eval(form)" "Evaluate a quoted form.";
     Form: "macroexpand" "macroexpand(form)" "The expansion of a quoted macro call, for debugging a defmacro.";
     Form: "delay" "delay(expr)" "A promise that evaluates expr once, on the first force.";

@@ -3056,7 +3056,7 @@ impl Scopes for Walker<'_> {
         if name == "comment" {
             if self.report_unused {
                 self.diagnostics.push(
-                    Diagnostic::new(Code::B0102, "`comment(…)` is written `# …`", whole.span)
+                    Diagnostic::new(Code::B0103, "`comment(…)` is written `# …`", whole.span)
                         .at_top_level(self.top_level)
                         .with_help(
                             "write the note as a `#` line above the code it explains, and `nil` where the call stood as a value",

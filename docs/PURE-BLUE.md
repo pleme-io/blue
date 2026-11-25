@@ -40,7 +40,7 @@ Built and on main, each with its lock:
 |---|---|---|
 | S0 | purity ledger, 25 crates, a ratchet | `gen/purity.b` |
 | L0 | rebind census (set!, while, repeated define), a ratchet | `gen/mutation-census.b` |
-| L1 | typed cells `cell`, `cell_get`, `cell_put`; every rebind a closure can see migrated, the census at 0 | `crates/blue-lang-runtime/src/cell.rs`, `spec/rows/cells.b`, `gen/mutation-census.baseline` |
+| L1 | typed cells `cell`, `cell_get`, `cell_put`; every rebind a closure can see migrated, the census at 0; `B0102 captured-rebind` refuses a new one in the check stage, and `blue check --fix` moves the name into a cell | `crates/blue-lang-runtime/src/cell.rs`, `spec/rows/cells.b`, `gen/mutation-census.baseline`, `crates/blue-lang-check/src/rebind.rs` |
 | L2 | `u8`..`i64` in `Ty`, compatible with `Int`; a literal argument out of its parameter's range is B0005; arithmetic keeps its operands' width, and a mix of widths or a literal operand that does not fit is B0004; width words in kazu (`low_bits`, `as_signed`, `unsigned_bounds`, `signed_bounds`, `fits`), which kaaneru's bpf width words now call; a returned literal is held to the declared width (B0003); bpf's `mask32`, `low32` and `sign32` declare u32, u32 and i32 | `crates/blue-lang-check/src/lib.rs` |
 | L3 | `gensym` per interpreter and fork | `crates/blue-lang-runtime/src/stdlib.rs` |
 | M1 (first slice) | `last_use` facts, read from Perceus's own output over the resolved tree (a use no `dup` precedes is the last one), per definition, each naming the source form that consumes the name, through branches and `try`; kuzushi reads the resolved tree's local `define`; `facts([...])` rows judged in-process through blue-lang-host | `bidamas/kuzushi` (`memory_facts`, `last_uses`), `spec/rows/memory.b` |
@@ -179,8 +179,8 @@ Eight tracks. Each rung ends at a check that fails without it. Dependencies are 
 
 | # | Rung | Exit check |
 |---|---|---|
-| L0 | **Census of every rebind**: `set!`, `define` after capture, `while`, `letrec`, `delay`; rule `B0101 captured-rebind` with a ratchet; `blue census` loads `rules/mutation.b` | census count equals the ratchet; a rise fails `checks.namespace-census` |
-| L1 | **Typed cells** `cell`/`cell_get`/`cell_put`; `B0101` active at 0; `blue migrate` rewrites `while`+`set!` to recursion or `reduce`, and sinks to cells | census 0; `spec/rows/cells.b` on walker and VM |
+| L0 | **Census of every rebind**: `set!`, `define` after capture, `while`, `letrec`, `delay`; rule `B0102 captured-rebind` with a ratchet; `blue census` loads `rules/mutation.b` | census count equals the ratchet; a rise fails `checks.namespace-census` |
+| L1 | **Typed cells** `cell`/`cell_get`/`cell_put`; `B0102` active at 0; `blue migrate` rewrites `while`+`set!` to recursion or `reduce`, and sinks to cells | census 0; `spec/rows/cells.b` on walker and VM |
 | L2 | **Fixed-width integers** `u8`…`i64` in `Ty`, width-aware `op_sig`, width words in a bidama | checker rows; kaaneru's hand width guards become typed |
 | L3 | **Deterministic expansion**: blue's own `gensym` per interpreter, seeded by def-hash; lower → expand → check | two expansions of the corpus byte-identical |
 

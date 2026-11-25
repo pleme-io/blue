@@ -252,6 +252,10 @@ pub const GAPS: &[Gap] = &[
         code: Code::B0099,
         why: "what a service may reach is its author's to declare; the default it ran with is not a declaration",
     },
+    Gap {
+        code: Code::B0102,
+        why: "its carried fix moves a name into a cell only where each definition is `x = …` in the body that owns it; a parameter, a definition in a branch and `set!` move by hand",
+    },
 ];
 
 /// The evolution rules that block a program: ratcheted, error severity.

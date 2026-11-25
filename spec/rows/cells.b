@@ -49,3 +49,101 @@ row(
   ),
   value(":type_error")
 )
+
+row(
+  "cells.captured_rebind.refused",
+  join_lines(
+    [
+      "def probe()",
+      "  x = 1",
+      "  f = () -> x",
+      "  x = 2",
+      "  [f(), x]",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  diagnoses(["B0102"]),
+  covers("rule:B0102")
+)
+
+row(
+  "cells.captured_rebind.fixed_into_a_cell",
+  join_lines(
+    [
+      "def probe()",
+      "  x = 1",
+      "  f = () -> x",
+      "  x = 2",
+      "  [f(), x]",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  fixes(
+    join_lines(
+      [
+        "def probe()",
+        "  x = cell(1)",
+        "  f = () -> cell_get(x)",
+        "  cell_put(x, 2)",
+        "  [f(), cell_get(x)]",
+        "end",
+        "",
+        "probe"
+      ]
+    )
+  )
+)
+
+row(
+  "cells.captured_rebind.the_cell_keeps_its_meaning",
+  join_lines(
+    [
+      "def probe()",
+      "  x = cell(1)",
+      "  f = () -> cell_get(x)",
+      "  cell_put(x, 2)",
+      "  [f(), cell_get(x)]",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  value("[2, 2]")
+)
+
+row(
+  "cells.captured_rebind.after_the_last_closure_is_not_refused",
+  join_lines(
+    [
+      "def probe()",
+      "  x = 1",
+      "  x = 2",
+      "  f = () -> x",
+      "  [f(), x]",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  value("[2, 2]")
+)
+
+row(
+  "cells.captured_rebind.of_a_parameter_is_refused",
+  join_lines(
+    [
+      "def probe(x)",
+      "  f = () -> x",
+      "  x = 2",
+      "  [f(), x]",
+      "end",
+      "",
+      "probe(1)"
+    ]
+  ),
+  diagnoses(["B0102"])
+)

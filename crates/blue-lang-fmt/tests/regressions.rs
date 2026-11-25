@@ -700,6 +700,10 @@ fn a_scripts_line_one_gives_each_capability_its_own_allow_in_snake_case() {
             "#!/usr/bin/env -S blue --allow=:clock\nx = 1\n",
             "#!/usr/bin/env -S blue --allow clock\nx = 1\n",
         ),
+        (
+            "#!/usr/bin/env -S blue --allow filesystem,process # reads  HOME\nx = 1\n",
+            "#!/usr/bin/env -S blue --allow filesystem --allow process # reads  HOME\nx = 1\n",
+        ),
     ] {
         let out = format_source_lossless(src).expect("a script formats");
         assert_eq!(out, want, "{src:?}");
@@ -709,6 +713,8 @@ fn a_scripts_line_one_gives_each_capability_its_own_allow_in_snake_case() {
     }
     for unchanged in [
         "#!/usr/bin/env -S blue --allow environment\nx = 1\n",
+        "#!/usr/bin/env -S blue --allow environment # reads HOME\nx = 1\n",
+        "#!/usr/bin/env -S blue # a tool, --allow a,b\nx = 1\n",
         "#!/bin/sh --allow a,b\nx = 1\n",
     ] {
         assert_eq!(

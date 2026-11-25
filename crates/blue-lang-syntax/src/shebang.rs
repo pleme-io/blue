@@ -24,7 +24,7 @@ pub fn allow_word<'a>(words: &[&'a str]) -> Option<(&'a str, usize)> {
 
 #[must_use]
 pub fn declared(text: &str) -> Declared {
-    let Some(words) = words_after_blue(text.as_bytes()) else {
+    let Some((words, _)) = words_after_blue(text.as_bytes()) else {
         return Declared::NotAScript;
     };
     let words: Vec<&str> = words.split_whitespace().collect();
@@ -72,8 +72,8 @@ pub fn declared(text: &str) -> Declared {
 #[must_use]
 pub fn canonical(text: &str) -> Option<String> {
     let line = text.split('\n').next()?;
-    let words = words_after_blue(line.as_bytes())?;
-    let head = &line[..line.len() - words.len()];
+    let (words, comment) = words_after_blue(line.as_bytes())?;
+    let head = &line[..line.len() - words.len() - comment.len()];
     let words: Vec<&str> = words.split_whitespace().collect();
     let mut out: Vec<String> = Vec::new();
     let mut after_allow = false;
@@ -92,11 +92,12 @@ pub fn canonical(text: &str) -> Option<String> {
             at += 1;
         }
     }
-    let fixed = if out.is_empty() {
-        head.trim_end().to_string()
-    } else {
-        format!("{} {}", head.trim_end(), out.join(" "))
-    };
+    let comment = comment.trim_end();
+    let fixed = std::iter::once(head.trim_end())
+        .chain(out.iter().map(String::as_str))
+        .chain((!comment.is_empty()).then_some(comment))
+        .collect::<Vec<_>>()
+        .join(" ");
     (fixed != line).then(|| format!("{fixed}{}", &text[line.len()..]))
 }
 
@@ -117,19 +118,31 @@ fn one_each<'a>(names: impl IntoIterator<Item = &'a str>) -> String {
         .join(" ")
 }
 
-fn words_after_blue(text: &[u8]) -> Option<&str> {
+fn words_after_blue(text: &[u8]) -> Option<(&str, &str)> {
     let rest = text.strip_prefix(b"#!")?;
     let line = rest.split(|b| *b == b'\n').next().unwrap_or_default();
     let line = std::str::from_utf8(line).ok()?;
+    let (line, comment) = uncommented(line);
     let mut offset = 0;
     for word in line.split_inclusive(char::is_whitespace) {
         offset += word.len();
         let bare = word.trim_end();
         if Path::new(bare).file_name().is_some_and(|n| n == "blue") {
-            return Some(&line[offset..]);
+            return Some((&line[offset..], comment));
         }
     }
     None
+}
+
+fn uncommented(line: &str) -> (&str, &str) {
+    let mut starts_a_word = true;
+    for (at, c) in line.char_indices() {
+        if starts_a_word && c == '#' {
+            return line.split_at(at);
+        }
+        starts_a_word = c.is_whitespace();
+    }
+    (line, "")
 }
 
 #[cfg(test)]
@@ -231,6 +244,44 @@ mod tests {
         ] {
             assert_eq!(canonical(unchanged), None, "{unchanged}");
         }
+    }
+
+    #[test]
+    fn a_word_from_hash_on_is_a_comment_as_env_s_reads_it_and_the_rewrite_keeps_it() {
+        assert_eq!(
+            declared("#!/usr/bin/env -S blue --allow environment # reads HOME\nx\n"),
+            Declared::Allows(vec!["environment".into()])
+        );
+        assert_eq!(
+            declared("#!/usr/bin/env -S blue # --allow network\n"),
+            Declared::Undeclared
+        );
+        assert_eq!(
+            declared("#!/usr/bin/env -S blue --allow clock#x\n"),
+            Declared::Allows(vec!["clock#x".into()])
+        );
+        assert_eq!(
+            declared("#!/usr/bin/env python3 # --allow a,b blue\n"),
+            Declared::NotAScript
+        );
+        for kept in [
+            "#!/usr/bin/env -S blue --allow environment # reads HOME\nx\n",
+            "#!/usr/bin/env -S blue # a tool, --allow a,b\n",
+            "#!/usr/bin/env python3 # --allow a,b blue\n",
+        ] {
+            assert_eq!(canonical(kept), None, "{kept}");
+        }
+        let fixed = "#!/usr/bin/env -S blue --allow filesystem --allow process # keep  this\nx\n";
+        assert_eq!(
+            canonical("#!/usr/bin/env -S blue --allow filesystem,process   # keep  this \nx\n")
+                .as_deref(),
+            Some(fixed)
+        );
+        assert_eq!(canonical(fixed), None);
+        assert_eq!(
+            declared(fixed),
+            Declared::Allows(vec!["filesystem".into(), "process".into()])
+        );
     }
 
     #[test]

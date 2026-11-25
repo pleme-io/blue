@@ -699,6 +699,12 @@ where precedence needs them, and a call whose one argument is a literal kept
 on its line. There is no option, so a file that differs from it is not yet
 blue source.
 
+A script's line 1 has one spelling too: each capability gets its own
+`--allow`, in snake case, the grammar `blue` reads on its command line:
+`--allow filesystem --allow process`, never `--allow filesystem,process`.
+A word from `#` on is a comment, as `env -S` reads it, and is kept as
+written.
+
 `blue run`, `blue test` and `blue check` rewrite a writable file to the
 layout before compiling it and say so; a read-only file is refused, naming
 the rule. `blue fmt --write` applies it. The more specific spelling rules

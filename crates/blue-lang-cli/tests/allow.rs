@@ -379,6 +379,47 @@ fn a_line_one_blue_cannot_read_is_refused_alike_on_every_door() {
     }
 }
 
+#[cfg(unix)]
+#[test]
+fn a_comment_on_line_one_ends_its_words_on_every_door_and_stays_as_written() {
+    let dir = scratch("comment");
+    let data = dir.join("data");
+    put(&data, "data\n");
+    let shebang = "#!/usr/bin/env -S blue --allow environment # reads  its argument";
+    let echoes = dir.join("echoes.b");
+    let echoed = format!("{shebang}\ndef main()\n  write_stdout(first(argv))\nend\n");
+    put(&echoes, &echoed);
+    for (door, o) in every_door(&echoes, &data, false) {
+        assert!(o.status.success(), "{door}: {}", err(&o));
+        assert!(
+            out(&o).starts_with(&data.display().to_string()),
+            "{door}: {}",
+            out(&o)
+        );
+    }
+    assert_eq!(std::fs::read_to_string(&echoes).unwrap(), echoed);
+    let reads = dir.join("reads.b");
+    let read = format!("{shebang}\ndef main()\n  write_stdout(read_file(first(argv)))\nend\n");
+    put(&reads, &read);
+    for (door, o) in every_door(&reads, &data, false) {
+        assert!(!o.status.success(), "{door}: {}", out(&o));
+        assert!(
+            err(&o).contains(
+                "`read_file` reaches the host (filesystem), which its line 1 does not allow; add `--allow filesystem` to line 1 to grant it"
+            ),
+            "{door}: {}",
+            err(&o)
+        );
+    }
+    assert_eq!(std::fs::read_to_string(&reads).unwrap(), read);
+    let o = blue()
+        .args(["fmt", "--check"])
+        .arg(&echoes)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}{}", out(&o), err(&o));
+}
+
 #[test]
 fn the_flag_only_narrows_what_line_one_grants_and_each_refusal_names_its_own_fix() {
     let dir = scratch("meet");

@@ -2810,7 +2810,7 @@ pub fn form_diagnostics_against(text: &str, formatted: &str) -> Vec<blue_lang_ch
             Diagnostic::new(
                 Code::B0024,
                 format!(
-                    "line 1 is written `{}`: one `--allow` per capability, in snake case",
+                    "line 1 is written `{}`",
                     fixed.split('\n').next().unwrap_or_default()
                 ),
                 tatara_lisp::Span::new(0, written.len()),
@@ -3472,6 +3472,31 @@ mod tests {
             .map(tatara_lisp::Spanned::to_sexp)
             .collect();
         assert_eq!(direct, vec![tree]);
+    }
+
+    #[test]
+    fn line_one_is_reported_as_blue_writes_it_and_a_comment_on_it_is_already_written() {
+        let line_one = |src: &str| -> Vec<String> {
+            form_diagnostics(src)
+                .into_iter()
+                .filter(|d| d.code == blue_lang_check::Code::B0024 && d.span.start == 0)
+                .map(|d| d.message)
+                .collect()
+        };
+        assert_eq!(
+            line_one("#!/usr/bin/env -S blue --allow filesystem,process\nx = 1\n"),
+            ["line 1 is written `#!/usr/bin/env -S blue --allow filesystem --allow process`"]
+        );
+        assert_eq!(
+            line_one("#!/usr/bin/env blue \nx = 1\n"),
+            ["line 1 is written `#!/usr/bin/env blue`"]
+        );
+        for written in [
+            "#!/usr/bin/env -S blue --allow environment # reads HOME\nx = 1\n",
+            "#!/usr/bin/env -S blue --allow environment\nx = 1\n",
+        ] {
+            assert!(form_diagnostics(written).is_empty(), "{written}");
+        }
     }
 }
 

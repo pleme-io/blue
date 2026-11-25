@@ -170,6 +170,30 @@ fn a_shortcut_that_starts_too_low_is_refused_with_the_path_that_works() {
 }
 
 #[test]
+fn a_shortcut_too_low_to_a_level_that_lacks_the_name_is_named_and_never_rewritten() {
+    let src = "use(\"thing\")\n\ndeep::nowhere\n";
+    let checked = check_entry(Entry::anonymous(src), &Tree(THING), None, Checking::Program)
+        .expect("check")
+        .outcome
+        .diagnostics;
+    let too_low: Vec<_> = checked.iter().filter(|d| d.code == Code::B0010).collect();
+    assert_eq!(too_low.len(), 1, "{checked:?}");
+    assert!(
+        too_low[0]
+            .help
+            .as_deref()
+            .is_some_and(|h| h.contains("write `thing::sub::waka::deep::nowhere`")),
+        "{checked:?}"
+    );
+    assert!(too_low[0].fixes.is_empty(), "{checked:?}");
+    let written = fixed(src);
+    assert!(
+        !written.contains("thing::sub::waka::deep::nowhere"),
+        "{written}"
+    );
+}
+
+#[test]
 fn a_shortcut_too_low_under_two_imports_is_fixed_only_where_one_level_defines_it() {
     const TWO: &[(&str, &str)] = &[
         ("one", "def a()\n  1\nend\n"),

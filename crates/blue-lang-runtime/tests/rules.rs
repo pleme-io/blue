@@ -1083,3 +1083,136 @@ fn the_use_a_fix_adds_is_written_as_blue_writes_it() {
         );
     }
 }
+
+const CANONICAL_FORMS: &str = include_str!("../../../docs/CANONICAL-FORMS.md");
+
+fn markdown_cells(row: &str) -> Vec<String> {
+    let row = row.trim();
+    let mut cells = Vec::new();
+    let mut cell = String::new();
+    let mut chars = row.strip_prefix('|').unwrap_or(row).chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' if chars.peek() == Some(&'|') => {
+                cell.push('|');
+                chars.next();
+            }
+            '|' => cells.push(std::mem::take(&mut cell).trim().to_string()),
+            _ => cell.push(c),
+        }
+    }
+    if !cell.trim().is_empty() {
+        cells.push(cell.trim().to_string());
+    }
+    cells
+}
+
+fn markdown_units(doc: &str, text: &str) -> Vec<Taught> {
+    let unit = |at: String, text: String| Taught {
+        at,
+        text,
+        own: None,
+    };
+    let mut out = Vec::new();
+    let mut block: Option<(usize, String)> = None;
+    let mut header: Option<Vec<String>> = None;
+    let mut front = false;
+    let mut fenced = false;
+    for (i, line) in text.lines().enumerate() {
+        let n = i + 1;
+        if n == 1 && line == "---" {
+            front = true;
+            continue;
+        }
+        if front {
+            front = line != "---";
+            continue;
+        }
+        let trimmed = line.trim_start();
+        let fence = trimmed.starts_with("```");
+        let ordered = trimmed
+            .split_once(". ")
+            .is_some_and(|(d, _)| !d.is_empty() && d.chars().all(|c| c.is_ascii_digit()));
+        let item = trimmed.starts_with("- ") || ordered;
+        let prose = !fenced && !fence && !trimmed.is_empty() && !trimmed.starts_with(['#', '|']);
+        if !prose || item {
+            if let Some((at, b)) = block.take() {
+                out.push(unit(format!("{doc}:{at}"), b));
+            }
+        }
+        if fence {
+            fenced = !fenced;
+            continue;
+        }
+        if fenced {
+            continue;
+        }
+        if trimmed.starts_with('|') {
+            let cells = markdown_cells(trimmed);
+            if cells
+                .iter()
+                .all(|c| !c.is_empty() && c.chars().all(|ch| matches!(ch, '-' | ':')))
+            {
+                continue;
+            }
+            let Some(names) = &header else {
+                header = Some(cells);
+                continue;
+            };
+            let canonical = names.iter().position(|c| c == "canonical");
+            let mut rest = Vec::new();
+            for (k, cell) in cells.into_iter().enumerate() {
+                if Some(k) == canonical {
+                    out.push(unit(format!("{doc}:{n}, the canonical column"), cell));
+                } else {
+                    rest.push(cell);
+                }
+            }
+            out.push(unit(format!("{doc}:{n}"), rest.join(" | ")));
+            continue;
+        }
+        header = None;
+        if prose {
+            match &mut block {
+                Some((_, b)) => {
+                    b.push('\n');
+                    b.push_str(trimmed);
+                }
+                None => block = Some((n, trimmed.to_string())),
+            }
+        }
+    }
+    if let Some((at, b)) = block {
+        out.push(unit(format!("{doc}:{at}"), b));
+    }
+    out
+}
+
+#[test]
+fn the_canonical_forms_inventory_teaches_only_what_blue_writes() {
+    let units = markdown_units("docs/CANONICAL-FORMS.md", CANONICAL_FORMS);
+    assert!(
+        units.iter().any(|u| u.at.ends_with("the canonical column")),
+        "the inventory has no canonical column to judge"
+    );
+    let wrong = misteachings(&units, &[]);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn the_markdown_reader_judges_the_canonical_column_alone_and_each_item_whole() {
+    let doc = "---\nkind: reference\n---\n\n# T\n\n| written | canonical | rule |\n|---|---|---|\n| `nth(0, xs)` | `xs[0]` | B0066 |\n| `get(m, :k)` | `get(m, :k)` | B0066 |\n\n- **Reads**: `m[:k]` reads a key.\n- **Stale**: `nth(0, xs)` reads a position.\n- **Cited**: `nth(0, xs)` is written\n  `xs[0]` (B0066).\n";
+    let wrong = misteachings(&markdown_units("planted.md", doc), &[]);
+    assert_eq!(wrong.len(), 2, "{}", wrong.join("\n"));
+    assert!(
+        wrong[0]
+            .starts_with("planted.md:10, the canonical column: `get(m, :k)` is written `m[:k]`"),
+        "{}",
+        wrong[0]
+    );
+    assert!(
+        wrong[1].starts_with("planted.md:13: `nth(0, xs)` is written `xs[0]`"),
+        "{}",
+        wrong[1]
+    );
+}

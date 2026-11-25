@@ -240,7 +240,7 @@ pub const NAMES: &[NameDoc] = names! {
     Form: "when" "when(c, body...)" "The body's last value when c is truthy, else nil. Written `if c … end`, the tree that runs the same (B0036).";
     Form: "define" "define(name, value)" "Bind a name. Written name = value; the formatter prints that form.";
     Form: "set!" "set!(name, value)" "Rebind an existing name. A name a forked process inherited is sealed and refuses it.";
-    Form: "lambda" "fn(x) … end" "The function form fn lowers to. Written `(x) -> …` or `fn(x) … end`; `lambda(…)` in source is a parse error.";
+    Form: "lambda" "(x) -> …" "The function form an anonymous function lowers to. Written `(x) -> x * 2` for one expression, or `fn(x)`, its statements and `end` over several lines; `lambda(…)` in source is a parse error.";
     Form: "quasiquote" "quote … end" "What quote with unquote lowers to inside defmacro.";
     Form: "try" "try(expr, catch(e(), handler))" "The Lisp form begin … rescue lowers to. Written `expr rescue fallback` or a begin … rescue e … end block (B0037).";
     Form: "while" "while(c, body)" "Evaluate body while c is truthy; nil. Needs set! to make progress, so map, filter and reduce are usually the better word.";
@@ -254,9 +254,9 @@ pub const NAMES: &[NameDoc] = names! {
     Lisp: "cond" "(cond (test expr) …)" "Lisp multi-way conditional; its clauses have no blue spelling. In blue, use if … elsif … end.";
     Lisp: "require" "(require …)" "tatara-lisp's module loader. In blue, use(\"pkg\") imports a bidama.";
     Lisp: "provide" "(provide …)" "tatara-lisp's module export. A bidama exports every def.";
-    Lisp: "dolist" "(dolist (x xs) …)" "Lisp loop; its binding list has no blue spelling. In blue, map(fn(x) … end, xs).";
-    Lisp: "doseq" "(doseq (x xs) …)" "Same as dolist. In blue, map(fn(x) … end, xs).";
-    Lisp: "dotimes" "(dotimes (i n) …)" "Lisp counted loop. In blue, map(fn(i) … end, range(n)).";
+    Lisp: "dolist" "(dolist (x xs) …)" "Lisp loop; its binding list has no blue spelling. In blue, map((x) -> …, xs).";
+    Lisp: "doseq" "(doseq (x xs) …)" "Same as dolist. In blue, map((x) -> …, xs).";
+    Lisp: "dotimes" "(dotimes (i n) …)" "Lisp counted loop. In blue, map((i) -> …, range(n)).";
     Lisp: "match" "(match v (pattern expr) …)" "Lisp pattern matching; its patterns have no blue spelling. blue's case destructures in its when patterns instead: rect(w, h), [x, *rest] and {name:} bind the names they hold.";
     Lisp: "defflow" "defflow(name, f, g, more...)" "Define name as a function that pipes its argument through f, then g: defflow(slug, trim, downcase).";
     Lisp: "defsm" "defsm(name, :initial, s, :transitions, [[from, event, to], …])" "Define a state machine. name(:send, event) moves it and returns the state; name(:current) reads it.";

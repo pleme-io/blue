@@ -2608,12 +2608,12 @@ impl Walker<'_> {
                     span,
                 )
                 .at_top_level(self.top_level);
-                let full: Vec<String> =
-                    match self.table.level_below(pkg, n, &self.own, self.top_level) {
-                        LevelHit::Level(level) => vec![level],
-                        LevelHit::Ambiguous(levels) => levels,
-                        LevelHit::Miss => Vec::new(),
-                    }
+                let levels = match self.table.level_below(pkg, n, &self.own, self.top_level) {
+                    LevelHit::Level(level) => vec![level],
+                    LevelHit::Ambiguous(levels) => levels,
+                    LevelHit::Miss => Vec::new(),
+                };
+                let full: Vec<String> = levels
                     .iter()
                     .map(|l| format!("{}::{n}", blue_lang_syntax::spell_level(l)))
                     .collect();
@@ -2635,8 +2635,8 @@ impl Walker<'_> {
                         "{import}; or, for a level below an import, write its full path, {spelled}"
                     ),
                 });
-                let d = match (add_use, full.as_slice()) {
-                    (true, _) => {
+                let d = match (add_use, levels.as_slice(), full.as_slice()) {
+                    (true, _, _) => {
                         let edit = self.use_insertion(self.top_level, &line);
                         d.with_fix(Fix {
                             message: format!("add `{line}`"),
@@ -2644,10 +2644,12 @@ impl Walker<'_> {
                             applicability: Applicability::MachineApplicable,
                         })
                     }
-                    (false, [one]) => {
+                    (false, [level], [one])
+                        if self.table.bidama(level).is_some_and(|s| s.get(n).is_some()) =>
+                    {
                         d.with_fix(write_fix(span, format!("{written}::{n}"), one.clone()))
                     }
-                    (false, _) => d,
+                    (false, _, _) => d,
                 };
                 self.diagnostics.push(d);
                 return;

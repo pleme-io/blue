@@ -413,8 +413,8 @@ starts no lower than the first step below the import, `sub::waka::x` or
 `waka::x`, is the same name written another way, and B0076 writes the full
 path. A tail that starts lower, `deep::x` for `thing::sub::waka::deep::x`,
 reaches nothing, which is this rule: its help writes the full path, and
-`blue check --fix` writes it when one level is meant, the only one the tail
-fits or the only one that defines the name.
+`blue check --fix` writes it when exactly one level the tail fits defines
+the name.
 
 To comply, add the `use` — or, if a builtin was meant, write `blue::first`.
 In a script whose program has loaded the bidama, `blue check --fix` adds
@@ -798,7 +798,7 @@ string, a number, or an expression.",
         slug: "parameter-list",
         severity: Error,
         fix: Machine,
-        law: "a definition and a lambda write their parameter list, even an empty one: `def f()`, `fn() … end`",
+        law: "a definition and a lambda write their parameter list, even an empty one: `def f()`, `() -> …`, `fn() … end`",
         witness: "def f\n  1\nend\n\nf\n",
         waivable: false,
         explanation: "\

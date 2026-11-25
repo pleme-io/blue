@@ -2409,7 +2409,7 @@ fn check(
     if fix && only.is_empty() {
         let formatted = blue_lang_pkg::canonical::format_resolved(file, &src);
         if let Err(e @ blue_lang_fmt::FormatError::ChangedMeaning { .. }) = &formatted {
-            eprintln!("blue: {} is not formatted: {e}", file.display());
+            blue_lang_pkg::canonical::kept_as_written(file, e);
         }
         if let Ok(canonical) = formatted {
             if canonical.trim_end() != src.trim_end() {

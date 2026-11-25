@@ -121,19 +121,37 @@ pub fn admit_with(
     policy: Policy,
     entry: bool,
 ) -> Result<String, Refusal> {
-    use blue_lang_check::evolution::Layout;
     if !policy.form.judges_layout(entry) {
         return Ok(text);
     }
-    let shown = path.display().to_string();
     let formatted =
         blue_lang_runtime::timings::stage(blue_lang_runtime::timings::Stage::Format, || {
             blue_lang_fmt::format_source_lossless(&text)
-        })
-        .map_err(|e| Refusal::Unformattable {
-            path: shown.clone(),
-            reason: e.to_string(),
-        })?;
+        });
+    admit_formatted(path, text, formatted, policy)
+}
+
+fn admit_formatted(
+    path: &Path,
+    text: String,
+    formatted: Result<String, blue_lang_fmt::FormatError>,
+    policy: Policy,
+) -> Result<String, Refusal> {
+    use blue_lang_check::evolution::Layout;
+    let shown = path.display().to_string();
+    let formatted = match formatted {
+        Ok(formatted) => formatted,
+        Err(e @ blue_lang_fmt::FormatError::ChangedMeaning { .. }) => {
+            kept_as_written(path, &e);
+            return Ok(text);
+        }
+        Err(e) => {
+            return Err(Refusal::Unformattable {
+                path: shown,
+                reason: e.to_string(),
+            })
+        }
+    };
     if formatted.trim_end() == text.trim_end() {
         return Ok(text);
     }
@@ -290,11 +308,15 @@ pub fn read_source_with(path: &Path, policy: Policy) -> Result<String, Refusal> 
             Err(_) => Ok(text),
         },
         Err(e @ blue_lang_fmt::FormatError::ChangedMeaning { .. }) => {
-            eprintln!("blue: {} is run as written: {e}", path.display());
+            kept_as_written(path, &e);
             Ok(text)
         }
         _ => Ok(text),
     }
+}
+
+pub fn kept_as_written(path: &Path, e: &blue_lang_fmt::FormatError) {
+    eprintln!("blue: {} is kept as written: {e}", path.display());
 }
 
 /// Replace `path`'s content with `text`, atomically: a sibling temporary file,
@@ -357,6 +379,22 @@ mod tests {
         let err = read_source_with(&p, Policy::default()).expect_err("refused");
         assert!(err.to_string().contains("run blue fmt --write"), "{err}");
         assert_eq!(std::fs::read_to_string(&p).expect("read"), "x   =   1+2\n");
+    }
+
+    #[test]
+    fn a_rendering_that_changes_meaning_keeps_the_entry_as_written() {
+        let text = "x   =   1+2\n";
+        let (_held, p) = scratch("changed-meaning", text);
+        for policy in [Policy::default(), REWRITE] {
+            let changed = Err(blue_lang_fmt::FormatError::ChangedMeaning {
+                forms: "`x`".to_owned(),
+            });
+            assert_eq!(
+                admit_formatted(&p, text.to_owned(), changed, policy).expect("kept"),
+                text
+            );
+        }
+        assert_eq!(std::fs::read_to_string(&p).expect("read"), text);
     }
 
     #[test]

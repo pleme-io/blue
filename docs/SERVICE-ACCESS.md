@@ -97,7 +97,7 @@ does not compile until every layer says what it does with it.
 
 | Layer | Renders | Effect refused → | Built |
 |---|---|---|---|
-| Blue engine | `Load::posture(effects)` | the effect's words are bound as refusals; a call raises `this program's posture refuses <effect>` | ✅ A0 |
+| Blue engine | `Load::posture(effects)` | the effect's words are bound as the capability breach `blue run` raises: a call ends with `` `<word>` reaches the host (<effect>), which this program's posture does not grant `` and no `rescue` sees it; `Load::catchable()` keeps the refusal catchable (`this program's posture refuses <effect>`) | ✅ A0 |
 | systemd (NixOS trio, HM user unit) | `ProtectSystem=strict`, `ProtectHome=yes`, `PrivateTmp=yes`, `ReadOnlyPaths=` reads, `ReadWritePaths=` writes, `NoNewPrivileges=yes`, `CapabilityBoundingSet=`, `RestrictAddressFamilies=`, `IPAddressDeny=any` + `IPAddressAllow=` egress, `SystemCallFilter=@system-service` | filesystem: no `ReadWritePaths`; network: `PrivateNetwork=yes`; process: `~@process` minus what the runtime needs | ❌ A3 |
 | launchd (darwin trio) | a sandbox profile (`sandbox-exec`) with `deny default`, file reads and writes and network from the access | the matching `deny` | ❌ A3; typed weaker: launchd has no mount namespace |
 | Helm chart, `:kernel_bpf` | a DaemonSet (`per_node: false`: a Deployment); `hostNetwork` where declared; bpffs at `/sys/fs/bpf` and a read-only tracefs at `/sys/kernel/tracing` as `hostPath` mounts; exactly `BPF`, `PERFMON` and `NET_ADMIN`; the values schema holds the pod and container posture as `const`, so a release cannot widen it | no mount, no capability, no `hostNetwork` | ✅ rendered and gated by `nix/chart-gate.b`, `checks.example-kernel-agent`; no release uses it |

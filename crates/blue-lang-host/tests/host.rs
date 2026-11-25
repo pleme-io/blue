@@ -370,7 +370,66 @@ fn a_posture_binds_every_refused_effect_so_a_program_naming_one_loads_and_the_ca
         .call::<String>("writes", Vec::<Value>::new(), &mut host)
         .unwrap_err()
         .to_string();
-    assert!(refused.contains("posture refuses filesystem"), "{refused}");
+    assert!(
+        refused.contains(
+            "`write_file` reaches the host (filesystem), which this program's posture does not grant"
+        ),
+        "{refused}"
+    );
+}
+
+#[test]
+fn a_withheld_name_is_the_one_fatal_breach_no_rescue_sees() {
+    let src = "def guarded()\n  write_file(\"/tmp/x\", \"y\") rescue \"rescued\"\nend\n";
+    let mut host = Ledger::default();
+    let installed = |interp: &mut blue_lang_host::Interpreter<Ledger>| {
+        interp.register_fn(
+            "write_file",
+            Arity::Exact(2),
+            |_: &[Value], _: &mut Ledger, _| Ok(Value::Str("written".into())),
+        );
+    };
+    let mut held = Program::<Ledger>::builder(Entry::anonymous(src))
+        .loader(&NoLoader)
+        .extend(installed)
+        .posture(&[])
+        .load(&mut host)
+        .expect("a posture loads a program that names a withheld word");
+    let breach = held
+        .call::<String>("guarded", Vec::<Value>::new(), &mut host)
+        .expect_err("no rescue sees a breach");
+    let shown = breach.to_string();
+    assert!(
+        shown.contains(
+            "`write_file` reaches the host (filesystem), which this program's posture does not grant"
+        ),
+        "{shown}"
+    );
+    assert!(shown.contains(blue_lang_runtime::BREACH), "{shown}");
+}
+
+#[test]
+fn a_catchable_load_keeps_the_refusal_a_rescue_sees() {
+    let src = "def guarded()\n  write_file(\"/tmp/x\", \"y\") rescue \"rescued\"\nend\n";
+    let mut host = Ledger::default();
+    let installed = |interp: &mut blue_lang_host::Interpreter<Ledger>| {
+        interp.register_fn(
+            "write_file",
+            Arity::Exact(2),
+            |_: &[Value], _: &mut Ledger, _| Ok(Value::Str("written".into())),
+        );
+    };
+    let mut catchable = Program::<Ledger>::builder(Entry::anonymous(src))
+        .loader(&NoLoader)
+        .extend(installed)
+        .posture(&[])
+        .catchable()
+        .load(&mut host)
+        .expect("a catchable posture loads");
+    let rescued: String = catchable
+        .call("guarded", Vec::<Value>::new(), &mut host)
+        .expect("a catchable refusal is rescued");
+    assert_eq!(rescued, "rescued");
 }
 
 #[test]

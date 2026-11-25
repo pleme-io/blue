@@ -34,7 +34,7 @@ The first line is a shebang. After `chmod +x greet.b`, the script also runs as
 `./greet.b ryn`. Its `--allow environment` lets the script read its
 arguments and nothing else on the host, whether it runs as `blue greet.b`,
 `blue run greet.b` or `./greet.b`; a script that names no `--allow` reaches
-nothing on the host.
+nothing on the host, unless a command-line `--allow` or a Bluefile holds it.
 
 blue writes one formatting. Ask it whether the file is in that form:
 

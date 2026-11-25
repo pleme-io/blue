@@ -88,7 +88,8 @@ when the script runs as a program: `blue FILE`, `blue run FILE`, an
 installed app and `./FILE` alike (`blue test`, `blue profile` and
 `blue trace` do not read line 1 yet). A command-line `--allow` or a Bluefile
 `allow` only narrows line 1. A script whose shebang names
-no `--allow`, and that no Bluefile holds, reaches no host capability.
+no `--allow` reaches no host capability, unless a command-line `--allow` or
+a Bluefile holds it.
 `BLUE_SCRIPTS=ambient` stops `blue FILE` and `blue run FILE` reading line 1;
 `./FILE` still passes its line 1's `--allow` words, and a command-line
 `--allow` or a Bluefile `allow` still holds the run. Every

@@ -54,7 +54,24 @@ $ blue --allow clock peek2.b
 refused: `read_file` reaches the host (filesystem), which this run does not allow; pass --allow filesystem to grant it
 ```
 
-A script that declares nothing reaches nothing on the host.
+A script that declares nothing reaches nothing on the host, unless a
+command-line `--allow` or a Bluefile holds it:
+
+```blue file=bare.b
+#!/usr/bin/env -S blue
+write_stdout(read_file("note.txt"))
+```
+
+```console fails
+$ blue bare.b
+refused: `read_file` reaches the host (filesystem), which this script does not declare; add `--allow filesystem` to line 1 to grant it
+```
+
+```console
+$ blue --allow filesystem bare.b
+a note
+```
+
 `BLUE_SCRIPTS=ambient` stops blue reading line 1, so `blue peek2.b` and
 `blue run peek2.b` run with every capability, as before. `./peek2.b` stays
 held, since its line 1 passes `--allow filesystem` on the command line, and

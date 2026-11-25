@@ -86,8 +86,10 @@ filesystem`, one `--allow` each (`none`, `host`, or a capability in snake
 case; `blue run --help` lists them), and a name outside them is refused on
 every door: `blue FILE`, `blue run FILE` and `./FILE` alike. A command-line
 `--allow` or a Bluefile `allow` only narrows it. A script whose shebang names
-no `--allow`, and that no Bluefile holds, reaches no host capability;
-`BLUE_SCRIPTS=ambient` runs any script with the host. Every
+no `--allow`, and that no Bluefile holds, reaches no host capability.
+`BLUE_SCRIPTS=ambient` stops `blue FILE` and `blue run FILE` reading line 1;
+`./FILE` still passes its line 1's `--allow` words, and a command-line
+`--allow` or a Bluefile `allow` still holds the run. Every
 Rust guarantee, the blue gate that matches it and its off switch:
 [`docs/SAFETY.md`](SAFETY.md).
 

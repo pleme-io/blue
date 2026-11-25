@@ -118,10 +118,10 @@ code action that writes the types its calls showed.
 
 ## Safety first
 
-Every effect outside the program is a capability: `process`, `filesystem`,
-`environment`, `clock`, `network` or `entropy`. `--allow` holds a run to the
-ones you name, and the check stage refuses the program before it runs when it
-writes a host name outside them:
+Every effect outside the program is a capability, such as `filesystem`,
+`clock` or `network`; `blue run --help` lists them all. `--allow` holds a run
+to the ones you name, and the check stage refuses the program before it runs
+when it writes a host name outside them:
 
 ```blue file=peek.b
 def main()

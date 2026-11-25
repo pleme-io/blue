@@ -53,8 +53,10 @@ refused: `read_file` reaches the host (filesystem), which this run does not allo
 ```
 
 A script that declares nothing reaches nothing on the host.
-`BLUE_SCRIPTS=ambient` runs a script with every capability, as before blue
-read its line 1.
+`BLUE_SCRIPTS=ambient` stops blue reading line 1, so `blue peek2.b` and
+`blue run peek2.b` run with every capability, as before. `./peek2.b` stays
+held, since its line 1 passes `--allow filesystem` on the command line, and
+a command-line `--allow` or a Bluefile `allow` still holds any run.
 
 Every Rust guarantee, the blue gate that matches it and its off switch are in
 [SAFETY.md](../SAFETY.md). A whole service declares its access once, in the

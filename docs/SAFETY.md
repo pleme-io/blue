@@ -897,8 +897,12 @@ say less. Now the shebang states it:
 A run is in one of these capability states:
 
 - **ambient**: a file that is not a script, run with no `--allow` and no
-  Bluefile `allow`, or any run under `BLUE_SCRIPTS=ambient`, which stops blue
-  reading line 1. Every host capability (H12 makes a plain file pure).
+  Bluefile `allow`. Every host capability (H12 makes a plain file pure).
+  `BLUE_SCRIPTS=ambient` stops blue reading line 1, so `blue FILE` and
+  `blue run FILE` run a script this way too. It does not reach the OS exec
+  of `./FILE`, which keeps the `--allow` words its line 1 passes on the
+  command line, and a command-line `--allow` or a Bluefile `allow` still
+  holds the run.
 - **declared**: the meet of the script's line 1, the command line's
   `--allow` and the Bluefile's `allow`; each one present only narrows the
   others. A script that declares nothing has none as its root (D3). The same

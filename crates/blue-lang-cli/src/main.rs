@@ -153,7 +153,7 @@ enum Cmd {
             value_name = "CAPABILITY",
             help = repl::allow_help(
                 "Hold the run to these host capabilities",
-                "A host name the file writes outside them refuses the program before it runs; one reached through a bidama or a process is refused where it is called. A script's line 1 declares its own (`#!/usr/bin/env -S blue --allow filesystem`) and `--allow` only narrows them; a script that declares none runs with none, and a file that is not a script runs with every capability."
+                "A host name the file writes outside them refuses the program before it runs; one reached through a bidama or a process is refused where it is called. A script's line 1 declares its own (`#!/usr/bin/env -S blue --allow filesystem`), and `--allow` and a Bluefile's `allow` only narrow them. A script that declares none, and that no Bluefile holds, runs with none. A file that is not a script runs with every capability, unless a Bluefile's `allow` holds it."
             )
         )]
         allow: Vec<String>,

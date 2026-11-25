@@ -40,6 +40,10 @@ fn tree(files: &[(&str, &str)]) -> PathBuf {
 }
 
 fn measured(files: &[(&str, &str)]) -> (usize, String, String) {
+    measured_row(files, "undeclared-host-script")
+}
+
+fn measured_row(files: &[(&str, &str)], slug: &str) -> (usize, String, String) {
     let dir = tree(files);
     let out = blue(&dir, &["census", ".", "--findings"], false);
     let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
@@ -47,8 +51,8 @@ fn measured(files: &[(&str, &str)]) -> (usize, String, String) {
     let _ = std::fs::remove_dir_all(&dir);
     let line = stdout
         .lines()
-        .find(|l| l.contains("undeclared-host-script"))
-        .unwrap_or_else(|| panic!("no D3 row\n{stdout}\n{stderr}"));
+        .find(|l| l.contains(slug))
+        .unwrap_or_else(|| panic!("no {slug} row\n{stdout}\n{stderr}"));
     let n = line
         .split_whitespace()
         .nth(3)
@@ -174,4 +178,67 @@ fn a_declared_a_pure_a_held_or_a_plain_file_is_not_counted() {
         let (n, out, err) = measured(files);
         assert_eq!(n, 0, "{files:?}\n{out}\n{err}");
     }
+}
+
+#[test]
+fn a_script_that_reaches_past_its_line_one_or_whose_line_one_cannot_be_read_is_counted() {
+    let (n, out, err) = measured_row(
+        &[(
+            "s.b",
+            &format!("#!/usr/bin/env -S blue --allow filesystem\n{READS}"),
+        )],
+        "script-past-line-one",
+    );
+    assert_eq!(n, 1, "{out}\n{err}");
+    assert!(out.contains("    s.b: environment"), "{out}");
+    assert!(err.contains("1 script(s) reach past their line 1"), "{err}");
+    let (n, out, err) = measured_row(
+        &[(
+            "s.b",
+            "#!/usr/bin/env -S blue --allow filesystem,environment\nwrite_stdout(\"hi\")\n",
+        )],
+        "script-past-line-one",
+    );
+    assert_eq!(n, 1, "{out}\n{err}");
+    assert!(
+        out.contains("s.b: line 1: `--allow filesystem,environment`"),
+        "{out}"
+    );
+    for files in [
+        &[(
+            "s.b",
+            &*format!("#!/usr/bin/env -S blue --allow environment\n{READS}"),
+        )][..],
+        &[(
+            "s.b",
+            &*format!("#!/usr/bin/env -S blue --allow host\n{READS}"),
+        )],
+        &[("s.b", &*format!("#!/usr/bin/env blue\n{READS}"))],
+        &[("s.b", READS)],
+    ] {
+        let (n, out, err) = measured_row(files, "script-past-line-one");
+        assert_eq!(n, 0, "{files:?}\n{out}\n{err}");
+    }
+}
+
+#[test]
+fn a_bluefile_that_withholds_a_capability_names_its_own_fix() {
+    let script = format!(
+        "#!/usr/bin/env -S blue --allow environment\n@moduledoc \"\"\"\nSays whether HOME is set.\n\n    1 + 1 #=> 2\n\"\"\"\n\n{READS}"
+    );
+    let files = [
+        ("s.b", &*script),
+        (
+            "Bluefile",
+            "package(\"app\", \"0.1.0\")\nallow(%i[filesystem])\n",
+        ),
+    ];
+    let (ok, out, err) = ran(&files, &["s.b"], false);
+    assert!(!ok, "{out}\n{err}");
+    assert!(
+        err.contains(
+            "which its Bluefile does not allow; add `:environment` to the Bluefile's `allow` to grant it"
+        ),
+        "{err}"
+    );
 }

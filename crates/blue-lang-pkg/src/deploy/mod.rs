@@ -274,9 +274,12 @@ pub enum SpecError {
     ColumnType { column: String, got: String },
     #[error("`{name}` is both a service and an image, and both build `image-{name}`")]
     ServiceIsImage { name: String },
-    #[error("`{got}` is not an effect; the effects are network, filesystem, clock, entropy, environment, process and kernel_bpf")]
+    #[error(
+        "`{got}` is not an effect; the effects are {}",
+        runtime::Effect::listed()
+    )]
     AccessEffect { got: String },
-    #[error("`{got}` names the host capability `{capability}`, which a service's access cannot grant yet; the effects are network, filesystem, clock, entropy, environment, process and kernel_bpf")]
+    #[error("`{got}` names the host capability `{capability}`, which a service's access cannot grant yet; the effects are {}", runtime::Effect::listed())]
     AccessCapability {
         got: String,
         capability: &'static str,

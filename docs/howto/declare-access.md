@@ -6,9 +6,9 @@ summary: hold a program to the host capabilities it needs with --allow, in a run
 
 # Declare what a program may touch
 
-A program that runs with no flag may reach every host capability. `--allow`
-holds a run to the ones you name: `none`, `host`, or any of `process`,
-`filesystem`, `environment`, `clock`, `network` and `entropy`.
+A file that is not a script, run with no flag, may reach every host
+capability. `--allow` holds a run to the ones you name: `none`, `host`, or
+any host capability, in snake case (`blue run --help` lists them all).
 
 Here is a program that reads a file:
 
@@ -35,13 +35,26 @@ $ blue run --allow filesystem --quiet peek.b
 a note
 ```
 
-A script states its capabilities in its shebang, so `./peek.b` carries them
-with it:
+A script states its capabilities in its shebang, one `--allow` each, so the
+file carries them with it:
 
 ```blue file=peek2.b
 #!/usr/bin/env -S blue --allow filesystem
 write_stdout(read_file("note.txt"))
 ```
+
+Line 1 holds the script on every door that runs it: `blue peek2.b`,
+`blue run peek2.b`, an installed program and `./peek2.b` alike. An `--allow`
+on the command line only narrows it, and the refusal names where to grant:
+
+```console fails
+$ blue --allow clock peek2.b
+refused: `read_file` reaches the host (filesystem), which this run does not allow; pass --allow filesystem to grant it
+```
+
+A script that declares nothing reaches nothing on the host.
+`BLUE_SCRIPTS=ambient` runs a script with every capability, as before blue
+read its line 1.
 
 Every Rust guarantee, the blue gate that matches it and its off switch are in
 [SAFETY.md](../SAFETY.md). A whole service declares its access once, in the

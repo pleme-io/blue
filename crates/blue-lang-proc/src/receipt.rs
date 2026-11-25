@@ -334,9 +334,7 @@ fn labels(caps: &[Capability]) -> Json {
 }
 
 fn capability(label: &str) -> Option<Capability> {
-    Capability::host_effects()
-        .into_iter()
-        .find(|c| c.label() == label)
+    Capability::host_named(label)
 }
 
 fn capabilities(j: Option<&Json>, what: &str) -> Result<Vec<Capability>, String> {

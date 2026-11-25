@@ -773,6 +773,7 @@ mod tests {
                     frame: blue_lang_waku::Waku::bottom(),
                     provisions: ps.clone(),
                     bounds: None,
+                    grantors: Vec::new(),
                 },
             );
             for name in cap.names() {

@@ -279,6 +279,7 @@ pub fn hold_of(policy: Option<&CapabilityRecord>) -> Result<Hold, Refusal> {
         },
         provisions,
         bounds: record.bounds.map(crate::bounds::Bounds::execution),
+        grantors: Vec::new(),
     })
 }
 

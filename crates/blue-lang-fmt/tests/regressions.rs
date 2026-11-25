@@ -684,3 +684,36 @@ fn the_formatter_refuses_what_every_compile_door_refuses() {
         }
     }
 }
+
+#[test]
+fn a_scripts_line_one_gives_each_capability_its_own_allow_in_snake_case() {
+    for (src, want) in [
+        (
+            "#!/usr/bin/env -S blue --allow filesystem,process\n# keep\nwrite_stdout(\"hi\")\n",
+            "#!/usr/bin/env -S blue --allow filesystem --allow process\n# keep\nwrite_stdout(\"hi\")\n",
+        ),
+        (
+            "#!/usr/bin/env -S blue --allow network kernel-bpf\nx = 1\n",
+            "#!/usr/bin/env -S blue --allow network --allow kernel_bpf\nx = 1\n",
+        ),
+        (
+            "#!/usr/bin/env -S blue --allow=:clock\nx = 1\n",
+            "#!/usr/bin/env -S blue --allow clock\nx = 1\n",
+        ),
+    ] {
+        let out = format_source_lossless(src).expect("a script formats");
+        assert_eq!(out, want, "{src:?}");
+        assert_eq!(format_source_lossless(&out).ok().as_deref(), Some(want));
+        assert_eq!(parse_program(&out).ok(), parse_program(src).ok());
+        assert_eq!(texts(&out)[1..], texts(src)[1..], "{src:?}");
+    }
+    for unchanged in [
+        "#!/usr/bin/env -S blue --allow environment\nx = 1\n",
+        "#!/bin/sh --allow a,b\nx = 1\n",
+    ] {
+        assert_eq!(
+            format_source_lossless(unchanged).ok().as_deref(),
+            Some(unchanged)
+        );
+    }
+}

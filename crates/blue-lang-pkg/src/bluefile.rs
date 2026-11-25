@@ -891,7 +891,7 @@ const WORDS: &[Word] = &[
             let cap = crate::capabilities::host_capability(&label).ok_or(Malformed::Choice {
                 word: c.word,
                 param: "capability",
-                expected: crate::capabilities::HOST_LABELS,
+                expected: crate::capabilities::HOST_SPELLINGS,
                 got: label.clone(),
             })?;
             let provision = crate::capabilities::provision_of(cap, &c.args[1])
@@ -1485,7 +1485,7 @@ impl Call<'_> {
                 crate::capabilities::host_capability(&label).ok_or(Malformed::Choice {
                     word: self.word,
                     param,
-                    expected: crate::capabilities::HOST_LABELS,
+                    expected: crate::capabilities::HOST_SPELLINGS,
                     got: label,
                 })?,
             );

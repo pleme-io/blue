@@ -246,9 +246,7 @@ impl Violation {
         let capability = match j.get("capability").and_then(Json::as_str) {
             None => None,
             Some(l) => Some(
-                Capability::host_effects()
-                    .into_iter()
-                    .find(|c| c.label() == l)
+                Capability::host_named(l)
                     .ok_or_else(|| format!("`{l}` is not a host capability"))?,
             ),
         };

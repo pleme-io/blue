@@ -15,10 +15,7 @@ pub fn capabilities_named(names: &[String]) -> Result<Vec<Capability>, String> {
     names
         .iter()
         .map(|name| {
-            Capability::host_effects()
-                .into_iter()
-                .find(|c| c.label() == name)
-                .ok_or_else(|| format!("{name} is no host capability"))
+            Capability::host_named(name).ok_or_else(|| format!("{name} is no host capability"))
         })
         .collect()
 }
@@ -441,6 +438,12 @@ mod tests {
                 .len(),
             1
         );
+        for c in Capability::host_effects() {
+            assert_eq!(
+                capabilities_named(&[c.spelling().to_owned(), c.label().to_owned()]),
+                Ok(vec![c, c])
+            );
+        }
     }
 
     #[test]

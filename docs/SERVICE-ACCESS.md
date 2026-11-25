@@ -35,7 +35,7 @@ Bluefile and a reviewed diff everywhere else.
 
 | Piece | Where | State |
 |---|---|---|
-| Closed capability universe: `Process`, `FileSystem`, `Environment`, `Clock`, `Network`, `Entropy`, each with its fixed word list | `crates/blue-lang-waku/src/capability.rs:70-140`, `:348` | exists |
+| Closed capability universe: the host rows of `capability_table!`, each with its fixed word list | `crates/blue-lang-waku/src/capability.rs` | exists |
 | Engine posture: `Load::posture(allowed)` binds every host effect not allowed as a refusal; `refused_by` derives the set | `crates/blue-lang-host/src/lib.rs` (`b21d99b`), `tests/host.rs` | built 2026-10-27; kensa loads with `posture(&[])` (`kensa@872cc76`) |
 | Bluefile `posture(when:)`; `posture(reach:)` named as a plain to-do | `crates/blue-lang-pkg/src/bluefile.rs:7`, `:76-81` | `when` only |
 | Service lowering: chart, config, DDL, app, image, checks `-fresh`, `-chart`, `-serves`, `-migrations`, `-trio`, `-distroless` | `nix/service.nix`, `nix/project.nix:53` | exists |
@@ -63,7 +63,7 @@ service("kensa", {
 
 | Field | Meaning | Default when `access` is not written |
 |---|---|---|
-| `effects` | host effects the engine and the host may perform. Today a 7-variant `Effect` enum (`crates/blue-lang-pkg/src/deploy/runtime.rs:8`), separate from the 14-variant `Capability` set; HORIZON H11 makes it a projection of `Capability` | `[:network, :clock, :entropy, :environment]` |
+| `effects` | host effects the engine and the host may perform. Today an `Effect` enum (`crates/blue-lang-pkg/src/deploy/runtime.rs`) whose words a refusal lists from `Effect::ALL`, a projection of part of the `Capability` set; HORIZON H11 makes it the whole projection | `[:network, :clock, :entropy, :environment]` |
 | `egress` | peers: a binding the service declares (`:database` from `schema`, `:cache`, a declared queue) or `host:port` | the declared bindings, plus DNS (destination, HORIZON H16). The code renders `[]` today (`Access::default_for`, `runtime.rs:126`) |
 | `reads` | read-only boot inputs: secret mounts, the declaration, config | the service's secret mounts and its config (destination). The code renders `[]` today |
 | `writes` | writable paths | none |

@@ -48,6 +48,12 @@ impl Effect {
     }
 
     #[must_use]
+    pub fn listed() -> String {
+        let names = Effect::ALL.map(Effect::name);
+        crate::capabilities::listed(&names, "and")
+    }
+
+    #[must_use]
     pub fn wasi(self) -> Option<&'static str> {
         match self {
             Effect::Network => {
@@ -117,7 +123,7 @@ impl Effect {
         match Capability::host_named(&word) {
             Some(c) => Effect::of_capability(c).ok_or(SpecError::AccessCapability {
                 got: word,
-                capability: c.label(),
+                capability: c.spelling(),
             }),
             None => Err(SpecError::AccessEffect { got: word }),
         }

@@ -59,7 +59,7 @@ use crate::Reach;
 macro_rules! capability_table {
     (
         pure { $( $(#[$pure_meta:meta])* $pure:ident $pure_label:literal => $pure_names:expr; )+ }
-        host { $( $(#[$host_meta:meta])* $host:ident $host_label:literal import $field:literal => $host_names:expr, implies [$($implied:ident),*], providers [$($provider:literal),*]; )+ }
+        host { $( $(#[$host_meta:meta])* $host:ident $host_label:literal spelled $host_spelled:literal import $field:literal => $host_names:expr, implies [$($implied:ident),*], providers [$($provider:literal),*]; )+ }
     ) => {
         /// One thing a frame may grant the right to **name**.
         ///
@@ -81,6 +81,16 @@ macro_rules! capability_table {
 
             /// Every host capability's label, in table order.
             pub const HOST_LABELS: &'static [&'static str] = &[$($host_label,)+];
+
+            pub const HOST_SPELLINGS: &'static [&'static str] = &[$($host_spelled,)+];
+
+            #[must_use]
+            pub fn spelling(self) -> &'static str {
+                match self {
+                    $(Capability::$pure => $pure_label,)+
+                    $(Capability::$host => $host_spelled,)+
+                }
+            }
 
             /// How the capability reads to an operator.
             #[must_use]
@@ -424,7 +434,7 @@ capability_table! {
         /// spawn at any preview level**, so this capability has no WASI lowering to
         /// inherit. Its import is blue's own, which is why [`HOST_MODULE`] is a blue
         /// module name and not `wasi_snapshot_preview1`.
-        Process "process" import "process" => PROCESS_NAMES, implies [], providers [];
+        Process "process" spelled "process" import "process" => PROCESS_NAMES, implies [], providers [];
         /// The filesystem. `blue_lang_runtime::sys::install_fs`.
         ///
         /// At the granularity the runtime itself groups. Four of its names
@@ -433,28 +443,28 @@ capability_table! {
         /// are host-gated in blue's actual build, so classifying them here is what
         /// is true rather than what is tidy. Splitting read from write is a later
         /// variant, and adding one is safe precisely because of the `E0004`.
-        FileSystem "filesystem" import "fs" => FILESYSTEM_NAMES, implies [StorageAppend], providers ["in_memory_overlay", "null_sink"];
+        FileSystem "filesystem" spelled "filesystem" import "fs" => FILESYSTEM_NAMES, implies [StorageAppend], providers ["in_memory_overlay", "null_sink"];
         /// The environment and the argument vector. `…::install_env`.
-        Environment "environment" import "env" => ENVIRONMENT_NAMES, implies [], providers [];
-        Terminal "terminal" import "terminal" => TERMINAL_NAMES, implies [], providers [];
+        Environment "environment" spelled "environment" import "env" => ENVIRONMENT_NAMES, implies [], providers [];
+        Terminal "terminal" spelled "terminal" import "terminal" => TERMINAL_NAMES, implies [], providers [];
         /// Time and sleeping. `…::install_clock`.
-        Clock "clock" import "clock" => CLOCK_NAMES, implies [], providers ["deterministic_stepped"];
+        Clock "clock" spelled "clock" import "clock" => CLOCK_NAMES, implies [], providers ["deterministic_stepped"];
         /// Sockets: NATS and HTTP over TCP. `blue_lang_runtime::net::install_net`,
         /// called from the sys installer.
         ///
         /// Distinct from [`Capability::Process`] and [`Capability::FileSystem`]
         /// because a frame that may read files has not thereby been allowed to
         /// reach another machine.
-        Network "network" import "net" => NETWORK_NAMES, implies [], providers [];
-        Entropy "entropy" import "entropy" => ENTROPY_NAMES, implies [], providers ["seeded_prng"];
-        CommFlash "comm-flash" import "comm-flash" => COMM_FLASH_NAMES, implies [], providers ["loopback"];
-        CommScavenger "comm-scavenger" import "comm-scavenger" => COMM_SCAVENGER_NAMES, implies [], providers ["loopback"];
-        MpcThreshold "mpc-threshold" import "mpc-threshold" => MPC_THRESHOLD_NAMES, implies [], providers ["seeded"];
-        StorageAppend "storage-append" import "storage-append" => STORAGE_APPEND_NAMES, implies [], providers ["in_memory"];
-        AudioOut "audio-out" import "audio-out" => AUDIO_OUT_NAMES, implies [], providers ["recording_sink"];
-        AudioIn "audio-in" import "audio-in" => AUDIO_IN_NAMES, implies [], providers ["seeded_noise", "monitor"];
-        Display "display" import "display" => DISPLAY_NAMES, implies [], providers ["framebuffer"];
-        KernelBpf "kernel-bpf" import "kernel-bpf" => KERNEL_BPF_NAMES, implies [], providers [];
+        Network "network" spelled "network" import "net" => NETWORK_NAMES, implies [], providers [];
+        Entropy "entropy" spelled "entropy" import "entropy" => ENTROPY_NAMES, implies [], providers ["seeded_prng"];
+        CommFlash "comm-flash" spelled "comm_flash" import "comm-flash" => COMM_FLASH_NAMES, implies [], providers ["loopback"];
+        CommScavenger "comm-scavenger" spelled "comm_scavenger" import "comm-scavenger" => COMM_SCAVENGER_NAMES, implies [], providers ["loopback"];
+        MpcThreshold "mpc-threshold" spelled "mpc_threshold" import "mpc-threshold" => MPC_THRESHOLD_NAMES, implies [], providers ["seeded"];
+        StorageAppend "storage-append" spelled "storage_append" import "storage-append" => STORAGE_APPEND_NAMES, implies [], providers ["in_memory"];
+        AudioOut "audio-out" spelled "audio_out" import "audio-out" => AUDIO_OUT_NAMES, implies [], providers ["recording_sink"];
+        AudioIn "audio-in" spelled "audio_in" import "audio-in" => AUDIO_IN_NAMES, implies [], providers ["seeded_noise", "monitor"];
+        Display "display" spelled "display" import "display" => DISPLAY_NAMES, implies [], providers ["framebuffer"];
+        KernelBpf "kernel-bpf" spelled "kernel_bpf" import "kernel-bpf" => KERNEL_BPF_NAMES, implies [], providers [];
     }
 }
 
@@ -464,7 +474,7 @@ impl Capability {
         let name = name.trim_start_matches(':');
         Self::host_effects()
             .into_iter()
-            .find(|c| c.label() == name || c.label().replace('-', "_") == name)
+            .find(|c| c.label() == name || c.spelling() == name)
     }
 
     /// Every identifier this capability grants the right to name.
@@ -710,6 +720,20 @@ mod tests {
     fn labels_are_distinct() {
         let labels: BTreeSet<&str> = Capability::ALL.into_iter().map(Capability::label).collect();
         assert_eq!(labels.len(), Capability::COUNT);
+    }
+
+    #[test]
+    fn the_one_spelling_is_the_label_in_snake_case_and_every_door_reads_it() {
+        let spelled: Vec<&str> = Capability::host_effects()
+            .into_iter()
+            .map(Capability::spelling)
+            .collect();
+        assert_eq!(Capability::HOST_SPELLINGS, spelled.as_slice());
+        for c in Capability::host_effects() {
+            assert_eq!(c.spelling(), c.label().replace('-', "_"), "{}", c.label());
+            assert!(!c.spelling().contains('-'), "{}", c.label());
+            assert_eq!(Capability::host_named(c.spelling()), Some(c));
+        }
     }
 
     #[test]

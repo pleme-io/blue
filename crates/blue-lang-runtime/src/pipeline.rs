@@ -481,9 +481,7 @@ fn hold_to_frame(
         return Ok(());
     };
     let withheld = hold.rebind_scoped(&prepared.program, &mut prepared.erased);
-    let escapes = entry_escapes(&prepared.program, &withheld, &|cap| {
-        format!("this run does not allow; pass --allow {cap} to grant it")
-    });
+    let escapes = entry_escapes(&prepared.program, &withheld, &|cap| hold.grant_advice(cap));
     if !escapes.is_empty() {
         return Err(RunError::Types(escapes));
     }
@@ -525,7 +523,7 @@ fn places_of(
 fn entry_escapes(
     program: &crate::uses::ResolvedProgram,
     refused: &[(&'static str, blue_lang_waku::Capability)],
-    grant: &dyn Fn(&str) -> String,
+    grant: &dyn Fn(blue_lang_waku::Capability) -> String,
 ) -> Vec<String> {
     use crate::uses::ResolvedProgram;
     let forms: Vec<tatara_lisp::Spanned> = program
@@ -535,22 +533,18 @@ fn entry_escapes(
         .filter(|(i, _)| program.owner_of(*i) == Some(ResolvedProgram::ENTRY))
         .map(|(_, f)| f.clone())
         .collect();
-    let label = |name: &str| {
-        refused
-            .iter()
-            .find(|(n, _)| *n == name)
-            .map(|(_, c)| c.label())
-    };
-    blue_lang_waku::free_names(&forms, &|name| label(name).is_none())
+    let capability = |name: &str| refused.iter().find(|(n, _)| *n == name).map(|(_, c)| *c);
+    blue_lang_waku::free_names(&forms, &|name| capability(name).is_none())
         .into_iter()
         .filter_map(|name| {
-            let cap = label(&name)?;
+            let cap = capability(&name)?;
             let at = program
                 .file(ResolvedProgram::ENTRY)
                 .and_then(|f| f.path.clone())
                 .map_or_else(|| "<entry>".to_string(), |p| p.display().to_string());
             Some(format!(
-                "{at}: refused: `{name}` reaches the host ({cap}), which {}",
+                "{at}: refused: `{name}` reaches the host ({}), which {}",
+                cap.label(),
                 grant(cap)
             ))
         })
@@ -608,7 +602,10 @@ pub fn compile(
     let (_, prepared) = prepared_on(entry, Inputs::new(), loader, surface, hold)?;
     if let Some(hold) = hold {
         let escapes = entry_escapes(&prepared.program, &hold.withheld_host_names(), &|cap| {
-            format!("this bundle's policy does not allow; declare allow(%i[{cap}]) in the project's Bluefile and run `blue lock`")
+            format!(
+                "this bundle's policy does not allow; declare allow(%i[{}]) in the project's Bluefile and run `blue lock`",
+                cap.spelling()
+            )
         });
         if !escapes.is_empty() {
             return Err(RunError::Types(escapes));
@@ -1863,9 +1860,9 @@ fn declared_capabilities(
                     .at_top_level(i)
                     .with_help(format!(
                         "a test allows host capabilities by their labels, in snake case: {}",
-                        blue_lang_waku::Capability::HOST_LABELS
+                        blue_lang_waku::Capability::HOST_SPELLINGS
                             .iter()
-                            .map(|l| format!(":{}", l.replace('-', "_")))
+                            .map(|l| format!(":{l}"))
                             .collect::<Vec<_>>()
                             .join(", ")
                     )),
@@ -2807,6 +2804,21 @@ pub fn form_diagnostics_against(text: &str, formatted: &str) -> Vec<blue_lang_ch
             .into_iter()
             .map(|d| d.with_help(help)),
     );
+    if let Some(fixed) = blue_lang_syntax::shebang::canonical(text) {
+        let written = text.split('\n').next().unwrap_or_default();
+        out.push(
+            Diagnostic::new(
+                Code::B0024,
+                format!(
+                    "line 1 is written `{}`: one `--allow` per capability, in snake case",
+                    fixed.split('\n').next().unwrap_or_default()
+                ),
+                tatara_lisp::Span::new(0, written.len()),
+            )
+            .at_top_level(0)
+            .with_help(help),
+        );
+    }
     if out.is_empty() {
         let at = text
             .lines()

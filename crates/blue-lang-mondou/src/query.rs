@@ -290,19 +290,12 @@ impl Query {
                 if label == "host" {
                     Clause::Reaches(Reaches::Any)
                 } else {
-                    let cap = Capability::host_effects()
-                        .into_iter()
-                        .find(|c| c.label() == label)
-                        .ok_or_else(|| {
-                            bad(&format!(
-                                "`{label}` is not a host capability: host, {}",
-                                Capability::host_effects()
-                                    .iter()
-                                    .map(|c| c.label())
-                                    .collect::<Vec<_>>()
-                                    .join(", ")
-                            ))
-                        })?;
+                    let cap = Capability::host_named(&label).ok_or_else(|| {
+                        bad(&format!(
+                            "`{label}` is not a host capability: host, {}",
+                            Capability::HOST_SPELLINGS.join(", ")
+                        ))
+                    })?;
                     Clause::Reaches(Reaches::One(cap))
                 }
             }
@@ -766,6 +759,30 @@ limit = 3\n";
         );
         assert_eq!(names(ENTRY, "(reaches :clock)"), ["stamp"]);
         assert_eq!(names(ENTRY, "(reaches host)"), ["boot", "config", "stamp"]);
+    }
+
+    #[test]
+    fn reaches_reads_every_capability_by_the_spelling_every_door_reads() {
+        for c in Capability::host_effects() {
+            for written in [
+                c.spelling().to_string(),
+                format!(":{}", c.spelling()),
+                c.label().to_string(),
+            ] {
+                assert!(
+                    Query::parse(&format!("(reaches {written})")).is_ok(),
+                    "{written}"
+                );
+            }
+        }
+        let refused = Query::parse("(reaches disk)")
+            .err()
+            .map(|e| e.to_string())
+            .unwrap_or_default();
+        assert!(
+            refused.contains(&Capability::HOST_SPELLINGS.join(", ")),
+            "{refused}"
+        );
     }
 
     #[test]

@@ -29,6 +29,7 @@ pub mod pattern;
 pub mod record;
 pub mod render;
 pub mod scope;
+pub mod shebang;
 pub mod spelling;
 pub mod test_form;
 pub mod test_stack;

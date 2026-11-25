@@ -38,20 +38,41 @@ pub struct Census {
     pub forms: usize,
     /// The undeclared scripts that reach the host, with what they reach.
     pub undeclared: BTreeMap<String, Vec<&'static str>>,
+    pub over_reach: BTreeMap<String, Vec<String>>,
 }
 
 /// The undeclared scripts that reach the host (SAFETY.md D3). The census
 /// holds the count; it refuses no script.
 pub const UNDECLARED: usize = 0;
 
-/// What an undeclared script that no Bluefile holds reaches: each is a run
-/// `blue` refuses, unless `BLUE_SCRIPTS=ambient`.
-fn undeclared_reach(path: &Path, text: &str, c: &Checked) -> Vec<&'static str> {
-    if !crate::script::undeclared(text)
-        || !matches!(blue_lang_pkg::capabilities::hold_for(path), Ok(None))
-    {
-        return vec![];
+pub const OVER_REACH: usize = 0;
+
+fn script_reach(path: &Path, text: &str, c: &Checked) -> (Vec<&'static str>, Vec<String>) {
+    use crate::script::Declaration;
+    match crate::script::declaration(text) {
+        Declaration::Undeclared
+            if matches!(blue_lang_pkg::capabilities::hold_for(path), Ok(None)) =>
+        {
+            (
+                reach(c).into_iter().map(|cap| cap.spelling()).collect(),
+                vec![],
+            )
+        }
+        Declaration::Allows(caps) => {
+            let line_one = blue_lang_runtime::session::frame_granting(&caps);
+            let past = reach(c)
+                .into_iter()
+                .filter(|cap| !line_one.reach.grants(*cap))
+                .map(|cap| cap.spelling().to_string())
+                .collect();
+            (vec![], past)
+        }
+        Declaration::Unreadable(why) => (vec![], vec![format!("line 1: {why}")]),
+        Declaration::Undeclared | Declaration::Plain => (vec![], vec![]),
     }
+}
+
+fn reach(c: &Checked) -> BTreeSet<blue_lang_waku::Capability> {
     let lowered = blue_lang_runtime::pipeline::lower(&c.program, &c.names);
     let hashes = blue_lang_mondou::def_hash::hash_program(&lowered);
     let forms =
@@ -67,11 +88,11 @@ fn undeclared_reach(path: &Path, text: &str, c: &Checked) -> Vec<&'static str> {
     let mut seen: BTreeSet<usize> = todo.iter().copied().collect();
     let mut reached = BTreeSet::new();
     while let Some(at) = todo.pop() {
-        reached.extend(forms[at].host.keys().map(|c| c.label()));
+        reached.extend(forms[at].host.keys().copied());
         let next = forms[at].names.iter().map(|&d| hashes.defs()[d].top_level);
         todo.extend(next.filter(|&n| seen.insert(n)));
     }
-    reached.into_iter().collect()
+    reached
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -226,6 +247,7 @@ pub fn take_files(root: &Path, files: Vec<PathBuf>) -> Result<Census, String> {
     let mut sites: BTreeSet<Site> = BTreeSet::new();
     let mut forms = 0;
     let mut undeclared = BTreeMap::new();
+    let mut over_reach = BTreeMap::new();
     for path in &files {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let checked = check_entry(
@@ -238,10 +260,17 @@ pub fn take_files(root: &Path, files: Vec<PathBuf>) -> Result<Census, String> {
             Checking::WithTests,
         )
         .map_err(|e| format!("{}: {e}", path.display()))?;
-        let reach = undeclared_reach(path, &text, &checked);
+        let (reach, past) = script_reach(path, &text, &checked);
+        let rel = path
+            .strip_prefix(root)
+            .unwrap_or(path)
+            .display()
+            .to_string();
         if !reach.is_empty() {
-            let rel = path.strip_prefix(root).unwrap_or(path);
-            undeclared.insert(rel.display().to_string(), reach);
+            undeclared.insert(rel.clone(), reach);
+        }
+        if !past.is_empty() {
+            over_reach.insert(rel, past);
         }
         // Enforced findings of a ratcheted rule count too: a rule at
         // `Some(0)` that fires is a count of one, not a pass.
@@ -307,6 +336,7 @@ pub fn take_files(root: &Path, files: Vec<PathBuf>) -> Result<Census, String> {
         sites,
         forms,
         undeclared,
+        over_reach,
     })
 }
 

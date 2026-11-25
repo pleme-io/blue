@@ -212,7 +212,7 @@ pub fn format_tree_lossless(src: &str, tree: &[Spanned]) -> Result<String, Forma
         if out != src {
             keeps_meaning(src, &written, &out)?;
         }
-        return Ok(out);
+        return Ok(blue_lang_syntax::shebang::canonical(&out).unwrap_or(out));
     }
     lost.sort_unstable();
     Err(FormatError::UnplaceableComments {

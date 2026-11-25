@@ -290,8 +290,10 @@ then four digits (`R0001`, `KZ0003`). `B` + four digits is blue's registry, so
 the two never meet. Severity is `error` (the default) or `warning`.
 
 **The ABI.** The definition takes one argument, a top-level form as data (the
-tree the parser wrote, as a macro sees its arguments: symbols, lists, `quote`
-as `(quote x)`), and returns a list of findings. A finding is a map:
+tree the parser wrote, as a macro sees its arguments: symbols, lists, and
+`quote … end` as `(quasiquote x)`, with `unquote(y)` and `unquote_splice(ys)`
+inside it as `(unquote y)` and `(unquote-splice ys)`), and returns a list of
+findings. A finding is a map:
 
 | key | | meaning |
 |---|---|---|

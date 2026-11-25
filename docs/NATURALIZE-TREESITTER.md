@@ -228,10 +228,10 @@ Measured gaps in blue's surface today, none of which block the above:
 - **Argument order is lisp-native**, not receiver-first: `map(f, xs)`, and
   `join(list, sep)` while `split(s, sep)`. Defensible, but inconsistent between
   siblings, which is the kind of thing a grammar spec makes visible.
-- **Kebab-case and `?`/`!` suffixed names are unreachable** from blue's lexer,
-  so a chunk of the underlying tatara-lisp stdlib (`every?`, `sort-by`,
-  `string-length`) cannot be called at all. `junjo` reimplements `sort` for
-  exactly this reason.
+- **Kebab-case names are unreachable** from blue's lexer, so a chunk of the
+  underlying tatara-lisp stdlib (`sort-by`, `string-length`) cannot be called
+  at all; `junjo` reimplements `sort` for exactly this reason. A name ending in
+  `?` or `!` is called as written: `every?((x) -> x > 0, [1, 2])` is true.
 - **`nil` and `[]` are distinguishable** and `length(nil)` errors, which
   `retsu`'s total `size`/`first`/`rest` currently paper over at the library
   layer rather than fixing at the cause.

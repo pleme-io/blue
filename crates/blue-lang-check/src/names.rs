@@ -94,7 +94,7 @@ pub enum Tier {
     Local,
     /// A definition in the referencing form's own file or bidama.
     Own,
-    /// A definition in any other file or bidama of the program.
+    /// A name the referencing file's `use` forms list.
     Imported,
     /// What the interpreter binds before the program runs.
     Builtin,
@@ -1101,9 +1101,9 @@ impl NameTable {
         })
     }
 
-    /// What today's runtime binds a non-local `name` to: the program
-    /// definition evaluated last, else the builtin. A qualified name is
-    /// lowered to its bare name first, as the flat runtime would see it.
+    /// What the flat runtime before 2026-09-29 bound a non-local `name` to:
+    /// the program definition evaluated last, else the builtin. A qualified
+    /// name is lowered to its bare name first, as the flat runtime saw it.
     #[must_use]
     pub fn flat_target(&self, name: &str) -> Target {
         let bare = blue_lang_syntax::qualified(name).map_or(name, |(_, n)| n);
@@ -2206,7 +2206,7 @@ impl<'t> Walker<'t> {
                 )
                 .at_top_level(self.top_level)
                 .with_help(format!(
-                    "both are {tier:?}-tier definitions, so nothing says which is meant; rename one of them"
+                    "both are {tier:?}-tier definitions, so nothing says which is meant; list it from one `use` and write the other by its full path"
                 ));
                 for ns in &namespaces {
                     if let Some(b) = self
@@ -2266,7 +2266,7 @@ impl<'t> Walker<'t> {
             )
             .at_top_level(self.top_level)
             .with_help(format!(
-                "blue qualifies with `::`: `{name}.f(x)` and `{name}/f` are calls on a value named `{name}`; write `{name}::f(x)`"
+                "blue qualifies with `::`: `{name}.f(x)` is read as `f({name}, x)` (B0028) and `{name} / f` is a division, each of a value named `{name}`; write `{name}::f(x)`"
             ));
             self.diagnostics.push(d);
             return;
@@ -2368,8 +2368,12 @@ impl Walker<'_> {
         let pending = std::mem::take(&mut self.missing_uses);
         for m in pending {
             let names = &wanted[&(self.table.file_of(m.top_level), m.owner.clone())];
-            let listed: Vec<String> = names.iter().map(|n| format!(":{n}")).collect();
-            let line = format!("use(\"{}\", [{}])", m.owner, listed.join(", "));
+            let listed: Vec<&str> = names.iter().map(String::as_str).collect();
+            let line = format!(
+                "use(\"{}\", {})",
+                m.owner,
+                blue_lang_syntax::words::render_keywords(&listed)
+            );
             let edit = self.use_insertion(m.top_level, &line);
             let d = &mut self.diagnostics[m.diagnostic];
             d.fixes.push(Fix {
@@ -2703,7 +2707,7 @@ impl Walker<'_> {
         )
         .at_top_level(self.top_level)
         .with_help(format!(
-            "write `{spelled}`; `blue fmt --write` rewrites every such call, and `fn() {spelled} end` is the function itself as a value"
+            "write `{spelled}`; `blue fmt --write` rewrites every such call, and `() -> {spelled}` is the function itself as a value"
         ));
         if whole.span != head.span {
             d = d.with_fix(Fix {

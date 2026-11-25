@@ -38,7 +38,7 @@ file:
 | door | what happens to a non-canonical spelling |
 |---|---|
 | `blue fmt --write` | writes the canonical spelling |
-| `blue run`, `blue test`, `blue check` | refuse a non-canonical entry naming the rules and `blue fmt --write x.b`; they never write a file (`BLUE_LAYOUT=rewrite` restores formatting in place). A loaded dependency is compiled as written: its form is judged by its producer (`BLUE_FORM`, `docs/COMPOUNDING.md`) |
+| `blue run`, `blue profile`, `blue trace`, `blue test`, `blue bundle` | `blue run`, `blue profile` and `blue trace` format a writable entry in place and say so, and `blue test` and `blue bundle` refuse it naming `blue fmt --write`; `BLUE_LAYOUT=judge` or `BLUE_LAYOUT=rewrite` overrides either. A loaded dependency is compiled as written: its form is judged by its producer (`BLUE_FORM`, `docs/COMPOUNDING.md`) |
 | `blue fmt --check`, a bidama's form check | fail naming the file, the rules and the first place |
 | `blue check`, the LSP | report each finding with its code; `blue check --fix` applies the fixes |
 | a session, `blue eval`, a string | accepted as written: it has no canonical text to hold |
@@ -135,7 +135,7 @@ and the refusals. `blue explain CODE` prints each row.
 | forms | decision | why |
 |---|---|---|
 | `"a" + x` vs interpolation | no second form | `+` is numbers only; `"a#{x}"` is the one spelling |
-| `concat(a, b)` vs `"#{a}#{b}"` | both stay | different trees, and `concat` is how a literal `#{` is built (222 calls) |
+| `concat(a, b)` vs `"#{a}#{b}"` | both stay | different trees (222 calls); a literal `#{` is written `"#\u{7b}"`, as the formatter prints it (B0033) |
 | `:sym` vs `"sym"` | both stay | different values |
 | `x == true` vs `x` | both stay | different meanings under truthiness (2,479 in tests) |
 | `eq?` vs `==`, `null?` vs `empty?`, `length` vs `count`, `some` vs `any?` | both stay | different answers on some input (`eq?` is identity; `null?("")`; `length(nil)` raises; `some` answers nil) |

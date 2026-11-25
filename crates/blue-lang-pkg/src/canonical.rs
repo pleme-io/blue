@@ -1,5 +1,5 @@
 //! **blue compiles only canonical source, judged by the blue that owns it,
-//! and no compile door writes a file.**
+//! and only a door whose layout is `rewrite` writes a file: its entry.**
 //!
 //! The operator's rule (2026-09-27): *"I want bluelang to not compile anything
 //! not formatted correctly"*. Refined 2026-10-23 (`docs/COMPOUNDING.md`): a
@@ -10,15 +10,16 @@
 //! | the file | what happens |
 //! |---|---|
 //! | the entry, canonical | compiled as it is |
-//! | the entry, not canonical | **refused**: `blue: <path> is not formatted (<rules>); run blue fmt --write <path>`. Nothing is written |
+//! | the entry, not canonical, under `judge` (`blue test`, `blue bundle`) | **refused**: `blue: <path> is not formatted (<rules>); run blue fmt --write <path>`. Nothing is written |
+//! | the entry, not canonical, under `rewrite` (`blue run`, `blue profile`, `blue trace`) | formatted in place, `blue: formatted <path>`, then compiled; a read-only file is refused |
 //! | the entry, the formatter refuses it | **refused**, naming the line |
 //! | a loaded dependency | compiled as written: its layout is its producer's, held by the producer's own `blue fmt --check` under the blue it pins |
 //!
 //! Two switches ([`blue_lang_check::evolution`]): `BLUE_FORM=all` judges every
 //! dependency's layout too (the importer judges, as before 2026-10-23) and
-//! `BLUE_FORM=none` judges no file's; `BLUE_LAYOUT=rewrite` restores
-//! formatting a writable file in place before compiling it. A store path is
-//! never written under either.
+//! `BLUE_FORM=none` judges no file's; `BLUE_LAYOUT` sets a door's layout
+//! over its own ([`blue_lang_check::evolution::Door::layout`]). A store path
+//! is never written under either.
 //!
 //! **One place.** The loader calls [`admit_dependency`] for every package file
 //! and the CLI calls [`read_source`] for the entry of every door that
@@ -78,16 +79,21 @@ impl Policy {
         }
     }
 
-    /// The policy of a door that never writes: `blue test`, `blue check`.
+    #[must_use]
+    pub fn of(door: blue_lang_check::evolution::Door) -> Self {
+        Self::for_door(door.layout().unwrap_or_default())
+    }
+
+    /// The policy of a door that never writes: `blue test`, `blue bundle`.
     #[must_use]
     pub fn from_env() -> Self {
-        Self::for_door(blue_lang_check::evolution::Layout::Judge)
+        Self::of(blue_lang_check::evolution::Door::Test)
     }
 
     /// The policy of `blue run`, which formats its entry in place.
     #[must_use]
     pub fn run() -> Self {
-        Self::for_door(blue_lang_check::evolution::Layout::Rewrite)
+        Self::of(blue_lang_check::evolution::Door::Run)
     }
 }
 

@@ -330,9 +330,9 @@ takes a record.",
         waivable: false,
         explanation: "\
 The parser could not read the file. The position is where it stopped, which is
-at or after the mistake. Blue has no postfix index (`xs[0]`; use `nth(0, xs)`),
-no command calls (`f x`; write `f(x)`), no blocks (`do |x|`; use `fn(x) … end`)
-and no keyword arguments.",
+at or after the mistake. Blue has no command calls (`f x`; write `f(x)`), no
+blocks (`do |x|`; pass a function, `(x) -> x * 2`) and no keyword arguments
+(`f(a: 1)`; pass a map, `f({a: 1})`).",
     }
     B0007 {
         slug: "malformed-waiver",
@@ -381,14 +381,17 @@ it is an error, not a note.",
         ],
         waivable: false,
         explanation: "\
-Names resolve by tier: locals, then the referencing file's (or bidama's) own
-definitions, then every other imported definition, then builtins. The first
-tier holding the name wins. When two namespaces in that tier both define it —
-two imported bidamas that each define `kagi` — nothing in the program says
-which is meant, and today the one loaded last would silently win.
+A bare name resolves by tier: a local, then the file's (or bidama's) own
+definitions, then the names its `use` forms list, then builtins. The first
+tier holding the name wins. When two namespaces in one tier both hold it —
+two `use` forms that each list `kagi` — nothing in the program says which is
+meant, and load order never picks one. A qualifier that fits two imported
+levels is the same fault.
 
-To comply, rename one of the definitions. (The bidama distribution's
-collision gate already forbids this among its own packages.)",
+To comply, list the name from one `use` and write the other by its full path,
+`use(\"kagi_a\", [:kagi])` and `kagi_b::kagi`, and write a qualifier by its full
+path. Two bidamas may define one name: only a file that reaches both by one
+spelling is ambiguous.",
     }
     B0010 {
         slug: "qualifier-not-imported",
@@ -405,9 +408,8 @@ reaches only what it says it depends on, so no reference can work by the
 accident of some other file having loaded the package.
 
 A bidama may be a tree. `use(\"thing/sub\")` reaches that level and everything
-below it, by full path or by a path relative to the import: `thing::sub::waka::x`,
-`sub::waka::x`, `waka::x`. A path starting lower than the first step below the
-import reaches nothing, and the help writes the one that does.
+below it, each by its full path: `thing::sub::waka::x`. A shorter tail of that
+path is the same name written another way, and B0076 writes the full path.
 
 To comply, add the `use` — or, if a builtin was meant, write `blue::first`.
 In a script whose program has loaded the bidama, `blue check --fix` adds
@@ -459,7 +461,7 @@ whose meaning that change moves:
 
 The fix writes `retsu::first` when the file already `use`s retsu. When it does
 not, and the file is a script, `blue check --fix` adds one `use(\"retsu\",
-[:first, :last])` listing every name the file reaches that way. Otherwise
+%i[first last])` listing every name the file reaches that way. Otherwise
 add `use(\"retsu\", [:first])` (and, inside a bidama, `needs(\"retsu\", …)`
 to its Bluefile). `blue migrate` makes every reference in a file explicit at
 once, and proves the program's meaning unchanged.",
@@ -605,9 +607,9 @@ relocks.",
         waivable: false,
         ratchet: 0,
         explanation: "\
-`retsu.first(xs)` is a send to a value named `retsu`, and `retsu/first` is a
-division; neither names retsu's `first`. blue qualifies with `::`:
-`retsu::first(xs)`.",
+`retsu.first(xs)` is read as `first(retsu, xs)` (B0028), a call passing a
+value named `retsu`, and `retsu / first` is a division; neither names retsu's
+`first`. blue qualifies with `::`: `retsu::first(xs)`.",
     }
     B0021 {
         slug: "legacy-name",
@@ -634,7 +636,7 @@ machine-applicable fix, read from the ledger the declaration keeps.
 
 A definition MOVED to another bidama — a twin given one home rather than
 copied — is declared the same way, by the bidama it left:
-`legacy_names(\"0.1.2\", [[\"opt\", \"deeta::get_or\"]])`. `suugaku::kinji::opt`
+`legacy_names(\"0.1.2\", [%w[opt deeta::get_or]])`. `suugaku::kinji::opt`
 then resolves to `deeta::get_or` over the same window and under the same
 severity, and the fix writes the new home qualified, adding the `use` the
 file lacks.",
@@ -678,7 +680,7 @@ pattern binding named `f` is a value; a function with one or more parameters,
 optional ones or a rest parameter is a value when bare and keeps `f(x)`; a
 name inside a macro call's arguments or a quoted template is syntax and is
 left as written. To pass a zero-parameter function itself, write
-`fn() f end`.
+`() -> f`.
 
 Reported for the file being compiled only: an imported package spelled the
 older way means the same program, and its own build is where it is held to
@@ -705,11 +707,13 @@ A script's line 1 has one spelling too: each capability gets its own
 A word from `#` on is a comment, as `env -S` reads it, and is kept as
 written.
 
-`blue run`, `blue test` and `blue check` rewrite a writable file to the
-layout before compiling it and say so; a read-only file is refused, naming
-the rule. `blue fmt --write` applies it. The more specific spelling rules
-(B0025 to B0035, B0042, B0046, B0047) are reported instead when one of them explains the
-difference.",
+`blue run`, `blue profile` and `blue trace` format a writable entry in place
+and say so, and `blue test` and `blue bundle` refuse it naming `blue fmt
+--write`; `BLUE_LAYOUT=judge` or `BLUE_LAYOUT=rewrite` overrides either.
+`blue check` reports it and writes nothing, and `blue check --fix` writes it.
+A read-only file is never written: a door that would format it refuses it,
+naming the rule. The more specific spelling rules (B0025 to B0035, B0042,
+B0046, B0047) are reported instead when one of them explains the difference.",
     }
     B0025 {
         slug: "logical-words",
@@ -725,9 +729,9 @@ a name. Both spellings build the same tree, `(and ready (not failed))`, so
 blue reads `&&`, `||`, `!` (and `∧`, `∨`, `¬`) and writes the words.
 
 `and` and `or` bind as `&&` and `||` did; `not` binds tightly, as `!` did, so
-`not ready and done` is `(not ready) and done`. A negation that is an
-operand of a comparison or arithmetic is written in parentheses,
-`(not a) == b`, so it can never be read the other way.",
+`not ready and done` negates `ready` alone, never `ready and done`. A
+negation that is an operand of a comparison or arithmetic is written in
+parentheses, `(not a) == b`, so it can never be read the other way.",
     }
     B0026 {
         slug: "unless",
@@ -1087,7 +1091,7 @@ holds a `nil?` key is not nil, and the key is read `m[\"nil?\"]` or
 A parameter whose type names a fragment receives a fragment ref:
 `toriyose::danpen::fragment(:user_card, …)` declares the type `UserCard`, and
 `def user_card(user: UserCard)` reads `user` through it. Only the fields the
-fragment lists can be read, by `user.name` or `get(user, :name)`; a nested
+fragment lists can be read, by `user.name` or `user[:name]`; a nested
 selection gives a ref to that selection.
 
 A field that comes in through a spread (`\"...user_card\"`) belongs to the child
@@ -1308,7 +1312,7 @@ that drifts the day the code changes.
         witness: "def prepared(opts)\n  opts[:vars]\nend\n\nprepared({variables: 1})\n",
         waivable: true,
         explanation: "\
-A record parameter's keys are the keys its function reads: `get(opts, :k)`,
+A record parameter's keys are the keys its function reads: `opts[:k]`,
 `opts.k`, and the keys of every function it passes `opts` to. A call that
 passes a map literal with a key outside that set passes a value nobody reads.
 The function then sees nil for the key it does read, and fails far from the
@@ -1316,7 +1320,7 @@ call. outou's `prepared` read `opts[:vars]` while every caller passed
 `variables:`, and four of thirteen tests failed for that one silent reason
 (5f25221).
 
-A `checked(opts, [:a, :b])` call declares the set, as moji's `checked` does at
+A `checked(opts, %i[a b])` call declares the set, as moji's `checked` does at
 run time; then a read of any other key is reported too. A parameter that
 escapes (returned, stored in a value, passed to a function the checker cannot
 resolve) has an open set and is not reported.
@@ -1342,8 +1346,8 @@ tests its kind first (`string?(x)`, `map?(x)` and the other predicates).
 
 A literal passed where another kind is taken is a type error the runtime
 would raise later, far from the call. Inside a typed definition the same holds
-for a parameter or a local binding whose type is inferred (B0003). danpen's `schema_of` called
-`get(schema, :kind)` on SDL text, a string, and the error came at run time.
+for a parameter or a local binding whose type is inferred (B0003). danpen's `schema_of` read
+`schema[:kind]` of SDL text, a string, and the error came at run time.
 
 A builtin that takes the collection first and a function second
 (`find(xs, f)`, `flat_map(xs, f)`, `group_by(xs, f)`: every signature whose
@@ -1597,53 +1601,47 @@ resolves every name against them, and `blue lock` joins their capabilities. A
 path held in a variable is known only once the program runs, which is too late
 for all three, so there is one rule: every argument of `use` is a literal.
 
-These all spell one path, and all are literal:
+A `use` is written one way, a literal path with `/` and then the names it
+lists:
 
     use(\"thing/sub\")
-    use(\"thing::sub\")
-    use(%i[thing sub])
-    use([:thing, :sub])
-    use(%w[thing sub])
-    use(*%i[thing sub])
-    use(**%i[thing sub])
+    use(\"thing/sub\", %i[a b])
 
-After the path, `[:a, :b]` lists names, `%w[sub other]` imports several
-children and `{sub: [:a], other: []}` imports them with their lists.
-`use({s: \"thing/sub\"})` gives a level a second name. Each spelling is kept
-as written: no fix rewrites one into another.",
+The reader takes other literal spellings of the same imports (a path as
+`\"thing::sub\"`, as symbols or spread, several children in one `use`, a
+second name for a level). This rule passes each, since each is a literal, and
+B0077 writes it the one way: `blue check --fix`.",
     }
     B0074 {
         slug: "moved-package",
         severity: Error,
         fix: Machine,
         law: "a bidama that moved into another bidama's tree is used by its new path; the old name is a bridge that closes at the root's next minor version",
-        witness: "use(\"bpf\", [:compile])\n\ncompile\n",
-        imports: [("kaaneru/bpf", "def compile()\n  1\nend\n")],
+        witness: "use(\"kid\", [:x])\n\nx\n",
+        imports: [("tree/kid", "def x()\n  1\nend\n")],
         waivable: false,
         ratchet: 0,
         explanation: "\
-A bidama can move into another's tree: the flat bidama `bpf` becomes the
-level `kaaneru/bpf`. The root it moved into declares the move in its
-Bluefile, the package twin of `legacy_names`:
+A bidama can move into another's tree: the flat bidama `kid` becomes the
+level `tree/kid`. The root it moved into declares the move in its Bluefile,
+the package twin of `legacy_names`:
 
-    legacy_packages(\"0.2.0\", [[\"bpf\", \"kaaneru/bpf\"]])
+    legacy_packages(\"0.2.0\", [%w[kid tree/kid]])
 
 While the bridge is open, from `since` to the root's next minor version,
-`use(\"kaaneru/bpf\")`, `use(\"kaaneru/bpf\", [:compile])` and `use(\"kaaneru/bpf/asm\")` load the new
-path, and `kaaneru::bpf::compile` reaches `kaaneru::bpf::compile`, so no consumer
-breaks in the release that moves it. Each such `use`, and each qualifier
-written through the old name, is this rule. Its severity is derived, as
-B0021's is: an ERROR inside the distribution the root ships in, a WARNING for
-any other caller while the window is open, and an ERROR once it has closed.
-The ledger stays in the root's Bluefile, so a closed bridge still names the
-move and still carries the fix; a dependency still on the old name compiles
-as written, because form is its producer's to judge.
+`use(\"kid\")`, `use(\"kid\", [:x])` and `use(\"kid/sub\")` load the new path,
+and `kid::x` reaches `tree::kid::x`, so no consumer breaks in the release that
+moves it. Each such `use`, and each qualifier written through the old name, is
+this rule. Its severity is derived, as B0021's is: an ERROR inside the
+distribution the root ships in, a WARNING for any other caller while the
+window is open, and an ERROR once it has closed. The ledger stays in the
+root's Bluefile, so a closed bridge still names the move and still carries the
+fix; a dependency still on the old name compiles as written, because form is
+its producer's to judge.
 
-`blue check --fix FILE` writes `use(\"kaaneru/bpf\")` (a path written as a
-string literal; any other spelling is the author's to rewrite) and
-`kaaneru::bpf::compile`. A bidama whose Bluefile still `needs(\"bpf\", …)`
-is told so at the `use`, and the same command writes the root's row,
-`needs(\"kaaneru\", \"^0.2\")`, and relocks.",
+`blue check --fix FILE` writes `use(\"tree/kid\")` and `tree::kid::x`. A bidama
+whose Bluefile still `needs(\"kid\", …)` is told so at the `use`, and the same
+command writes the root's row, `needs(\"tree\", \"^0.2\")`, and relocks.",
     }
     B0076 {
         slug: "non-canonical-reference",

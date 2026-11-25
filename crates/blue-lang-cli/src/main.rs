@@ -294,10 +294,11 @@ enum Cmd {
     /// Check a program against every rule in the registry — unbound names,
     /// unused bindings, types, waivers — and report the typing analysis.
     ///
-    /// Like `run` and `test`, this compiles only canonical source and writes
-    /// nothing: a file that is not canonically formatted is refused, naming
-    /// `blue fmt --write`. Only `--fix` writes. A loaded dependency's form is
-    /// its producer's (`BLUE_FORM`, docs/COMPOUNDING.md).
+    /// Like `test`, and unlike `run`, this writes nothing: a file that is not
+    /// canonically formatted is reported, each difference with its code and
+    /// `blue fmt --write` as its fix. Only `--fix` writes (`blue explain
+    /// B0024` names what every door does). A loaded dependency's form is its
+    /// producer's (`BLUE_FORM`, docs/COMPOUNDING.md).
     ///
     /// Exits non-zero when any error-severity diagnostic remains. Test blocks
     /// are checked too. `blue explain CODE` says what a code means.

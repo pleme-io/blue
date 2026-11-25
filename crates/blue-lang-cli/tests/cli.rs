@@ -1361,6 +1361,67 @@ fn run_refuses_a_read_only_messy_file_and_leaves_it_alone() {
     assert_eq!(std::fs::read_to_string(&f).expect("read back"), messy);
 }
 
+#[test]
+fn every_door_does_with_a_messy_entry_what_the_door_table_says() {
+    use blue_lang_check::evolution::{Door, Layout};
+    let messy = "def f()\n  1\nend\n\nx   =   f\nx\n";
+    for door in Door::ALL {
+        for switch in [None, Some("judge"), Some("rewrite")] {
+            let name = format!("door-{}-{}", door.verb(), switch.unwrap_or("unset"));
+            let f = fresh(&name, messy);
+            let file = f.to_str().expect("utf-8 path");
+            let payload = std::env::temp_dir().join(format!("blue-cli-test-{name}.payload"));
+            let payload = payload.to_str().expect("utf-8 path");
+            let args: Vec<&str> = match door {
+                Door::Trace => vec!["trace", "f", file],
+                Door::Bundle => vec!["bundle", file, "-o", payload],
+                _ => vec![door.verb(), file],
+            };
+            let env: Vec<(&str, &str)> = switch.map(|v| ("BLUE_LAYOUT", v)).into_iter().collect();
+            let o = run_env(&args, &env);
+            let said = format!("{}{}", stdout(&o), stderr(&o));
+            let layout = door
+                .layout()
+                .map(|own| Layout::parse(switch).expect("a layout").unwrap_or(own));
+            let written = std::fs::read_to_string(&f).expect("read back") != messy;
+            assert_eq!(
+                written,
+                layout == Some(Layout::Rewrite),
+                "blue {} with BLUE_LAYOUT={switch:?} against its row {layout:?}: {said}",
+                door.verb()
+            );
+            let told = match layout {
+                Some(Layout::Rewrite) => said.contains("blue: formatted"),
+                Some(Layout::Judge) => said.contains("is not formatted"),
+                None => said.contains("B0024"),
+            };
+            assert!(
+                told,
+                "blue {} with BLUE_LAYOUT={switch:?} did not say what it did: {said}",
+                door.verb()
+            );
+        }
+    }
+}
+
+#[test]
+fn the_door_docs_say_what_the_door_table_says() {
+    let collapse = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+    let doors = collapse(&blue_lang_check::evolution::compile_doors());
+    for doc in ["docs/CANONICAL-FORMS.md", "docs/COMPOUNDING.md"] {
+        let text = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../..")
+                .join(doc),
+        )
+        .expect("the doc is read");
+        assert!(
+            collapse(&text).contains(&doors),
+            "{doc} does not say what the door table says:\n{doors}"
+        );
+    }
+}
+
 /// **A dependency is compiled as written, and never written** (2026-10-23,
 /// R1 and R3 in docs/COMPOUNDING.md): its form is its producer's. `blue
 /// test` and `blue check` through it leave it byte for byte. The importer

@@ -13,14 +13,16 @@ The same scan serves three consumers:
                     bidamas/CATALOG.md, so GitHub renders it and codesearch
                     indexes it. This is the docs.rs / pkg.go.dev role, with
                     no documentation server.
-  name_collisions   the flat-namespace gate. blue's namespace is flat across
-                    imports, so two packages defining one name break any
-                    program that imports both, far from the cause.
+  name_collisions   every name more than one package defines: the gate a
+                    distribution under blue's flat namespace needed before
+                    2026-09-29. Under per-bidama namespaces two packages may
+                    share a name, and namespace_duplicates is the gate: one
+                    package defining a name twice.
   names_shadowing   the same question asked against a list of builtin names.
 
-Because the namespace is flat, this package's own names are deliberately
-specific (md_cell, pkg_name, name_collisions): a generic `cell` or `owners`
-here would be exactly the collision it exists to catch.
+This package's own names were made specific (md_cell, pkg_name,
+name_collisions) while the namespace was flat, when a generic `cell` or
+`owners` would have been exactly the collision it exists to catch.
 
 How it reads source: as TEXT, line by line, the same view mk-bidama.nix takes
 of a Bluefile. Every def in the distribution is a top-level `def` line, so

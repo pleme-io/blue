@@ -89,12 +89,13 @@ because it lacked a closure form, citing one measurement:
 ```
 
 That measurement is real. The conclusion drawn from it was not. Blue has
-lambdas — `fn(x) … end` — and the higher-order functions were already there:
+lambdas — `(x) -> x * 2`, and `fn(x)` … `end` over several lines — and the
+higher-order functions were already there:
 
 ```
-map(fn(x) x * 2 end, [1,2,3])            => [2, 4, 6]
-filter(fn(x) x > 2 end, [1,2,3,4])       => [3, 4]
-reduce(fn(a, b) a + b end, 0, [1,2,3,4]) => 10
+map((x) -> x * 2, [1, 2, 3])             => [2, 4, 6]
+filter((x) -> x > 2, [1, 2, 3, 4])       => [3, 4]
+reduce((a, b) -> a + b, 0, [1, 2, 3, 4]) => 10
 ```
 
 What failed was Ruby's **brace-block** sugar and a method-position call. One

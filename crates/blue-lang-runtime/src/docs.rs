@@ -281,8 +281,8 @@ pub const NAMES: &[NameDoc] = names! {
     Number: "unsigned_less?" "unsigned_less?(a, b)" "Whether a is below b, each read as an unsigned 64-bit value: unsigned_less?(1, -1) is true.";
     Number: "unsigned_div" "unsigned_div(a, b)" "The whole quotient of a and b, each read as an unsigned 64-bit value. A zero divisor raises :zero_division.";
     Number: "unsigned_mod" "unsigned_mod(a, b)" "The remainder of a and b, each read as an unsigned 64-bit value. A zero divisor raises :zero_division.";
-    Number: "min" "min(x, more...)" "The smallest argument. Takes numbers, not a list: apply(min, xs).";
-    Number: "max" "max(x, more...)" "The largest argument. Takes numbers, not a list: apply(max, xs).";
+    Number: "min" "min(x, more...)" "The smallest argument. Takes numbers, not a list: min(*xs).";
+    Number: "max" "max(x, more...)" "The largest argument. Takes numbers, not a list: max(*xs).";
     Number: "inc" "inc(x)" "x + 1.";
     Number: "dec" "dec(x)" "x - 1.";
     Number: "floor" "floor(x)" "The largest Int not above x. floor(a / b) is integer division.";
@@ -291,7 +291,7 @@ pub const NAMES: &[NameDoc] = names! {
     Number: "truncate" "truncate(x)" "The Int part of x, toward zero: truncate(-3.7) is -3.";
     Number: "mod" "mod(a, b)" "Euclidean remainder, never negative; what % lowers to.";
     Number: "modulo" "modulo(a, b)" "The same as mod.";
-    Number: "rem" "rem(a, b)" "The same as mod here: mod(-7, 3), modulo and rem are all 2.";
+    Number: "rem" "rem(a, b)" "The same as mod here: rem(a, b) is read as a % b and written that way (B0036), so -7 % 3 is 2.";
     Number: "gcd" "gcd(xs...)" "Greatest common divisor of the arguments; 0 for none.";
     Number: "lcm" "lcm(xs...)" "Least common multiple of the arguments.";
     Number: "expt" "expt(base, power)" "base raised to power: expt(2, 10) is 1024.";
@@ -417,7 +417,7 @@ pub const NAMES: &[NameDoc] = names! {
     Function: "def_hash" "def_hash(f)" "The engine's identity of the definition f is bound under, as b3: and 64 hex digits: the hash of its resolved tree and @doc, with each definition it names by that one's hash, so it changes exactly when f or anything f reaches changes, never on a rename. It is the def_hash that run's crash traces and receipts name for f. Nil for a function no definition binds (a lambda, a builtin) and in a door that identifies no program (a session, an appliance); blue run, test, profile and trace identify theirs. Reads no host state; raises unless f is a function.";
     Function: "volatile" "volatile(f)" "Declares that f must run on every call: neither f nor any definition reaching it is answered from the call memo. Nil; raises unless f is a function.";
     Function: "par_map" "par_map(f, xs)" "map(f, xs), on the project's schedulers when the work pays: the first call, timed, prices the rest, and the rest runs apart when it saves more than twice what a worker costs to start. f must only compute; it and each element travel as a spawned process's do, the slices are joined in order, so the answer is map's. A callback or element that cannot travel, or a worker that raises, maps on this thread, which raises the error map raises. blue run --timings counts each parallel map.";
-    Function: "suspends" "suspends(f)" "Declares that f may suspend: it reaches receive, sleep_for, sleep_until or net_wait, directly or through what it calls. A restricted file must declare each definition that does (A-colour, B0101); one with no parameters is declared as suspends(fn() f end). Nil; raises unless f is a function.";
+    Function: "suspends" "suspends(f)" "Declares that f may suspend: it reaches receive, sleep_for, sleep_until or net_wait, directly or through what it calls. A restricted file must declare each definition that does (A-colour, B0101); one with no parameters is declared as suspends(() -> f). Nil; raises unless f is a function.";
     Function: "decorate" "decorate(f, keys-and-values...)" "f with metadata attached; it still calls as f.";
     Function: "visit" "visit(f, x)" "f(x).";
     // ── predicates ────────────────────────────────────────────────────────

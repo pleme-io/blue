@@ -510,7 +510,7 @@ pub const INFIX: &[Infix] = &[
         op: "!=",
         power: (5, 6),
         callee: "not=",
-        doc: "Exactly not(a == b) (okite D0002).",
+        doc: "The negation of `==`: `a != b` is `not (a == b)`, written this way (B0034; okite D0002).",
     },
     Infix {
         op: "<",
@@ -564,7 +564,7 @@ pub const INFIX: &[Infix] = &[
         op: "%",
         power: (9, 10),
         callee: "mod",
-        doc: "Euclidean remainder: never negative, so (0 - 7) % 3 is 2, not -1. A zero divisor is a runtime error.",
+        doc: "Euclidean remainder: never negative, so `-7 % 3` is 2, not -1. A zero divisor is a runtime error.",
     },
 ];
 
@@ -832,11 +832,11 @@ pub fn keyword_doc(word: &str) -> &'static str {
         "test" => "`test \"what must hold\" … end`: a test block, run by `blue test` and ignored by `blue run`. `test \"n\", {satisfies: [:nist_ac_6], target: f, kind: :integration, allow: [:network], fakes: [:valkey]}` declares the controls it verifies, the definition it targets, its kind, the host capabilities it runs held to and the fakes it stands up (B0068, B0069).",
         "assert" => "`assert expr`: inside a test, fail it unless `expr` is truthy; the failure quotes the expression.",
         "assert_panics" => "`assert_panics expr`: inside a test, pass only when `expr`, run in a child held to a pure frame, ends on a capability breach with no host call made.",
-        "fn" => "`fn(x) x * 2 end`: an anonymous function, a value. Blue has no brace or do blocks.",
+        "fn" => "`fn(x)`, its statements and `end`: an anonymous function whose body spans lines, a value. One expression is written `(x) -> x * 2`, and a one-line `fn … end` is written that way (B0024). Blue has no brace or do blocks.",
         "case" => "`case v when 1 … when 2 … else … end`: compares with `==`; `when point?` takes a value of a record the program declares. A case over a union's arms names every arm or has an `else` (B0081). A `when` destructures: `when rect(w, h)`, `when [x, *rest]`, `when {name:}` bind the names they hold.",
         "return" => "`return x` ends a branch of an `if` or `case` in a def body: the rest of the body becomes the branches that did not return, so it costs nothing at run time. Anywhere else it is refused (B0080).",
-        "do" => "Reserved and refused: blue has no do-blocks. Pass `fn(x) … end` instead.",
-        "end" => "Closes `def`, `defmacro`, `if`, `case`, `fn`, `test` and `quote`.",
+        "do" => "Reserved and refused: blue has no do-blocks. Pass a function instead: `(x) -> x * 2`, or `fn(x)` over several lines.",
+        "end" => "Closes `def`, `defmacro`, `if`, `case`, `begin`, `fn`, `test` and `quote`.",
         "else" => "The branch of `if` or `case` taken when nothing before it matched.",
         "elsif" => "A further condition in an `if` chain; an `else` holding only an `if` is written `elsif` (B0027).",
         "true" => "The boolean true.",

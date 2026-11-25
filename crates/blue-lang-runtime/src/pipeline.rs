@@ -1995,8 +1995,8 @@ pub fn program_names(program: &crate::uses::ResolvedProgram, builtins: &NameTabl
         let at = import.span.start;
         entry.use_at = Some(entry.use_at.map_or(at, |a| a.min(at)));
     }
-    // A moved bidama's old name qualifies what it loaded: `kaaneru::bpf::x` after
-    // `use("kaaneru/bpf")` is `kaaneru::bpf::x` while the bridge stands (B0074).
+    // A moved bidama's old name qualifies what it loaded: `bpf::x` after
+    // `use("bpf")` is `kaaneru::bpf::x` while the bridge stands (B0074).
     for b in program.bridged() {
         if let Some((file, _)) = program.imports().get(b.import) {
             imports
@@ -2784,7 +2784,7 @@ pub fn form_diagnostics_against(text: &str, formatted: &str) -> Vec<blue_lang_ch
     if formatted.trim_end() == text.trim_end() {
         return Vec::new();
     }
-    let help = "`blue fmt --write FILE` writes it; no compile door writes a file (`BLUE_LAYOUT=rewrite` restores formatting in place)";
+    let help = blue_lang_check::evolution::layout_help();
     let mut out: Vec<Diagnostic> = blue_lang_syntax::spelling_notes(text)
         .unwrap_or_default()
         .into_iter()
@@ -2796,13 +2796,13 @@ pub fn form_diagnostics_against(text: &str, formatted: &str) -> Vec<blue_lang_ch
             };
             Diagnostic::new(spelling_code(n.spelling), message, n.span)
                 .at_top_level(0)
-                .with_help(help)
+                .with_help(help.as_str())
         })
         .collect();
     out.extend(
         literal_diagnostics(text)
             .into_iter()
-            .map(|d| d.with_help(help)),
+            .map(|d| d.with_help(help.as_str())),
     );
     if let Some(fixed) = blue_lang_syntax::shebang::canonical(text) {
         let written = text.split('\n').next().unwrap_or_default();
@@ -2835,7 +2835,7 @@ pub fn form_diagnostics_against(text: &str, formatted: &str) -> Vec<blue_lang_ch
                 tatara_lisp::Span::new(start, end),
             )
             .at_top_level(0)
-            .with_help(help),
+            .with_help(help.as_str()),
         );
     }
     out.sort_by_key(|d| (d.span.start, d.code));

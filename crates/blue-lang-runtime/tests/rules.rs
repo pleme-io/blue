@@ -71,7 +71,7 @@ impl Loader for Imports {
     }
 
     /// A name no witness bidama is, whose last segment one witness level
-    /// is, moved there at 0.1.1: B0074's `bpf` is `kaaneru/bpf`.
+    /// is, moved there at 0.1.1: B0074's `kid` is `tree/kid`.
     fn moved(&self, name: &str) -> Option<blue_lang_runtime::uses::PackageMove> {
         if self.0.iter().any(|(n, _)| *n == name) {
             return None;
@@ -190,8 +190,22 @@ fn codes_as(
     package: Option<&'static str>,
     role: Option<&'static str>,
 ) -> Vec<Code> {
+    diagnostics_as(src, imports, frontend, package, role)
+        .unwrap_or_else(|e| panic!("{src:?}: {e}"))
+        .iter()
+        .map(|d| d.code)
+        .collect()
+}
+
+fn diagnostics_as(
+    src: &str,
+    imports: &'static [(&'static str, &'static str)],
+    frontend: Option<&'static str>,
+    package: Option<&'static str>,
+    role: Option<&'static str>,
+) -> Result<Vec<blue_lang_check::Diagnostic>, RunError> {
     if let Some(d) = syntax_diagnostic(src) {
-        return vec![d.code];
+        return Ok(vec![d]);
     }
     let surface = FullSurface::new();
     let path = surface
@@ -205,18 +219,17 @@ fn codes_as(
         &Imports(imports, frontend, package, role),
         None,
         Checking::WithTests,
-    )
-    .unwrap_or_else(|e| panic!("{src:?}: {e}"));
+    )?;
     // A rule still being ratcheted in is computed and not enforced: its
     // witness fires into `census`.
-    checked
+    Ok(checked
         .outcome
         .diagnostics
         .iter()
         .chain(&checked.outcome.census)
-        .chain(&blue_lang_runtime::pipeline::form_diagnostics(src))
-        .map(|d| d.code)
-        .collect()
+        .cloned()
+        .chain(blue_lang_runtime::pipeline::form_diagnostics(src))
+        .collect())
 }
 
 fn codes_of(src: &str) -> Vec<Code> {
@@ -761,4 +774,312 @@ fn a_declared_fake_is_discharged_only_by_a_point_its_test_reaches() {
         Vec::<Code>::new(),
         "an effect of its own file"
     );
+}
+
+struct Taught {
+    at: String,
+    text: String,
+    own: Option<Code>,
+}
+
+fn taught() -> Vec<Taught> {
+    let mut out = Vec::new();
+    let mut push = |at: String, text: &str, own: Option<Code>| {
+        out.push(Taught {
+            at,
+            text: text.to_string(),
+            own,
+        });
+    };
+    for f in blue_lang_syntax::FORMS {
+        push(format!("the form `{}`", f.example), f.doc, None);
+    }
+    for o in blue_lang_syntax::INFIX {
+        push(format!("the operator `{}`", o.op), o.doc, None);
+    }
+    for w in blue_lang_syntax::SURFACE_KEYWORDS
+        .iter()
+        .chain(blue_lang_syntax::BLOCK_KEYWORDS)
+        .chain(blue_lang_syntax::OPERATOR_KEYWORDS)
+    {
+        push(
+            format!("the keyword `{w}`"),
+            blue_lang_syntax::keyword_doc(w),
+            None,
+        );
+    }
+    for n in blue_lang_runtime::docs::NAMES {
+        push(format!("the name `{}`", n.name), n.doc, None);
+    }
+    for r in RULES {
+        push(format!("{}'s law", r.code), r.law, Some(r.code));
+        push(
+            format!("{}'s explanation", r.code),
+            r.explanation,
+            Some(r.code),
+        );
+        let shown =
+            diagnostics_as(r.witness, r.imports, r.frontend, r.package, r.role).unwrap_or_default();
+        for d in shown.iter().filter(|d| d.code == r.code) {
+            let said = format!("{}\n{}", d.message, d.help.clone().unwrap_or_default());
+            push(format!("{}'s diagnostic", r.code), &said, Some(r.code));
+        }
+    }
+    out
+}
+
+fn collapse(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn code_spans(text: &str) -> (Vec<String>, String) {
+    let mut spans = Vec::new();
+    let mut prose = String::new();
+    let mut rest = text;
+    while let Some(open) = rest.find('`') {
+        prose.push_str(&rest[..open]);
+        prose.push(' ');
+        let after = &rest[open + 1..];
+        let Some(close) = after.find('`') else {
+            rest = after;
+            break;
+        };
+        spans.push(collapse(&after[..close]));
+        rest = &after[close + 1..];
+    }
+    prose.push_str(rest);
+    (spans, prose)
+}
+
+fn name_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_'
+}
+
+fn call_end(cs: &[char], open: usize) -> Option<usize> {
+    let mut depth = 0usize;
+    let mut quoted = false;
+    let mut i = open;
+    while i < cs.len() {
+        let c = cs[i];
+        if quoted {
+            if c == '\\' {
+                i += 1;
+            } else if c == '"' {
+                quoted = false;
+            }
+        } else if c == '"' {
+            quoted = true;
+        } else if matches!(c, '(' | '[' | '{') {
+            depth += 1;
+        } else if matches!(c, ')' | ']' | '}') {
+            depth = depth.checked_sub(1)?;
+            if depth == 0 {
+                return Some(i + 1);
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+fn prose_calls(prose: &str) -> Vec<String> {
+    let cs: Vec<char> = prose.chars().collect();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < cs.len() {
+        let starts = (cs[i].is_ascii_alphabetic() || cs[i] == '_')
+            && (i == 0 || !(name_char(cs[i - 1]) || matches!(cs[i - 1], ':' | '.' | '"' | '\'')));
+        if !starts {
+            i += 1;
+            continue;
+        }
+        let mut j = i;
+        while j < cs.len()
+            && (name_char(cs[j])
+                || (cs[j] == ':' && cs.get(j + 1) == Some(&':'))
+                || (cs[j] == ':' && j > 0 && cs[j - 1] == ':'))
+        {
+            j += 1;
+        }
+        if j < cs.len() && matches!(cs[j], '?' | '!') {
+            j += 1;
+        }
+        let Some(end) = (cs.get(j) == Some(&'('))
+            .then(|| call_end(&cs, j))
+            .flatten()
+        else {
+            i = j.max(i + 1);
+            continue;
+        };
+        let mut end = end;
+        if cs[i..j].iter().collect::<String>() == "fn" {
+            let tail: String = cs[end..].iter().collect();
+            if let Some(e) = tail.find(" end") {
+                end += tail[..e + 4].chars().count();
+            }
+        }
+        out.push(collapse(&cs[i..end].iter().collect::<String>()));
+        i = end;
+    }
+    out
+}
+
+fn judged(span: &str) -> bool {
+    let word = !span.contains(char::is_whitespace);
+    let kebab = span
+        .as_bytes()
+        .windows(3)
+        .any(|w| w[0].is_ascii_alphabetic() && w[1] == b'-' && w[2].is_ascii_alphabetic());
+    let assignment = span.split_once('=').is_some_and(|(k, _)| {
+        !k.is_empty()
+            && k.chars()
+                .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
+    });
+    !(span.contains('…')
+        || span.contains("...")
+        || (word && (span.contains('/') || kebab))
+        || assignment)
+        && blue_lang_syntax::parse_program(span).is_ok()
+}
+
+fn written(span: &str, surface: &std::path::Path) -> Option<String> {
+    blue_lang_pkg::canonical::format_with(
+        &Imports(&[], None, None, None),
+        &surface.join("doc.b"),
+        span,
+    )
+    .ok()
+}
+
+fn cites(text: &str, code: Code) -> bool {
+    text.contains(code.as_str())
+}
+
+fn misteaching(t: &Taught, span: &str, whole: bool, surface: &std::path::Path) -> Option<String> {
+    let blue = written(span, surface)?;
+    let same = if whole {
+        blue.trim_end() == span.trim_end()
+    } else {
+        collapse(&blue) == collapse(span)
+    };
+    if same {
+        return None;
+    }
+    let read = diagnostics_as(span, &[], None, None, None)
+        .unwrap_or_default()
+        .iter()
+        .any(|d| Some(d.code) == t.own || cites(&t.text, d.code));
+    (!read).then(|| {
+        let (was, is) = if whole {
+            (format!("{span:?}"), format!("{:?}", blue.trim_end()))
+        } else {
+            (format!("`{span}`"), format!("`{}`", collapse(&blue)))
+        };
+        format!(
+            "{}: {was} is written {is}; teach the spelling blue writes, or cite the rule that rewrites it",
+            t.at
+        )
+    })
+}
+
+fn misteachings(texts: &[Taught], examples: &[(&Taught, &str)]) -> Vec<String> {
+    let surface = FullSurface::new();
+    let mut out = Vec::new();
+    for t in texts {
+        let (spans, prose) = code_spans(&t.text);
+        for span in spans.into_iter().chain(prose_calls(&prose)) {
+            if judged(&span) {
+                out.extend(misteaching(t, &span, false, &surface.0));
+            }
+        }
+    }
+    for (t, example) in examples {
+        out.extend(misteaching(t, example, true, &surface.0));
+    }
+    out
+}
+
+#[test]
+fn every_spelling_a_doc_teaches_is_one_blue_writes() {
+    let texts = taught();
+    let rows: Vec<Taught> = blue_lang_syntax::FORMS
+        .iter()
+        .map(|f| Taught {
+            at: format!("the form `{}`'s example", f.example),
+            text: f.doc.to_string(),
+            own: None,
+        })
+        .collect();
+    let examples: Vec<(&Taught, &str)> = rows
+        .iter()
+        .zip(blue_lang_syntax::FORMS)
+        .map(|(t, f)| (t, f.example))
+        .collect();
+    let wrong = misteachings(&texts, &examples);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn the_doc_gate_refuses_a_planted_spelling_and_passes_a_cited_one() {
+    let at = |text: &str| Taught {
+        at: "a planted doc".to_string(),
+        text: text.to_string(),
+        own: None,
+    };
+    for planted in [
+        "Pass `fn(x) x * 2 end` as the function.",
+        "Read the first with nth(0, xs).",
+        "Takes numbers: apply(max, xs).",
+        "List the names: `use(\"retsu\", [:first, :size])`.",
+        "Pass it as a value: fn() now_ms end.",
+    ] {
+        assert_eq!(
+            misteachings(&[at(planted)], &[]).len(),
+            1,
+            "the gate let `{planted}` through"
+        );
+    }
+    for taught in [
+        "Pass `(x) -> x * 2` as the function.",
+        "`nth(0, xs)` is written `xs[0]` (B0066).",
+        "A one-line `fn(x) x * 2 end` is written as the arrow (B0024).",
+        "The path `kaaneru/bpf` and `BLUE_LAYOUT=judge` are not blue.",
+    ] {
+        assert_eq!(misteachings(&[at(taught)], &[]), Vec::<String>::new());
+    }
+    let row = at("A definition.");
+    assert_eq!(
+        misteachings(&[], &[(&row, "def f()\n  1\nend")]),
+        Vec::<String>::new()
+    );
+    assert_eq!(misteachings(&[], &[(&row, "def f() 1 end")]).len(), 1);
+}
+
+#[test]
+fn the_use_a_fix_adds_is_written_as_blue_writes_it() {
+    const P: &[(&str, &str)] = &[
+        ("kagi_a", "def kagi()\n  1\nend\n\ndef kagj()\n  2\nend\n"),
+        (
+            "kagi_b",
+            "use(\"kagi_a\")\n\ndef b()\n  kagi_a::kagi\nend\n",
+        ),
+    ];
+    let shown = diagnostics_as("use(\"kagi_b\")\n\nkagi + kagj\n", P, None, None, None)
+        .expect("the program is checked");
+    let added: Vec<&str> = shown
+        .iter()
+        .filter(|d| d.code == Code::B0012)
+        .flat_map(|d| &d.fixes)
+        .flat_map(|f| &f.edits)
+        .map(|e| e.replacement.as_str())
+        .filter(|r| r.contains("use("))
+        .collect();
+    assert!(!added.is_empty(), "no B0012 fix adds a use: {shown:?}");
+    for line in added {
+        assert!(
+            line.starts_with("use(\"kagi_a\", %i[kagi kagj])"),
+            "the fix adds `{}`",
+            line.trim_end()
+        );
+    }
 }

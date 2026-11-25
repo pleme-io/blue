@@ -13,7 +13,7 @@
 //! | variable | values | default | what it decides |
 //! |---|---|---|---|
 //! | `BLUE_FORM` | `own`, `none`, `all` | `own` | whose form this blue judges: the entry's only, nobody's (a build under a consumer's blue), or every file's |
-//! | `BLUE_LAYOUT` | `judge`, `rewrite` | the door's: `judge` for `test` and `check`, `rewrite` for `run` | what a compile door does with a non-canonical entry: refuse it naming `blue fmt --write`, or rewrite it in place |
+//! | `BLUE_LAYOUT` | `judge`, `rewrite` | the door's ([`Door::layout`]): `judge` for `test` and `bundle`, `rewrite` for `run`, `profile` and `trace`; `check` reads neither and writes nothing | what a compile door does with a non-canonical entry: refuse it naming `blue fmt --write`, or rewrite it in place |
 //!
 //! **Form is what a machine fix can change.** A rule whose fix is
 //! [`FixKind::Machine`] preserves meaning by its row's contract, so a violation
@@ -90,13 +90,93 @@ impl FormJudge {
 /// What a compile door does with a non-canonical entry.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Layout {
-    /// Refuse it, naming `blue fmt --write`: `blue test` and `blue check`,
+    /// Refuse it, naming `blue fmt --write`: `blue test` and `blue bundle`,
     /// which never write a file.
     #[default]
     Judge,
     /// Rewrite it in place, then compile it: `blue run`'s door, and every
     /// door's until 2026-10-23.
     Rewrite,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Door {
+    Run,
+    Profile,
+    Trace,
+    Test,
+    Bundle,
+    Check,
+}
+
+impl Door {
+    pub const ALL: [Self; 6] = [
+        Self::Run,
+        Self::Profile,
+        Self::Trace,
+        Self::Test,
+        Self::Bundle,
+        Self::Check,
+    ];
+
+    #[must_use]
+    pub const fn verb(self) -> &'static str {
+        match self {
+            Self::Run => "run",
+            Self::Profile => "profile",
+            Self::Trace => "trace",
+            Self::Test => "test",
+            Self::Bundle => "bundle",
+            Self::Check => "check",
+        }
+    }
+
+    #[must_use]
+    pub const fn layout(self) -> Option<Layout> {
+        match self {
+            Self::Run | Self::Profile | Self::Trace => Some(Layout::Rewrite),
+            Self::Test | Self::Bundle => Some(Layout::Judge),
+            Self::Check => None,
+        }
+    }
+}
+
+fn named_doors(layout: Option<Layout>) -> String {
+    let names: Vec<String> = Door::ALL
+        .iter()
+        .filter(|d| d.layout() == layout)
+        .map(|d| format!("`blue {}`", d.verb()))
+        .collect();
+    match names.split_last() {
+        Some((last, [])) => last.clone(),
+        Some((last, rest)) => format!("{} and {last}", rest.join(", ")),
+        None => String::new(),
+    }
+}
+
+#[must_use]
+pub fn compile_doors() -> String {
+    format!(
+        "{} format a writable entry in place and say so, and {} refuse it naming `blue fmt --write`; `{env}=judge` or `{env}=rewrite` overrides either",
+        named_doors(Some(Layout::Rewrite)),
+        named_doors(Some(Layout::Judge)),
+        env = Layout::ENV,
+    )
+}
+
+#[must_use]
+pub fn doors() -> String {
+    format!(
+        "{}. {} reports it and writes nothing, and `blue check --fix` writes it.",
+        compile_doors(),
+        named_doors(None),
+    )
+}
+
+#[must_use]
+pub fn layout_help() -> String {
+    "`blue fmt --write FILE` writes it, and `blue explain B0024` names what each door does with it"
+        .to_string()
 }
 
 impl Layout {
@@ -335,6 +415,23 @@ mod tests {
         );
         for judge in [FormJudge::Own, FormJudge::None, FormJudge::All] {
             assert!(judge.reports(Code::B0001, false), "{judge:?} hides meaning");
+        }
+    }
+
+    #[test]
+    fn the_layout_rule_names_what_every_door_does() {
+        let collapse = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+        let explained = collapse(Code::B0024.rule().explanation);
+        assert!(
+            explained.contains(&collapse(&doors())),
+            "B0024's explanation does not say what the door table says:\n{}",
+            doors()
+        );
+        for door in Door::ALL {
+            assert!(
+                doors().contains(&format!("`blue {}`", door.verb())),
+                "{door:?}"
+            );
         }
     }
 

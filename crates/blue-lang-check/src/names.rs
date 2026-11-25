@@ -950,34 +950,39 @@ impl NameTable {
                 }
             }
         }
+        self.meant(&fits, n)
+    }
+
+    fn meant(&self, fits: &BTreeSet<&str>, n: &str) -> LevelHit {
         let defining: Vec<&str> = fits
             .iter()
             .copied()
             .filter(|l| self.bidama(l).is_some_and(|s| s.get(n).is_some()))
             .collect();
-        match (defining.as_slice(), fits.len()) {
-            ([one], _) => LevelHit::Level((*one).to_string()),
-            ([], 0) => LevelHit::Miss,
-            ([], 1) => LevelHit::Level(fits.iter().next().copied().unwrap_or(q).to_string()),
-            ([], _) => LevelHit::Ambiguous(fits.iter().map(ToString::to_string).collect()),
-            (many, _) => LevelHit::Ambiguous(many.iter().map(ToString::to_string).collect()),
+        let all: Vec<&str> = fits.iter().copied().collect();
+        match (defining.as_slice(), all.as_slice()) {
+            ([one], _) | ([], [one]) => LevelHit::Level((*one).to_string()),
+            ([], []) => LevelHit::Miss,
+            ([], many) | (many, _) => {
+                LevelHit::Ambiguous(many.iter().map(ToString::to_string).collect())
+            }
         }
     }
 
-    /// How a file could reach a level that `q` names the tail of, when `q`
-    /// starts too low: `sub::deep` for `deep` after `use("caixa")`.
-    fn relative_spellings(&self, q: &str, own: &Namespace, top_level: usize) -> Vec<String> {
+    fn level_below(&self, q: &str, n: &str, own: &Namespace, top_level: usize) -> LevelHit {
         let tail = format!("/{q}");
-        let mut out = BTreeSet::new();
-        for root in self.roots_of(own, top_level) {
-            let below = format!("{root}/");
-            for level in self.levels() {
-                if let (Some(rel), true) = (level.strip_prefix(&below), level.ends_with(&tail)) {
-                    out.insert(blue_lang_syntax::spell_level(rel));
-                }
-            }
-        }
-        out.into_iter().collect()
+        let roots = self.roots_of(own, top_level);
+        let fits: BTreeSet<&str> = self
+            .levels()
+            .into_iter()
+            .filter(|l| {
+                l.ends_with(&tail)
+                    && roots
+                        .iter()
+                        .any(|r| l.strip_prefix(r).is_some_and(|rest| rest.starts_with('/')))
+            })
+            .collect();
+        self.meant(&fits, n)
     }
 
     /// What a level holds, for a miss to name: `None` for a bidama with no
@@ -1806,6 +1811,18 @@ fn collect_symbols(form: &Spanned, out: &mut BTreeSet<String>) {
     }
 }
 
+fn write_fix(span: Span, original: String, replacement: String) -> Fix {
+    Fix {
+        message: format!("write `{replacement}`"),
+        edits: vec![Edit {
+            span,
+            original,
+            replacement,
+        }],
+        applicability: Applicability::MachineApplicable,
+    }
+}
+
 impl<'t> Walker<'t> {
     fn new(table: &'t NameTable, unused_for: &'t dyn Fn(usize) -> bool) -> Self {
         Walker {
@@ -2591,34 +2608,47 @@ impl Walker<'_> {
                     span,
                 )
                 .at_top_level(self.top_level);
-                let relative = self
-                    .table
-                    .relative_spellings(pkg, &self.own, self.top_level);
-                let d = if relative.is_empty() {
-                    d.with_help(format!(
-                        "add `use(\"{pkg}\")` to the file's imports (and `needs(\"{}\", …)` to its Bluefile, inside a bidama)",
-                        blue_lang_syntax::root_of(pkg)
-                    ))
-                } else {
-                    let spelled: Vec<String> =
-                        relative.iter().map(|r| format!("`{r}::{n}`")).collect();
-                    d.with_help(format!(
-                        "a path starts at the level below an import: write {}",
-                        spelled.join(" or ")
-                    ))
-                };
-                let d =
-                    if matches!(self.own, Namespace::File(_)) && self.table.bidama(pkg).is_some() {
-                        let line = format!("use(\"{pkg}\")");
+                let full: Vec<String> =
+                    match self.table.level_below(pkg, n, &self.own, self.top_level) {
+                        LevelHit::Level(level) => vec![level],
+                        LevelHit::Ambiguous(levels) => levels,
+                        LevelHit::Miss => Vec::new(),
+                    }
+                    .iter()
+                    .map(|l| format!("{}::{n}", blue_lang_syntax::spell_level(l)))
+                    .collect();
+                let line = format!("use(\"{pkg}\")");
+                let add_use =
+                    matches!(self.own, Namespace::File(_)) && self.table.bidama(pkg).is_some();
+                let import = format!(
+                    "add `{line}` to the file's imports (and `needs(\"{}\", …)` to its Bluefile, inside a bidama)",
+                    blue_lang_syntax::root_of(pkg)
+                );
+                let spelled: Vec<String> = full.iter().map(|f| format!("`{f}`")).collect();
+                let spelled = spelled.join(" or ");
+                let d = d.with_help(match (full.is_empty(), add_use) {
+                    (true, _) => import,
+                    (false, false) => {
+                        format!("a qualified name is the full path of its level: write {spelled}")
+                    }
+                    (false, true) => format!(
+                        "{import}; or, for a level below an import, write its full path, {spelled}"
+                    ),
+                });
+                let d = match (add_use, full.as_slice()) {
+                    (true, _) => {
                         let edit = self.use_insertion(self.top_level, &line);
                         d.with_fix(Fix {
                             message: format!("add `{line}`"),
                             edits: vec![edit],
                             applicability: Applicability::MachineApplicable,
                         })
-                    } else {
-                        d
-                    };
+                    }
+                    (false, [one]) => {
+                        d.with_fix(write_fix(span, format!("{written}::{n}"), one.clone()))
+                    }
+                    (false, _) => d,
+                };
                 self.diagnostics.push(d);
                 return;
             }
@@ -2662,15 +2692,7 @@ impl Walker<'_> {
             span,
         )
         .at_top_level(self.top_level)
-        .with_fix(Fix {
-            message: format!("write `{full}`"),
-            edits: vec![Edit {
-                span,
-                original: format!("{written}::{n}"),
-                replacement: full,
-            }],
-            applicability: Applicability::MachineApplicable,
-        });
+        .with_fix(write_fix(span, format!("{written}::{n}"), full));
         self.diagnostics.push(d);
     }
 

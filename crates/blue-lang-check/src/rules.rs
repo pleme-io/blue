@@ -408,8 +408,13 @@ reaches only what it says it depends on, so no reference can work by the
 accident of some other file having loaded the package.
 
 A bidama may be a tree. `use(\"thing/sub\")` reaches that level and everything
-below it, each by its full path: `thing::sub::waka::x`. A shorter tail of that
-path is the same name written another way, and B0076 writes the full path.
+below it, each by its full path: `thing::sub::waka::x`. A shorter tail that
+starts no lower than the first step below the import, `sub::waka::x` or
+`waka::x`, is the same name written another way, and B0076 writes the full
+path. A tail that starts lower, `deep::x` for `thing::sub::waka::deep::x`,
+reaches nothing, which is this rule: its help writes the full path, and
+`blue check --fix` writes it when one level is meant, the only one the tail
+fits or the only one that defines the name.
 
 To comply, add the `use` — or, if a builtin was meant, write `blue::first`.
 In a script whose program has loaded the bidama, `blue check --fix` adds

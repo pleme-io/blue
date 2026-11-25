@@ -152,10 +152,94 @@ fn a_tail_of_a_path_is_refused_and_fixed_to_the_full_path() {
 
 #[test]
 fn a_shortcut_that_starts_too_low_is_refused_with_the_path_that_works() {
-    let d = diagnostics("use(\"thing\")\n\ndeep::bottom\n");
+    let src = "use(\"thing\")\n\ndeep::bottom\n";
+    let d = diagnostics(src);
     assert_eq!(d.len(), 1, "{d:?}");
     assert_eq!(d[0].0, Code::B0010);
-    assert!(d[0].2.contains("`sub::waka::deep::bottom`"), "{d:?}");
+    assert!(
+        d[0].2.contains("write `thing::sub::waka::deep::bottom`"),
+        "{d:?}"
+    );
+    let written = fixed(src);
+    assert_eq!(
+        written,
+        "use(\"thing\")\n\nthing::sub::waka::deep::bottom\n"
+    );
+    assert!(codes(&written).is_empty(), "{:?}", diagnostics(&written));
+    assert_eq!(text(&written), "bottom");
+}
+
+#[test]
+fn a_shortcut_too_low_under_two_imports_is_fixed_only_where_one_level_defines_it() {
+    const TWO: &[(&str, &str)] = &[
+        ("one", "def a()\n  1\nend\n"),
+        ("one/mid", "def b()\n  1\nend\n"),
+        (
+            "one/mid/deep",
+            "def word()\n  \"one\"\nend\n\ndef alone()\n  \"alone\"\nend\n",
+        ),
+        ("two", "def a()\n  2\nend\n"),
+        ("two/mid", "def b()\n  2\nend\n"),
+        ("two/mid/deep", "def word()\n  \"two\"\nend\n"),
+    ];
+    let check = |src: &str| {
+        check_entry(Entry::anonymous(src), &Tree(TWO), None, Checking::Program)
+            .expect("check")
+            .outcome
+            .diagnostics
+    };
+    let imports = "use(\"one\")\nuse(\"two\")\n\n";
+    let both = check(&format!("{imports}deep::word\n"));
+    assert_eq!(both.len(), 1, "{both:?}");
+    assert_eq!(both[0].code, Code::B0010);
+    assert!(
+        both[0]
+            .help
+            .as_deref()
+            .is_some_and(|h| h.contains("`one::mid::deep::word` or `two::mid::deep::word`")),
+        "{both:?}"
+    );
+    assert!(both[0].fixes.is_empty(), "{both:?}");
+    let src = format!("{imports}deep::alone\n");
+    let one = check(&src);
+    assert_eq!(one.len(), 1, "{one:?}");
+    let written = blue_lang_check::fixes::apply_machine_fixes(&one, &|_| true, &src).0;
+    assert_eq!(written, format!("{imports}one::mid::deep::alone\n"));
+    assert!(check(&written).is_empty(), "{written}");
+}
+
+#[test]
+fn a_shortcut_too_low_that_names_a_loaded_bidama_keeps_its_use_fix() {
+    const LOADED: &[(&str, &str)] = &[
+        ("one", "use(\"deep\")\n\ndef a()\n  deep::word\nend\n"),
+        ("one/mid", "def b()\n  1\nend\n"),
+        ("one/mid/deep", "def word()\n  \"low\"\nend\n"),
+        ("deep", "def word()\n  \"top\"\nend\n"),
+    ];
+    let check = |src: &str| {
+        check_entry(
+            Entry::anonymous(src),
+            &Tree(LOADED),
+            None,
+            Checking::Program,
+        )
+        .expect("check")
+        .outcome
+        .diagnostics
+    };
+    let src = "use(\"one\")\n\ndeep::word\n";
+    let d = check(src);
+    assert_eq!(d.len(), 1, "{d:?}");
+    assert_eq!(d[0].code, Code::B0010);
+    let help = d[0].help.clone().unwrap_or_default();
+    assert!(
+        help.starts_with("add `use(\"deep\")`") && help.ends_with("`one::mid::deep::word`"),
+        "{help}"
+    );
+    let written = blue_lang_check::fixes::apply_machine_fixes(&d, &|_| true, src).0;
+    assert!(written.contains("use(\"deep\")"), "{written}");
+    assert!(written.ends_with("\ndeep::word\n"), "{written}");
+    assert!(check(&written).is_empty(), "{written}");
 }
 
 #[test]

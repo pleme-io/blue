@@ -17,16 +17,18 @@ use std::process::{Command, Output};
 /// tests, which is how this finds the just-built `blue` rather than whatever
 /// is on `PATH`.
 ///
-/// Blue's three environment inputs are **cleared**, so a developer who has a
-/// distribution on `BLUE_PATH` or a deployed `~/.config/blue/blue.yaml` does
-/// not get different results from CI. A test that passes only on an unconfigured
-/// machine is the "passes locally" class this repo already paid for once with
-/// `lld`.
+/// Blue's environment inputs are **cleared**, so a developer who has a
+/// distribution on `BLUE_PATH`, a deployed `~/.config/blue/blue.yaml` or a
+/// `BLUE_FORM` or `BLUE_LAYOUT` in the shell does not get different results
+/// from CI. A test that passes only on an unconfigured machine is the "passes
+/// locally" class this repo already paid for once with `lld`.
 fn blue() -> Command {
     let mut c = Command::new(env!("CARGO_BIN_EXE_blue"));
     c.env_remove("BLUE_PATH")
         .env_remove("BLUE_CONFIG")
-        .env_remove("BLUE_TIER");
+        .env_remove("BLUE_TIER")
+        .env_remove("BLUE_FORM")
+        .env_remove("BLUE_LAYOUT");
     c
 }
 

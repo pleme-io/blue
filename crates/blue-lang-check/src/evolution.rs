@@ -7,8 +7,10 @@
 //! command that applies it. A break without a fixer is a gap in blue, fixed in
 //! blue, never in the consumer (`docs/COMPOUNDING.md`).
 //!
-//! Two typed switches live here, both read from the environment so every door
-//! (`run`, `test`, `check`, every bidama build) reads the same value:
+//! Two typed switches live here, both read from the environment: `BLUE_FORM`
+//! by every door (`run`, `test`, `check`, every bidama build), and
+//! `BLUE_LAYOUT` by the doors that compile an entry, `run`, `profile`,
+//! `trace`, `test` and `bundle`:
 //!
 //! | variable | values | default | what it decides |
 //! |---|---|---|---|

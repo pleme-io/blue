@@ -295,8 +295,10 @@ enum Cmd {
     /// unused bindings, types, waivers — and report the typing analysis.
     ///
     /// Like `test`, and unlike `run`, this writes nothing: a file that is not
-    /// canonically formatted is reported, each difference with its code and
-    /// `blue fmt --write` as its fix. Only `--fix` writes (`blue explain
+    /// canonically formatted is reported by code, each spelling the formatter
+    /// rewrites where it stands, and when there is none the layout once, as
+    /// B0024 at its first differing line. `blue check --fix` or `blue fmt
+    /// --write` writes them, and only `--fix` writes here (`blue explain
     /// B0024` names what every door does). A loaded dependency's form is its
     /// producer's (`BLUE_FORM`, docs/COMPOUNDING.md).
     ///

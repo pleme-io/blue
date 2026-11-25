@@ -25,10 +25,11 @@ Two corollaries make "nobody has to upgrade" true:
    is what a closure delivers). A file's form is judged by the blue its producer
    pins; a consumer judges a dependency only on meaning. A consumer never fails
    because a dependency is written for another blue.
-2. **A test never writes.** `blue test` and `blue check` read and never
-   write. Besides `blue run`, `blue profile` and `blue trace`, which format
-   their own entry, only an explicit write (`blue fmt --write`, `blue check
-   --fix`) changes a file.
+2. **A test never writes.** By default `blue test` and `blue check` read and
+   never write: only `BLUE_LAYOUT=rewrite` makes `blue test` format its entry,
+   and `blue check` writes nothing under either value. Besides `blue run`,
+   `blue profile` and `blue trace`, which format their own entry, only an
+   explicit write (`blue fmt --write`, `blue check --fix`) changes a file.
 
 ## The switches
 

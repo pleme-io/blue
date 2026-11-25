@@ -138,6 +138,11 @@ only part of a program a machine cannot reconstruct."
     /// file that has it.
     #[error("refusing to format: the rendering would lose a `@doc` or `@moduledoc` text")]
     LostDocumentation,
+    #[error(
+        "refusing to format: the rendering changes what {forms} means, so nothing is written; \
+a rendering must lower to the tree it prints"
+    )]
+    ChangedMeaning { forms: String },
 }
 
 fn doc_texts(src: &str) -> Vec<String> {
@@ -172,7 +177,7 @@ fn doc_texts(src: &str) -> Vec<String> {
 /// 52 files on 2026-09-27.
 pub fn format_source_lossless(src: &str) -> Result<String, FormatError> {
     let tree = blue_lang_syntax::parse_program_documented(src)?;
-    format_tree_lossless(src, &tree)
+    lossless(src, &tree, true)
 }
 
 /// [`format_source_lossless`] for a caller that already holds `src`'s tree,
@@ -183,12 +188,17 @@ pub fn format_source_lossless(src: &str) -> Result<String, FormatError> {
 /// output that does not carry every doc text of `src` is refused, as a lost
 /// comment is.
 pub fn format_tree_lossless(src: &str, tree: &[Spanned]) -> Result<String, FormatError> {
+    lossless(src, tree, false)
+}
+
+fn lossless(src: &str, tree: &[Spanned], parse_of_src: bool) -> Result<String, FormatError> {
+    let written = blue_lang_syntax::try_op::narrow(src, tree.to_vec());
     let tree = blue_lang_syntax::guard::raise(
         src,
         blue_lang_syntax::doc::redocument(
             src,
             blue_lang_syntax::union::raise(blue_lang_syntax::try_op::raise(
-                blue_lang_syntax::pattern::raise(tree.to_vec()),
+                blue_lang_syntax::pattern::raise(written.clone()),
             )),
         ),
     );
@@ -203,6 +213,9 @@ pub fn format_tree_lossless(src: &str, tree: &[Spanned]) -> Result<String, Forma
     let mut lost: Vec<usize> = at.iter().map(|a| line_of(src, *a)).collect();
     lost.extend(hidden_comments(src).into_iter().map(|a| line_of(src, a)));
     if lost.is_empty() {
+        if !(parse_of_src && out == src) {
+            keeps_meaning(src, &written, &out)?;
+        }
         return Ok(out);
     }
     lost.sort_unstable();
@@ -214,6 +227,51 @@ pub fn format_tree_lossless(src: &str, tree: &[Spanned]) -> Result<String, Forma
             .collect::<Vec<_>>()
             .join(", "),
     })
+}
+
+pub fn keeps_meaning(src: &str, tree: &[Spanned], out: &str) -> Result<(), FormatError> {
+    let printed = blue_lang_syntax::parse_program_documented(out);
+    let changed = match (
+        blue_lang_syntax::lower_documented(tree.to_vec()),
+        printed.clone().and_then(blue_lang_syntax::lower_documented),
+    ) {
+        (Ok(meant), Ok(written)) => changed_forms(src, &meant, &written),
+        (Err(_), Err(_)) => match printed {
+            Ok(printed) => changed_forms(
+                src,
+                &blue_lang_syntax::doc::strip(tree.to_vec()),
+                &blue_lang_syntax::doc::strip(printed),
+            ),
+            Err(_) => vec!["the program".to_string()],
+        },
+        _ => vec!["the program".to_string()],
+    };
+    if changed.is_empty() {
+        return Ok(());
+    }
+    Err(FormatError::ChangedMeaning {
+        forms: changed.join(", "),
+    })
+}
+
+fn changed_forms(src: &str, meant: &[Spanned], written: &[Spanned]) -> Vec<String> {
+    if meant.len() != written.len() {
+        return vec!["the program".to_string()];
+    }
+    meant
+        .iter()
+        .zip(written)
+        .filter(|(m, w)| m.to_sexp() != w.to_sexp())
+        .map(|(m, _)| {
+            m.as_list()
+                .and_then(blue_lang_syntax::scope::defined_name_node)
+                .and_then(Spanned::as_symbol)
+                .map_or_else(
+                    || format!("the form at line {}", line_of(src, m.span.start)),
+                    |name| format!("`{name}`"),
+                )
+        })
+        .collect()
 }
 
 /// 1-based line number of a byte offset, for error messages.
@@ -1948,9 +2006,10 @@ impl<'s> Renderer<'s> {
                 // at the `case` keyword's span; printing it back would add an
                 // else nobody wrote. An author's `else nil` is the same tree,
                 // so it is omitted too — unless it holds a comment.
-                let synthesized = self.real(test.span) && test.span == items[0].span;
-                let empty = matches!(body.form, SpannedForm::Nil)
-                    && (!self.real(test.span) || !self.has_comments(test.span.end, s.span.end));
+                let nil = matches!(body.form, SpannedForm::Nil);
+                let synthesized = nil && self.real(test.span) && test.span == items[0].span;
+                let empty =
+                    nil && (!self.real(test.span) || !self.has_comments(test.span.end, s.span.end));
                 if synthesized || empty {
                     continue;
                 }

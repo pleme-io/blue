@@ -141,12 +141,26 @@ pub fn parse_program_tree_with_depth(
     max_depth: usize,
 ) -> Result<Vec<Spanned>, ParseError> {
     parse_program_documented_with_depth(src, max_depth)
-        .map(crate::doc::strip)
-        .map(crate::union::lower)
-        .and_then(|forms| crate::try_op::lower(forms).map_err(|e| e.located(src)))
-        .and_then(|forms| crate::guard::lower(forms).map_err(|e| e.located(src)))
-        .map(crate::try_op::widen)
-        .and_then(|forms| crate::pattern::lower(forms).map_err(|e| e.located(src)))
+        .and_then(|forms| lowered(forms, crate::try_op::widen).map_err(|e| e.located(src)))
+}
+
+pub fn parse_program_written(src: &str) -> Result<Vec<Spanned>, ParseError> {
+    parse_program_documented(src)
+        .and_then(|forms| lower_documented(forms).map_err(|e| e.located(src)))
+}
+
+pub fn lower_documented(forms: Vec<Spanned>) -> Result<Vec<Spanned>, ParseError> {
+    lowered(forms, |forms| forms)
+}
+
+fn lowered(
+    forms: Vec<Spanned>,
+    spans: fn(Vec<Spanned>) -> Vec<Spanned>,
+) -> Result<Vec<Spanned>, ParseError> {
+    crate::try_op::lower(crate::union::lower(crate::doc::strip(forms)))
+        .and_then(crate::guard::lower)
+        .map(spans)
+        .and_then(crate::pattern::lower)
 }
 
 /// The program as written, before `crate::guard` rewrites a guard `return`

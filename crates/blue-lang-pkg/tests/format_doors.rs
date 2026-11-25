@@ -47,3 +47,46 @@ fn a_refusal_is_the_same_at_both_doors() {
         assert_eq!(library, cli, "{src:?}");
     }
 }
+
+const NESTED: &[&str] = &[
+    "def half(n)\n  if n % 2 == 0\n    {ok: true, value: n / 2}\n  else\n    {ok: false, refusal: [:odd, n]}\n  end\nend\n\ndef in_case(c, n)\n  case c\n  when :go\n    if n < 0\n      return :negative\n    end\n    h = half(n)?\n    return [:half, h]\n  end\n  :other\nend\n",
+    "def both(go, n)\n  if go\n    if n < 0\n      return :negative\n    else\n      return :positive\n    end\n  end\n  :other\nend\n",
+    "def tail(c)\n  if c\n    return 1\n  end\nend\n",
+];
+
+fn def_hashes(src: &str) -> std::collections::BTreeMap<String, String> {
+    use blue_lang_runtime::pipeline::{check_entry, Checking};
+    let checked = check_entry(
+        blue_lang_runtime::uses::Entry::anonymous(src),
+        &blue_lang_runtime::uses::NoLoader,
+        None,
+        Checking::Program,
+    )
+    .unwrap_or_else(|e| panic!("{src}\n{e}"));
+    assert!(
+        checked.outcome.ok(),
+        "{src}\n{:?}",
+        checked.outcome.diagnostics
+    );
+    let hashes = blue_lang_mondou::hash_checked(&checked.program, &checked.lowered());
+    hashes
+        .defs()
+        .iter()
+        .map(|d| (d.key.clone(), d.hash.to_string()))
+        .collect()
+}
+
+#[test]
+fn every_write_door_keeps_each_definitions_def_hash() {
+    for canonical in NESTED {
+        let messy = canonical.replace("\n  ", "\n    ");
+        let written = format_resolved(Path::new("/nonexistent/witness.b"), &messy)
+            .unwrap_or_else(|e| panic!("{messy}\n{e}"));
+        assert_ne!(written, messy, "the door rewrites the messy layout");
+        assert_eq!(
+            def_hashes(&written),
+            def_hashes(&messy),
+            "the door changed a def_hash\n--- before\n{messy}--- written\n{written}"
+        );
+    }
+}

@@ -245,3 +245,24 @@ fn the_width_law_tells_a_long_token_from_a_missed_break() {
         assert!(!lawful_overflow(&bad), "must be unlawful: {bad}");
     }
 }
+
+#[test]
+fn every_file_formats_from_its_lowered_tree_as_from_its_text() {
+    let mut broken = Vec::new();
+    for path in corpus() {
+        let name = path.display().to_string();
+        let src = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let (Ok(once), Ok(lowered)) = (
+            format_source_lossless(&src),
+            blue_lang_syntax::parse_program_tree(&src),
+        ) else {
+            continue;
+        };
+        match blue_lang_fmt::format_tree_lossless(&src, &lowered) {
+            Ok(r) if r == once => {}
+            Ok(_) => broken.push(format!("{name}: the lowered tree formats otherwise")),
+            Err(e) => broken.push(format!("{name}: the lowered tree is refused: {e}")),
+        }
+    }
+    assert!(broken.is_empty(), "{}", broken.join("\n"));
+}

@@ -2407,7 +2407,11 @@ fn check(
         }
     }
     if fix && only.is_empty() {
-        if let Ok(canonical) = blue_lang_pkg::canonical::format_resolved(file, &src) {
+        let formatted = blue_lang_pkg::canonical::format_resolved(file, &src);
+        if let Err(e @ blue_lang_fmt::FormatError::ChangedMeaning { .. }) = &formatted {
+            eprintln!("blue: {} is not formatted: {e}", file.display());
+        }
+        if let Ok(canonical) = formatted {
             if canonical.trim_end() != src.trim_end() {
                 std::fs::write(file, &canonical).map_err(|source| CliError::Write {
                     path: file.display().to_string(),

@@ -12,10 +12,6 @@ pub const TRY_VALUE: &str = "blue-try-value";
 
 const RETURN: &str = crate::guard::RETURN;
 
-fn head_of(form: &Spanned) -> Option<&str> {
-    form.as_list()?.first()?.as_symbol()
-}
-
 fn tried(form: &Spanned) -> Option<&Spanned> {
     match form.as_list()? {
         [h, e] if h.as_symbol() == Some(LOWERED_TRY) => Some(e),
@@ -105,42 +101,7 @@ fn lower_branch(body: Spanned) -> Spanned {
 }
 
 fn lower_branches(form: Spanned) -> Spanned {
-    let span = form.span;
-    let SpannedForm::List(mut items) = form.form else {
-        return form;
-    };
-    match items.first().and_then(Spanned::as_symbol) {
-        Some("if") if (3..=4).contains(&items.len()) => {
-            let tail: Vec<Spanned> = items.split_off(2).into_iter().map(lower_branch).collect();
-            items.extend(tail);
-            list_at(span, items)
-        }
-        Some("let") if items.len() == 3 && head_of(&items[2]) == Some("cond") => {
-            let cond = items.pop().expect("checked len");
-            let cond_at = cond.span;
-            let SpannedForm::List(clauses) = cond.form else {
-                unreachable!("checked head");
-            };
-            let clauses = clauses
-                .into_iter()
-                .enumerate()
-                .map(|(k, c)| {
-                    let c_at = c.span;
-                    match c.form {
-                        SpannedForm::List(mut parts) if k > 0 && parts.len() == 2 => {
-                            let body = parts.pop().expect("checked len");
-                            parts.push(lower_branch(body));
-                            list_at(c_at, parts)
-                        }
-                        other => Spanned::new(c_at, other),
-                    }
-                })
-                .collect();
-            items.push(list_at(cond_at, clauses));
-            list_at(span, items)
-        }
-        _ => list_at(span, items),
-    }
+    crate::guard::map_branches(form, &mut lower_branch)
 }
 
 fn is_function_definition(items: &[Spanned]) -> bool {
@@ -323,4 +284,44 @@ pub fn widen(forms: Vec<Spanned>) -> Vec<Spanned> {
         return forms;
     }
     forms.into_iter().map(|f| widen_form(f).0).collect()
+}
+
+#[must_use]
+pub fn narrow(src: &str, forms: Vec<Spanned>) -> Vec<Spanned> {
+    if !forms.iter().any(mentions_subject) {
+        return forms;
+    }
+    let Ok(written) = crate::parse_program_written(src) else {
+        return forms;
+    };
+    forms
+        .into_iter()
+        .map(
+            |f| match written.iter().find(|w| w.span.start == f.span.start) {
+                Some(w) => respan(f, w),
+                None => f,
+            },
+        )
+        .collect()
+}
+
+fn respan(form: Spanned, written: &Spanned) -> Spanned {
+    let Spanned { span, form } = form;
+    match (form, &written.form) {
+        (SpannedForm::List(items), SpannedForm::List(spans))
+            if items.len() == spans.len()
+                && items.first().and_then(Spanned::as_symbol)
+                    == spans.first().and_then(Spanned::as_symbol) =>
+        {
+            list_at(
+                written.span,
+                items
+                    .into_iter()
+                    .zip(spans)
+                    .map(|(i, w)| respan(i, w))
+                    .collect(),
+            )
+        }
+        (form, _) => Spanned::new(span, form),
+    }
 }

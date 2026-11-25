@@ -289,6 +289,10 @@ pub fn read_source_with(path: &Path, policy: Policy) -> Result<String, Refusal> 
             }
             Err(_) => Ok(text),
         },
+        Err(e @ blue_lang_fmt::FormatError::ChangedMeaning { .. }) => {
+            eprintln!("blue: {} is run as written: {e}", path.display());
+            Ok(text)
+        }
         _ => Ok(text),
     }
 }

@@ -269,10 +269,67 @@ fn raise_branch(src: &str, branch: Spanned, end: usize) -> Option<Spanned> {
         list_at(span, node)
     };
     match last {
-        Some(l) if branches(&l).is_some() => own.push(l),
+        Some(l) if branches(&l).is_some() && keyword_before(src, l.span.start) == l.span.start => {
+            own.push(returned_branches(src, l, end));
+        }
         other => own.push(ret(other)),
     }
     Some(sequence(own, at))
+}
+
+fn returned_branches(src: &str, form: Spanned, end: usize) -> Spanned {
+    map_branches(form, &mut |body| match body.form {
+        SpannedForm::Nil => body,
+        _ => raised_or_nil(src, body, end),
+    })
+}
+
+fn head_of(form: &Spanned) -> Option<&str> {
+    form.as_list()?.first()?.as_symbol()
+}
+
+fn raised_or_nil(src: &str, body: Spanned, end: usize) -> Spanned {
+    let at = body.span;
+    raise_branch(src, body, end)
+        .unwrap_or_else(|| Spanned::new(Span::new(at.start, at.start), SpannedForm::Nil))
+}
+
+pub(crate) fn map_branches(form: Spanned, f: &mut dyn FnMut(Spanned) -> Spanned) -> Spanned {
+    let span = form.span;
+    let SpannedForm::List(mut items) = form.form else {
+        return form;
+    };
+    match items.first().and_then(Spanned::as_symbol) {
+        Some("if") if (3..=4).contains(&items.len()) => {
+            let tail: Vec<Spanned> = items.split_off(2).into_iter().map(&mut *f).collect();
+            items.extend(tail);
+        }
+        Some("let") if items.len() == 3 && head_of(&items[2]) == Some("cond") => {
+            let cond = items.pop().expect("checked len");
+            let cond_at = cond.span;
+            let SpannedForm::List(clauses) = cond.form else {
+                unreachable!("checked head");
+            };
+            let clauses = clauses
+                .into_iter()
+                .enumerate()
+                .map(|(k, clause)| {
+                    let clause_at = clause.span;
+                    match clause.form {
+                        SpannedForm::List(mut parts) if k > 0 && parts.len() == 2 => {
+                            let body = parts.pop().expect("checked len");
+                            parts.push(f(body));
+                            list_at(clause_at, parts)
+                        }
+                        other => Spanned::new(clause_at, other),
+                    }
+                })
+                .collect();
+            items.push(list_at(cond_at, clauses));
+        }
+        _ => {}
+    }
+    list_at(span, items)
 }
 
 /// Where the `return` keyword written before `at` starts, or `at` when the
@@ -286,6 +343,9 @@ fn keyword_before(src: &str, at: usize) -> usize {
 }
 
 fn raise_guard(src: &str, form: Spanned, end: usize) -> Spanned {
+    if head_of(&form) == Some("let") {
+        return map_branches(form, &mut |body| raised_or_nil(src, body, end));
+    }
     let span = form.span;
     let SpannedForm::List(mut items) = form.form else {
         return form;
@@ -294,38 +354,10 @@ fn raise_guard(src: &str, form: Spanned, end: usize) -> Spanned {
         Some("if") => {
             let els = (items.len() == 4).then(|| items.pop().expect("checked len"));
             let then = items.pop().expect("an if has a then");
-            let then_at = then.span;
-            items.push(raise_branch(src, then, end).unwrap_or_else(|| {
-                Spanned::new(Span::new(then_at.start, then_at.start), SpannedForm::Nil)
-            }));
+            items.push(raised_or_nil(src, then, end));
             if let Some(e) = els.and_then(|e| raise_branch(src, e, end)) {
                 items.push(e);
             }
-            list_at(span, items)
-        }
-        Some("let") => {
-            let cond = items.pop().expect("a case is (let bind cond)");
-            let cond_at = cond.span;
-            let SpannedForm::List(clauses) = cond.form else {
-                return list_at(span, items);
-            };
-            let mut out = Vec::with_capacity(clauses.len());
-            for (k, clause) in clauses.into_iter().enumerate() {
-                let clause_at = clause.span;
-                let SpannedForm::List(mut parts) = clause.form else {
-                    out.push(clause);
-                    continue;
-                };
-                if k > 0 {
-                    let body = parts.pop().expect("a clause is (test body)");
-                    let body_at = body.span;
-                    parts.push(raise_branch(src, body, end).unwrap_or_else(|| {
-                        Spanned::new(Span::new(body_at.start, body_at.start), SpannedForm::Nil)
-                    }));
-                }
-                out.push(list_at(clause_at, parts));
-            }
-            items.push(list_at(cond_at, out));
             list_at(span, items)
         }
         _ => list_at(span, items),

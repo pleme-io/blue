@@ -43,9 +43,11 @@ file carries them with it:
 write_stdout(read_file("note.txt"))
 ```
 
-Line 1 holds the script on every door that runs it: `blue peek2.b`,
-`blue run peek2.b`, an installed program and `./peek2.b` alike. An `--allow`
-on the command line only narrows it, and the refusal names where to grant:
+Line 1 holds the script whenever it runs as a program: `blue peek2.b`,
+`blue run peek2.b`, an installed program and `./peek2.b` alike.
+`blue test`, `blue profile` and `blue trace` do not read line 1 yet. An
+`--allow` on the command line only narrows line 1, and the refusal names
+where to grant:
 
 ```console fails
 $ blue --allow clock peek2.b

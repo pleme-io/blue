@@ -83,9 +83,11 @@ a file of the same name; `blue ./test` runs the file.
 **Safety first is the default posture.** A script states the host
 capabilities it needs in its shebang, `#!/usr/bin/env -S blue --allow
 filesystem`, one `--allow` each (`none`, `host`, or a capability in snake
-case; `blue run --help` lists them), and a name outside them is refused on
-every door: `blue FILE`, `blue run FILE` and `./FILE` alike. A command-line
-`--allow` or a Bluefile `allow` only narrows it. A script whose shebang names
+case; `blue run --help` lists them), and a name outside them is refused
+when the script runs as a program: `blue FILE`, `blue run FILE`, an
+installed app and `./FILE` alike (`blue test`, `blue profile` and
+`blue trace` do not read line 1 yet). A command-line `--allow` or a Bluefile
+`allow` only narrows line 1. A script whose shebang names
 no `--allow`, and that no Bluefile holds, reaches no host capability.
 `BLUE_SCRIPTS=ambient` stops `blue FILE` and `blue run FILE` reading line 1;
 `./FILE` still passes its line 1's `--allow` words, and a command-line

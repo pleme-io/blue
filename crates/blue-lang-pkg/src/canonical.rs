@@ -18,8 +18,8 @@
 //! Two switches ([`blue_lang_check::evolution`]): `BLUE_FORM=all` judges every
 //! dependency's layout too (the importer judges, as before 2026-10-23) and
 //! `BLUE_FORM=none` judges no file's; `BLUE_LAYOUT` sets a door's layout
-//! over its own ([`blue_lang_check::evolution::Door::layout`]). A store path
-//! is never written under either.
+//! over its own ([`blue_lang_check::evolution::CompileDoor::layout`]). A
+//! store path is never written under either.
 //!
 //! **One place.** The loader calls [`admit_dependency`] for every package file
 //! and the CLI calls [`read_source`] for the entry of every door that
@@ -79,21 +79,36 @@ impl Policy {
         }
     }
 
+    /// The policy of a door that compiles an entry, read from its row of the
+    /// door table. `blue check` compiles no entry, so it has no policy:
+    ///
+    /// ```
+    /// use blue_lang_check::evolution::{CompileDoor, Layout};
+    /// use blue_lang_pkg::canonical::Policy;
+    /// let bundle = Policy::of(CompileDoor::Bundle);
+    /// assert_eq!(bundle.layout, Layout::for_door(Layout::Judge));
+    /// ```
+    ///
+    /// ```compile_fail
+    /// use blue_lang_check::evolution::Door;
+    /// use blue_lang_pkg::canonical::Policy;
+    /// let check = Policy::of(Door::Check);
+    /// ```
     #[must_use]
-    pub fn of(door: blue_lang_check::evolution::Door) -> Self {
-        Self::for_door(door.layout().unwrap_or_default())
+    pub fn of(door: blue_lang_check::evolution::CompileDoor) -> Self {
+        Self::for_door(door.layout())
     }
 
     /// The policy of a door that never writes: `blue test`, `blue bundle`.
     #[must_use]
     pub fn from_env() -> Self {
-        Self::of(blue_lang_check::evolution::Door::Test)
+        Self::of(blue_lang_check::evolution::CompileDoor::Test)
     }
 
     /// The policy of `blue run`, which formats its entry in place.
     #[must_use]
     pub fn run() -> Self {
-        Self::of(blue_lang_check::evolution::Door::Run)
+        Self::of(blue_lang_check::evolution::CompileDoor::Run)
     }
 }
 

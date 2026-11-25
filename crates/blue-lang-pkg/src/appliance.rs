@@ -411,7 +411,7 @@ pub fn bundle(
 ) -> Result<Payload, BundleError> {
     let text = crate::canonical::read_source(
         entry,
-        crate::canonical::Policy::of(blue_lang_check::evolution::Door::Bundle),
+        crate::canonical::Policy::of(blue_lang_check::evolution::CompileDoor::Bundle),
     )?;
     let dir = entry
         .parent()

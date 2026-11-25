@@ -15,7 +15,7 @@
 //! | variable | values | default | what it decides |
 //! |---|---|---|---|
 //! | `BLUE_FORM` | `own`, `none`, `all` | `own` | whose form this blue judges: the entry's only, nobody's (a build under a consumer's blue), or every file's |
-//! | `BLUE_LAYOUT` | `judge`, `rewrite` | the door's ([`Door::layout`]): `judge` for `test` and `bundle`, `rewrite` for `run`, `profile` and `trace`; `check` reads neither and writes nothing | what a compile door does with a non-canonical entry: refuse it naming `blue fmt --write`, or rewrite it in place |
+//! | `BLUE_LAYOUT` | `judge`, `rewrite` | the door's ([`CompileDoor::layout`]): `judge` for `test` and `bundle`, `rewrite` for `run`, `profile` and `trace`; `check` reads neither and writes nothing | what a compile door does with a non-canonical entry: refuse it naming `blue fmt --write`, or rewrite it in place |
 //!
 //! **Form is what a machine fix can change.** A rule whose fix is
 //! [`FixKind::Machine`] preserves meaning by its row's contract, so a violation
@@ -102,25 +102,15 @@ pub enum Layout {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Door {
+pub enum CompileDoor {
     Run,
     Profile,
     Trace,
     Test,
     Bundle,
-    Check,
 }
 
-impl Door {
-    pub const ALL: [Self; 6] = [
-        Self::Run,
-        Self::Profile,
-        Self::Trace,
-        Self::Test,
-        Self::Bundle,
-        Self::Check,
-    ];
-
+impl CompileDoor {
     #[must_use]
     pub const fn verb(self) -> &'static str {
         match self {
@@ -129,6 +119,38 @@ impl Door {
             Self::Trace => "trace",
             Self::Test => "test",
             Self::Bundle => "bundle",
+        }
+    }
+
+    #[must_use]
+    pub const fn layout(self) -> Layout {
+        match self {
+            Self::Run | Self::Profile | Self::Trace => Layout::Rewrite,
+            Self::Test | Self::Bundle => Layout::Judge,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Door {
+    Compile(CompileDoor),
+    Check,
+}
+
+impl Door {
+    pub const ALL: [Self; 6] = [
+        Self::Compile(CompileDoor::Run),
+        Self::Compile(CompileDoor::Profile),
+        Self::Compile(CompileDoor::Trace),
+        Self::Compile(CompileDoor::Test),
+        Self::Compile(CompileDoor::Bundle),
+        Self::Check,
+    ];
+
+    #[must_use]
+    pub const fn verb(self) -> &'static str {
+        match self {
+            Self::Compile(door) => door.verb(),
             Self::Check => "check",
         }
     }
@@ -136,8 +158,7 @@ impl Door {
     #[must_use]
     pub const fn layout(self) -> Option<Layout> {
         match self {
-            Self::Run | Self::Profile | Self::Trace => Some(Layout::Rewrite),
-            Self::Test | Self::Bundle => Some(Layout::Judge),
+            Self::Compile(door) => Some(door.layout()),
             Self::Check => None,
         }
     }

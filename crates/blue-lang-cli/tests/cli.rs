@@ -1365,7 +1365,7 @@ fn run_refuses_a_read_only_messy_file_and_leaves_it_alone() {
 
 #[test]
 fn every_door_does_with_a_messy_entry_what_the_door_table_says() {
-    use blue_lang_check::evolution::{Door, Layout};
+    use blue_lang_check::evolution::{CompileDoor, Door, Layout};
     let messy = "def f()\n  1\nend\n\nx   =   f\nx\n";
     for door in Door::ALL {
         for switch in [None, Some("judge"), Some("rewrite")] {
@@ -1375,8 +1375,8 @@ fn every_door_does_with_a_messy_entry_what_the_door_table_says() {
             let payload = std::env::temp_dir().join(format!("blue-cli-test-{name}.payload"));
             let payload = payload.to_str().expect("utf-8 path");
             let args: Vec<&str> = match door {
-                Door::Trace => vec!["trace", "f", file],
-                Door::Bundle => vec!["bundle", file, "-o", payload],
+                Door::Compile(CompileDoor::Trace) => vec!["trace", "f", file],
+                Door::Compile(CompileDoor::Bundle) => vec!["bundle", file, "-o", payload],
                 _ => vec![door.verb(), file],
             };
             let env: Vec<(&str, &str)> = switch.map(|v| ("BLUE_LAYOUT", v)).into_iter().collect();

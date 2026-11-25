@@ -266,13 +266,98 @@ struct Walk<'a> {
     found: BTreeSet<Construct>,
 }
 
-pub const OUTPUT: &[&str] = &[
-    "write_stdout",
-    "write_stderr",
-    "println",
-    "print",
-    "display",
-    "newline",
+type Text = fn(
+    &[tatara_lisp_eval::Value],
+    tatara_lisp::Span,
+) -> Result<String, tatara_lisp_eval::EvalError>;
+
+pub struct Word {
+    pub name: &'static str,
+    pub arity: tatara_lisp_eval::ffi::Arity,
+    pub stream: Stream,
+    pub flush: bool,
+    pub text: Text,
+}
+
+fn exactly(
+    a: &[tatara_lisp_eval::Value],
+    span: tatara_lisp::Span,
+) -> Result<String, tatara_lisp_eval::EvalError> {
+    crate::stdlib::as_str(&a[0], span)
+}
+
+fn shown(
+    a: &[tatara_lisp_eval::Value],
+    _: tatara_lisp::Span,
+) -> Result<String, tatara_lisp_eval::EvalError> {
+    Ok(a[0].to_string())
+}
+
+fn line(
+    a: &[tatara_lisp_eval::Value],
+    _: tatara_lisp::Span,
+) -> Result<String, tatara_lisp_eval::EvalError> {
+    Ok(format!("{}\n", a[0]))
+}
+
+fn spaced(
+    a: &[tatara_lisp_eval::Value],
+    _: tatara_lisp::Span,
+) -> Result<String, tatara_lisp_eval::EvalError> {
+    let words: Vec<String> = a.iter().map(ToString::to_string).collect();
+    Ok(format!("{}\n", words.join(" ")))
+}
+
+fn blank(
+    _: &[tatara_lisp_eval::Value],
+    _: tatara_lisp::Span,
+) -> Result<String, tatara_lisp_eval::EvalError> {
+    Ok("\n".to_string())
+}
+
+pub const OUTPUT: &[Word] = &[
+    Word {
+        name: "write_stdout",
+        arity: tatara_lisp_eval::ffi::Arity::Exact(1),
+        stream: Stream::Stdout,
+        flush: true,
+        text: exactly,
+    },
+    Word {
+        name: "write_stderr",
+        arity: tatara_lisp_eval::ffi::Arity::Exact(1),
+        stream: Stream::Stderr,
+        flush: true,
+        text: exactly,
+    },
+    Word {
+        name: "println",
+        arity: tatara_lisp_eval::ffi::Arity::Any,
+        stream: Stream::Stdout,
+        flush: false,
+        text: spaced,
+    },
+    Word {
+        name: "print",
+        arity: tatara_lisp_eval::ffi::Arity::Exact(1),
+        stream: Stream::Stdout,
+        flush: false,
+        text: line,
+    },
+    Word {
+        name: "display",
+        arity: tatara_lisp_eval::ffi::Arity::Exact(1),
+        stream: Stream::Stdout,
+        flush: false,
+        text: shown,
+    },
+    Word {
+        name: "newline",
+        arity: tatara_lisp_eval::ffi::Arity::Exact(0),
+        stream: Stream::Stdout,
+        flush: false,
+        text: blank,
+    },
 ];
 
 const EQUALITY: &[&str] = &["equal?", "not=", "eq?", "eqv?", "=", "=="];
@@ -554,7 +639,7 @@ impl Stream {
     }
 }
 
-type Target = Box<dyn Fn(Stream, &[u8]) -> std::io::Result<()> + Send + Sync>;
+type Target = Box<dyn Fn(Stream, &[u8], bool) -> std::io::Result<()> + Send + Sync>;
 
 pub struct Sink {
     mode: std::sync::Mutex<Mode>,
@@ -641,10 +726,10 @@ impl std::fmt::Display for Divergence {
         if self.reached < self.wrote {
             write!(
                 f,
-                "the walker wrote {} of the {} bytes the vm wrote to {}",
+                "the walker wrote {} bytes to {} where the vm wrote {}",
                 self.reached,
-                self.wrote,
-                self.stream.name()
+                self.stream.name(),
+                self.wrote
             )
         } else {
             write!(
@@ -658,16 +743,24 @@ impl std::fmt::Display for Divergence {
     }
 }
 
-fn to_os(stream: Stream, bytes: &[u8]) -> std::io::Result<()> {
+fn to_os(stream: Stream, bytes: &[u8], flush: bool) -> std::io::Result<()> {
     use std::io::Write;
     match stream {
         Stream::Stdout => {
             let mut out = std::io::stdout().lock();
-            out.write_all(bytes).and_then(|()| out.flush())
+            out.write_all(bytes)?;
+            if flush {
+                out.flush()?;
+            }
+            Ok(())
         }
         Stream::Stderr => {
             let mut err = std::io::stderr().lock();
-            err.write_all(bytes).and_then(|()| err.flush())
+            err.write_all(bytes)?;
+            if flush {
+                err.flush()?;
+            }
+            Ok(())
         }
     }
 }
@@ -680,7 +773,9 @@ impl Default for Sink {
 
 impl Sink {
     #[must_use]
-    pub fn to(target: impl Fn(Stream, &[u8]) -> std::io::Result<()> + Send + Sync + 'static) -> Self {
+    pub fn to(
+        target: impl Fn(Stream, &[u8], bool) -> std::io::Result<()> + Send + Sync + 'static,
+    ) -> Self {
         Self {
             mode: std::sync::Mutex::new(Mode::Pass),
             target: Box::new(target),
@@ -688,7 +783,13 @@ impl Sink {
     }
 
     fn mode(&self) -> std::sync::MutexGuard<'_, Mode> {
-        self.mode.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+        self.mode
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    pub fn pass(&self) {
+        *self.mode() = Mode::Pass;
     }
 
     pub fn record(&self) {
@@ -709,7 +810,7 @@ impl Sink {
         !matches!(*self.mode(), Mode::Pass)
     }
 
-    pub fn write(&self, stream: Stream, bytes: &[u8]) -> std::io::Result<()> {
+    pub fn write(&self, stream: Stream, bytes: &[u8], flush: bool) -> std::io::Result<()> {
         let mut mode = self.mode();
         let out = match &mut *mode {
             Mode::Pass => bytes,
@@ -724,7 +825,7 @@ impl Sink {
         if out.is_empty() {
             return Ok(());
         }
-        (self.target)(stream, out)
+        (self.target)(stream, out, flush)
     }
 
     pub fn verdict(&self) -> Result<(), Divergence> {
@@ -746,48 +847,24 @@ impl Sink {
     }
 }
 
-fn written(
-    sink: &Sink,
-    word: &'static str,
-    stream: Stream,
-    text: &str,
-    span: tatara_lisp::Span,
-) -> Result<tatara_lisp_eval::Value, tatara_lisp_eval::EvalError> {
-    sink.write(stream, text.as_bytes())
-        .map_err(|e| tatara_lisp_eval::EvalError::native_fn(word, e.to_string(), span))?;
-    Ok(tatara_lisp_eval::Value::Nil)
-}
-
-pub fn gate<H: 'static>(sink: &std::sync::Arc<Sink>, interp: &mut tatara_lisp_eval::Interpreter<H>) {
-    use tatara_lisp_eval::ffi::Arity;
+pub fn gate<H: 'static>(
+    sink: &std::sync::Arc<Sink>,
+    interp: &mut tatara_lisp_eval::Interpreter<H>,
+) {
     use tatara_lisp_eval::Value;
-    for (word, stream) in [("write_stdout", Stream::Stdout), ("write_stderr", Stream::Stderr)] {
+    for word in OUTPUT {
         let s = std::sync::Arc::clone(sink);
-        interp.register_fn(word, Arity::Exact(1), move |a: &[Value], _h: &mut H, sp| {
-            let text = crate::stdlib::as_str(&a[0], sp)?;
-            written(&s, word, stream, &text, sp)
+        interp.register_fn(word.name, word.arity, move |a: &[Value], _h: &mut H, sp| {
+            let text = (word.text)(a, sp)?;
+            s.write(word.stream, text.as_bytes(), word.flush)
+                .map_err(|e| {
+                    tatara_lisp_eval::EvalError::native_fn(word.name, e.to_string(), sp)
+                })?;
+            Ok(Value::Nil)
         });
     }
-    let s = std::sync::Arc::clone(sink);
-    interp.register_fn("display", Arity::Exact(1), move |a: &[Value], _h: &mut H, sp| {
-        written(&s, "display", Stream::Stdout, &a[0].to_string(), sp)
-    });
-    let s = std::sync::Arc::clone(sink);
-    interp.register_fn("newline", Arity::Exact(0), move |_a: &[Value], _h: &mut H, sp| {
-        written(&s, "newline", Stream::Stdout, "\n", sp)
-    });
-    let s = std::sync::Arc::clone(sink);
-    interp.register_fn("print", Arity::Exact(1), move |a: &[Value], _h: &mut H, sp| {
-        written(&s, "print", Stream::Stdout, &format!("{}\n", a[0]), sp)
-    });
-    let s = std::sync::Arc::clone(sink);
-    interp.register_fn("println", Arity::Any, move |a: &[Value], _h: &mut H, sp| {
-        let line: Vec<String> = a.iter().map(ToString::to_string).collect();
-        written(&s, "println", Stream::Stdout, &format!("{}\n", line.join(" ")), sp)
-    });
 }
 
-#[must_use]
 pub fn witnessed<T>(
     vm: &str,
     walker: Result<T, crate::pipeline::RunError>,
@@ -831,7 +908,7 @@ mod tests {
     fn captured() -> (Sink, Arc<Mutex<Vec<u8>>>) {
         let seen = Arc::new(Mutex::new(Vec::new()));
         let into = Arc::clone(&seen);
-        let sink = Sink::to(move |stream, bytes| {
+        let sink = Sink::to(move |stream, bytes, _flush| {
             let mut s = into.lock().unwrap();
             if stream == Stream::Stderr {
                 s.extend_from_slice(b"!");
@@ -854,9 +931,9 @@ mod tests {
     fn a_walker_that_writes_the_vm_bytes_and_raises_the_same_keeps_its_error_and_writes_once() {
         let (sink, seen) = captured();
         sink.record();
-        sink.write(Stream::Stdout, b"before\n").unwrap();
+        sink.write(Stream::Stdout, b"before\n", true).unwrap();
         sink.replay();
-        sink.write(Stream::Stdout, b"before\n").unwrap();
+        sink.write(Stream::Stdout, b"before\n", true).unwrap();
         let (outcome, why) = witnessed::<()>(
             "boom: at the bottom",
             Err(raised("boom: at the bottom")),
@@ -871,10 +948,10 @@ mod tests {
     fn a_walker_that_ends_clean_past_the_vm_bytes_stands_and_writes_only_the_rest() {
         let (sink, seen) = captured();
         sink.record();
-        sink.write(Stream::Stdout, b"A ").unwrap();
+        sink.write(Stream::Stdout, b"A ", true).unwrap();
         sink.replay();
         for chunk in [&b"A "[..], b"eval=3 ", b"B\n"] {
-            sink.write(Stream::Stdout, chunk).unwrap();
+            sink.write(Stream::Stdout, chunk, true).unwrap();
         }
         let (outcome, why) = witnessed("unbound symbol `q`", Ok(3), &sink);
         assert_eq!(outcome.ok(), Some(3));
@@ -886,9 +963,9 @@ mod tests {
     fn a_walker_that_raises_another_error_after_the_vm_bytes_stands() {
         let (sink, _) = captured();
         sink.record();
-        sink.write(Stream::Stdout, b"x").unwrap();
+        sink.write(Stream::Stdout, b"x", true).unwrap();
         sink.replay();
-        sink.write(Stream::Stdout, b"xy").unwrap();
+        sink.write(Stream::Stdout, b"xy", true).unwrap();
         let (outcome, why) = witnessed::<()>("vm: early", Err(raised("late: later")), &sink);
         assert!(matches!(outcome, Err(RunError::Eval(f)) if f.message == "late: later"));
         assert!(why.contains("raised (late: later)"), "{why}");
@@ -898,10 +975,10 @@ mod tests {
     fn a_write_across_the_vm_bytes_writes_only_its_tail() {
         let (sink, seen) = captured();
         sink.record();
-        sink.write(Stream::Stdout, b"abcdef").unwrap();
+        sink.write(Stream::Stdout, b"abcdef", true).unwrap();
         sink.replay();
-        sink.write(Stream::Stdout, b"ab").unwrap();
-        sink.write(Stream::Stdout, b"cdefgh").unwrap();
+        sink.write(Stream::Stdout, b"ab", true).unwrap();
+        sink.write(Stream::Stdout, b"cdefgh", true).unwrap();
         assert_eq!(sink.verdict(), Ok(()));
         assert_eq!(text(&seen), "abcdefgh");
     }
@@ -910,10 +987,13 @@ mod tests {
     fn a_walker_that_writes_other_bytes_ends_with_door_divergence_and_writes_nothing_more() {
         let (sink, seen) = captured();
         sink.record();
-        sink.write(Stream::Stdout, b"first line, same is false\n").unwrap();
+        sink.write(Stream::Stdout, b"first line, same is false\n", true)
+            .unwrap();
         sink.replay();
-        sink.write(Stream::Stdout, b"first line, same is true\n").unwrap();
-        sink.write(Stream::Stdout, b"after the check\n").unwrap();
+        sink.write(Stream::Stdout, b"first line, same is true\n", true)
+            .unwrap();
+        sink.write(Stream::Stdout, b"after the check\n", true)
+            .unwrap();
         let (outcome, why) = witnessed("diverged: no", Ok(()), &sink);
         let Err(e) = outcome else {
             panic!("a divergence ends the run")
@@ -929,16 +1009,21 @@ mod tests {
     fn a_walker_that_stops_short_of_the_vm_bytes_diverges() {
         let (sink, _) = captured();
         sink.record();
-        sink.write(Stream::Stdout, b"vm\n").unwrap();
+        sink.write(Stream::Stdout, b"vm\n", true).unwrap();
         sink.replay();
-        sink.write(Stream::Stdout, b"3\n").unwrap();
+        sink.write(Stream::Stdout, b"3\n", true).unwrap();
+        let verdict = sink.verdict();
         assert_eq!(
-            sink.verdict(),
+            verdict,
             Err(Divergence {
                 stream: Stream::Stdout,
                 wrote: 3,
                 reached: 2,
             })
+        );
+        assert_eq!(
+            verdict.unwrap_err().to_string(),
+            "the walker wrote 2 bytes to stdout where the vm wrote 3"
         );
     }
 
@@ -946,10 +1031,10 @@ mod tests {
     fn each_stream_is_held_apart_and_one_the_vm_left_empty_passes_at_once() {
         let (sink, seen) = captured();
         sink.record();
-        sink.write(Stream::Stdout, b"out").unwrap();
+        sink.write(Stream::Stdout, b"out", true).unwrap();
         sink.replay();
-        sink.write(Stream::Stderr, b"err").unwrap();
-        sink.write(Stream::Stdout, b"out").unwrap();
+        sink.write(Stream::Stderr, b"err", true).unwrap();
+        sink.write(Stream::Stdout, b"out", true).unwrap();
         assert_eq!(sink.verdict(), Ok(()));
         assert_eq!(text(&seen), "out!err");
     }
@@ -958,7 +1043,7 @@ mod tests {
     fn a_sink_that_never_recorded_passes_everything_through() {
         let (sink, seen) = captured();
         assert!(!sink.witnessing());
-        sink.write(Stream::Stdout, b"x").unwrap();
+        sink.write(Stream::Stdout, b"x", true).unwrap();
         assert_eq!(sink.verdict(), Ok(()));
         assert_eq!(text(&seen), "x");
     }
@@ -971,16 +1056,52 @@ mod tests {
             .map(|d| d.name)
             .collect();
         documented.sort_unstable();
-        let mut gated = OUTPUT.to_vec();
+        let mut gated: Vec<&str> = OUTPUT.iter().map(|w| w.name).collect();
         gated.sort_unstable();
         assert_eq!(documented, gated);
+    }
+
+    #[test]
+    fn only_the_words_that_flushed_before_the_gate_flush_through_it() {
+        let flushed = Arc::new(Mutex::new(Vec::new()));
+        let into = Arc::clone(&flushed);
+        let sink = Arc::new(Sink::to(move |_stream, bytes, flush| {
+            into.lock()
+                .unwrap()
+                .push((String::from_utf8_lossy(bytes).into_owned(), flush));
+            Ok(())
+        }));
+        let mut interp = crate::interpreter_hostless();
+        gate(&sink, &mut interp);
+        let forms = tatara_lisp::read_spanned(
+            "(write_stdout \"a\") (write_stderr \"b\") (println \"c\" 1) (print 2) (display \"d\") (newline)",
+        )
+        .unwrap();
+        interp.eval_program(&forms, &mut ()).unwrap();
+        let seen: Vec<(String, bool)> = flushed.lock().unwrap().clone();
+        let want: Vec<(String, bool)> = [
+            ("a", true),
+            ("b", true),
+            ("\"c\" 1\n", false),
+            ("2\n", false),
+            ("\"d\"", false),
+            ("\n", false),
+        ]
+        .into_iter()
+        .map(|(t, f)| (t.to_string(), f))
+        .collect();
+        assert_eq!(seen, want);
     }
 
     #[test]
     fn every_output_word_writes_through_the_gate() {
         let program = "(write_stdout \"a\") (write_stderr \"b\") (println \"c\" 1) (print 2) (display \"d\") (newline)";
         for word in OUTPUT {
-            assert!(program.contains(&format!("({word}")), "{word} is not called");
+            assert!(
+                program.contains(&format!("({}", word.name)),
+                "{} is not called",
+                word.name
+            );
         }
         let (sink, seen) = captured();
         let sink = Arc::new(sink);

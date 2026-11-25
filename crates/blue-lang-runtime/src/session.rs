@@ -38,7 +38,6 @@ use std::sync::Arc;
 use blue_lang_check::{NameTable, Namespace};
 use blue_lang_waku::{Capability, Reach, Waku, When, Where};
 use tatara_lisp::{Atom, Sexp, Span, Spanned};
-use tatara_lisp_eval::ffi::Arity;
 use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
 use crate::pipeline::{self, RunError};
@@ -867,54 +866,19 @@ fn build<E: 'static>(
 /// Rebind every primitive that writes to stdout so the session receives what
 /// it writes. Each keeps its formatting.
 fn capture_output<E: 'static>(interp: &mut Interpreter<Paired<E>>) {
-    interp.register_fn(
-        "write_stdout",
-        Arity::Exact(1),
-        |a: &[Value], h: &mut Paired<E>, s| match &a[0] {
-            Value::Str(t) => {
-                h.core.write(t);
+    let stdout = crate::door::OUTPUT
+        .iter()
+        .filter(|w| w.stream == crate::door::Stream::Stdout);
+    for word in stdout {
+        interp.register_fn(
+            word.name,
+            word.arity,
+            move |a: &[Value], h: &mut Paired<E>, s| {
+                h.core.write(&(word.text)(a, s)?);
                 Ok(Value::Nil)
-            }
-            other => Err(EvalError::type_mismatch("string", other.type_name(), s)),
-        },
-    );
-    interp.register_fn(
-        "display",
-        Arity::Exact(1),
-        |a: &[Value], h: &mut Paired<E>, _| {
-            h.core.write(&a[0].to_string());
-            Ok(Value::Nil)
-        },
-    );
-    interp.register_fn(
-        "print",
-        Arity::Exact(1),
-        |a: &[Value], h: &mut Paired<E>, _| {
-            h.core.write(&format!("{}\n", a[0]));
-            Ok(Value::Nil)
-        },
-    );
-    interp.register_fn(
-        "newline",
-        Arity::Exact(0),
-        |_: &[Value], h: &mut Paired<E>, _| {
-            h.core.write("\n");
-            Ok(Value::Nil)
-        },
-    );
-    interp.register_fn(
-        "println",
-        Arity::Any,
-        |a: &[Value], h: &mut Paired<E>, _| {
-            let line = a
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join(" ");
-            h.core.write(&format!("{line}\n"));
-            Ok(Value::Nil)
-        },
-    );
+            },
+        );
+    }
 }
 
 /// A source's top-level forms, each with the text before it.

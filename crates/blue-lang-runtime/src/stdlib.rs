@@ -513,11 +513,15 @@ pub fn install_blue_stdlib<H: 'static>(interp: &mut Interpreter<H>) {
         Arity::Exact(1),
         |a: &[Value], _h: &mut H, _s| Ok(Value::Bool(blue_lang_proc::function::is(&a[0]))),
     );
-    interp.register_fn("foreign?", Arity::Exact(1), |a: &[Value], _h: &mut H, _s| {
-        Ok(Value::Bool(
-            matches!(a[0], Value::Foreign(_)) && !blue_lang_proc::function::is(&a[0]),
-        ))
-    });
+    interp.register_fn(
+        "foreign?",
+        Arity::Exact(1),
+        |a: &[Value], _h: &mut H, _s| {
+            Ok(Value::Bool(
+                matches!(a[0], Value::Foreign(_)) && !blue_lang_proc::function::is(&a[0]),
+            ))
+        },
+    );
     interp.register_fn("member?", Arity::Exact(2), |a: &[Value], _h: &mut H, sp| {
         member(&a[0], &a[1], sp).map(Value::Bool)
     });

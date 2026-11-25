@@ -312,6 +312,9 @@ pub fn run_framed_planned(
     // Building it is not a stage; nothing is evaluated until `eval_prepared`.
     let inputs_again = inputs.clone();
     let witness = (executor == Executor::Auto).then(|| account.sink.clone().unwrap_or_default());
+    if let Some(sink) = &account.sink {
+        sink.pass();
+    }
     let witnessing;
     let account = match &witness {
         Some(sink) => {
@@ -1245,7 +1248,9 @@ fn check_stage_in(
     if let Some(file) = program.file(ResolvedProgram::ENTRY) {
         outcome
             .diagnostics
-            .extend(blue_lang_check::rebind::captured(forms, &is_entry, &file.text));
+            .extend(blue_lang_check::rebind::captured(
+                forms, &is_entry, &file.text,
+            ));
     }
     outcome
         .diagnostics
@@ -3703,6 +3708,31 @@ mod executor_tests {
         )
         .unwrap_or_else(|e| panic!("{e}"))
         .value
+    }
+
+    #[test]
+    fn a_sink_an_earlier_run_left_witnessing_passes_in_the_next_run() {
+        let sink = std::sync::Arc::new(crate::door::Sink::default());
+        sink.record();
+        sink.replay();
+        let account = crate::Account {
+            sink: Some(std::sync::Arc::clone(&sink)),
+            ..crate::Account::default()
+        };
+        let run = run_framed_on(
+            Entry::anonymous("def probe()\n  f = (x) -> x\n  f(1)\nend\n\nprobe"),
+            Inputs::new(),
+            &crate::uses::NoLoader,
+            None,
+            None,
+            &account,
+            Executor::Auto,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        assert!(matches!(run.value, Value::Int(1)));
+        let ran = account.door.lock().unwrap().as_ref().map(|d| d.ran);
+        assert_eq!(ran, Some(crate::door::Ran::Walker));
+        assert!(!sink.witnessing());
     }
 
     #[test]

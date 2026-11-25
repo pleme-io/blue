@@ -58,7 +58,7 @@ two mechanisms.
 | timeout | `timeout(ms, f)` | `deadline(now + ms, f)` | the same field |
 | cancellation | `cancel(h)` | ask a task to stop; it stops at its next suspension point, then after a grace period it is killed | an exit signal with a reason, delivered at park points |
 | context | `context()` | the deadline, cancel state, trace id and access that a task inherits | a record copied into every `spawn` |
-| structured scope | `scope(fn(s) … end)` | tasks started with `s.spawn` cannot outlive the scope; an error in one cancels the rest | a supervisor process owned by the frame |
+| structured scope | `scope((s) -> …)` | tasks started with `s.spawn` cannot outlive the scope; an error in one cancels the rest | a supervisor process owned by the frame |
 | all, any, race | `all(fs)`, `any(fs)`, `race(fs)` | join every result; the first success; the first to finish, the rest cancelled | `scope` plus `await` |
 | map, for_each | `heikou::map(f, xs, {limit:})` | f over xs with at most `limit` running | `scope` plus a counter |
 | select | `select([mail(pat), ready(sock), stream(s), after(ms)])` | wait on mail, I/O readiness, a stream and time at once; one wins | one park over the node's wait set |

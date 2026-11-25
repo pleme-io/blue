@@ -58,6 +58,19 @@ row(
 )
 
 row(
+  "lisp.defactor.step",
+  join_lines(
+    [
+      "defactor(counter, 0, (s, m) -> s + m)",
+      "counter(:tell, 5)",
+      "counter(:tell, 2)",
+      "[counter(:step!), counter(:state), counter(:step!), counter(:step!)]"
+    ]
+  ),
+  value("[5, 5, 7, 7]")
+)
+
+row(
   "lisp.defcommand",
   "defcommand(bus, cmd, [x], x)",
   fails(:eval, "unbound symbol `bus`"),

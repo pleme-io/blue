@@ -83,8 +83,10 @@ impl Policy {
     /// door table. `blue check` compiles no entry, so it has no policy:
     ///
     /// ```
-    /// use blue_lang_check::evolution::{CompileDoor, Layout};
+    /// use blue_lang_check::evolution::{CompileDoor, Door, Layout};
     /// use blue_lang_pkg::canonical::Policy;
+    /// assert_eq!(Door::Check.layout(), None);
+    /// assert_eq!(Door::Compile(CompileDoor::Bundle).layout(), Some(Layout::Judge));
     /// let bundle = Policy::of(CompileDoor::Bundle);
     /// assert_eq!(bundle.layout, Layout::for_door(Layout::Judge));
     /// ```

@@ -262,7 +262,7 @@ pub const NAMES: &[NameDoc] = names! {
     Lisp: "defsm" "defsm(name, :initial, s, :transitions, [[from, event, to], …])" "Define a state machine. name(:send, event) moves it and returns the state; name(:current) reads it.";
     Lisp: "defstrategy" "defstrategy(name, :variant, f, …, :default, g)" "Define name(variant, args...) dispatching to the function under that keyword, or :default.";
     Lisp: "defvisitor" "defvisitor(name, :tag, f, …, :default, g)" "Define name(tagged) dispatching on the first element of a tagged list.";
-    Lisp: "defactor" "defactor(name, initial, behaviour)" "A single-threaded actor with a mailbox. Its step message is :step!, which blue cannot spell, so from blue it can only be told, never stepped.";
+    Lisp: "defactor" "defactor(name, initial, behaviour)" "Define name as a single-threaded actor with a mailbox, its state starting at initial. behaviour(state, message) gives the next state. name(:tell, m) queues m; name(:step!) handles the oldest message and answers the new state, or the state when the mailbox is empty; name(:state) reads the state.";
     Lisp: "read_forms" "read_forms(text)" "The tatara-lisp forms in text as data: lists, symbols, keywords and literals, what `blue ast --resolved` prints read back. Text that does not read raises :parse_error.";
     Lisp: "defcommand" "defcommand(bus, name, params, body)" "Register a command on a tatara-lisp command bus; params is a Lisp list.";
     Lisp: "defquery" "defquery(bus, name, params, body)" "Register a query on a tatara-lisp command bus; params is a Lisp list.";
@@ -394,7 +394,7 @@ pub const NAMES: &[NameDoc] = names! {
     Function: "map" "map(f, xs, more...)" "f applied to each element; with two lists, f(x, y) pairwise. The FUNCTION comes first. nil maps to [].";
     Function: "filter" "filter(f, xs)" "The elements f accepts. The FUNCTION comes first.";
     Function: "remove" "remove(f, xs)" "The elements f rejects.";
-    Function: "reduce" "reduce(f, [init, ]xs)" "Fold from the left: reduce(fn(acc, x) … end, 0, xs). Without init, the first element is the start.";
+    Function: "reduce" "reduce(f, [init, ]xs)" "Fold from the left: reduce((acc, x) -> …, 0, xs). Without init, the first element is the start.";
     Function: "foldl" "foldl(f, init, xs)" "reduce with an init: f(acc, x) from the left.";
     Function: "foldr" "foldr(f, init, xs)" "Fold from the right: f(x, acc).";
     Function: "find" "find(xs, f)" "The first element f accepts, or nil. The COLLECTION comes first; nil is the empty list. find(f, xs) is still answered, because tatara-lisp's state machines and buses call it so.";

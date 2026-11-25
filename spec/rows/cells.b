@@ -445,3 +445,172 @@ row(
   ),
   diagnoses(["B0102"])
 )
+
+row(
+  "cells.captured_rebind.a_set_in_a_closure_is_moved_by_hand",
+  join_lines(
+    [
+      "def probe()",
+      "  x = 1",
+      "  get = () -> x",
+      "  put = () -> set!(x, 5)",
+      "  x = 2",
+      "  put()",
+      "  get()",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  fixes(
+    join_lines(
+      [
+        "def probe()",
+        "  x = 1",
+        "  get = () -> x",
+        "  put = () -> set!(x, 5)",
+        "  x = 2",
+        "  put()",
+        "  get()",
+        "end",
+        "",
+        "probe"
+      ]
+    )
+  )
+)
+
+row(
+  "cells.captured_rebind.a_set_of_a_closures_own_name_keeps_the_fix",
+  join_lines(
+    [
+      "def probe()",
+      "  x = 1",
+      "  f = () -> x",
+      "  g = fn()",
+      "    x = 0",
+      "    set!(x, 3)",
+      "    x",
+      "  end",
+      "  x = 2",
+      "  [f(), g(), x]",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  fixes(
+    join_lines(
+      [
+        "def probe()",
+        "  x = cell(1)",
+        "  f = () -> cell_get(x)",
+        "  g = fn()",
+        "    x = 0",
+        "    set!(x, 3)",
+        "    x",
+        "  end",
+        "  cell_put(x, 2)",
+        "  [f(), g(), cell_get(x)]",
+        "end",
+        "",
+        "probe"
+      ]
+    )
+  )
+)
+
+row(
+  "cells.captured_rebind.a_set_in_a_case_arm_is_moved_by_hand",
+  join_lines(
+    [
+      "def probe(v)",
+      "  x = 1",
+      "  get = () -> x",
+      "  case v",
+      "  when :a",
+      "    set!(x, 5)",
+      "  end",
+      "  x = 2",
+      "  get()",
+      "end",
+      "",
+      "probe(:a)"
+    ]
+  ),
+  fixes(
+    join_lines(
+      [
+        "def probe(v)",
+        "  x = 1",
+        "  get = () -> x",
+        "  case v",
+        "  when :a",
+        "    set!(x, 5)",
+        "  end",
+        "  x = 2",
+        "  get()",
+        "end",
+        "",
+        "probe(:a)"
+      ]
+    )
+  )
+)
+
+row(
+  "cells.captured_rebind.a_set_in_a_loop_after_its_closure_is_refused",
+  join_lines(
+    [
+      "def probe()",
+      "  x = 0",
+      "  fs = []",
+      "  i = 0",
+      "  while(",
+      "    i < 3,",
+      "    begin(set!(x, i), set!(fs, append(fs, [() -> x])), set!(i, i + 1))",
+      "  )",
+      "  map((f) -> f(), fs)",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  diagnoses(["B0102"])
+)
+
+row(
+  "cells.captured_rebind.a_loop_that_never_sets_what_its_closure_reads_is_not_refused",
+  join_lines(
+    [
+      "def probe()",
+      "  base = 1",
+      "  fs = []",
+      "  i = 0",
+      "  while(i < 3, begin(set!(fs, append(fs, [() -> base])), set!(i, i + 1)))",
+      "  map((f) -> f(), fs)",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  value("[1, 1, 1]")
+)
+
+row(
+  "cells.captured_rebind.a_closure_made_after_its_loop_is_not_refused",
+  join_lines(
+    [
+      "def probe()",
+      "  x = 0",
+      "  i = 0",
+      "  while(i < 3, begin(set!(x, x + i), set!(i, i + 1)))",
+      "  total = () -> x",
+      "  total()",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  value("3")
+)

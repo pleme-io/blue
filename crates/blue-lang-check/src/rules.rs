@@ -2163,19 +2163,21 @@ and every closure reads the cell when it runs.
 A name defined again with no closure reading it, or only after the last
 closure that reads it, is a new value under an old name that no one can
 observe; it is not refused. A parameter counts as the name's first
-definition, a nested `def` as a definition, and `set!` as a later one. A
-block or closure that defines the name itself holds its own from that
-definition on: a read before it, or in a branch that does not reach it, reads
-the outer name and counts. A closure made inside the value of a later
-definition counts as made before it, even when it runs only there (a test
-passed straight to `filter`); give that value a new name, or hold the name in
-a cell. `blue check --fix` rewrites the name into a cell when each definition
-is `x = …` in the body that owns it, no code reads the name before its first
-one, and every read is surely the outer name or surely a block's own;
-elsewhere the finding says how to move it by hand. The walker and the VM
-agree on what such a program means, so a program that observes a shared frame
-on purpose (a test that a process carries its frames across a move) takes
-`# waive B0102: reason` above the definition.",
+definition, a nested `def` as a definition, and `set!` as a later one; a
+`set!` in a `while` body counts as after every closure that `while` makes,
+since its next pass runs after them. A block or closure that defines the name
+itself holds its own from that definition on: a read before it, or in a
+branch that does not reach it, reads the outer name and counts. A closure
+made inside the value of a later definition counts as made before it, even
+when it runs only there (a test passed straight to `filter`); give that value
+a new name, or hold the name in a cell. `blue check --fix` rewrites the name
+into a cell when each definition is `x = …` in the body that owns it, no
+`set!` writes it, no code reads the name before its first one, and every read
+is surely the outer name or surely a block's own; elsewhere the finding says
+how to move it by hand. The walker and the VM agree on what such a program
+means, so a program that observes a shared frame on purpose (a test that a
+process carries its frames across a move) takes `# waive B0102: reason`
+above the definition.",
     }
     B0103 {
         slug: "comment-form",

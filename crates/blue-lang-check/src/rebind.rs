@@ -96,11 +96,20 @@ struct Def<'a> {
     lead: bool,
     set: bool,
     arms: Arms,
+    loops: Vec<(usize, usize)>,
 }
 
 impl Def<'_> {
     fn before(&self, at: usize, arms: &[(usize, usize)]) -> bool {
         self.at.1 < at && !exclusive(&self.arms, arms)
+    }
+
+    fn after(&self, made: &Made) -> bool {
+        (made.at <= self.at.1 && !exclusive(&made.arms, &self.arms))
+            || self
+                .loops
+                .iter()
+                .any(|(start, end)| (*start..=*end).contains(&made.at))
     }
 
     fn dominates(&self, at: usize, arms: &[(usize, usize)]) -> bool {
@@ -252,6 +261,7 @@ impl Tree {
                 lead: place.lead,
                 set: false,
                 arms: arms.clone(),
+                loops: Vec::new(),
             });
             return;
         }
@@ -272,10 +282,21 @@ impl Tree {
                         lead: place.lead,
                         set: h == "set!",
                         arms: arms.clone(),
+                        loops: Vec::new(),
                     });
                 }
                 for item in items.get(2..).unwrap_or(&[]) {
                     self.defs(item, &INSIDE, arms, out);
+                }
+            }
+            Some("while") => {
+                let from = out.len();
+                for item in &items[1..] {
+                    self.defs(item, &INSIDE, arms, out);
+                }
+                let range = self.at(form);
+                for d in &mut out[from..] {
+                    d.loops.push(range);
                 }
             }
             Some("begin") => {
@@ -521,7 +542,13 @@ impl<'t> Reads<'t> {
         match head(form) {
             Some("quote") => {}
             Some("quasiquote") => self.opaque |= mentions(form, name),
-            Some("define" | "define-typed" | "set!") => {
+            Some(h @ ("define" | "define-typed" | "set!")) => {
+                if let Some(t) = items
+                    .get(1)
+                    .filter(|t| h == "set!" && t.as_symbol() == Some(name))
+                {
+                    self.opaque |= standing(locals, self.tree.at(t).0, arms) != Seen::Inner;
+                }
                 self.all(&items[2.min(items.len())..], name, made, arms, locals);
             }
             Some(h @ ("let" | "let*" | "letrec")) => {
@@ -662,7 +689,7 @@ impl Frame<'_> {
                 reads
                     .closed
                     .iter()
-                    .find(|c| c.at <= d.at.1 && !exclusive(&c.arms, &d.arms))
+                    .find(|c| d.after(c))
                     .map(|c| (*d, c.span))
             });
             let Some((rebind, made)) = hit else {

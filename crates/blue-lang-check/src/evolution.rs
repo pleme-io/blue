@@ -254,7 +254,7 @@ pub const GAPS: &[Gap] = &[
     },
     Gap {
         code: Code::B0102,
-        why: "its carried fix moves a name into a cell only where each definition is `x = …` in the body that owns it and each read is surely that name or surely a nested block's own; a parameter, a definition in a branch, a nested `def`, `set!` and a read that may be either move by hand",
+        why: "its carried fix moves a name into a cell only where each definition is `x = …` in the body that owns it and each read is surely that name or surely a nested block's own; a parameter, a definition in a branch, a nested `def`, a `set!` anywhere, a closure's or a block's among them, and a read that may be either move by hand",
     },
 ];
 

@@ -39,8 +39,10 @@ fleet change.
 ### L0 — measure every rebind
 
 - **Change.** A rule `B0102 captured-rebind` with a `ratchet:` (`blue-lang-check/src/rules.rs:83-107`),
-  counted by `blue census`. It flags `set!` on an enclosing binding, a repeated `define` after
-  capture, `set!` in a `while` body, and rebinding inside `delay`. The `Scopes` walker
+  counted by `blue census`. It refuses a `define` or `set!` of a name in the same block after a
+  closure that reads it; a `set!` in a `while` body counts as after every closure that `while`
+  makes. `set!` on an enclosing binding and rebinding inside `delay` stay with the census
+  (`gen/mutation-census.b`), which counts every `set!` and every `while`. The `Scopes` walker
   (`blue-lang-syntax/src/scope.rs:448`, `place` :873) already reports `set!` targets.
 - **Where it lives.** The census covers the fleet, and project rules (`rules/*.b`) run only on
   this repo; so either `blue census` learns to load a rule file, or the rule ships built in.

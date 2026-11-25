@@ -32,15 +32,6 @@ pub const HOST_LABELS: &[&str] = Capability::HOST_LABELS;
 
 pub const HOST_SPELLINGS: &[&str] = Capability::HOST_SPELLINGS;
 
-#[must_use]
-pub fn listed(words: &[&str], conjunction: &str) -> String {
-    match words.split_last() {
-        None => String::new(),
-        Some((last, [])) => (*last).to_string(),
-        Some((last, rest)) => format!("{} {conjunction} {last}", rest.join(", ")),
-    }
-}
-
 /// The host capability a Bluefile label names: the label, or the label in
 /// snake case as a symbol writes it (`:comm_flash`).
 #[must_use]
@@ -129,7 +120,7 @@ pub fn provision_of(
         return Err(format!(
             "{} has no pure provider; virtualize {}",
             cap.spelling(),
-            listed(&provided, "or")
+            blue_lang_syntax::prose::listed(&provided, "or")
         ));
     }
     let legal = || {

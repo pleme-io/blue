@@ -3913,11 +3913,7 @@ impl Parser {
 #[must_use]
 pub fn one_of(words: &[&str]) -> String {
     let quoted: Vec<String> = words.iter().map(|w| format!("`{w}`")).collect();
-    match quoted.split_last() {
-        None => String::new(),
-        Some((last, [])) => last.clone(),
-        Some((last, rest)) => format!("{} or {last}", rest.join(", ")),
-    }
+    crate::prose::listed(&quoted, "or")
 }
 
 fn let_bound(binder: Spanned, body: Spanned, at: Span) -> Spanned {
@@ -4329,7 +4325,13 @@ mod tests {
     #[test]
     fn unterminated_block_is_an_error_naming_what_was_expected() {
         let e = parse_program("if a\n  1").expect_err("must fail");
-        assert!(e.message.contains("unterminated"), "{}", e.message);
+        assert!(
+            e.message.contains(
+                "unterminated block: expected `elsif`, `else` or `end` before the end of the file"
+            ),
+            "{}",
+            e.message
+        );
     }
 
     #[test]

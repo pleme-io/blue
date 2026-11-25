@@ -50,7 +50,7 @@ impl Effect {
     #[must_use]
     pub fn listed() -> String {
         let names = Effect::ALL.map(Effect::name);
-        crate::capabilities::listed(&names, "and")
+        blue_lang_syntax::prose::listed(&names, "and")
     }
 
     #[must_use]

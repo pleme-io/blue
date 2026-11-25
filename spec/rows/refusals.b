@@ -1259,3 +1259,322 @@ row(
     )
   )
 )
+
+row(
+  "refusals.nil_after_guard.run",
+  join_lines(
+    [
+      "def half(n)",
+      "  if n % 2 == 0",
+      "    {ok: true, value: n / 2}",
+      "  else",
+      "    {ok: false, refusal: [:odd, n]}",
+      "  end",
+      "end",
+      "",
+      "def nil_after_try_guard(n)",
+      "  h = half(n)?",
+      "  if h > 1",
+      "    return :big",
+      "  end",
+      "  nil",
+      "end",
+      "",
+      "write_stdout(",
+      "  to_s([nil_after_try_guard(8), nil_after_try_guard(2), nil_after_try_guard(3)])",
+      ")"
+    ]
+  ),
+  prints("[:big, nil, {ok: false, refusal: [:odd, 3]}]")
+)
+
+row(
+  "refusals.nil_after_guard.fmt",
+  join_lines(
+    [
+      "def half(n)",
+      "  if n % 2 == 0",
+      "    {ok: true, value: n / 2}",
+      "  else",
+      "    {ok: false, refusal: [:odd, n]}",
+      "  end",
+      "end",
+      "",
+      "def nil_after_try_guard(n)",
+      "  h = half(n)?",
+      "  if h > 1",
+      "    return :big",
+      "  end",
+      "  nil",
+      "end",
+      "",
+      "write_stdout(",
+      "  to_s([nil_after_try_guard(8), nil_after_try_guard(2), nil_after_try_guard(3)])",
+      ")"
+    ]
+  ),
+  formats(
+    join_lines(
+      [
+        "def half(n)",
+        "  if n % 2 == 0",
+        "    {ok: true, value: n / 2}",
+        "  else",
+        "    {ok: false, refusal: [:odd, n]}",
+        "  end",
+        "end",
+        "",
+        "def nil_after_try_guard(n)",
+        "  h = half(n)?",
+        "  if h > 1",
+        "    return :big",
+        "  end",
+        "  nil",
+        "end",
+        "",
+        "write_stdout(",
+        "  to_s([nil_after_try_guard(8), nil_after_try_guard(2), nil_after_try_guard(3)])",
+        ")"
+      ]
+    )
+  )
+)
+
+row(
+  "refusals.nil_after_guard.fix",
+  join_lines(
+    [
+      "def half(n)",
+      "  if n % 2 == 0",
+      "    {ok: true, value: n / 2}",
+      "  else",
+      "    {ok: false, refusal: [:odd, n]}",
+      "  end",
+      "end",
+      "",
+      "def nil_after_try_guard(n)",
+      "  h = half(n)?",
+      "  if h > 1",
+      "    return :big",
+      "  end",
+      "  nil",
+      "end",
+      "",
+      "write_stdout(",
+      "  to_s([nil_after_try_guard(8), nil_after_try_guard(2), nil_after_try_guard(3)])",
+      ")"
+    ]
+  ),
+  fixes(
+    join_lines(
+      [
+        "def half(n)",
+        "  if n % 2 == 0",
+        "    {ok: true, value: n / 2}",
+        "  else",
+        "    {ok: false, refusal: [:odd, n]}",
+        "  end",
+        "end",
+        "",
+        "def nil_after_try_guard(n)",
+        "  h = half(n)?",
+        "  if h > 1",
+        "    return :big",
+        "  end",
+        "  nil",
+        "end",
+        "",
+        "write_stdout(",
+        "  to_s([nil_after_try_guard(8), nil_after_try_guard(2), nil_after_try_guard(3)])",
+        ")"
+      ]
+    )
+  )
+)
+
+row(
+  "refusals.bare_after_guard.run",
+  join_lines(
+    [
+      "def half(n)",
+      "  if n % 2 == 0",
+      "    {ok: true, value: n / 2}",
+      "  else",
+      "    {ok: false, refusal: [:odd, n]}",
+      "  end",
+      "end",
+      "",
+      "def bare_after_try_guard(c, n)",
+      "  case c",
+      "  when :go",
+      "    h = half(n)?",
+      "    if h > 1",
+      "      return :big",
+      "    end",
+      "    return",
+      "  end",
+      "  :other",
+      "end",
+      "",
+      "write_stdout(",
+      "  to_s(",
+      "    [",
+      "      bare_after_try_guard(:go, 8),",
+      "      bare_after_try_guard(:go, 2),",
+      "      bare_after_try_guard(:go, 3),",
+      "      bare_after_try_guard(:stop, 2)",
+      "    ]",
+      "  )",
+      ")"
+    ]
+  ),
+  prints("[:big, nil, {ok: false, refusal: [:odd, 3]}, :other]")
+)
+
+row(
+  "refusals.bare_after_guard.fmt",
+  join_lines(
+    [
+      "def half(n)",
+      "  if n % 2 == 0",
+      "    {ok: true, value: n / 2}",
+      "  else",
+      "    {ok: false, refusal: [:odd, n]}",
+      "  end",
+      "end",
+      "",
+      "def bare_after_try_guard(c, n)",
+      "  case c",
+      "  when :go",
+      "    h = half(n)?",
+      "    if h > 1",
+      "      return :big",
+      "    end",
+      "    return",
+      "  end",
+      "  :other",
+      "end",
+      "",
+      "write_stdout(",
+      "  to_s(",
+      "    [",
+      "      bare_after_try_guard(:go, 8),",
+      "      bare_after_try_guard(:go, 2),",
+      "      bare_after_try_guard(:go, 3),",
+      "      bare_after_try_guard(:stop, 2)",
+      "    ]",
+      "  )",
+      ")"
+    ]
+  ),
+  formats(
+    join_lines(
+      [
+        "def half(n)",
+        "  if n % 2 == 0",
+        "    {ok: true, value: n / 2}",
+        "  else",
+        "    {ok: false, refusal: [:odd, n]}",
+        "  end",
+        "end",
+        "",
+        "def bare_after_try_guard(c, n)",
+        "  case c",
+        "  when :go",
+        "    h = half(n)?",
+        "    if h > 1",
+        "      return :big",
+        "    end",
+        "    return",
+        "  end",
+        "  :other",
+        "end",
+        "",
+        "write_stdout(",
+        "  to_s(",
+        "    [",
+        "      bare_after_try_guard(:go, 8),",
+        "      bare_after_try_guard(:go, 2),",
+        "      bare_after_try_guard(:go, 3),",
+        "      bare_after_try_guard(:stop, 2)",
+        "    ]",
+        "  )",
+        ")"
+      ]
+    )
+  )
+)
+
+row(
+  "refusals.bare_after_guard.fix",
+  join_lines(
+    [
+      "def half(n)",
+      "  if n % 2 == 0",
+      "    {ok: true, value: n / 2}",
+      "  else",
+      "    {ok: false, refusal: [:odd, n]}",
+      "  end",
+      "end",
+      "",
+      "def bare_after_try_guard(c, n)",
+      "  case c",
+      "  when :go",
+      "    h = half(n)?",
+      "    if h > 1",
+      "      return :big",
+      "    end",
+      "    return",
+      "  end",
+      "  :other",
+      "end",
+      "",
+      "write_stdout(",
+      "  to_s(",
+      "    [",
+      "      bare_after_try_guard(:go, 8),",
+      "      bare_after_try_guard(:go, 2),",
+      "      bare_after_try_guard(:go, 3),",
+      "      bare_after_try_guard(:stop, 2)",
+      "    ]",
+      "  )",
+      ")"
+    ]
+  ),
+  fixes(
+    join_lines(
+      [
+        "def half(n)",
+        "  if n % 2 == 0",
+        "    {ok: true, value: n / 2}",
+        "  else",
+        "    {ok: false, refusal: [:odd, n]}",
+        "  end",
+        "end",
+        "",
+        "def bare_after_try_guard(c, n)",
+        "  case c",
+        "  when :go",
+        "    h = half(n)?",
+        "    if h > 1",
+        "      return :big",
+        "    end",
+        "    return",
+        "  end",
+        "  :other",
+        "end",
+        "",
+        "write_stdout(",
+        "  to_s(",
+        "    [",
+        "      bare_after_try_guard(:go, 8),",
+        "      bare_after_try_guard(:go, 2),",
+        "      bare_after_try_guard(:go, 3),",
+        "      bare_after_try_guard(:stop, 2)",
+        "    ]",
+        "  )",
+        ")"
+      ]
+    )
+  )
+)

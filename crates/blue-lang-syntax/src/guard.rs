@@ -272,8 +272,15 @@ fn within(src: &Source, form: Spanned) -> Spanned {
     })
 }
 
+fn written_statements(form: &Spanned) -> Vec<&Spanned> {
+    match &form.form {
+        SpannedForm::Nil if form.span.start < form.span.end => vec![form],
+        _ => statements_of(form),
+    }
+}
+
 fn reaches_beyond(form: &Spanned, end: usize) -> bool {
-    statements_of(form).into_iter().any(|s| {
+    written_statements(form).into_iter().any(|s| {
         s.span.start >= end
             || branches(s).is_some_and(|bs| bs.into_iter().any(|b| reaches_beyond(b, end)))
     })
@@ -281,7 +288,7 @@ fn reaches_beyond(form: &Spanned, end: usize) -> bool {
 
 /// The statements written after `end`, wherever the lowering put them.
 fn continuation(form: &Spanned, end: usize) -> Option<Vec<Spanned>> {
-    let stmts = statements_of(form);
+    let stmts = written_statements(form);
     if let Some(i) = stmts.iter().position(|s| s.span.start >= end) {
         return Some(stmts[i..].iter().map(|s| (*s).clone()).collect());
     }

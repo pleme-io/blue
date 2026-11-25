@@ -59,6 +59,12 @@ const NESTED: &[&str] = &[
     "def tail_if(c, d)\n  if c\n    if d\n      return 1\n    end\n    2\n  end\nend\n",
     "def else_bare(c)\n  if c\n    :v\n  else\n    return\n  end\nend\n",
     "def elsif_else_bare(c, d)\n  if c\n    :v\n  elsif d\n    :w\n  else\n    return\n  end\nend\n",
+    "def nil_after_guard(c)\n  if c\n    return 1\n  end\n  nil\nend\n",
+    "def nil_in_case(c, x)\n  case x\n  when :a\n    if c\n      return 1\n    end\n    nil\n  end\nend\n",
+    "def bare_at_the_end(c)\n  if c\n    return 1\n  end\n  return\nend\n",
+    "def bare_after_guard(go, c)\n  if go\n    if c\n      return 1\n    end\n    return\n  end\n  :other\nend\n",
+    "def bare_after_case(go, x)\n  if go\n    case x\n    when :a\n      return 1\n    end\n    return\n  end\n  :other\nend\n",
+    "def bare_after_elsif(go, c, d)\n  if go\n    if c\n      return 1\n    elsif d\n      return 2\n    end\n    return\n  end\n  :other\nend\n",
 ];
 
 const TRIED: &[&str] = &[
@@ -71,6 +77,7 @@ const TRIED: &[&str] = &[
     "def guard_after_try(c, n)\n  case c\n  when :go\n    h = half(n)?\n    if h < 2\n      return :small\n    end\n    half(h)?\n  end\n  :other\nend\n",
     "def bare_try(c, n)\n  case c\n  when :go\n    if n < 0\n      return :negative\n    end\n    half(n)?\n  end\n  :other\nend\n",
     "def try_then_bare(go, n)\n  if go\n    half(n)?\n    return\n  end\n  :other\nend\n",
+    "def bare_after_try_guard(c, n)\n  case c\n  when :go\n    h = half(n)?\n    if h > 1\n      return :big\n    end\n    return\n  end\n  :other\nend\n",
 ];
 
 fn def_hashes(src: &str) -> std::collections::BTreeMap<String, String> {

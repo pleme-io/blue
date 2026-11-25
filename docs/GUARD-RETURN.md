@@ -51,14 +51,15 @@ end                                  end
   `def_hash`.
 - **Additive:** nested `if`/`else` stays valid; `blue fmt` keeps the form a
   file used. One `return` is not kept: one that changes nothing, ending the
-  body's last statement, formats as its value. A bare `return` that is a
-  whole `else` is kept even there, because its value form, `else nil`, is
-  written as no `else` (B0035), which is another tree. The formatter reads
-  the spans the source wrote (`try_op::narrow`), and a rendering that lowers
-  to another tree is refused (`FormatError::ChangedMeaning`), so `blue fmt
-  --write`, `blue check --fix` and `blue run` write nothing then, and every
-  door keeps the file as written and says so (`blue: FILE is kept as
-  written`).
+  body's last statement, formats as its value, so a bare `return` there is
+  written `nil`. A bare `return` that is a whole `else` is kept even there,
+  because its value form, `else nil`, is written as no `else` (B0035), which
+  is another tree. The formatter reads the spans the source wrote
+  (`try_op::narrow`), and a rendering that lowers to another tree is refused
+  (`FormatError::ChangedMeaning`), so no door writes it: `blue fmt --write`
+  and `blue fmt --check` exit 1 and name the definition, and `blue run` and
+  `blue check --fix` keep the file as written and say so (`blue: FILE is
+  kept as written`).
 - **Not yet refused:** code after a statement whose every branch returns
   never runs, and the lowering drops it without a word, so `blue fmt`
   deletes it. Code after a `return` in the same sequence is already a parse
@@ -111,9 +112,10 @@ Rows: `spec/rows/refusals.b`; tests: `crates/blue-lang-runtime/tests/refusals.rs
 |---|---|---|
 | G1: a guard `return` lowered to `if`/`else` | ✅ built | `crates/blue-lang-syntax/src/guard.rs`; `crates/blue-lang-runtime/tests/guard_return.rs`: `a_guard_and_its_nested_if_are_one_program` (R-lower), `every_path_has_a_value_when_every_branch_returns` (R-total); `spec/rows/returns.b`. The lowering has no run-time cost. |
 | G1: B0080 refuses a `return` the rewrite cannot place | ✅ built | `a_return_the_rewrite_cannot_place_is_refused_by_name`, `code_after_a_return_never_runs_and_is_a_parse_error` (R-refuse). |
-| G1: `blue fmt` keeps the guard as written | ✅ built | `crates/blue-lang-fmt/tests/guard_return.rs`: `a_guard_formats_as_written_from_either_tree`, and `every_guard_shape_formats_as_written`, 8387 generated bodies: a guard `return`, a bare `return`, `x = f(y)?` and `f(y)?` in `if`, `elsif`, `else` and `case` arms, nested in a branch or in the body's last statement, with and without code after them; `spec/rows/returns.b` and `spec/rows/refusals.b`: the `nested_guards` rows run `blue fmt`, `blue check --fix` and `blue run` on guards and `?` in a branch that more code follows. |
+| G1: `blue fmt` keeps the guard as written | ✅ built | `crates/blue-lang-fmt/tests/guard_return.rs`: `a_guard_formats_as_written_from_either_tree`, and `every_guard_shape_formats_as_written`, 20355 generated bodies: a guard `return`, a bare `return`, a `nil`, `x = f(y)?` and `f(y)?` in `if`, `elsif`, `else` and `case` arms, nested in a branch or in the body's last statement, with no code after them, with code after them, and with only a `nil` or a bare `return` after them; `spec/rows/returns.b` and `spec/rows/refusals.b`: the `nested_guards`, `nil_after_guard`, `bare_after_guard` and `bare_ends_the_body` rows run `blue fmt`, `blue check --fix` and `blue run` on guards and `?` in a branch that more code follows, and on a guard whose only continuation is a `nil` or a bare `return`. |
 | G1: code after a statement whose every branch returns is refused | ❌ not built | An `if` whose `then` and `else` both `return`, followed by `:after`, passes `blue check`, and `blue fmt` writes it without `:after`. Done when the lowering refuses that code as `code_after_a_return_never_runs_and_is_a_parse_error` refuses code after a `return`. |
 | G1: no door writes a rendering that changes what the file means | ✅ built | `blue_lang_fmt::keeps_meaning`, checked by every formatter door before it answers: `the_meaning_law_refuses_the_rendering_that_dropped_both_returns`; `crates/blue-lang-pkg/tests/format_doors.rs`: `every_write_door_keeps_each_definitions_def_hash`; a refused rendering keeps the file as written at the surface stage as at the resolved one: `crates/blue-lang-pkg/src/canonical.rs`: `a_rendering_that_changes_meaning_keeps_the_entry_as_written`. |
+| G1: a rendering that changes one definition keeps only that definition as written | ❌ not built | `keeps_meaning` names each definition whose rendering lowers to another tree, but a door keeps or refuses the whole file, so that one definition stops the formatting of every other definition in the file. Done when a door formats every other definition and keeps only the named ones as written. |
 | `?`: a refusal that flows | ✅ built | `crates/blue-lang-syntax/src/try_op.rs`; `spec/rows/refusals.b`; `crates/blue-lang-runtime/tests/refusals.rs`. |
 | G2: the tree-sitter grammar knows `return` | ✅ built | `return` in `tree-sitter-blue/grammar.js`; `@keyword.return` in `tree-sitter-blue/queries/highlights.scm`. |
 | G2: the language server shows the guard form | ❌ not built | `crates/blue-lang-lsp/src` has no `return` handling of its own. |

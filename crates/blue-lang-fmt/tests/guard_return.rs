@@ -27,6 +27,12 @@ const KEPT: &[&str] = &[
     "def tail_if(c, d)\n  if c\n    if d\n      return 1\n    end\n    2\n  end\nend\n",
     "def else_bare(c)\n  if c\n    :v\n  else\n    return\n  end\nend\n",
     "def elsif_else_bare(c, d)\n  if c\n    :v\n  elsif d\n    :w\n  else\n    return\n  end\nend\n",
+    "def nil_after_guard(c)\n  if c\n    return 1\n  end\n  nil\nend\n",
+    "def nil_in_case(c, x)\n  case x\n  when :a\n    if c\n      return 1\n    end\n    nil\n  end\nend\n",
+    "def bare_after_guard(go, c)\n  if go\n    if c\n      return 1\n    end\n    return\n  end\n  :other\nend\n",
+    "def bare_after_case(go, x)\n  if go\n    case x\n    when :a\n      return 1\n    end\n    return\n  end\n  :other\nend\n",
+    "def bare_after_elsif(go, c, d)\n  if go\n    if c\n      return 1\n    elsif d\n      return 2\n    end\n    return\n  end\n  :other\nend\n",
+    "def bare_after_try_guard(c, n)\n  case c\n  when :go\n    h = half(n)?\n    if h > 1\n      return :big\n    end\n    return\n  end\n  :other\nend\n",
 ];
 
 /// Red run: printing the lowered tree as it stands turned the first guard
@@ -62,12 +68,27 @@ fn a_returned_nil_on_a_leaf_formats_as_a_bare_return() {
 
 #[test]
 fn a_return_that_changes_nothing_formats_as_its_value() {
-    let src = "def f(c)\n  if c\n    return 1\n  end\nend\n";
-    let lowered = blue_lang_syntax::parse_program_tree(src).unwrap();
-    assert_eq!(
-        format_tree_lossless(src, &lowered).unwrap(),
-        "def f(c)\n  if c\n    1\n  end\nend\n"
-    );
+    for (src, value) in [
+        (
+            "def f(c)\n  if c\n    return 1\n  end\nend\n",
+            "def f(c)\n  if c\n    1\n  end\nend\n",
+        ),
+        (
+            "def f(c)\n  if c\n    return 1\n  end\n  return\nend\n",
+            "def f(c)\n  if c\n    return 1\n  end\n  nil\nend\n",
+        ),
+        (
+            "def f(c)\n  if c\n    return 1\n  end\n  return nil\nend\n",
+            "def f(c)\n  if c\n    return 1\n  end\n  nil\nend\n",
+        ),
+        (
+            "def f(go, c)\n  if go\n    if c\n      return 1\n    end\n    return\n  end\nend\n",
+            "def f(go, c)\n  if go\n    if c\n      return 1\n    end\n    nil\n  end\nend\n",
+        ),
+    ] {
+        let lowered = blue_lang_syntax::parse_program_tree(src).unwrap();
+        assert_eq!(format_tree_lossless(src, &lowered).unwrap(), value, "{src}");
+    }
 }
 
 #[test]
@@ -119,6 +140,7 @@ fn fill_else(node: &mut blue_lang_syntax::Spanned) {
 #[derive(Clone)]
 enum Shape {
     Value,
+    Nil,
     Return,
     BareReturn,
     Bound,
@@ -127,7 +149,7 @@ enum Shape {
     Case(Vec<Shape>, Option<Vec<Shape>>),
 }
 
-use Shape::{Bare, BareReturn, Bound, Return, Value};
+use Shape::{Bare, BareReturn, Bound, Nil, Return, Value};
 
 fn branches(s: &Shape) -> Vec<&[Shape]> {
     let held: Vec<&Vec<Shape>> = match s {
@@ -174,6 +196,7 @@ fn write_one(out: &mut String, s: &Shape, depth: usize, tail: bool, kept: bool) 
     let returned = !tail || kept;
     match s {
         Value => line(out, depth, ":v"),
+        Nil => line(out, depth, "nil"),
         Return => line(out, depth, if returned { "return :r" } else { ":r" }),
         BareReturn => line(out, depth, if returned { "return" } else { "nil" }),
         Bound => line(out, depth, "h = half(n)?"),
@@ -226,11 +249,14 @@ fn leaves() -> Vec<Vec<Shape>> {
         vec![Bare, BareReturn],
         vec![Bound, BareReturn],
         vec![Value, BareReturn],
+        vec![Nil],
+        vec![Bare, Nil],
+        vec![Bound, Nil],
     ]
 }
 
 fn branching() -> Vec<Shape> {
-    let others = [vec![Value], vec![Return], vec![Bare]];
+    let others = [vec![Value], vec![Return], vec![Bare], vec![BareReturn]];
     let mut out = Vec::new();
     for a in leaves() {
         out.push(Shape::If(a.clone(), None, None));
@@ -256,6 +282,8 @@ fn sequences() -> Vec<Vec<Shape>> {
         out.push(vec![b.clone()]);
         out.push(vec![b.clone(), Value]);
         out.push(vec![b.clone(), Return]);
+        out.push(vec![b.clone(), BareReturn]);
+        out.push(vec![b.clone(), Nil]);
         out.push(vec![Bare, b]);
     }
     out
@@ -307,7 +335,7 @@ fn every_guard_shape_formats_as_written() {
             }
         }
     }
-    assert_eq!(shapes, 8387, "the shapes every run checks");
+    assert_eq!(shapes, 20355, "the shapes every run checks");
     assert!(
         otherwise.is_empty(),
         "{} of {shapes} shapes:\n{}",

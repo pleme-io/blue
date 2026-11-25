@@ -86,10 +86,8 @@ impl<H: 'static> Hosted<H> {
     /// Whether the program defines a callable named `name`.
     #[must_use]
     pub fn defines(&self, name: &str) -> bool {
-        matches!(
-            self.lookup(name),
-            Some(Value::Closure(_) | Value::NativeFn(_))
-        )
+        self.lookup(name)
+            .is_some_and(|v| blue_lang_proc::function::is(&v))
     }
 
     /// Call the definition `name` with `args`.
@@ -100,7 +98,7 @@ impl<H: 'static> Hosted<H> {
     /// callable, or with the message it raised.
     pub fn call(&mut self, name: &str, args: Vec<Value>, host: &mut H) -> Result<Value, RunError> {
         let callee = match self.lookup(name) {
-            Some(v @ (Value::Closure(_) | Value::NativeFn(_))) => v,
+            Some(v) if blue_lang_proc::function::is(&v) => v,
             Some(other) => {
                 return Err(RunError::Eval(Box::new(crate::observe::Fault::from(
                     format!("{name} is not a function (it is {})", kind(&other)),
@@ -406,7 +404,7 @@ impl<H: 'static> Hosted<H> {
 
     fn callee(&self, name: &str) -> Result<Value, CallError> {
         match self.lookup(name) {
-            Some(v @ (Value::Closure(_) | Value::NativeFn(_))) => Ok(v),
+            Some(v) if blue_lang_proc::function::is(&v) => Ok(v),
             Some(other) => Err(CallError::NotAFunction {
                 name: name.to_string(),
                 kind: kind(&other),

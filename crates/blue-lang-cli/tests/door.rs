@@ -44,7 +44,7 @@ fn run_with(file: &Path, receipt: &Path, env: Option<(&str, &str)>) -> Output {
 
 const AGREED: &str = "def fib(n)\n  if n < 2\n    n\n  else\n    fib(n - 1) + fib(n - 2)\n  end\nend\n\ndef main()\n  [fib(15), count([1, 2, 3]), \"#{fib(5)}\"]\nend\n";
 
-const DISAGREEING: &str = "def main()\n  procedure?(1)\nend\n";
+const DISAGREEING: &str = "def main()\n  g = (x) -> x\n  g(1)\nend\n";
 
 #[test]
 fn a_program_of_agreed_constructs_runs_on_the_vm_with_the_walkers_output() {
@@ -79,10 +79,37 @@ fn a_program_using_a_disagreeing_construct_falls_back_and_names_its_row() {
     let door = door_of(&d.join("r"));
     assert_eq!(door["door"], "walker", "{door}");
     let why = door["why"].as_str().unwrap();
-    assert!(
-        why.contains("pred.procedure") && why.contains("G18"),
-        "{why}"
-    );
+    assert!(why.contains("fn.arity") && why.contains("G19"), "{why}");
+}
+
+const CLOSURES: &str = "def main()\n  f = (x) -> x\n  write_stdout(\n    to_s(\n      [\n        [f] == [f],\n        f == f,\n        {k: f} == {k: f},\n        length(distinct([f, f])),\n        member?(f, [f]),\n        procedure?(f),\n        foreign?(f),\n        eq?(f, f)\n      ]\n    )\n  )\nend\n";
+
+#[test]
+fn a_closure_is_itself_on_every_door() {
+    let d = dir("closures");
+    let file = write(&d, "closures.b", CLOSURES);
+    let mut outs = Vec::new();
+    for (name, env) in [
+        ("auto", None),
+        ("walker", Some(("BLUE_DOOR", "walker"))),
+        ("vm", Some(("BLUE_DOOR", "vm"))),
+    ] {
+        let out = run_with(&file, &d.join(name), env);
+        assert!(
+            out.status.success(),
+            "{name}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        outs.push((name, String::from_utf8_lossy(&out.stdout).into_owned()));
+    }
+    for (name, out) in &outs {
+        assert_eq!(
+            out, "[true, true, true, 1, true, true, false, true]nil\n",
+            "{name}"
+        );
+    }
+    let door = door_of(&d.join("auto"));
+    assert_eq!(door["door"], "vm", "{door}");
 }
 
 #[test]

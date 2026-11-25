@@ -57,8 +57,6 @@ const fn disagrees(construct: Construct, gap: &'static str, row: &'static str) -
 }
 
 pub const TABLE: &[Rule] = &[
-    disagrees(Construct::Word("procedure?"), "G18", "pred.procedure"),
-    disagrees(Construct::FunctionEquality, "G18", "eq.functions_by_identity"),
     disagrees(Construct::Word("dolist"), "G19", "lisp.dolist"),
     disagrees(Construct::Word("doseq"), "G19", "lisp.doseq"),
     disagrees(Construct::Word("dotimes"), "G19", "lisp.dotimes"),

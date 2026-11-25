@@ -185,7 +185,7 @@ fn kind_of(value: &Value) -> &'static str {
         Value::Keyword(_) => "a keyword",
         Value::List(_) => "a list",
         Value::Map(_) => "a map",
-        Value::Closure(_) | Value::NativeFn(_) => "a function",
+        f if blue_lang_proc::function::is(f) => "a function",
         Value::Promise(_) => "a promise",
         Value::Error(_) => "an error object",
         Value::Sexp(..) => "a quoted form",

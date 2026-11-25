@@ -184,7 +184,7 @@ cell reports `pending`. When it starts meeting the row, the cell **fails**
 with "the gap may be closed — remove the mark", so a fixed gap turns the run
 red until someone deletes the mark and the row becomes an ordinary one.
 
-- A mark scoped to one evaluator (`pending("G18", "vm")`) also excuses that
+- A mark scoped to one evaluator (`pending("G19", "vm")`) also excuses that
   evaluator's disagreement with stage 0, but only while the evaluator meets
   the row. It flips only once the evaluator both meets the row and agrees.
   A cell that misses the row gets no excuse: its mark judges it, as the next

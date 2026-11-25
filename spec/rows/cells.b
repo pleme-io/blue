@@ -147,3 +147,301 @@ row(
   ),
   diagnoses(["B0102"])
 )
+
+row(
+  "cells.captured_rebind.a_read_before_a_blocks_own_definition_moves_into_the_cell",
+  join_lines(
+    [
+      "def probe(v)",
+      "  tries = 1",
+      "  report = () -> tries",
+      "  out = case v",
+      "  when :again",
+      "    tries = tries + 1",
+      "    tries",
+      "  else",
+      "    0",
+      "  end",
+      "  tries = 10",
+      "  [report(), out]",
+      "end",
+      "",
+      "probe(:again)"
+    ]
+  ),
+  fixes(
+    join_lines(
+      [
+        "def probe(v)",
+        "  tries = cell(1)",
+        "  report = () -> cell_get(tries)",
+        "  out = case v",
+        "  when :again",
+        "    tries = cell_get(tries) + 1",
+        "    tries",
+        "  else",
+        "    0",
+        "  end",
+        "  cell_put(tries, 10)",
+        "  [report(), out]",
+        "end",
+        "",
+        "probe(:again)"
+      ]
+    )
+  )
+)
+
+row(
+  "cells.captured_rebind.a_read_before_a_blocks_own_definition_keeps_its_meaning",
+  join_lines(
+    [
+      "def probe(v)",
+      "  tries = cell(1)",
+      "  report = () -> cell_get(tries)",
+      "  out = case v",
+      "  when :again",
+      "    tries = cell_get(tries) + 1",
+      "    tries",
+      "  else",
+      "    0",
+      "  end",
+      "  cell_put(tries, 10)",
+      "  [report(), out]",
+      "end",
+      "",
+      "probe(:again)"
+    ]
+  ),
+  value("[10, 2]")
+)
+
+row(
+  "cells.captured_rebind.a_read_in_an_arm_that_defines_nothing_moves_into_the_cell",
+  join_lines(
+    [
+      "def probe(v)",
+      "  base = 1",
+      "  show = () -> base",
+      "  out = case v",
+      "  when :a",
+      "    base = 5",
+      "    () -> base",
+      "  else",
+      "    () -> base * 100",
+      "  end",
+      "  base = 2",
+      "  [show(), out()]",
+      "end",
+      "",
+      "probe(:b)"
+    ]
+  ),
+  fixes(
+    join_lines(
+      [
+        "def probe(v)",
+        "  base = cell(1)",
+        "  show = () -> cell_get(base)",
+        "  out = case v",
+        "  when :a",
+        "    base = 5",
+        "    () -> base",
+        "  else",
+        "    () -> cell_get(base) * 100",
+        "  end",
+        "  cell_put(base, 2)",
+        "  [show(), out()]",
+        "end",
+        "",
+        "probe(:b)"
+      ]
+    )
+  )
+)
+
+row(
+  "cells.captured_rebind.a_counter_reads_the_outer_name_before_its_own",
+  join_lines(
+    [
+      "def probe()",
+      "  n = 0",
+      "  bump = fn()",
+      "    n = n + 1",
+      "    n",
+      "  end",
+      "  peek = () -> n",
+      "  n = 5",
+      "  [peek(), bump()]",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  fixes(
+    join_lines(
+      [
+        "def probe()",
+        "  n = cell(0)",
+        "  bump = fn()",
+        "    n = cell_get(n) + 1",
+        "    n",
+        "  end",
+        "  peek = () -> cell_get(n)",
+        "  cell_put(n, 5)",
+        "  [peek(), bump()]",
+        "end",
+        "",
+        "probe"
+      ]
+    )
+  )
+)
+
+row(
+  "cells.captured_rebind.a_counter_in_a_cell_keeps_its_meaning",
+  join_lines(
+    [
+      "def probe()",
+      "  n = cell(0)",
+      "  bump = fn()",
+      "    n = cell_get(n) + 1",
+      "    n",
+      "  end",
+      "  peek = () -> cell_get(n)",
+      "  cell_put(n, 5)",
+      "  [peek(), bump()]",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  value("[5, 6]")
+)
+
+row(
+  "cells.captured_rebind.a_closure_that_reads_before_defining_is_refused",
+  join_lines(
+    [
+      "def probe()",
+      "  n = 0",
+      "  bump = fn()",
+      "    n = n + 1",
+      "    n",
+      "  end",
+      "  a = bump()",
+      "  n = 5",
+      "  [a, bump(), n]",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  diagnoses(["B0102"])
+)
+
+row(
+  "cells.captured_rebind.a_read_that_may_be_either_name_is_refused",
+  join_lines(
+    [
+      "def probe(c)",
+      "  n = 0",
+      "  seen = n",
+      "  f = fn()",
+      "    if c",
+      "      n = 5",
+      "    end",
+      "    n",
+      "  end",
+      "  n = 1",
+      "  [seen, f()]",
+      "end",
+      "",
+      "probe(false)"
+    ]
+  ),
+  diagnoses(["B0102"])
+)
+
+row(
+  "cells.captured_rebind.a_read_that_may_be_either_name_is_moved_by_hand",
+  join_lines(
+    [
+      "def probe(c)",
+      "  n = 0",
+      "  seen = n",
+      "  f = fn()",
+      "    if c",
+      "      n = 5",
+      "    end",
+      "    n",
+      "  end",
+      "  n = 1",
+      "  [seen, f()]",
+      "end",
+      "",
+      "probe(false)"
+    ]
+  ),
+  fixes(
+    join_lines(
+      [
+        "def probe(c)",
+        "  n = 0",
+        "  seen = n",
+        "  f = fn()",
+        "    if c",
+        "      n = 5",
+        "    end",
+        "    n",
+        "  end",
+        "  n = 1",
+        "  [seen, f()]",
+        "end",
+        "",
+        "probe(false)"
+      ]
+    )
+  )
+)
+
+row(
+  "cells.captured_rebind.a_nested_def_is_its_own_name",
+  join_lines(
+    [
+      "def probe()",
+      "  step = 1",
+      "  g = fn()",
+      "    def step()",
+      "      5",
+      "    end",
+      "    step()",
+      "  end",
+      "  step = 2",
+      "  [g(), step]",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  value("[5, 2]")
+)
+
+row(
+  "cells.captured_rebind.a_later_def_is_a_rebind",
+  join_lines(
+    [
+      "def probe()",
+      "  step = 1",
+      "  g = () -> step",
+      "  def step()",
+      "    5",
+      "  end",
+      "  procedure?(g())",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  diagnoses(["B0102"])
+)

@@ -1,33 +1,83 @@
+use std::collections::HashMap;
+
 use tatara_lisp::{Atom, Span, Spanned, SpannedForm};
 
 use crate::{Applicability, Code, Diagnostic, Edit, Fix};
 
 #[must_use]
-pub fn captured(forms: &[Spanned], is_entry: &dyn Fn(usize) -> bool, text: &str) -> Vec<Diagnostic> {
+pub fn captured(
+    forms: &[Spanned],
+    is_entry: &dyn Fn(usize) -> bool,
+    text: &str,
+) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     for (i, form) in forms.iter().enumerate().filter(|(i, _)| is_entry(*i)) {
         let mut found = Vec::new();
         frames(form, &mut found);
+        if found.is_empty() {
+            continue;
+        }
+        let tree = Tree::of(form);
         for frame in found {
-            out.extend(frame.diagnostics(text).into_iter().map(|d| d.at_top_level(i)));
+            out.extend(
+                frame
+                    .diagnostics(&tree, text)
+                    .into_iter()
+                    .map(|d| d.at_top_level(i)),
+            );
         }
     }
     out
 }
 
+struct Tree(HashMap<*const Spanned, (usize, usize)>);
+
+impl Tree {
+    fn of(form: &Spanned) -> Self {
+        let mut tree = Self(HashMap::new());
+        tree.visit(form, &mut 0);
+        tree
+    }
+
+    fn visit(&mut self, form: &Spanned, next: &mut usize) {
+        let start = *next;
+        *next += 1;
+        match &form.form {
+            SpannedForm::List(items) => {
+                for item in items {
+                    self.visit(item, next);
+                }
+            }
+            SpannedForm::Quote(inner)
+            | SpannedForm::Quasiquote(inner)
+            | SpannedForm::Unquote(inner)
+            | SpannedForm::UnquoteSplice(inner) => self.visit(inner, next),
+            _ => {}
+        }
+        self.0.insert(std::ptr::from_ref(form), (start, *next - 1));
+    }
+
+    fn at(&self, form: &Spanned) -> (usize, usize) {
+        self.0
+            .get(&std::ptr::from_ref(form))
+            .copied()
+            .unwrap_or((0, usize::MAX))
+    }
+
+    fn arm(&self, arms: &Arms, at: &Spanned, which: usize) -> Arms {
+        let mut inner = arms.clone();
+        inner.push((self.at(at).0, which));
+        inner
+    }
+}
+
 type Arms = Vec<(usize, usize)>;
 
-fn exclusive(a: &Arms, b: &Arms) -> bool {
+fn exclusive(a: &[(usize, usize)], b: &[(usize, usize)]) -> bool {
     a.iter()
         .zip(b)
         .find(|(x, y)| x != y)
         .is_some_and(|(x, y)| x.0 == y.0)
-}
-
-fn arm(arms: &Arms, at: &Spanned, which: usize) -> Arms {
-    let mut inner = arms.clone();
-    inner.push((at.span.start, which));
-    inner
 }
 
 struct Frame<'a> {
@@ -35,17 +85,36 @@ struct Frame<'a> {
     body: &'a [Spanned],
 }
 
+#[derive(Clone)]
 struct Def<'a> {
     name: &'a str,
     name_span: Span,
     form: &'a Spanned,
+    at: (usize, usize),
     value: Option<&'a Spanned>,
     direct: bool,
+    lead: bool,
     set: bool,
     arms: Arms,
 }
 
+impl Def<'_> {
+    fn before(&self, at: usize, arms: &[(usize, usize)]) -> bool {
+        self.at.1 < at && !exclusive(&self.arms, arms)
+    }
+
+    fn dominates(&self, at: usize, arms: &[(usize, usize)]) -> bool {
+        self.lead && self.at.1 < at && arms.starts_with(&self.arms)
+    }
+
+    fn holds(&self, closure: &Spanned) -> bool {
+        std::ptr::eq(self.form, closure) || self.value.is_some_and(|v| std::ptr::eq(v, closure))
+    }
+}
+
+#[derive(Clone)]
 struct Made {
+    at: usize,
     span: Span,
     arms: Arms,
 }
@@ -86,6 +155,18 @@ fn closure(form: &Spanned) -> Option<(Vec<&str>, &[Spanned])> {
     }
 }
 
+fn function_name(form: &Spanned) -> Option<&Spanned> {
+    match head(form)? {
+        "define" | "define-typed" => form
+            .as_list()?
+            .get(1)?
+            .as_list()?
+            .first()
+            .filter(|n| n.as_symbol().is_some()),
+        _ => None,
+    }
+}
+
 fn scope(form: &Spanned) -> Option<(Vec<&str>, &[Spanned])> {
     let items = form.as_list()?;
     let h = head(form)?;
@@ -99,7 +180,10 @@ fn scope(form: &Spanned) -> Option<(Vec<&str>, &[Spanned])> {
     let pairs = rest.first()?.as_list()?;
     let mut bound: Vec<&str> = pairs
         .iter()
-        .filter_map(|b| b.as_list().map_or_else(|| b.as_symbol(), |p| p.first()?.as_symbol()))
+        .filter_map(|b| {
+            b.as_list()
+                .map_or_else(|| b.as_symbol(), |p| p.first()?.as_symbol())
+        })
         .collect();
     bound.extend(label);
     Some((bound, rest.get(1..).unwrap_or(&[])))
@@ -137,119 +221,300 @@ fn sequence(body: &[Spanned]) -> &[Spanned] {
     }
 }
 
-fn defs<'a>(form: &'a Spanned, direct: bool, arms: &Arms, out: &mut Vec<Def<'a>>) {
-    let Some(items) = form.as_list() else {
-        return;
-    };
-    if closure(form).is_some() || scope(form).is_some() {
-        return;
-    }
-    match head(form) {
-        Some("quote" | "quasiquote" | "deftest") => {}
-        Some(h @ ("define" | "define-typed" | "set!")) => {
-            if let Some(name) = items.get(1).filter(|n| n.as_symbol().is_some()) {
-                out.push(Def {
-                    name: name.as_symbol().unwrap_or_default(),
-                    name_span: name.span,
-                    form,
-                    value: items.get(2),
-                    direct: direct && h != "set!",
-                    set: h == "set!",
-                    arms: arms.clone(),
-                });
-            }
-            for item in items.get(2..).unwrap_or(&[]) {
-                defs(item, false, arms, out);
-            }
+struct Place {
+    direct: bool,
+    lead: bool,
+}
+
+const INSIDE: Place = Place {
+    direct: false,
+    lead: false,
+};
+
+const FIRST: Place = Place {
+    direct: false,
+    lead: true,
+};
+
+impl Tree {
+    fn defs<'a>(&self, form: &'a Spanned, place: &Place, arms: &Arms, out: &mut Vec<Def<'a>>) {
+        let Some(items) = form.as_list() else {
+            return;
+        };
+        if let Some(name) = function_name(form) {
+            out.push(Def {
+                name: name.as_symbol().unwrap_or_default(),
+                name_span: name.span,
+                form,
+                at: self.at(form),
+                value: None,
+                direct: place.direct,
+                lead: place.lead,
+                set: false,
+                arms: arms.clone(),
+            });
+            return;
         }
-        Some("if") => {
-            for (k, item) in items.iter().enumerate().skip(1) {
-                let at = if k == 1 { arms.clone() } else { arm(arms, form, k) };
-                defs(item, false, &at, out);
-            }
+        if closure(form).is_some() || scope(form).is_some() {
+            return;
         }
-        Some("cond") => {
-            for (k, item) in items.iter().enumerate().skip(1) {
-                defs(item, false, &arm(arms, form, k), out);
+        match head(form) {
+            Some("quote" | "quasiquote" | "deftest") => {}
+            Some(h @ ("define" | "define-typed" | "set!")) => {
+                if let Some(name) = items.get(1).filter(|n| n.as_symbol().is_some()) {
+                    out.push(Def {
+                        name: name.as_symbol().unwrap_or_default(),
+                        name_span: name.span,
+                        form,
+                        at: self.at(form),
+                        value: items.get(2),
+                        direct: place.direct && h != "set!",
+                        lead: place.lead,
+                        set: h == "set!",
+                        arms: arms.clone(),
+                    });
+                }
+                for item in items.get(2..).unwrap_or(&[]) {
+                    self.defs(item, &INSIDE, arms, out);
+                }
             }
-        }
-        Some("try") => {
-            for item in &items[1..] {
-                if !matches!(head(item), Some("catch" | "finally")) {
-                    defs(item, false, arms, out);
+            Some("begin") => {
+                let within = Place {
+                    direct: false,
+                    lead: place.lead,
+                };
+                for item in &items[1..] {
+                    self.defs(item, &within, arms, out);
+                }
+            }
+            Some("if") => {
+                for (k, item) in items.iter().enumerate().skip(1) {
+                    if k == 1 {
+                        self.defs(item, &INSIDE, arms, out);
+                    } else {
+                        self.defs(item, &FIRST, &self.arm(arms, form, k), out);
+                    }
+                }
+            }
+            Some("cond") => {
+                for (k, clause) in items.iter().enumerate().skip(1) {
+                    let at = self.arm(arms, form, k);
+                    match clause.as_list() {
+                        Some([test, body @ ..]) => {
+                            self.defs(test, &INSIDE, &at, out);
+                            for item in body {
+                                self.defs(item, &FIRST, &at, out);
+                            }
+                        }
+                        _ => self.defs(clause, &INSIDE, &at, out),
+                    }
+                }
+            }
+            Some("try") => {
+                for item in &items[1..] {
+                    if !matches!(head(item), Some("catch" | "finally")) {
+                        self.defs(item, &INSIDE, arms, out);
+                    }
+                }
+            }
+            _ => {
+                for item in items {
+                    self.defs(item, &INSIDE, arms, out);
                 }
             }
         }
-        _ => {
-            for item in items {
-                defs(item, false, arms, out);
+    }
+
+    fn sequence_defs<'a>(&self, body: &'a [Spanned]) -> Vec<Def<'a>> {
+        let top = Place {
+            direct: true,
+            lead: true,
+        };
+        let mut found = Vec::new();
+        for form in sequence(body) {
+            self.defs(form, &top, &Vec::new(), &mut found);
+        }
+        found
+    }
+}
+
+#[derive(Clone)]
+struct Local<'a> {
+    defs: Vec<Def<'a>>,
+    depth: usize,
+    made: Option<(&'a Spanned, usize, Arms)>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Seen {
+    Inner,
+    Unsure,
+    Outer,
+}
+
+impl<'a> Local<'a> {
+    fn of(tree: &Tree, body: &'a [Spanned], name: &str, depth: usize) -> Option<Self> {
+        let mut defs = tree.sequence_defs(body);
+        defs.retain(|d| d.name == name && !d.set);
+        (!defs.is_empty()).then_some(Self {
+            defs,
+            depth,
+            made: None,
+        })
+    }
+
+    fn through(&self, closure: &'a Spanned, at: usize, arms: &Arms) -> Self {
+        Self {
+            made: self
+                .made
+                .clone()
+                .or_else(|| Some((closure, at, arms.clone()))),
+            ..self.clone()
+        }
+    }
+
+    fn sees(&self, at: usize, arms: &Arms) -> Seen {
+        match &self.made {
+            None => {
+                let here = arms.get(self.depth..).unwrap_or(&[]);
+                if self.defs.iter().any(|d| d.dominates(at, here)) {
+                    Seen::Inner
+                } else if self.defs.iter().any(|d| d.before(at, here)) {
+                    Seen::Unsure
+                } else {
+                    Seen::Outer
+                }
+            }
+            Some((closure, made, arms)) => {
+                let here = arms.get(self.depth..).unwrap_or(&[]);
+                if self
+                    .defs
+                    .iter()
+                    .any(|d| d.holds(closure) || d.dominates(*made, here))
+                {
+                    Seen::Inner
+                } else if self.defs.iter().any(|d| !exclusive(&d.arms, here)) {
+                    Seen::Unsure
+                } else {
+                    Seen::Outer
+                }
             }
         }
     }
 }
 
-fn binds(params: &[&str], body: &[Spanned], name: &str) -> bool {
-    if params.contains(&name) {
-        return true;
+fn standing(locals: &[Local], at: usize, arms: &Arms) -> Seen {
+    let mut seen = Seen::Outer;
+    for local in locals {
+        match local.sees(at, arms) {
+            Seen::Inner => return Seen::Inner,
+            Seen::Unsure => seen = Seen::Unsure,
+            Seen::Outer => {}
+        }
     }
-    let mut inner = Vec::new();
-    for f in sequence(body) {
-        defs(f, true, &Vec::new(), &mut inner);
-    }
-    inner.iter().any(|d| d.name == name && !d.set)
+    seen
 }
 
-#[derive(Default)]
-struct Reads {
-    spans: Vec<Span>,
+struct Reads<'t> {
+    tree: &'t Tree,
+    spans: Vec<(Span, usize)>,
     closed: Vec<Made>,
     opaque: bool,
 }
 
-impl Reads {
-    fn of(&mut self, form: &Spanned, name: &str, made: Option<&Made>, arms: &Arms) {
+impl<'t> Reads<'t> {
+    fn new(tree: &'t Tree) -> Self {
+        Self {
+            tree,
+            spans: Vec::new(),
+            closed: Vec::new(),
+            opaque: false,
+        }
+    }
+
+    fn within<'a>(
+        &self,
+        locals: &[Local<'a>],
+        body: &'a [Spanned],
+        name: &str,
+        depth: usize,
+    ) -> Vec<Local<'a>> {
+        let mut inner = locals.to_vec();
+        inner.extend(Local::of(self.tree, body, name, depth));
+        inner
+    }
+
+    fn of<'a>(
+        &mut self,
+        form: &'a Spanned,
+        name: &str,
+        made: Option<&Made>,
+        arms: &Arms,
+        locals: &[Local<'a>],
+    ) {
         match &form.form {
             SpannedForm::Atom(Atom::Symbol(n)) if n.as_str() == name => {
-                self.spans.push(form.span);
+                let at = self.tree.at(form).0;
+                let seen = standing(locals, at, arms);
+                if seen == Seen::Inner {
+                    return;
+                }
+                if seen == Seen::Outer {
+                    self.spans.push((form.span, at));
+                } else {
+                    self.opaque = true;
+                }
                 if let Some(m) = made {
-                    self.closed.push(Made {
-                        span: m.span,
-                        arms: m.arms.clone(),
-                    });
+                    self.closed.push(m.clone());
                 }
             }
             SpannedForm::Quote(_) => {}
-            SpannedForm::Quasiquote(_) | SpannedForm::Unquote(_) | SpannedForm::UnquoteSplice(_) => {
+            SpannedForm::Quasiquote(_)
+            | SpannedForm::Unquote(_)
+            | SpannedForm::UnquoteSplice(_) => {
                 self.opaque |= mentions(form, name);
             }
             SpannedForm::List(items) if !items.is_empty() => {
-                self.list(form, items, name, made, arms);
+                self.list(form, items, name, made, arms, locals);
             }
             _ => {}
         }
     }
 
-    fn all(&mut self, forms: &[Spanned], name: &str, made: Option<&Made>, arms: &Arms) {
-        for f in forms {
-            self.of(f, name, made, arms);
-        }
-    }
-
-    fn list(
+    fn all<'a>(
         &mut self,
-        form: &Spanned,
-        items: &[Spanned],
+        forms: &'a [Spanned],
         name: &str,
         made: Option<&Made>,
         arms: &Arms,
+        locals: &[Local<'a>],
+    ) {
+        for f in forms {
+            self.of(f, name, made, arms, locals);
+        }
+    }
+
+    fn list<'a>(
+        &mut self,
+        form: &'a Spanned,
+        items: &'a [Spanned],
+        name: &str,
+        made: Option<&Made>,
+        arms: &Arms,
+        locals: &[Local<'a>],
     ) {
         if let Some((params, body)) = closure(form) {
-            if !binds(&params, body, name) {
+            if !params.contains(&name) {
+                let at = self.tree.at(form).0;
                 let here = Made {
+                    at,
                     span: form.span,
                     arms: arms.clone(),
                 };
-                self.all(body, name, Some(made.unwrap_or(&here)), arms);
+                let through: Vec<Local<'a>> =
+                    locals.iter().map(|l| l.through(form, at, arms)).collect();
+                let inner = self.within(&through, body, name, arms.len());
+                self.all(body, name, Some(made.unwrap_or(&here)), arms, &inner);
             }
             return;
         }
@@ -257,20 +522,25 @@ impl Reads {
             Some("quote") => {}
             Some("quasiquote") => self.opaque |= mentions(form, name),
             Some("define" | "define-typed" | "set!") => {
-                self.all(&items[2.min(items.len())..], name, made, arms);
+                self.all(&items[2.min(items.len())..], name, made, arms, locals);
             }
             Some(h @ ("let" | "let*" | "letrec")) => {
-                self.binding(h, &items[1..], name, made, arms);
+                self.binding(h, &items[1..], name, made, arms, locals);
             }
             Some("if") => {
                 for (k, item) in items.iter().enumerate().skip(1) {
-                    let at = if k == 1 { arms.clone() } else { arm(arms, form, k) };
-                    self.of(item, name, made, &at);
+                    let at = if k == 1 {
+                        arms.clone()
+                    } else {
+                        self.tree.arm(arms, form, k)
+                    };
+                    self.of(item, name, made, &at, locals);
                 }
             }
             Some("cond") => {
                 for (k, item) in items.iter().enumerate().skip(1) {
-                    self.of(item, name, made, &arm(arms, form, k));
+                    let at = self.tree.arm(arms, form, k);
+                    self.of(item, name, made, &at, locals);
                 }
             }
             Some("try") => {
@@ -284,27 +554,30 @@ impl Reads {
                                         .is_some_and(|s| s.as_symbol() == Some(name))
                             });
                             if !binder {
-                                self.all(clause.get(2..).unwrap_or(&[]), name, made, arms);
+                                let handler = clause.get(2..).unwrap_or(&[]);
+                                let inner = self.within(locals, handler, name, arms.len());
+                                self.all(handler, name, made, arms, &inner);
                             }
                         }
                         (Some("finally"), Some(clause)) => {
-                            self.all(&clause[1..], name, made, arms);
+                            self.all(&clause[1..], name, made, arms, locals);
                         }
-                        _ => self.of(item, name, made, arms),
+                        _ => self.of(item, name, made, arms, locals),
                     }
                 }
             }
-            _ => self.all(items, name, made, arms),
+            _ => self.all(items, name, made, arms, locals),
         }
     }
 
-    fn binding(
+    fn binding<'a>(
         &mut self,
         head: &str,
-        args: &[Spanned],
+        args: &'a [Spanned],
         name: &str,
         made: Option<&Made>,
         arms: &Arms,
+        locals: &[Local<'a>],
     ) {
         let (label, rest) = match args.first() {
             Some(n) if n.as_symbol().is_some() && head == "let" => (n.as_symbol(), &args[1..]),
@@ -322,21 +595,19 @@ impl Reads {
             })
             .collect();
         let body = rest.get(1..).unwrap_or(&[]);
-        let shadows = label == Some(name)
-            || bound.iter().any(|(n, _)| *n == name)
-            || binds(&[], body, name);
+        let shadows = label == Some(name) || bound.iter().any(|(n, _)| *n == name);
         match head {
             "let" => {
                 for (_, init) in &bound {
                     if let Some(e) = init {
-                        self.of(e, name, made, arms);
+                        self.of(e, name, made, arms, locals);
                     }
                 }
             }
             "let*" => {
                 for (n, init) in &bound {
                     if let Some(e) = init {
-                        self.of(e, name, made, arms);
+                        self.of(e, name, made, arms, locals);
                     }
                     if *n == name {
                         return;
@@ -347,14 +618,15 @@ impl Reads {
                 if !shadows {
                     for (_, init) in &bound {
                         if let Some(e) = init {
-                            self.of(e, name, made, arms);
+                            self.of(e, name, made, arms, locals);
                         }
                     }
                 }
             }
         }
         if !shadows {
-            self.all(body, name, made, arms);
+            let inner = self.within(locals, body, name, arms.len());
+            self.all(body, name, made, arms, &inner);
         }
     }
 }
@@ -372,12 +644,9 @@ fn mentions(form: &Spanned, name: &str) -> bool {
 }
 
 impl Frame<'_> {
-    fn diagnostics(&self, text: &str) -> Vec<Diagnostic> {
+    fn diagnostics(&self, tree: &Tree, text: &str) -> Vec<Diagnostic> {
         let seq = sequence(self.body);
-        let mut all = Vec::new();
-        for f in seq {
-            defs(f, true, &Vec::new(), &mut all);
-        }
+        let all = tree.sequence_defs(self.body);
         let mut names: Vec<&str> = all.iter().map(|d| d.name).collect();
         names.sort_unstable();
         names.dedup();
@@ -387,13 +656,13 @@ impl Frame<'_> {
             let own: Vec<&Def> = all.iter().filter(|d| d.name == name).collect();
             let skip = usize::from(!param && !own.first().is_some_and(|d| d.set));
             let rebinds = &own[skip.min(own.len())..];
-            let mut reads = Reads::default();
-            reads.all(seq, name, None, &Vec::new());
+            let mut reads = Reads::new(tree);
+            reads.all(seq, name, None, &Vec::new(), &[]);
             let hit = rebinds.iter().find_map(|d| {
                 reads
                     .closed
                     .iter()
-                    .find(|c| c.span.start < d.form.span.end && !exclusive(&c.arms, &d.arms))
+                    .find(|c| c.at <= d.at.1 && !exclusive(&c.arms, &d.arms))
                     .map(|c| (*d, c.span))
             });
             let Some((rebind, made)) = hit else {
@@ -436,7 +705,7 @@ fn cell_fix(
     let (first, rebinds) = own.split_first()?;
     let first_value = first.value?;
     if first_value.span.end != first.form.span.end
-        || reads.spans.iter().any(|s| s.start < first.form.span.end)
+        || reads.spans.iter().any(|(_, at)| *at <= first.at.1)
         || seq
             .last()
             .is_some_and(|last| own.iter().any(|d| std::ptr::eq(d.form, last)))
@@ -468,7 +737,7 @@ fn cell_fix(
             replacement: ")".to_string(),
         });
     }
-    for s in &reads.spans {
+    for (s, _) in &reads.spans {
         if slice(*s)? != name {
             return None;
         }

@@ -54,7 +54,7 @@ that broke it.
 
 | Fact | Source today | Key | State |
 |---|---|---|---|
-| purity, effects, reached capabilities | `reach.rs`, waku, mondou | `def_hash` | ✅ held |
+| purity, effects, reached capabilities | `reach.rs`, waku, mondou | `DefHash` in mondou's facts (`blue query`, the hover); `TreeHash` where the memo, folding and `shift --defaults` read them | ✅ held |
 | content identity | `def_hash` | itself: `TreeHash` for the resolved tree, `DefHash` for the tree and its `@doc` | ✅ held |
 | types and value ranges | the checker; chuuzou's range facts | position on the blueshift | ⏳ local inference and chuuzou only |
 | how a value is used (indexed, appended, tested, popped, escaped) | the AST at each use | the binding | ⏳ membership in loops only (R10) |

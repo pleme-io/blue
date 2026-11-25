@@ -48,12 +48,29 @@ fn a_refusal_is_the_same_at_both_doors() {
     }
 }
 
+const HALF: &str = "def half(n)\n  if n % 2 == 0\n    {ok: true, value: n / 2}\n  else\n    {ok: false, refusal: [:odd, n]}\n  end\nend\n";
+
 const NESTED: &[&str] = &[
-    "def half(n)\n  if n % 2 == 0\n    {ok: true, value: n / 2}\n  else\n    {ok: false, refusal: [:odd, n]}\n  end\nend\n\ndef in_case(c, n)\n  case c\n  when :go\n    if n < 0\n      return :negative\n    end\n    h = half(n)?\n    return [:half, h]\n  end\n  :other\nend\n",
     "def both(go, n)\n  if go\n    if n < 0\n      return :negative\n    else\n      return :positive\n    end\n  end\n  :other\nend\n",
     "def tail(c)\n  if c\n    return 1\n  end\nend\n",
     "def bare_leaf(c, n)\n  case c\n  when :go\n    if n < 0\n      return\n    else\n      return :positive\n    end\n  end\n  :other\nend\n",
     "def bare_in_case(c, d)\n  case c\n  when :x\n    case d\n    when :y\n      return\n    else\n      return :z\n    end\n  end\n  :other\nend\n",
+    "def tail_case(go, c)\n  if go\n    case c\n    when :a\n      return 1\n    end\n    :after_case\n  end\nend\n",
+    "def tail_if(c, d)\n  if c\n    if d\n      return 1\n    end\n    2\n  end\nend\n",
+    "def else_bare(c)\n  if c\n    :v\n  else\n    return\n  end\nend\n",
+    "def elsif_else_bare(c, d)\n  if c\n    :v\n  elsif d\n    :w\n  else\n    return\n  end\nend\n",
+];
+
+const TRIED: &[&str] = &[
+    "def in_case(c, n)\n  case c\n  when :go\n    if n < 0\n      return :negative\n    end\n    h = half(n)?\n    return [:half, h]\n  end\n  :other\nend\n",
+    "def v1(c, n)\n  case c\n  when :go\n    half(n)?\n  end\n  :other\nend\n",
+    "def v2(go, n)\n  if go\n    half(n)?\n  end\n  :other\nend\n",
+    "def in_else(c, n)\n  case c\n  when :x\n    :x\n  else\n    half(n)?\n  end\n  :other\nend\n",
+    "def two_bare(go, n)\n  if go\n    half(n)?\n    half(n + 1)?\n  end\n  :other\nend\n",
+    "def elsif_bare(c, n)\n  if c == :a\n    :a\n  elsif c == :go\n    half(n)?\n  end\n  :other\nend\n",
+    "def guard_after_try(c, n)\n  case c\n  when :go\n    h = half(n)?\n    if h < 2\n      return :small\n    end\n    half(h)?\n  end\n  :other\nend\n",
+    "def bare_try(c, n)\n  case c\n  when :go\n    if n < 0\n      return :negative\n    end\n    half(n)?\n  end\n  :other\nend\n",
+    "def try_then_bare(go, n)\n  if go\n    half(n)?\n    return\n  end\n  :other\nend\n",
 ];
 
 fn def_hashes(src: &str) -> std::collections::BTreeMap<String, String> {
@@ -80,7 +97,8 @@ fn def_hashes(src: &str) -> std::collections::BTreeMap<String, String> {
 
 #[test]
 fn every_write_door_keeps_each_definitions_def_hash() {
-    for canonical in NESTED {
+    let tried = TRIED.iter().map(|body| format!("{HALF}\n{body}"));
+    for canonical in NESTED.iter().map(|s| (*s).to_string()).chain(tried) {
         let messy = canonical.replace("\n  ", "\n    ");
         let written = format_resolved(Path::new("/nonexistent/witness.b"), &messy)
             .unwrap_or_else(|e| panic!("{messy}\n{e}"));

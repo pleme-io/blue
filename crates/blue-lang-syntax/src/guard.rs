@@ -178,11 +178,12 @@ fn lower_seq(stmts: Vec<Spanned>, rest: &[Spanned], at: Span) -> Result<Spanned,
 
 /// The surface a lowered tree was written as, for the formatter. Lowering
 /// keeps every node's source span, so a guard `if` is the one whose branches
-/// hold statements written after its own `end`: those are the rest of the
-/// body, printed once after it, and a branch that holds none of them ended
-/// in a `return`. A tree with no guard comes back unchanged. A `return` that
-/// changes nothing (one ending the body's last statement) is not restored:
-/// the canonical form writes the value.
+/// hold statements written after its own `end`: those are the rest of its
+/// sequence, printed once after it, and a branch that holds none of them
+/// ended in a `return`. A `return` that changes nothing (one ending the
+/// body's last statement) is not restored: the canonical form writes the
+/// value. A bare `return` that is a whole `else` is the exception, since its
+/// value form, `else nil`, is written as no `else`, which is another tree.
 #[must_use]
 pub fn raise(src: &str, forms: Vec<Spanned>) -> Vec<Spanned> {
     let src = Source::new(src);
@@ -209,13 +210,23 @@ impl<'s> Source<'s> {
             lex(self.text)
                 .unwrap_or_default()
                 .into_iter()
-                .map(|t| (t.span, matches!(&t.kind, TokenKind::Ident(w) if w == RETURN)))
+                .map(|t| {
+                    (
+                        t.span,
+                        matches!(&t.kind, TokenKind::Ident(w) if w == RETURN),
+                    )
+                })
                 .collect()
         });
         match tokens[..tokens.partition_point(|(span, _)| span.end <= at)].last() {
             Some(&(span, true)) => span.start,
             _ => at,
         }
+    }
+
+    fn returns_at(&self, nil: Span) -> bool {
+        (nil.start < nil.end && self.keyword_before(nil.end) == nil.start)
+            || self.keyword_before(nil.start) < nil.start
     }
 }
 
@@ -225,14 +236,14 @@ fn raise_form(src: &Source, form: Spanned) -> Spanned {
         return form;
     };
     let mut items: Vec<Spanned> = items.into_iter().map(|f| raise_form(src, f)).collect();
-    let guarded = items
-        .last()
-        .is_some_and(|b| statements_of(b).into_iter().any(is_guard));
-    if is_function_definition(&items) && guarded {
-        if let Some(body) = items.pop() {
-            let at = body.span;
-            let stmts = statements(body);
-            items.push(sequence(raise_seq(src, stmts, span.end), at));
+    if is_function_definition(&items) {
+        if let Some(mut body) = items.pop() {
+            if statements_of(&body).into_iter().any(holds_guard) {
+                let at = body.span;
+                body = sequence(raise_seq(src, statements(body), span.end), at);
+            }
+            keep_returned_else(src, &mut body);
+            items.push(body);
         }
     }
     list_at(span, items)
@@ -240,6 +251,25 @@ fn raise_form(src: &Source, form: Spanned) -> Spanned {
 
 fn is_guard(form: &Spanned) -> bool {
     branches(form).is_some_and(|bs| bs.into_iter().any(|b| reaches_beyond(b, form.span.end)))
+}
+
+fn holds_guard(form: &Spanned) -> bool {
+    is_guard(form)
+        || branches(form).is_some_and(|bs| {
+            bs.into_iter()
+                .any(|b| statements_of(b).into_iter().any(holds_guard))
+        })
+}
+
+fn within(src: &Source, form: Spanned) -> Spanned {
+    if !holds_guard(&form) {
+        return form;
+    }
+    let end = form.span.end;
+    map_branches(form, &mut |body| {
+        let at = body.span;
+        sequence(raise_seq(src, statements(body), end), at)
+    })
 }
 
 fn reaches_beyond(form: &Spanned, end: usize) -> bool {
@@ -267,7 +297,7 @@ fn raise_seq(src: &Source, stmts: Vec<Spanned>, limit: usize) -> Vec<Spanned> {
             break;
         }
         if !is_guard(&s) {
-            out.push(s);
+            out.push(within(src, s));
             continue;
         }
         let end = s.span.end;
@@ -287,28 +317,47 @@ fn raise_branch(src: &Source, branch: Spanned, end: usize) -> Option<Spanned> {
         return (!own.is_empty()).then(|| sequence(own, at));
     }
     let last = own.pop();
-    let ret = |value: Option<Spanned>| {
-        let bare = value
-            .as_ref()
-            .filter(|v| matches!(v.form, SpannedForm::Nil))
-            .map(|v| v.span);
-        let value = value.filter(|v| !matches!(v.form, SpannedForm::Nil));
-        let span = match (&value, bare) {
-            (Some(v), _) => Span::new(src.keyword_before(v.span.start), v.span.end),
-            (None, Some(b)) => b,
-            (None, None) => Span::new(at.start, at.start),
-        };
-        let mut node = vec![sym_at(Span::new(span.start, span.start), RETURN)];
-        node.extend(value);
-        list_at(span, node)
-    };
     match last {
         Some(l) if branches(&l).is_some() && src.keyword_before(l.span.start) == l.span.start => {
             own.push(raise_branches(src, l, end));
         }
-        other => own.push(ret(other)),
+        other => own.push(returning(src, other, at)),
     }
     Some(sequence(own, at))
+}
+
+fn returning(src: &Source, value: Option<Spanned>, at: Span) -> Spanned {
+    let bare = value
+        .as_ref()
+        .filter(|v| matches!(v.form, SpannedForm::Nil))
+        .map(|v| v.span);
+    let value = value.filter(|v| !matches!(v.form, SpannedForm::Nil));
+    let span = match (&value, bare) {
+        (Some(v), _) => Span::new(src.keyword_before(v.span.start), v.span.end),
+        (None, Some(b)) => b,
+        (None, None) => Span::new(at.start, at.start),
+    };
+    let mut node = vec![sym_at(Span::new(span.start, span.start), RETURN)];
+    node.extend(value);
+    list_at(span, node)
+}
+
+fn keep_returned_else(src: &Source, form: &mut Spanned) {
+    let SpannedForm::List(items) = &mut form.form else {
+        return;
+    };
+    if let [head, _, _, els] = items.as_mut_slice() {
+        if head.as_symbol() == Some("if")
+            && matches!(els.form, SpannedForm::Nil)
+            && src.returns_at(els.span)
+        {
+            let at = els.span;
+            *els = returning(src, Some(els.clone()), at);
+        }
+    }
+    for item in items.iter_mut() {
+        keep_returned_else(src, item);
+    }
 }
 
 fn raise_branches(src: &Source, form: Spanned, end: usize) -> Spanned {

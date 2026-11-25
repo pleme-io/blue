@@ -197,7 +197,10 @@ fn raise_stmts(stmts: Vec<Spanned>) -> Vec<Spanned> {
         queue.pop_front();
         let at = s.span;
         let marked = call(at, LOWERED_TRY, vec![e]);
-        let mut after = rest.map(statements).unwrap_or_default();
+        let mut after = match rest {
+            Some(r) if matches!(r.form, SpannedForm::Nil) => vec![r],
+            rest => rest.map(statements).unwrap_or_default(),
+        };
         while let Some(f) = queue.pop_front() {
             after.push(f);
         }
@@ -210,7 +213,7 @@ fn raise_stmts(stmts: Vec<Spanned>) -> Vec<Spanned> {
                 );
                 after[0] = first;
             }
-            _ if after.len() == 1 && value_of_subject(&after[0]) => {
+            _ if after.first().is_some_and(value_of_subject) => {
                 after[0] = marked;
             }
             _ => after.insert(0, marked),

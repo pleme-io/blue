@@ -409,6 +409,52 @@ row(
 
 row("canon.B0024.one_line_fn", "f = fn(x) x end", diagnoses(["B0024"]))
 
+row(
+  "canon.B0024.line_one",
+  join_lines(["#!/usr/bin/env -S blue --allow filesystem,process", "x = 1"]),
+  diagnoses(["B0024"])
+)
+
+row(
+  "canon.B0024.line_one_writes",
+  join_lines(["#!/usr/bin/env -S blue --allow filesystem,process", "x = 1"]),
+  formats(
+    unlines(
+      ["#!/usr/bin/env -S blue --allow filesystem --allow process", "x = 1"]
+    )
+  )
+)
+
+row(
+  "canon.B0024.line_one_space_list",
+  join_lines(["#!/usr/bin/env -S blue --allow host process", "x = 1"]),
+  formats(
+    unlines(["#!/usr/bin/env -S blue --allow host --allow process", "x = 1"])
+  )
+)
+
+row(
+  "canon.B0024.line_one_snake_case",
+  join_lines(["#!/usr/bin/env -S blue --allow=kernel-bpf", "x = 1"]),
+  formats(unlines(["#!/usr/bin/env -S blue --allow kernel_bpf", "x = 1"]))
+)
+
+row(
+  "canon.B0024.line_one_keeps_a_comment",
+  join_lines(
+    ["#!/usr/bin/env -S blue --allow clock # reads the time", "x = 1"]
+  ),
+  formats(
+    unlines(["#!/usr/bin/env -S blue --allow clock # reads the time", "x = 1"])
+  )
+)
+
+row(
+  "canon.B0024.line_one_keeps_a_word_it_cannot_spell",
+  join_lines(["#!/usr/bin/env -S blue --allow :", "x = 1"]),
+  formats(unlines(["#!/usr/bin/env -S blue --allow :", "x = 1"]))
+)
+
 row("canon.B0036", "car([1])", diagnoses(["B0036"]), covers("rule:B0036"))
 
 row(

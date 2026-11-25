@@ -99,7 +99,15 @@ struct Def<'a> {
     loops: Vec<(usize, usize)>,
 }
 
-impl Def<'_> {
+impl<'a> Def<'a> {
+    fn assigned<'t>(&self, text: &'t str) -> Option<(&'a Spanned, Span, &'t str)> {
+        let value = self.value?;
+        let lead = Span::new(self.form.span.start, value.span.start);
+        let written = text.get(lead.start..lead.end)?;
+        (value.span.end == self.form.span.end && written.strip_prefix(self.name)?.trim() == "=")
+            .then_some((value, lead, written))
+    }
+
     fn before(&self, at: usize, arms: &[(usize, usize)]) -> bool {
         self.at.1 < at && !exclusive(&self.arms, arms)
     }
@@ -730,9 +738,8 @@ fn cell_fix(
         return None;
     }
     let (first, rebinds) = own.split_first()?;
-    let first_value = first.value?;
-    if first_value.span.end != first.form.span.end
-        || reads.spans.iter().any(|(_, at)| *at <= first.at.1)
+    let (first_value, _, _) = first.assigned(text)?;
+    if reads.spans.iter().any(|(_, at)| *at <= first.at.1)
         || seq
             .last()
             .is_some_and(|last| own.iter().any(|d| std::ptr::eq(d.form, last)))
@@ -747,12 +754,7 @@ fn cell_fix(
         replacement: format!("cell({held})"),
     }];
     for d in rebinds {
-        let value = d.value?;
-        let lead = Span::new(d.form.span.start, value.span.start);
-        let written = slice(lead)?;
-        if value.span.end != d.form.span.end || written.strip_prefix(name)?.trim() != "=" {
-            return None;
-        }
+        let (value, lead, written) = d.assigned(text)?;
         edits.push(Edit {
             span: lead,
             original: written.to_string(),

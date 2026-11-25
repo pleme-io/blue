@@ -559,6 +559,83 @@ row(
 )
 
 row(
+  "cells.captured_rebind.a_destructured_definition_is_refused",
+  join_lines(
+    [
+      "def probe()",
+      "  [a, x] = [1, 2]",
+      "  f = () -> x",
+      "  x = 3",
+      "  [f(), a]",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  diagnoses(["B0102"])
+)
+
+row(
+  "cells.captured_rebind.a_destructured_definition_is_moved_by_hand",
+  join_lines(
+    [
+      "def probe()",
+      "  [a, x] = [1, 2]",
+      "  f = () -> x",
+      "  x = 3",
+      "  [f(), a]",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  fixes(
+    join_lines(
+      [
+        "def probe()",
+        "  [a, x] = [1, 2]",
+        "  f = () -> x",
+        "  x = 3",
+        "  [f(), a]",
+        "end",
+        "",
+        "probe"
+      ]
+    )
+  )
+)
+
+row(
+  "cells.captured_rebind.a_keyed_destructured_definition_is_moved_by_hand",
+  join_lines(
+    [
+      "def probe(m)",
+      "  {name:} = m",
+      "  f = () -> name",
+      "  name = \"b\"",
+      "  f()",
+      "end",
+      "",
+      "probe({name: \"a\"})"
+    ]
+  ),
+  fixes(
+    join_lines(
+      [
+        "def probe(m)",
+        "  {name:} = m",
+        "  f = () -> name",
+        "  name = \"b\"",
+        "  f()",
+        "end",
+        "",
+        "probe({name: \"a\"})"
+      ]
+    )
+  )
+)
+
+row(
   "cells.captured_rebind.a_set_in_a_loop_after_its_closure_is_refused",
   join_lines(
     [

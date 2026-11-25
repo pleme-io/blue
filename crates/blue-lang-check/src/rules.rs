@@ -2171,13 +2171,13 @@ branch that does not reach it, reads the outer name and counts. A closure
 made inside the value of a later definition counts as made before it, even
 when it runs only there (a test passed straight to `filter`); give that value
 a new name, or hold the name in a cell. `blue check --fix` rewrites the name
-into a cell when each definition is `x = …` in the body that owns it, no
-`set!` writes it, no code reads the name before its first one, and every read
-is surely the outer name or surely a block's own; elsewhere the finding says
-how to move it by hand. The walker and the VM agree on what such a program
-means, so a program that observes a shared frame on purpose (a test that a
-process carries its frames across a move) takes `# waive B0102: reason`
-above the definition.",
+into a cell when each definition is `x = …` in the body that owns it (a
+destructured `[a, x] = …` or `{x:} = …` is not), no `set!` writes it, no code
+reads the name before its first one, and every read is surely the outer name
+or surely a block's own; elsewhere the finding says how to move it by hand.
+The walker and the VM agree on what such a program means, so a program that
+observes a shared frame on purpose (a test that a process carries its frames
+across a move) takes `# waive B0102: reason` above the definition.",
     }
     B0103 {
         slug: "comment-form",

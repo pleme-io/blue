@@ -583,12 +583,19 @@ row(
   "cells.captured_rebind.a_loop_that_never_sets_what_its_closure_reads_is_not_refused",
   join_lines(
     [
+      "def run_now(f)",
+      "  f()",
+      "end",
+      "",
       "def probe()",
       "  base = 1",
-      "  fs = []",
+      "  out = []",
       "  i = 0",
-      "  while(i < 3, begin(set!(fs, append(fs, [() -> base])), set!(i, i + 1)))",
-      "  map((f) -> f(), fs)",
+      "  while(",
+      "    i < 3,",
+      "    begin(set!(out, append(out, [run_now(() -> base)])), set!(i, i + 1))",
+      "  )",
+      "  out",
       "end",
       "",
       "probe"

@@ -201,7 +201,7 @@ impl<'a> Plan<'a> {
     }
 
     #[must_use]
-    pub fn hashes(&self) -> &crate::def_hash::DefHashes {
+    pub fn hashes(&self) -> &crate::def_hash::TreeHashes {
         self.purity.hashes()
     }
 
@@ -320,12 +320,12 @@ struct Purity<'a> {
     defined: &'a [Spanned],
     erased: &'a [Spanned],
     keys: BTreeSet<&'a str>,
-    hashes: OnceLock<crate::def_hash::DefHashes>,
+    hashes: OnceLock<crate::def_hash::TreeHashes>,
     first_order: OnceLock<BTreeMap<String, bool>>,
 }
 
 impl Purity<'_> {
-    fn hashes(&self) -> &crate::def_hash::DefHashes {
+    fn hashes(&self) -> &crate::def_hash::TreeHashes {
         self.hashes
             .get_or_init(|| crate::def_hash::hash_program(self.defined))
     }

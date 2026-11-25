@@ -70,7 +70,7 @@ fn saturated(src: &str) -> Ran {
     let hashes = blue_lang_runtime::def_hash::hash_program(&lowered)
         .defs()
         .iter()
-        .map(|d| d.hash)
+        .map(|d| DefHash(d.hash.0))
         .collect();
     let erased = blue_lang_runtime::erase::unfused(&lowered);
     let before = keys();

@@ -297,7 +297,7 @@ fn own_within(
 
 /// One walk per definition of `hashes`, in its order, and every key the
 /// program assigns outside the frame that binds it.
-fn walk(erased: &[Spanned], hashes: &DefHashes) -> (Vec<Own>, BTreeSet<String>) {
+fn walk<H>(erased: &[Spanned], hashes: &DefHashes<H>) -> (Vec<Own>, BTreeSet<String>) {
     let keys: BTreeSet<&str> = hashes.keys().collect();
     let mut assigned = BTreeSet::new();
     let mut own: Vec<Own> = hashes.defs().iter().map(|_| Own::empty()).collect();
@@ -330,7 +330,7 @@ pub struct FormReach {
 /// definition, such as a bare call at the top level, runs when its file
 /// loads, so it is here too.
 #[must_use]
-pub fn form_reach(erased: &[Spanned], hashes: &DefHashes) -> Vec<FormReach> {
+pub fn form_reach<H>(erased: &[Spanned], hashes: &DefHashes<H>) -> Vec<FormReach> {
     let keys: BTreeSet<&str> = hashes.keys().collect();
     let mut by_key: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (i, def) in hashes.defs().iter().enumerate() {
@@ -370,7 +370,7 @@ pub fn form_reach(erased: &[Spanned], hashes: &DefHashes) -> Vec<FormReach> {
 /// `erased` is the tree the evaluator runs ([`crate::erase::unfused`] of the tree `hashes` was computed from), one form per
 /// top-level form.
 #[must_use]
-pub fn host_reach(erased: &[Spanned], hashes: &DefHashes) -> Vec<HostReach> {
+pub fn host_reach<H>(erased: &[Spanned], hashes: &DefHashes<H>) -> Vec<HostReach> {
     chained(
         hashes,
         walk(erased, hashes).0.into_iter().map(|o| o.host).collect(),
@@ -383,7 +383,7 @@ pub fn host_reach(erased: &[Spanned], hashes: &DefHashes) -> Vec<HostReach> {
 /// [`host_reach`]. Tier-honest: it reads names, so a definition that names
 /// `receive` only inside a function it hands to `spawn` counts too.
 #[must_use]
-pub fn suspension_reach(erased: &[Spanned], hashes: &DefHashes) -> Vec<Option<Vec<String>>> {
+pub fn suspension_reach<H>(erased: &[Spanned], hashes: &DefHashes<H>) -> Vec<Option<Vec<String>>> {
     let own = walk(erased, hashes)
         .0
         .into_iter()
@@ -397,7 +397,7 @@ pub fn suspension_reach(erased: &[Spanned], hashes: &DefHashes) -> Vec<Option<Ve
 
 /// The keys `suspends(key)` declares in `erased`.
 #[must_use]
-pub fn declared_suspending(erased: &[Spanned], hashes: &DefHashes) -> BTreeSet<String> {
+pub fn declared_suspending<H>(erased: &[Spanned], hashes: &DefHashes<H>) -> BTreeSet<String> {
     let keys: BTreeSet<&str> = hashes.keys().collect();
     let mut out = BTreeSet::new();
     for form in erased {
@@ -409,8 +409,8 @@ pub fn declared_suspending(erased: &[Spanned], hashes: &DefHashes) -> BTreeSet<S
 /// `own` joined over the call graph of `hashes` until nothing changes: each
 /// definition gains every key a definition it calls reaches, with the callee
 /// put in front of its chain.
-fn chained<K: Ord + Clone>(
-    hashes: &DefHashes,
+fn chained<K: Ord + Clone, H>(
+    hashes: &DefHashes<H>,
     mut out: Vec<BTreeMap<K, Vec<String>>>,
 ) -> Vec<BTreeMap<K, Vec<String>>> {
     let defs = hashes.defs();
@@ -445,7 +445,7 @@ fn chained<K: Ord + Clone>(
 /// for [`host_reach`]: what reaches the host is what runs, and a type is not
 /// a name anything calls.
 #[must_use]
-pub fn reach_program(erased: &[Spanned], hashes: &DefHashes) -> Vec<Reach> {
+pub fn reach_program<H>(erased: &[Spanned], hashes: &DefHashes<H>) -> Vec<Reach> {
     let defs = hashes.defs();
     let keys: BTreeSet<&str> = hashes.keys().collect();
     let (own, assigned) = walk(erased, hashes);
@@ -515,7 +515,7 @@ pub fn reach_program(erased: &[Spanned], hashes: &DefHashes) -> Vec<Reach> {
 /// the order of its calls is unobservable but for which error comes first.
 /// `erased` as for [`host_reach`].
 #[must_use]
-pub fn first_order_program(erased: &[Spanned], hashes: &DefHashes) -> Vec<bool> {
+pub fn first_order_program<H>(erased: &[Spanned], hashes: &DefHashes<H>) -> Vec<bool> {
     let defs = hashes.defs();
     let keys: BTreeSet<&str> = hashes.keys().collect();
     let (own, _) = walk(erased, hashes);
@@ -911,7 +911,7 @@ mod tests {
         assert!(!r["read_total"].is_pure(), "{:?}", r["read_total"]);
     }
 
-    fn forms(src: &str) -> (Vec<FormReach>, DefHashes) {
+    fn forms(src: &str) -> (Vec<FormReach>, crate::def_hash::TreeHashes) {
         let checked = crate::pipeline::check_entry(
             crate::uses::Entry::anonymous(src),
             &crate::uses::NoLoader,

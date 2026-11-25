@@ -1,15 +1,15 @@
-use blue_lang_runtime::def_hash::{hash_program, DefHash};
+use blue_lang_runtime::def_hash::{hash_program, TreeHash, TreeHashes};
 use blue_lang_runtime::pipeline::{check_entry, lower, Checking};
 use blue_lang_runtime::uses::{Entry, NoLoader};
 
-fn hashes(src: &str) -> blue_lang_runtime::def_hash::DefHashes {
+fn hashes(src: &str) -> TreeHashes {
     let checked =
         check_entry(Entry::anonymous(src), &NoLoader, None, Checking::Program).expect("checks");
     assert!(checked.outcome.ok(), "{:?}", checked.outcome.diagnostics);
     hash_program(&lower(&checked.program, &checked.names))
 }
 
-fn hash_of(src: &str, name: &str) -> DefHash {
+fn hash_of(src: &str, name: &str) -> TreeHash {
     hashes(src)
         .of_key(&format!("%root/{name}"))
         .unwrap_or_else(|| panic!("{name} is not defined"))

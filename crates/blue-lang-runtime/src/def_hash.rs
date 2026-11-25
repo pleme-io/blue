@@ -26,57 +26,91 @@ use std::collections::{BTreeMap, HashMap};
 use blue_lang_syntax::scope::{DefinitionKind, Role};
 use blue_lang_syntax::{Atom, Spanned, SpannedForm};
 
-/// The identity of one definition's resolved tree.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct DefHash(pub [u8; 32]);
-
-impl DefHash {
-    #[must_use]
-    pub fn bytes(&self) -> &[u8; 32] {
-        &self.0
-    }
-
-    /// The lowercase hex of the hash, without the `b3:` prefix.
-    #[must_use]
-    pub fn hex(&self) -> String {
-        let mut s = String::with_capacity(64);
-        for b in self.0 {
-            s.push(char::from(b"0123456789abcdef"[usize::from(b >> 4)]));
-            s.push(char::from(b"0123456789abcdef"[usize::from(b & 15)]));
-        }
-        s
-    }
-
-    /// The hash whose [`DefHash::hex`] is `hex`; `None` for anything else.
-    #[must_use]
-    pub fn from_hex(hex: &str) -> Option<Self> {
-        let digits = hex.as_bytes();
-        if digits.len() != 64 {
-            return None;
-        }
-        let nibble = |c: u8| match c {
-            b'0'..=b'9' => Some(c - b'0'),
-            b'a'..=b'f' => Some(c - b'a' + 10),
-            _ => None,
-        };
-        let mut out = [0u8; 32];
-        for (i, pair) in digits.chunks(2).enumerate() {
-            out[i] = (nibble(pair[0])? << 4) | nibble(pair[1])?;
-        }
-        Some(Self(out))
-    }
+pub trait Identity: Copy {
+    fn of(bytes: [u8; 32]) -> Self;
+    fn bytes(&self) -> &[u8; 32];
 }
 
-impl std::fmt::Display for DefHash {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "b3:{}", self.hex())
-    }
+macro_rules! identity {
+    ($(#[$meta:meta])* $name:ident) => {
+        $(#[$meta])*
+        #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        pub struct $name(pub [u8; 32]);
+
+        impl $name {
+            #[must_use]
+            pub fn bytes(&self) -> &[u8; 32] {
+                &self.0
+            }
+
+            /// The lowercase hex of the hash, without the `b3:` prefix.
+            #[must_use]
+            pub fn hex(&self) -> String {
+                let mut s = String::with_capacity(64);
+                for b in self.0 {
+                    s.push(char::from(b"0123456789abcdef"[usize::from(b >> 4)]));
+                    s.push(char::from(b"0123456789abcdef"[usize::from(b & 15)]));
+                }
+                s
+            }
+
+            /// The hash whose hex is `hex`; `None` for anything else.
+            #[must_use]
+            pub fn from_hex(hex: &str) -> Option<Self> {
+                let digits = hex.as_bytes();
+                if digits.len() != 64 {
+                    return None;
+                }
+                let nibble = |c: u8| match c {
+                    b'0'..=b'9' => Some(c - b'0'),
+                    b'a'..=b'f' => Some(c - b'a' + 10),
+                    _ => None,
+                };
+                let mut out = [0u8; 32];
+                for (i, pair) in digits.chunks(2).enumerate() {
+                    out[i] = (nibble(pair[0])? << 4) | nibble(pair[1])?;
+                }
+                Some(Self(out))
+            }
+        }
+
+        impl std::fmt::Display for $name {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                write!(f, "b3:{}", self.hex())
+            }
+        }
+
+        impl std::fmt::Debug for $name {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                write!(f, "b3:{}…", &self.hex()[..12])
+            }
+        }
+
+        impl Identity for $name {
+            fn of(bytes: [u8; 32]) -> Self {
+                Self(bytes)
+            }
+
+            fn bytes(&self) -> &[u8; 32] {
+                &self.0
+            }
+        }
+    };
 }
 
-impl std::fmt::Debug for DefHash {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "b3:{}…", &self.hex()[..12])
-    }
+identity! {
+    /// The identity of one definition's resolved tree and its `@doc` text.
+    DefHash
+}
+
+identity! {
+    /// ```compile_fail,E0308
+    /// use blue_lang_runtime::def_hash::{hash_program, DefHash};
+    /// fn documented(_: DefHash) {}
+    /// let tree = hash_program(&[]).defs().first().map(|d| d.hash).unwrap();
+    /// documented(tree);
+    /// ```
+    TreeHash
 }
 
 /// What a top-level form defines.
@@ -92,13 +126,13 @@ pub enum DefKind {
 
 /// One top-level definition, hashed.
 #[derive(Clone, Debug)]
-pub struct HashedDef {
+pub struct HashedDef<H = DefHash> {
     /// Its index among the program's top-level forms.
     pub top_level: usize,
     /// The runtime key it binds: `%root/f`, `retsu/first`.
     pub key: String,
     pub kind: DefKind,
-    pub hash: DefHash,
+    pub hash: H,
     /// The definitions its tree names, by index in [`DefHashes::defs`].
     pub calls: Vec<usize>,
     /// The definitions hashed as one unit with it, itself included; a
@@ -107,22 +141,34 @@ pub struct HashedDef {
 }
 
 /// Every definition of a program, hashed.
-#[derive(Clone, Debug, Default)]
-pub struct DefHashes {
-    defs: Vec<HashedDef>,
+#[derive(Clone, Debug)]
+pub struct DefHashes<H = DefHash> {
+    defs: Vec<HashedDef<H>>,
     by_top_level: HashMap<usize, usize>,
     by_key: HashMap<String, Vec<usize>>,
 }
 
-impl DefHashes {
+pub type TreeHashes = DefHashes<TreeHash>;
+
+impl<H> Default for DefHashes<H> {
+    fn default() -> Self {
+        Self {
+            defs: Vec::new(),
+            by_top_level: HashMap::new(),
+            by_key: HashMap::new(),
+        }
+    }
+}
+
+impl<H> DefHashes<H> {
     #[must_use]
-    pub fn defs(&self) -> &[HashedDef] {
+    pub fn defs(&self) -> &[HashedDef<H>] {
         &self.defs
     }
 
     /// The definition top-level form `top_level` makes, if it makes one.
     #[must_use]
-    pub fn at(&self, top_level: usize) -> Option<&HashedDef> {
+    pub fn at(&self, top_level: usize) -> Option<&HashedDef<H>> {
         self.by_top_level.get(&top_level).map(|&i| &self.defs[i])
     }
 
@@ -135,7 +181,7 @@ impl DefHashes {
 
     /// The definition binding `key`, when exactly one form binds it.
     #[must_use]
-    pub fn of_key(&self, key: &str) -> Option<&HashedDef> {
+    pub fn of_key(&self, key: &str) -> Option<&HashedDef<H>> {
         match self.by_key.get(key).map(Vec::as_slice) {
             Some([i]) => Some(&self.defs[*i]),
             _ => None,
@@ -178,8 +224,8 @@ pub fn defined(form: &Spanned) -> Option<(&str, DefKind)> {
 /// Hash every definition of a program, given its top-level forms as
 /// [`crate::pipeline::lower`] produces them.
 #[must_use]
-pub fn hash_program(lowered: &[Spanned]) -> DefHashes {
-    hash_program_documented(lowered, &|_| None)
+pub fn hash_program(lowered: &[Spanned]) -> TreeHashes {
+    hash_in_domain(lowered, &|_| None, DOMAIN)
 }
 
 /// [`hash_program`], each definition's `@doc` text hashed with its tree:
@@ -194,11 +240,11 @@ pub fn hash_program_documented(
     hash_in_domain(lowered, doc_of, DOMAIN)
 }
 
-fn hash_in_domain(
+fn hash_in_domain<H: Identity>(
     lowered: &[Spanned],
     doc_of: &dyn Fn(usize) -> Option<String>,
     domain: &'static str,
-) -> DefHashes {
+) -> DefHashes<H> {
     let mut out = DefHashes::default();
     let mut docs = Vec::new();
     let mut forms = Vec::new();
@@ -213,7 +259,7 @@ fn hash_in_domain(
             top_level: i,
             key: key.to_string(),
             kind,
-            hash: DefHash([0; 32]),
+            hash: H::of([0; 32]),
             calls: Vec::new(),
             unit: Vec::new(),
         });
@@ -541,29 +587,25 @@ const DOMAIN: &str = "blue def_hash v1";
 
 const SHAPE_DOMAIN: &str = "blue shape_hash v1";
 
-struct Unit<'a> {
+struct Unit<'a, H> {
     domain: &'static str,
     forms: &'a [&'a Spanned],
     docs: &'a [Option<String>],
-    defs: &'a [HashedDef],
+    defs: &'a [HashedDef<H>],
     unique: &'a HashMap<&'a str, usize>,
 }
 
-impl Unit<'_> {
+impl<H: Identity> Unit<'_, H> {
     /// The members' hashes, in `unit` order.
-    fn hash(&mut self, unit: &[usize]) -> Vec<DefHash> {
+    fn hash(&mut self, unit: &[usize]) -> Vec<H> {
         // Each member's shape, with every reference into the unit written
         // alike: the order the unit is hashed in, independent of the names.
-        let mut shaped: Vec<(DefHash, &str, usize)> = unit
+        let mut shaped: Vec<([u8; 32], &str, usize)> = unit
             .iter()
             .map(|&m| {
                 let mut h = blake3::Hasher::new_derive_key(self.domain);
                 self.encode(&mut h, m, unit, None);
-                (
-                    DefHash(*h.finalize().as_bytes()),
-                    self.defs[m].key.as_str(),
-                    m,
-                )
+                (*h.finalize().as_bytes(), self.defs[m].key.as_str(), m)
             })
             .collect();
         shaped.sort();
@@ -583,7 +625,7 @@ impl Unit<'_> {
                 let mut h = blake3::Hasher::new_derive_key(self.domain);
                 h.update(whole.as_bytes());
                 h.update(&(order[m] as u64).to_le_bytes());
-                DefHash(*h.finalize().as_bytes())
+                H::of(*h.finalize().as_bytes())
             })
             .collect()
     }
@@ -726,7 +768,7 @@ pub fn shape_hashes(lowered: &[Spanned], in_scope: &dyn Fn(usize) -> bool) -> Ve
             }
         })
         .collect();
-    let hashes = hash_in_domain(&numbered, &|_| None, SHAPE_DOMAIN);
+    let hashes = hash_in_domain::<DefHash>(&numbered, &|_| None, SHAPE_DOMAIN);
     hashes
         .defs()
         .iter()

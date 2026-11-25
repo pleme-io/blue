@@ -70,6 +70,14 @@ fn what_the_code_writes_is_captured() {
 }
 
 #[test]
+fn write_stdout_writes_a_keyword_as_its_text_as_blue_run_does() {
+    let mut s = session();
+    let o = s.eval("write_stdout(:ok)\n1", None, None);
+    assert_eq!(o.out, "ok");
+    assert_eq!(o.result, Ok("1".to_string()));
+}
+
+#[test]
 fn an_unbound_name_is_refused_by_the_check_stage_at_its_place_in_the_code() {
     let mut s = session();
     let Stop::Error(f) = stop(s.eval("1\nnope(2)", None, None)) else {

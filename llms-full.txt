@@ -246,7 +246,7 @@ rendered:
 <details>
 <summary>Every bidama, with the purpose its <code>@moduledoc</code> states</summary>
 
-79 packages, 6960 definitions, 2415 tests.
+79 packages, 6991 definitions, 2447 tests.
 
 - [angou](bidamas/CATALOG.md#angou) (暗号) — number theory and the classical ciphers built on it.
 - [baito](bidamas/CATALOG.md#baito) (バイト) — bytes as data: integers at a declared width and order, and record layouts that say where each field sits.
@@ -307,7 +307,7 @@ rendered:
 - [saishikou](bidamas/CATALOG.md#saishikou) (再試行) — retrying a step that can fail for a moment.
 - [seikika](bidamas/CATALOG.md#seikika) (正規化) — canonicalization: one byte form for every blue value, and the root that names it.
 - [seimei](bidamas/CATALOG.md#seimei) (生命) — cellular automata: elementary rules, and Life.
-- [settei](bidamas/CATALOG.md#settei) (設定) — configuration, blue's shikumi: a record of defaults grouped by concern, resolved by read(app, defaults) from the defaults, then ~/.config/<app>/<app>.yaml (or <APP>_CONFIG), then <APP>_<GROUP>__<KEY> in the environment, each value typed by its default and a wrong type refused.
+- [settei](bidamas/CATALOG.md#settei) (設定) — configuration, blue's shikumi: a program's core model of knobs grouped by concern, settled from the defaults, then ~/.config/<app>/<app>.yaml (or <APP>_CONFIG), then <APP>_<GROUP>__<KEY> in the environment, then flags, each value read by its knob's type and a bad one refused for its key alone.
 - [shinchoku](bidamas/CATALOG.md#shinchoku) (進捗) — progress: operational probes that judge by progress over a window, never by one reading.
 - [shinsatsu](bidamas/CATALOG.md#shinsatsu) (診察) — the credential doctor: a provider, the failure classes its credential helper can show, and for each class a diagnosis, the remediation steps and a verify step.
 - [shinsuu](bidamas/CATALOG.md#shinsuu) (進数) — base conversion and checksums.
@@ -346,8 +346,8 @@ This table lists the gaps of the language and its runtime. Do not cite a ❌ row
 | Self-hosting on the implementation axis | ❌ not built | The parser, checker and runtime are Rust. `spec/rows/*.b` is the specification axis only. |
 | Comments inside a form | ✅ built | The formatter places each comment by its span. Tests: `comments_inside_a_body_are_placed`, `comments_inside_a_call_and_a_list_are_placed` (`crates/blue-lang-fmt/src/lib.rs`). |
 | Entropy | ✅ built | `random_bytes(n)` reads the kernel's non-blocking device under `Capability::Entropy` (`crates/blue-lang-runtime/src/entropy.rs`, test `a_draw_has_the_requested_length_of_byte_integers`). |
-| Encryption | ❌ not built | The `crypto` layer hashes, signs and verifies (`crates/blue-lang-runtime/src/crypto.rs`). A keypair comes from a seed the caller supplies. The ciphers in `angou` are classical and insecure by design. |
-| TLS | ❌ not built | `net` speaks NATS and HTTP over plain TCP. An `https://` URL and a NATS server that requires TLS are refused by name (`crates/blue-lang-runtime/src/net/http.rs`, `net/nats.rs`). The plan is HTTP2.md P4: rustls with ALPN `h2`. |
+| Encryption | ⏳ in progress | Built: beside hashing and signing, the `crypto` layer seals and opens with ChaCha20-Poly1305 (`chacha20poly1305_seal`, `chacha20poly1305_open`) and agrees keys with X25519 (`x25519_keypair`, `x25519_shared`), pure words of RFC 8439 and RFC 7748 (`crates/blue-lang-runtime/src/crypto.rs`; spec rows `crypto.chacha20poly1305`, `crypto.chacha20poly1305.tampered_tag` and `crypto.x25519`). A keypair comes from a seed the caller supplies. Not built: the `fuuin` verbs that seal a value, and key custody (SAFETY row 14). The ciphers in `angou` are classical and insecure by design. |
+| TLS | ⏳ in progress | Built: `http_request` speaks `https://` and the RESP client its `tls` target through one seam, rustls with the server's certificate verified against the Mozilla roots (`crates/blue-lang-runtime/src/net/tls.rs`); the wasm targets refuse TLS by name (G24 on the component). Not built: NATS over TLS (a server that requires it is refused by name, `crates/blue-lang-runtime/src/net/nats.rs`), `tls_*` words with ALPN `h2` (HTTP2.md P4), and TLS written in blue (PURE-BLUE R7). |
 | Import emission into a wasm module | ❌ not built | `blue_lang_waku::imports_of` derives the import table from a frame (`crates/blue-lang-waku/src/imports.rs`). Nothing writes that table into a `.wasm`, and no engine border uses it. |
 | Editor answers inside a broken buffer | ❌ not built | The parser does no error recovery. The language server answers from the newest revision that parsed (`crates/blue-lang-lsp/src/analysis.rs`). The plan is [CST-PLAN.md](docs/CST-PLAN.md). |
 | Project rules in the editor or as wasm | ❌ not built | `blue check` runs project rules in-process under the rule frame (`crates/blue-lang-runtime/src/project_rules.rs`). The language server does not run them. The ABI fits a wasm module, but nothing builds one. |
@@ -2444,7 +2444,7 @@ and the refusals. `blue explain CODE` prints each row.
 | `do`/braces blocks, `;` | one form already | refused by the parser with the canonical spelling named |
 | `return` | a guard `return` only | the parser lowers a guard `return` to `if`/`else` and refuses any other place (B0080, [`GUARD-RETURN.md`](docs/GUARD-RETURN.md)) |
 | a typed `raise :kind, "m"` keyword form | `raise(…)` call | blue has no paren-less calls; one call grammar |
-| Result values and a `?` operator | `?` on a kyohi refusal | exceptions stay the one error model; `kyohi` holds refusals as data, and `x = f(y)?` returns a refusal through a guard `return` ([`GUARD-RETURN.md`](docs/GUARD-RETURN.md)) |
+| Result values and a `?` operator | `?` on a kyohi result or a umu option | a fault stays a raise; a refusal is a kyohi result and an absence a umu option, and `x = f(y)?` returns a refusal or a none through a guard `return` ([`ABSENCE.md`](docs/ABSENCE.md) §0, [`GUARD-RETURN.md`](docs/GUARD-RETURN.md)) |
 | retry as syntax (`retry`) | a bidama, `saishikou` | a bounded helper says its bound; a keyword hides a loop |
 | a warning for rescuing a kind nothing raises | not built | no analysis can know which kinds a call raises |
 | `test "n" satisfies: …` without braces, or `@satisfies` above a test | the map after a comma | a call takes no bare entries without `**`, and an attribute is a second form to read for one test; the map is the literal the house already passes settings in |
@@ -2517,7 +2517,7 @@ and its owning page disagree, the owning page is right: fix this page.
 | parse | **Lexing and parsing to an AST.** `blue-lang-syntax` lexes the surface and lowers it to a spanned tatara-lisp tree. [blue-lang-syntax](crates/blue-lang-syntax/Cargo.toml) |
 | check | **Static analysis: name resolution, lints and type checks in one stage.** The check stage runs every `RULES` row on every door, so an error-severity rule stops a program before it runs. [DIAGNOSTICS.md](docs/DIAGNOSTICS.md) |
 | erase | **Type erasure.** The erase stage deletes each annotation after the check stage reads it, so an annotated and an unannotated definition run as the same tree. [erase.rs](crates/blue-lang-runtime/src/erase.rs) |
-| run | **Evaluation by a tree-walking interpreter.** `tatara-lisp-eval` walks the erased tree; a bytecode VM exists, but `blue run` does not use it. [COMPILE-TIME.md](docs/COMPILE-TIME.md) |
+| run | **Evaluation by a tree-walking interpreter or a bytecode VM.** `tatara-lisp-eval` walks the erased tree or runs it on its bytecode VM, and `blue run` picks one for each program by the door rule (`--door auto`, the default). [PERFORMANCE.md](docs/PERFORMANCE.md#14-the-vm-against-the-tree-walker) |
 | lowering | **Desugaring.** A shorthand is defined by the longer form it rewrites to: `x++` lowers to `x += 1`, which lowers to `x = x + 1`. [CANONICAL-FORMS.md](docs/CANONICAL-FORMS.md) |
 | door | **A front end, or an entry point into the compiler.** A door is one way into the pipeline: `blue run`, `blue test`, `blue check`, the language server or a bidama build. [DIAGNOSTICS.md](docs/DIAGNOSTICS.md) |
 | script | **A single-file program.** A `.b` file that opens with `#!/usr/bin/env -S blue --allow CAP` runs with every standard bidama and no Bluefile, held to the capabilities it names. [agents.md](docs/agents.md) |
@@ -2660,7 +2660,7 @@ and its owning page disagree, the owning page is right: fix this page.
 | battery (lateral) | **A batteries-included module for one cross-cutting concern.** Each concern that every program carries (errors, retries, configuration, logs) is one bidama or primitive with one verb set; the full lateral map is **design**. [agents.md](docs/agents.md) |
 | kyohi (拒否, *refusal*) | **Errors as values: a list of validation results.** A refusal is `[kind, why]`; `check` returns every refusal a subject has, and `enforce` raises them as one error. [NAMES.md](bidamas/NAMES.md) |
 | kousei (構成, *composition*) | **Declarative configuration with per-entry validation.** A declaration is a list of entries, each checked, configured `off`, tuned or refused alone; `judge` sorts them into accepted, off and refused, so one bad entry never fails its siblings. [kousei.b](bidamas/kousei/kousei.b) |
-| settei (設定, *settings*) | **Layered configuration, twelve-factor style.** `settei::read(app, defaults)` resolves the defaults, then `~/.config/<app>/<app>.yaml`, then `<APP>_<GROUP>__<KEY>` variables, each typed by its default. [settei.b](bidamas/settei/settei.b) |
+| settei (設定, *settings*) | **Layered configuration, twelve-factor style.** A program declares a core model of knobs (`settei::knob`), and `settei::settled(app, model)` resolves the defaults, then `~/.config/<app>/<app>.yaml`, then `<APP>_<GROUP>__<KEY>` variables, each value read by its knob's type and a bad one refused for its key alone; `settei::read(app, defaults)` is the record form that refuses every fault at once. [settei.b](bidamas/settei/settei.b) |
 | shisei (姿勢, *posture*) | **A middleware stack with secure defaults.** A service posture is a kousei entry whose layer wraps a handler; each one runs by default, and one that can refuse a request has an audit-or-enforce mode. [shisei.b](bidamas/eigyou/shisei/shisei.b) |
 | bougyo (防御, *defence*) | **Request-defence middleware, like Helmet plus request limits.** bougyo adds security headers and a request id and limits method, path, headers and body; `limits` defaults to `audit`. [bougyo.b](bidamas/eigyou/bougyo/bougyo.b) |
 | saishikou (再試行, *retrying*) | **Retry with exponential backoff.** `saishikou::retrying(policy, step)` calls `step` again after a doubling pause, up to `times` calls, for the error kinds in `on`; it holds no supervisor restart policy. [saishikou.b](bidamas/saishikou/saishikou.b) |
@@ -2670,7 +2670,7 @@ and its owning page disagree, the owning page is right: fix this page.
 | verb graph | **A registry of the library's operations, a typed API vocabulary.** Each verb is a row in `bidamas/mokuroku/graph/`, one file per space, and `blue verbs check` gates the graph against a recorded baseline; the roadmap that fills it is **design**. [DESIGN.md](docs/verbs/H/DESIGN.md) |
 | space | **A module, or protocol namespace, for verbs.** A space groups the verbs of one subject, called as `space::verb`; a provisional space ends in `?`. [VERB-ROADMAP.md](docs/VERB-ROADMAP.md) |
 | verb contract | **An interface signature shared by every module that has the verb.** `contracts.tsv` gives each verb one argument shape, one return shape and one error behaviour across spaces. [contracts.tsv](docs/verbs/contracts.tsv) |
-| `need`, `get` | **The raising and the nil-returning accessor.** `need` raises when the value is absent and `get` returns `nil`; blue never names a `_or` variant. [agents.md](docs/agents.md) |
+| `need`, `get` | **The raising and the nil-returning accessor.** `need` raises when the value is absent and `get` returns `nil`, an option once ABSENCE's P3 lands; a default for an absence is `umu::value_or`, and no raising verb grows an `_or` twin. [ABSENCE.md](docs/ABSENCE.md) |
 | master verb | **A generic function with dynamic dispatch, like a protocol.** A master verb such as `has?`, `delete` or `diff` dispatches on its subject's space, and `verb_for` registers a space's handler. [REFERENCE.md](docs/REFERENCE.md) |
 | retsu (列, *row*) | **List utilities made total.** `size`, `first`, `rest` and `is_empty` accept `nil` and `[]` alike. [NAMES.md](bidamas/NAMES.md) |
 | deeta (データ, *data*) | **A JSON and YAML library.** deeta parses JSON and YAML 1.2, reads nested values safely and writes JSON or YAML. [NAMES.md](bidamas/NAMES.md) |
@@ -3121,19 +3121,20 @@ the same columns, when its gate lands. This document does not land them.
 
 ## 5. Row notes (measurements)
 
-**Row 1, null.** `nth(5, [1, 2])` is `nil`, `get({a: 1}, :b)` is `nil`,
+**Row 1, null.** `nth(5, [1])` is `nil`, `get({a: 1}, :z)` is `nil`,
 `to_int("12x")` is `nil`; built-in `first([])` raises. B0047 fixes the nil
 test spelling only. The design and the rule are `docs/ABSENCE.md`.
 
-**Row 2, must-use.** blue raises errors, so the `Result` that Rust drops does
-not exist as a value. Two must-use bugs remain. A catch-all that ignores its
+**Row 2, must-use.** A fault raises, and a refusal is a value: a kyohi result
+([`ABSENCE.md`](docs/ABSENCE.md) §0), so a result nobody reads is the `Result`
+that Rust's must-use guards against. Two must-use bugs remain. A catch-all that ignores its
 error is B0038 (`crates/blue-lang-check/src/form_rules.rs:212`). A call to a
 word that only returns a value, written as a statement, is dead: blue values
 do not change, so `assoc(m, :a, 1)` alone on a line does nothing. B0053
 (`form_rules.rs:283`, registry `rules.rs:1082`) refuses it for 23 first-order
 words. `map`, `filter` and `reduce` are excluded: their function may write.
-Census at landing: 0 hits in 355 `.b` files, so no ratchet. A refusal list
-from `kyohi::check` that nobody reads is the next case.
+Census at landing: 0 hits in 355 `.b` files, so no ratchet. A kyohi result,
+or a refusal list from `kyohi::check`, that nobody reads is the next case.
 
 **Row 3, exhaustive match.** `case v when 1 … end` with no matching arm is
 `nil` (measured). `match` (tatara) has no blue spelling. The gate needs a
@@ -3159,7 +3160,7 @@ the only stateful values, and row 10 keeps them inside one process.
 **Row 6, numbers.** Measured: `9223372036854775807 + 1` raises "integer
 overflow in `+`"; `* 2` and `abs(min)` raise the same way; `floor(9.9e300)`
 raises; `1 / 0` and `1.0 / 0` raise "division by zero" (stricter than IEEE
-754); `to_int(1.0e300)` is `nil`. Decision: keep checked arithmetic, never
+754); `to_int(1e300)` is `nil`. Decision: keep checked arithmetic, never
 wrap and never promote to a bignum.
 
 **Row 7, coercion.** Measured: `"a" + 1`, `1 + "a"`, `"a" + "b"` and
@@ -3277,7 +3278,7 @@ refuses a whole-program provider for a capability `allow` also grants, but
 from `network`, so a frame may hold one channel without the other and without
 TCP: `comm-flash` (`flash_open`, `flash_put`, `flash_next`, `flash_stats`,
 `flash_close`) and `comm-scavenger` (the seven `tide_` words), over one UDP
-socket (`crates/blue-lang-runtime/src/wire.rs`). A Bluefile and `--allow`
+socket (`crates/blue-lang-runtime/src/wire/mod.rs`). A Bluefile and `--allow`
 name them `comm_flash` and `comm_scavenger` (`Capability::host_named` reads
 the label or its snake case). The host border enforces the framing (0x02
 Flash, 0x01 Tide with an 8-byte send stamp), the 1280-byte MTU (a frame past
@@ -3294,7 +3295,7 @@ hears nothing; `blue lock` refuses
 
 **The Flash rate is the host's (2026-10-30).** Each wire's Flash send path
 holds a token bucket with the rate and burst ibuki's bucket models
-(`crates/blue-lang-runtime/src/wire.rs`, `Bucket`): `flash_bytes_per_second`
+(`crates/blue-lang-runtime/src/wire/mod.rs`, `Bucket`): `flash_bytes_per_second`
 bytes a second and one second's worth at once, a typed bound in `BlueConfig`
 (a BOUND, never a preference; default 16384, `wire::DEFAULT_FLASH_RATE`). It
 reads the frame's clock: a whole-program clock provider when the hold has one
@@ -4096,7 +4097,10 @@ which formats it (B0064).
 
 A test that cannot run here says why with `tesuto::skip_for(why)`. `blue test`
 prints `SKIP name: why` and counts it apart from a pass; `BLUE_TEST_SKIP=refuse`
-makes each skip a failure, for a host where every test must run.
+makes each skip a failure, for a host where every test must run. A test that
+spawns blue opens with `tesuto::needs_blue(self_exe)`: an embedded host has no
+blue CLI, and a trailing guard, `if self_exe != nil … end` in any spelling,
+passed there with no assertion (blue's project rule R0003 rewrites it).
 
 ### One way to write each thing
 
@@ -4119,30 +4123,40 @@ meaning, and one bidama for each cross-cutting concern (errors and refusals in
 `kyohi`, entries and switches in `kousei`, configuration in `settei`). Reach
 for that bidama before writing the concern by hand.
 
-Configuration is a record of defaults, grouped by concern, that
-`settei::read(app, defaults)` resolves: the defaults, then
+Configuration is a core model: a record of knobs grouped by concern, each
+`settei::knob(default, annotations)` with its type, bounds and doc.
+`settei::settled(app, model)` resolves it: the defaults, then
 `~/.config/<app>/<app>.yaml` (or `<APP>_CONFIG`), then `<APP>_<GROUP>__<KEY>`
-in the environment, each value typed by its default. Read it by dotted path,
-`config.guard.branch`: a misspelt path raises and names the fields that
-exist, where `config["branch"]` returns nil. A program never reads its own
-settings with `getenv`. `bidamas/kakehashi/kirikae` is the worked example.
+in the environment, each value read by its knob's type and a bad one refused
+for its key alone and warned. `settei::command(app, model, frame, f)` adds the
+flags, help and `--explain KEY`. A program that must not start on a broken
+setting calls `settei::settled(app, model, {mode: :enforce})`, and every
+refusal stops it. Read the result by dotted path, `config.guard.branch`: a
+misspelt path raises and names the fields that exist, where `config["branch"]`
+returns nil. A program never reads its own settings with `getenv`.
+`bidamas/kakehashi/kirikae` is the worked example.
+`settei::read(app, defaults)` is the older record form: a plain record of
+defaults, every fault refused at once.
 
 Before you name a function, look for its verb: the graph rows in
 `bidamas/mokuroku/graph/` (one file per space) and the contract for each verb in
 `docs/verbs/contracts.tsv`. A verb that exists is called as `space::verb` with that
 contract. A verb that is only a row is the work to do: build it to its contract. A
 meaning with no row gets a row first (TSV, then `blue verbs import`), named in plain
-English as `read`, `put`, `need` (raises) or `get` (nil), never a `_or` variant.
+English as `read`, `put`, `need` (raises) or `get` (nil), never a `_or` twin of a
+raising verb; a default for an absence is `umu::value_or`.
 The plan and the waves are `docs/VERB-ROADMAP.md`.
 
 ### The traps that cost the most
 
-Each one was checked against the runtime.
+A trap that says what an expression is, or that it raises, states a runtime
+fact: the markdown-laws check holds it to the spec row whose program is that
+expression, and conformance runs the row on every evaluator.
 
-- **`nil` is not `[]`** (okite D0004). `nil == []` is false, `list?(nil)` is
-  true, and `length(nil)` raises. Use retsu's `size`, `first`, `rest`,
-  `is_empty`, which accept both. The built-in `first([])` raises; retsu's
-  answers nil.
+- **`nil` is not `[]`, and not a list** (okite D0004, D0010). `nil == []` is
+  false, `list?(nil)` is false and `length(nil)` raises. Use retsu's `size`,
+  `first`, `rest`, `is_empty`, which accept both. The built-in `first([])`
+  raises; retsu's answers nil.
 - **`/` never truncates.** `7 / 2` is 3.5, while `6 / 2` stays the Int 3.
   Integer division is `floor(a / b)`. `%` is Euclidean: `-7 % 3` is 2.
 - **`==` is structural** (`equal?`): strings, lists and maps compare by
@@ -4157,14 +4171,20 @@ Each one was checked against the runtime.
   `xs.map { |x| … }` or `do … end`. `xs[0]` is `nth(0, xs)` and `m[:k]` is `get(m, :k)` (B0066); a key held in a variable is read with `get(m, key)`, since `m[key]` reads a position.
 - **Errors are raised and rescued.** `raise(:not_found, "no repo #{name}")`
   raises; `raise(:k, "m", {data: d, cause: e})` attaches data and the error
-  it wraps; `raise(e)` raises one again. `json_parse(text) rescue nil` is the
-  value or nil. A block catches by kind and binds the error:
+  it wraps; `raise(e)` raises one again. `x rescue fallback` is the fallback
+  when `x` raises. It cannot tell a failure from a value that is nil:
+  `json_parse(text) rescue nil` is nil both for text that is not JSON and for
+  the document `null`, so where null is a valid document, rescue the error
+  itself. A block catches by kind and binds the error:
   `begin … rescue :timeout, :refused as e … rescue e … ensure … end`, and a
   `def` takes the same clauses directly. The error reads as a record:
   `e.kind`, `e.message`, `e.data`, `e.cause`, `e.trace`. A catch-all that
   ignores the error is written `rescue _` (B0038). Retry a flaky step with
   `saishikou::retrying({times: 3, wait_ms: 500}, fn() fetch(url) end)`.
-  Return refusals as data (`kyohi`) where a caller must branch on several.
+  A failure travels in one of three channels: an absence (a umu option,
+  where a lookup still answers nil), a refusal a caller branches on (a kyohi
+  result, `kyohi::ok(v)` or `kyohi::refused(r)`, read with `?`) and a fault
+  (a raise). [`docs/ABSENCE.md`](docs/ABSENCE.md) §0 states the model.
 - **A named structure is `record point(x, y)`,** at a file's top level:
   `point(1, 2)` or `point({x: 1, y: 2})` constructs one, `point?(v)` tells it
   from any other map, `p.x` reads a field and `point(**p, x: 3)` is an updated
@@ -4198,10 +4218,12 @@ Each one was checked against the runtime.
   takes two numbers, and shuugou's `remove(xs, v)` reverses the built-in's
   order (REFERENCE.md marks each). **Do not prefix** your names (`kz_count`
   is an error, B0013/B0014): callers write `kazu::count`.
-- **Maps cannot be walked.** `get(m, k)` and `assoc(m, k, v)` work, but no
-  word lists a map's keys. When you need entries, keep `[key, value]` pairs,
-  as shuugou's `group_by` and `frequencies` do. A parsed JSON object is such a
-  pair list, not a map: read it with `json_get` or deeta.
+- **A map walks in one key order.** `get(m, k)` reads it and `assoc(m, k, v)`
+  extends it; `map_entries({b: 2, a: 1})` is `[[:a, 1], [:b, 2]]`: every entry,
+  ordered by key and total over every key kind, the order jisho's `keys`,
+  `values` and `entries` read. An object `json_parse` gives is a
+  `[key, value]` pair list, not a map: read it with `json_get` or deeta, or
+  parse with `json_read`, which gives maps.
 - **A function with no parameters is called bare** (B0023, `blue explain
   B0023`): `now_ms`, `argv`, `kueri::count_all`, never `now_ms()`. `blue fmt
   --write` rewrites the old spelling and the check stage refuses it. Pass
@@ -4222,8 +4244,11 @@ Each one was checked against the runtime.
   *argv)`; `apply(f, xs)` with `f` a name is written that way (B0042).
 - **Names with `-` do not exist in blue.** tatara-lisp's kebab-case words are
   unreachable. A keyword may end in `?` or `!` (`[:pair?]`), as a name may.
-- **Deep recursion aborts.** Prefer `map`, `filter` and `reduce` over
-  hand-written recursion on long lists, and `sort_keyed(key, xs)` for sorting.
+- **Deep recursion is refused, not aborted.** A call deeper than the
+  call-depth budget (`max_call_depth`) raises an error that `rescue` catches
+  (spec rows `fn.deep_recursion` and `fn.deep_recursion.catchable`). Prefer
+  `map`, `filter` and `reduce` over hand-written recursion on long lists, and
+  `sort_keyed(key, xs)` for sorting.
 
 The rest of blue's semantics is Ruby's, except where
 [`bidamas/okite/RULES.md`](bidamas/okite/RULES.md) says otherwise.
@@ -4559,9 +4584,9 @@ hit:
 
 **CI guards `main`; land with `git land`.** `git land [slug] [--watch]` (`gen/land.b`; `nix develop` sets the alias) pushes HEAD to `land/<slug>`. `.github/workflows/land.yml` runs the `ci` suite on that exact commit and, when it is green, fast-forwards `main` to it and deletes the branch; when `main` moved first the fast-forward is refused, unless `main` moved only by release commits and the land writes no `Cargo.toml`, `Cargo.lock` or `Cargo.gen.lock`: then it rebases onto them and fast-forwards without a new suite (`BLUE_LAND_ABSORB_RELEASE=off` turns that off). `--dry` lands on `land/dry-<slug>`, where the fast-forward is only rehearsed. A push straight to `main` stays possible. A land behind `main` rebases itself: the merge driver regenerates a generated file that conflicts, and `blue lock .` and `gen/regen.b` refresh what merged clean but went stale, in a commit of their own (`--no-regen` skips the second); any other conflict stops, names the paths and leaves HEAD alone. A fetch of `main` that meets a ref lock another worktree of the same `.git` holds (`lock_messages` in `gen/land.b`) tries again up to four times, 1, 2 and 4 seconds apart; any other fetch failure ends the land with git's words. `--requeue=N` bounds it (2 by default; `--requeue=0` refuses instead of rebasing).
 
-`git land --direct` rebases onto `main` and pushes `HEAD:main` through the pre-push gates. One direct land runs per clone per machine: a second one, in any worktree of the same `.git`, says which pid and worktree hold the lock (a `held` directory under `$XDG_STATE_HOME`, else `~/.local/state`, at `blue/land/<key of the common git dir>`), waits, and stops with exit 75 after `BLUE_LAND_MACHINE_MINUTES` (60 by default); a lock whose land no longer runs is taken over. `BLUE_LAND_SINGLE_FLIGHT=off` lets two run at once. Land reads no stdin; start a background land with stdin closed: `git land --direct < /dev/null`.
+`git land --direct` rebases onto `main`, refreshes what the rebase left stale (`blue lock .` and `gen/regen.b`, in a commit of their own, as a queued land does; `--no-regen` skips it), builds every check CI builds for a land, and only when they are green pushes `HEAD:main` through the pre-push gates, so a red check stops the land before `main` moves and the checks judge the tree the push carries. Those checks are every attribute of the flake's `checks.<system>`: every pre-merge check, the Bluefile rows and the flake's own checks, without the post-merge tier. The land lists them as CI lists them for its flake-check shards (`nix eval .#checks.<system> --apply builtins.attrNames`) and builds them with `nix build --no-link`. The system is `BLUE_LAND_SYSTEM`, else `x86_64-linux`, the system CI judges; a machine of another system builds them through its remote builder. A land that cannot list them, or lists none, stops. A check whose inputs did not change is a store or cache hit; a check that runs blue builds again whenever blue does, and every Bluefile row runs blue, so a direct land that changes blue costs about what a queued land's flake check costs. `BLUE_LAND_DIRECT=project` builds only the Bluefile rows' aggregate, `checks.<system>.project`, and leaves the flake's own checks (among them `conformance`, `conformance-three-way`, `native-x64-corpus`, `blue-fmt` and `workflows-lint`) to CI after `main` moves. `BLUE_LAND_DIRECT=prepush-only` turns the regeneration and the build off and leaves the pre-push gates alone, whose regeneration the land then commits as `regen`; any other value stops the land. On every path CI still runs after `main` moves what no direct land builds: the post-merge tier and the jobs beside the flake check, `cargo test` and the consumers sweep. One direct land runs per clone per machine: a second one, in any worktree of the same `.git`, says which pid and worktree hold the lock (a `held` directory under `$XDG_STATE_HOME`, else `~/.local/state`, at `blue/land/<key of the common git dir>`), waits, and stops with exit 75 after `BLUE_LAND_MACHINE_MINUTES` (60 by default); a lock whose land no longer runs is taken over. `BLUE_LAND_SINGLE_FLIGHT=off` lets two run at once. Land reads no stdin; start a background land with stdin closed: `git land --direct < /dev/null`.
 
-With `--watch`, a land takes a turn, because only one land reaches `main` and the others' suites are spent. The queue goes by the time a land first queued, kept in a branch `land-queue/<YYYYMMDDHHMMSS>/<slug>` (no workflow runs on it) from the first wait until the land ends, so a land that pushes again keeps its place and never passes one queued before it; a land waiting without a run holds its place too, a run from a client without tickets queues at the time it was created, a waiting land renames a `land-beat/<time>/<slug>` branch each minute, a ticket whose land has not beaten for 10 minutes gives up its place, and a ticket older than 6 hours is ignored. A land waits while another land runs (`--queue-minutes=N`, 240 by default; `--no-queue` lands beside them, and a `gh` that answers no list holds the turn too, up to that limit), rebases, and rechecks before it pushes; of two that took one turn, the one queued later stops and queues again. A run green in CI and refused at the fast-forward rebases and lands again. A land that changes a release file also waits while an auto-release run that can bump is in flight, because it cannot absorb that release. CI holds the same queue on its side, so a land pushed without `--watch`, with `--no-queue` or past a rate limit cannot run beside another: before the suite, `gen/land.b --turn` (in `ci.yml`'s `blue` job, and in `land.yml`'s `prose` job) refuses the run when an older land still runs or `main` gained a commit the land cannot absorb, and waits while a release it would collide with is in flight. A refused run skips its suite, and its fast-forward fails at the step `refuse a land that does not hold the turn`; `--watch` reads that step and lands again whether or not `main` moved; a land again of a HEAD its ref already names deletes the ref first, so the push starts a new run rather than following the one that was cancelled or refused (repository variable `BLUE_LAND_TURN=off` turns the turn off). In CI, `ci.yml`'s `stop-on-red` job cancels a land's run at its first red job, so the next land starts (repository variable `BLUE_LAND_STOP_ON_RED=off` skips it). `--proven` runs the suite first (`gen/proof.b --prove`) and pushes its proof as a note under `refs/notes/blue-suite`; CI skips `cargo test` when the note names the commit's tree and locks (`docs/TESTING.md`, pre-merge and post-merge).
+With `--watch`, a land takes a turn, because only one land reaches `main` and the others' suites are spent. The queue goes by the time a land first queued, kept in a branch `land-queue/<YYYYMMDDHHMMSS>/<slug>` (no workflow runs on it) from the first wait until the land ends, so a land that pushes again keeps its place and never passes one queued before it; a land waiting without a run holds its place too, a run from a client without tickets queues at the time it was created, a waiting land renames a `land-beat/<time>/<slug>` branch each minute, a ticket whose land has not beaten for 10 minutes gives up its place, and a ticket older than 6 hours is ignored. A land waits while another land runs (`--queue-minutes=N`, 240 by default; `--no-queue` lands beside them, and a `gh` that answers no list holds the turn too, up to that limit), rebases, and rechecks before it pushes; of two that took one turn, the one queued later stops and queues again. A run green in CI and refused at the fast-forward rebases and lands again. A land that changes a release file also waits while an auto-release run that can bump is in flight, because it cannot absorb that release. CI holds the same queue on its side, so a land pushed without `--watch`, with `--no-queue` or past a rate limit cannot run beside another: before the suite, `gen/land.b --turn` (in `ci.yml`'s `blue` job, and in `land.yml`'s `prose` job) refuses the run when an older land still runs or `main` gained a commit the land cannot absorb, and waits while a release it would collide with is in flight. A refused run skips its suite, and its fast-forward fails at the step `refuse a land that does not hold the turn`; `--watch` reads that step and lands again whether or not `main` moved; a land again of a HEAD its ref already names deletes the ref first, so the push starts a new run rather than following the one that was cancelled or refused (repository variable `BLUE_LAND_TURN=off` turns the turn off). In CI, `ci.yml`'s `stop-on-red` job cancels a land's run at its first red job, so the next land starts (repository variable `BLUE_LAND_STOP_ON_RED=off` skips it). `--proven` runs the suite first (`gen/proof.b --prove`) and pushes its proof as a note under `refs/notes/blue-suite`; when the note names the commit's tree, locks and the suite command it stands for, CI's `cargo test` runs only the crates the proof leaves out (`gen/proof.b` `unproven`, today `blue-lang-wasm`) (`docs/TESTING.md`, pre-merge and post-merge).
 
 A change only to prose (`land_scope` in `gen/prepush.b`: the root's and the docs' markdown, and the generated files that only render them) lands on `land/prose-<slug>`, whose suite is the gates that read prose (`prose_gates`, from the lock). Evaluated on 2026-11-04, a doc edit changed the derivation of 18 of 276 checks; the 9 of those with a whole-tree source (`conformance`, `network` and so on) read no `docs/`. `land.yml` recomputes the scope and refuses a `prose-` ref over a change that is not; an unknown path, an empty change and `docs/DIAGNOSTICS.md`, which Rust tests read, are `whole`; the push to `main` still runs the whole suite. `--no-prose` runs the whole suite on the land too.
 
@@ -4602,8 +4627,8 @@ This table lists the gaps of the language and its runtime. Do not cite a ❌ row
 | Self-hosting on the implementation axis | ❌ not built | The parser, checker and runtime are Rust. `spec/rows/*.b` is the specification axis only. |
 | Comments inside a form | ✅ built | The formatter places each comment by its span. Tests: `comments_inside_a_body_are_placed`, `comments_inside_a_call_and_a_list_are_placed` (`crates/blue-lang-fmt/src/lib.rs`). |
 | Entropy | ✅ built | `random_bytes(n)` reads the kernel's non-blocking device under `Capability::Entropy` (`crates/blue-lang-runtime/src/entropy.rs`, test `a_draw_has_the_requested_length_of_byte_integers`). |
-| Encryption | ❌ not built | The `crypto` layer hashes, signs and verifies (`crates/blue-lang-runtime/src/crypto.rs`). A keypair comes from a seed the caller supplies. The ciphers in `angou` are classical and insecure by design. |
-| TLS | ❌ not built | `net` speaks NATS and HTTP over plain TCP. An `https://` URL and a NATS server that requires TLS are refused by name (`crates/blue-lang-runtime/src/net/http.rs`, `net/nats.rs`). The plan is HTTP2.md P4: rustls with ALPN `h2`. |
+| Encryption | ⏳ in progress | Built: beside hashing and signing, the `crypto` layer seals and opens with ChaCha20-Poly1305 (`chacha20poly1305_seal`, `chacha20poly1305_open`) and agrees keys with X25519 (`x25519_keypair`, `x25519_shared`), pure words of RFC 8439 and RFC 7748 (`crates/blue-lang-runtime/src/crypto.rs`; spec rows `crypto.chacha20poly1305`, `crypto.chacha20poly1305.tampered_tag` and `crypto.x25519`). A keypair comes from a seed the caller supplies. Not built: the `fuuin` verbs that seal a value, and key custody (SAFETY row 14). The ciphers in `angou` are classical and insecure by design. |
+| TLS | ⏳ in progress | Built: `http_request` speaks `https://` and the RESP client its `tls` target through one seam, rustls with the server's certificate verified against the Mozilla roots (`crates/blue-lang-runtime/src/net/tls.rs`); the wasm targets refuse TLS by name (G24 on the component). Not built: NATS over TLS (a server that requires it is refused by name, `crates/blue-lang-runtime/src/net/nats.rs`), `tls_*` words with ALPN `h2` (HTTP2.md P4), and TLS written in blue (PURE-BLUE R7). |
 | Import emission into a wasm module | ❌ not built | `blue_lang_waku::imports_of` derives the import table from a frame (`crates/blue-lang-waku/src/imports.rs`). Nothing writes that table into a `.wasm`, and no engine border uses it. |
 | Editor answers inside a broken buffer | ❌ not built | The parser does no error recovery. The language server answers from the newest revision that parsed (`crates/blue-lang-lsp/src/analysis.rs`). The plan is [CST-PLAN.md](docs/CST-PLAN.md). |
 | Project rules in the editor or as wasm | ❌ not built | `blue check` runs project rules in-process under the rule frame (`crates/blue-lang-runtime/src/project_rules.rs`). The language server does not run them. The ABI fits a wasm module, but nothing builds one. |

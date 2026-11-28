@@ -458,10 +458,11 @@ Read it in order as [The blue Book](docs/BOOK.md), or open one page:
 ### Explanation
 
 <details>
-<summary>66 pages on why blue is shaped as it is</summary>
+<summary>68 pages on why blue is shaped as it is</summary>
 
 - [ABSENCE — no undeclared nil](docs/ABSENCE.md): no undeclared nil: how blue makes absence a declared, checked state
 - [API-EVOLUTION — the API is a versioned rendering of the one model](docs/API-EVOLUTION.md): the API as a versioned rendering of one model (design)
+- [APPS — batteries included, every target, one command](docs/APPS.md): the standard for blue applications — one core, a placement per target, two bars, and the generator that makes them repeatable
 - [arika (在り処): the design of record](docs/ARIKA.md): arika, blue's word search, Phases 1 and 2 built for blue's own tree and the rest DESIGN: the recon, phases, gates with red runs, risks and every surface that names it
 - [Native async: the design of record](docs/ASYNC.md): Native async in blue, DESIGN: one ontology of every async concept as a blue word over parked processes, the mutually exclusive architectures as blueshift positions with defaults, the integration with every system blue already has, and one test matrix that runs every position against the same oracle
 - [BIDAMA-COHESION — one word per job, foundations below, a complete vocabulary](docs/BIDAMA-COHESION.md): one word per job, foundations below, a complete vocabulary across the bidamas (plan)
@@ -472,6 +473,7 @@ Read it in order as [The blue Book](docs/BOOK.md), or open one page:
 - [COHESION: one true blue](docs/COHESION.md): the cohesion refactor of blue; one model per domain, and refactor units in waves, each landable alone with its lock
 - [Competing languages — what blue takes, and what it refuses](docs/COMPETING-LANGUAGES.md): what blue takes from competing languages on packaging and the standard library, and what it refuses
 - [Compile time: Rust's static guarantees and Lua's runtime, in blue](docs/COMPILE-TIME.md): Rust's static guarantees and Lua's runtime, brought into blue
+- [COMPONENTS — React-level goodness with full bidama spread](docs/COMPONENTS.md): the standards for component bidamas — where they live, the contract, styling, the dev loop, and the spread
 - [Compounding: every evolution break fixes itself](docs/COMPOUNDING.md): every break blue's evolution causes ships its own fixer
 - [CORE-MODEL — one model per program, every surface a rendering](docs/CORE-MODEL.md): every blue program declares one core model of annotated knobs; layering, flags, help, explain, docs, schemas, forms, migrations, tests, redaction and diff are renderings of it (renderings built; mandatory structures in progress)
 - [COVERAGE: what blue can prove is untested, and forces](docs/COVERAGE.md): every kind of missing test that blue can decide from its own AST and a deterministic test run, each one a forced finding by default outside scripts (design, 2026-11-10)

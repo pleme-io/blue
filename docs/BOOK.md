@@ -1925,6 +1925,7 @@ needs is in [KERNEL.md](KERNEL.md) §3.
 - [COHESION: one true blue](COHESION.md): the cohesion refactor of blue; one model per domain, and refactor units in waves, each landable alone with its lock
 - [Competing languages — what blue takes, and what it refuses](COMPETING-LANGUAGES.md): what blue takes from competing languages on packaging and the standard library, and what it refuses
 - [Compile time: Rust's static guarantees and Lua's runtime, in blue](COMPILE-TIME.md): Rust's static guarantees and Lua's runtime, brought into blue
+- [COMPONENTS — React-level goodness with full bidama spread](COMPONENTS.md): the standards for component bidamas — where they live, the contract, styling, the dev loop, and the spread
 - [Compounding: every evolution break fixes itself](COMPOUNDING.md): every break blue's evolution causes ships its own fixer
 - [CORE-MODEL — one model per program, every surface a rendering](CORE-MODEL.md): every blue program declares one core model of annotated knobs; layering, flags, help, explain, docs, schemas, forms, migrations, tests, redaction and diff are renderings of it (renderings built; mandatory structures in progress)
 - [COVERAGE: what blue can prove is untested, and forces](COVERAGE.md): every kind of missing test that blue can decide from its own AST and a deterministic test run, each one a forced finding by default outside scripts (design, 2026-11-10)

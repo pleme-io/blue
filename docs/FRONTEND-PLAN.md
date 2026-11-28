@@ -196,6 +196,10 @@ witness and an autofix where one exists.
 - Port Tela's widget typescape (12 families) to bidamas, one per family;
   tokens from ishou roles; motion from `ugoki`; each component with a11y rows
   and tree tests. Start with what the kensa console needs.
+- **The standards that govern this milestone** — where components live, the
+  component contract, styling, the dev loop, and the admission census — are
+  [`docs/COMPONENTS.md`](COMPONENTS.md) (DESIGN, operator 2026-11-28; the
+  maku repo is its first receipt).
 
 ### F13 — kensa console (the pilot)
 

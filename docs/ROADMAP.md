@@ -89,6 +89,18 @@ scaffolded, not hand-assembled.
 | D4 | revert plo runners 3→5 and re-point sui originReachable when rio returns | agent |
 | D5 | blue CI red (ukai session's shape-hash pins — their tree, their fix) | that session |
 
+## Track E — blue drives its own SDLC
+
+Canonical: [`SDLC.md`](SDLC.md). The standing ground is large (§1: the
+Bluefile IS the pipeline, workflows/regen/land/docs already blue); the gap
+rows S1–S6 (`blue ci`, `blue release`, `blue deploy`, `--app`, `blue
+status`, the promotion ladder) each land individually on it.
+
+**Next action: none until B3** — S4 wants the generator's receipt first;
+S1 can ride any quiet session (extend `gen/ci.b`, gate hand-written YAML
+out). ❄️ marks apply only where a new CLI verb touches blue-core; S1/S3
+render from existing verbs.
+
 ## The engagement (parallel, time-boxed)
 
 Window 4 runs to 08:00Z 2026-11-30; close-out sequence per the

@@ -167,6 +167,19 @@ runs, never WHAT it means. blue-ir is the blueshift point: one verified
 source, N postures, zero semantic drift — frontend to backend, hosted to
 kernel.
 
+And the closure of that theory (operator, 2026-11-29): **a language free to
+evolve into mutually exclusive and mutually synergistic structures through
+configuration alone — which is more bluelang as configuration.** The
+posture, the capability set, the zone and the backend are all DECLARED, not
+rewritten: one program, N declared shapes, each shape a configuration of
+the same verified core. Mutually exclusive structures (heapless vs hosted,
+kernel vs userland) are refusal scopes, not forks; mutually synergistic
+ones (the triangle, the seam) are compositions the matrix proves. This is
+CORE-MODEL.md's law — every surface a rendering of one core — extended
+from a program's surfaces to the language's own backends. The destination
+sentence: *to change what blue is, you change what blue is configured to
+be.*
+
 ## 9. What this plan refuses
 
 - A per-backend test suite. One backend's tests prove that backend; only

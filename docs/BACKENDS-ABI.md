@@ -180,6 +180,33 @@ from a program's surfaces to the language's own backends. The destination
 sentence: *to change what blue is, you change what blue is configured to
 be.*
 
+### The composite artifact (the destination made concrete)
+
+The theory's hardest consequence, stated so the suite can test it
+(operator, 2026-11-29): **ONE compiled artifact contains several backends,
+and they communicate in contiguous memory through the hardened tested
+ABI.**
+
+- A blue program's zones each compile to their declared backend (B4 JIT
+  next to B7 heapless next to B2 wasm-in-process); the artifact
+  composition step links them into a single load image. The seam's
+  layouts are position-independent and pointer-free BY DESIGN
+  (BACKENDS-PLAN §2) precisely so one contiguous buffer can be handed
+  between zones with zero copies — a slice of memory IS the message.
+- The proof is a corpus class of its own: **composite programs** — one
+  program, multiple declared zones, run end-to-end in the artifact, with
+  the receipt compared against the same program run monolithically on
+  B0. Composite-equals-monolithic is the theorem; the artifact is its
+  witness; `abi-conformance` runs it on every push.
+- The contiguous-memory claim is tested, not asserted: the composite
+  harness pins buffers at known addresses and asserts in-place exchange
+  (no marshal copies) via the seam's zero-copy mode, with the fault
+  battery run against those exact in-memory buffers.
+- This is why the capability vtable matters: in one process, the wall
+  between zones is not an address space — it is the ABI's verifier plus
+  the capability check at every crossing. The hardened stack IS the
+  isolation story for the composite artifact.
+
 ## 9. What this plan refuses
 
 - A per-backend test suite. One backend's tests prove that backend; only

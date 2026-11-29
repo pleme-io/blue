@@ -333,7 +333,8 @@ No other reading of "done" applies.
 | F1 | the closed tag table + escaping have red-run tests; `render` output is byte-stable under a golden |
 | F2 | a route answers an HTTP request end-to-end in-process; the 501-refusal for unsupported upgrades is tested |
 | F3 | `danpen` agrees with apollo-compiler on the full corpus; `compose` of any fragment set is hash-stable |
-| F4 | B0048–B0052 fire on a violation corpus; `examples/frontend` passes clean |
+| F4 | B0048–B0052 fire on a violation corpus; `examples/frontend` passes clean; a fragment selecting an undeclared model field is refused |
+| D-stack | each row of §3a-0 lands with its own tests on green rows below; a field declared in mokei reaches schema, types, fragment validity and invalidation with zero restatement |
 | F5 | `normalize`→`read` round-trips every corpus response; mutations settle optimistic writes; the persisted-hash SSR path round-trips |
 | F6 | `signal` updates propagate to exactly the subscribed nodes (count-tested); `gamen::diff` produces minimal patches on a golden sequence |
 | F7 | hanabi serves a blue policy whose `Hosted::call` p99 is measured and within budget |

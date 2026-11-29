@@ -6,6 +6,9 @@ Interlocks, read before Phase 1:
 - The cohesion wave owns erasure, blueshift and the pipeline surface this
   plan builds on. blue-ir lowers VERIFIED Sexp + check metadata — it must
   be sequenced with the wave's remaining units, not under them.
+- The ABI conformance program (docs/BACKENDS-ABI.md) owns the test suite
+  and CI lock for every backend this plan adds: one shared corpus, the
+  differential matrix, the cross-backend triangle, all green-or-red in CI.
 - The DuckDB door plan (docs/DUCKDB-DOOR.md) shares the seam discipline:
   capability vtables across one auditable boundary.
 - Every phase lands through `git land` with the full gate battery; the

@@ -1,0 +1,137 @@
+---
+kind: explanation
+summary: the ABI conformance program — every backend, one seam, cross-backend communication, all locked in CI
+---
+
+# BACKENDS-ABI — the seam is a contract, and CI holds it
+
+Status: **DESIGN** (operator, 2026-11-29: "full plan to flesh out every
+backend and also full test suite to lock in the seam/ABI... compile to
+multiple backends, communicate between them, and have that all proven via
+ci cd locked in testing"). This is the testing-and-CI half of
+[`BACKENDS-PLAN.md`](BACKENDS-PLAN.md); the plan owns WHAT each phase builds,
+this owns HOW the seam is proven and kept proven. The freeze law holds for
+implementation; nothing here touches blue-core before COHESION §8 opens
+except where BACKENDS-PLAN already sequenced it.
+
+## 0. The one law
+
+**A backend is a backend because it passes the ABI suite — not because it
+exists.** A backend without a green row in the conformance matrix is a
+prototype, whatever it compiles. The matrix is the product; the backends
+are its rows.
+
+## 1. The backend census (the matrix's rows)
+
+| # | Backend | Posture | Status |
+|---|---|---|---|
+| B0 | Rust tree-walker (the runtime) | hosted, erased | ✅ exists — the reference |
+| B1 | tatara-lisp VM | hosted | ✅ exists |
+| B2 | WASM (zero-import, blue-lang-wasm) | sandboxed | ⏳ F8 |
+| B3 | WASI | sandboxed + syscalls | ❌ |
+| B4 | Cranelift JIT | native, dev | ❌ Phase 4a |
+| B5 | LLVM AOT | native, release | ❌ Phase 4b |
+| B6 | kernel eBPF (--kernel) | native, kernel | ⏳ kernel programs run |
+| B7 | heapless native (no heap, no Arc) | native, bare | ❌ Phase 3 |
+
+B0 and B1 are the parity precedent this program generalizes: sui-spec
+already proves two evaluators against one spec corpus with drift
+impossible (`sui-spec-pattern`, 21/21). The ABI suite is that pattern
+promoted from "two evaluators agree" to "every backend agrees".
+
+## 2. The seam contract (what the suite tests)
+
+The seam is `blue-seam` (BACKENDS-PLAN Phase 2). Its contract, stated as
+testable properties:
+
+| Property | The test that locks it |
+|---|---|
+| **S1 Round-trip**: `flat(sexp_to_flat(s)) == s` for every corpus value | marshal/unmarshal over every corpus constant, compared structurally |
+| **S2 Verifier soundness**: a corrupted buffer never passes; the verifier is linear-time | the fault-injection battery (below) |
+| **S3 Zero-copy exchange**: a value crosses any two backends losslessly — B_i emits, B_j consumes, B_i consumes back, all three agree | the triangle test: every ordered pair of live backends |
+| **S4 Determinism**: the same program on every backend produces the identical receipt (value + effect log) | the differential runner: one corpus, N backends, byte-compared receipts |
+| **S5 Capability wall**: a backend refuses to emit or link a host-call stub beyond the granted set; the refusal is a typed error naming the capability | negative corpus rows per capability |
+| **S6 Cost honesty**: seam-cost reported by check matches measured crossings at runtime within a stated bound | instrumented runs vs static report |
+
+**S3 is the cross-backend communication proof**: it is not "each backend
+works", it is "every pair talks". Pair coverage is O(n²) in live backends
+and the suite runs all of it — with 4+ backends that is the point of the
+matrix, not a cost to avoid.
+
+## 3. The corpus
+
+One corpus, versioned in-tree (`abi/corpus/`), shared by every backend —
+the sui-spec rule: **two implementations that never coordinated agreeing is
+the only evidence that counts**.
+
+- **values**: every primitive, every composite, nesting to depth 5, unicode
+  edge cases, the empty-and-single cases of every collection
+- **programs**: one file per language feature, each with a fixed input and
+  expected receipt (the spec-row shape: program + result)
+- **faults**: corrupted-buffer variants generated deterministically from the
+  value corpus (bit flips at declared offsets) — the verifier must refuse
+  every one, and the refusal must be typed
+- **capabilities**: one program per capability overreach — each must fail
+  to compile/link with the typed refusal
+- **seam traffic**: programs that marshal, cross, unmarshal and re-marshal
+  in a loop — degradation (if any) must be zero
+
+A corpus row is added in the same commit as the feature it covers; a
+feature without a row is not a feature (the conformance law blue already
+runs for builtins, generalized to backends).
+
+## 4. The harness
+
+`abi/run.b` (blue, of course — the suite is a blue program):
+
+1. enumerate live backends from the matrix declaration
+2. for each: run the corpus, capture receipts (value + effect log + exit)
+3. differential-compare: every backend against B0 (the reference), and the
+   structural value compared across ALL backends
+4. for each ordered pair: the S3 triangle
+5. emit the matrix as both human table and machine JSON (`abi/matrix.json`)
+
+The harness refuses to report green on a backend that failed to execute —
+an absent result is a result about the probe, never a pass (the
+absence-second-probe law, built into the tool).
+
+## 5. The CI lock
+
+Two gates, both in `.github/workflows/` rendered by the Bluefile:
+
+- **`abi-conformance`** (every push): runs the full matrix. A backend row
+  that regresses fails the build. A backend that lands WITHOUT a row fails
+  the build — the all-variants proof from the DOMINATION REFLEX: the matrix
+  declaration is checked against the crate census, so a new backend cannot
+  exist untested.
+- **`abi-matrix-freshness`** (the ratchet): `abi/matrix.json` committed in
+  the same commit as any seam/backend change; a stale matrix (differs from
+  a fresh run) fails. Green CI is then evidence, not noise.
+
+Cross-CD: the release workflow builds every artifact kind per backend
+(wasm blob for B2, native binaries for B4/B5) and runs the S3 triangle on
+the ARTIFACTS, not just the workspace build — what ships is what was
+proven.
+
+## 6. Order of work (folding into BACKENDS-PLAN's phases)
+
+- With Phase 1 (blue-ir, landing now): the corpus skeleton + `abi/run.b`
+  over B0/B1 — the differential harness exists before any new backend does
+- With Phase 2 (blue-seam): S1, S2, S6 rows; the fault battery
+- With Phase 3: the heapless posture joins the matrix (B7)
+- With Phase 4a/4b: Cranelift and LLVM rows; the artifact-level S3 in CD
+- With F8/WASI: B2/B3 rows; the matrix reaches the browser target
+- The showcase (Phase 6) is then a DEMONSTRATION, not a test — the proof
+  already exists in the matrix
+
+## 7. What this plan refuses
+
+- A per-backend test suite. One backend's tests prove that backend; only
+  the shared corpus proves the seam.
+- A "known-divergences" list. Divergence between backends is a defect, not
+  a documented accommodation; if a posture genuinely cannot match (kernel
+  eBPF and heap allocation, say), the corpus row declares the posture's
+  permitted subset and the REFUSAL is what's compared — backends agree on
+  what they refuse, too.
+- Manual matrix runs. The committed `abi/matrix.json` is written by CI or
+  it is stale by definition.

@@ -124,7 +124,50 @@ proven.
 - The showcase (Phase 6) is then a DEMONSTRATION, not a test — the proof
   already exists in the matrix
 
-## 7. What this plan refuses
+## 7. Evolving the ABI itself (the schema's own law)
+
+Zero drift is not stasis. The seam's *schema* — its layouts, opcodes,
+capability set — must evolve, and the evolution is itself a typed surface
+with the same discipline blue applies to its own words:
+
+- **E1 Versioned buffers.** Every seam buffer opens with a version tag.
+  The verifier reads the tag first; a version it does not know is a typed
+  refusal naming the version, never a misparse (S2 extended: unknown
+  versions refuse, they do not guess).
+- **E2 Additive first.** New layouts, opcodes and capabilities are ADDED;
+  a consuming backend that does not know an addition refuses it by tag, so
+  old and new coexist on one fleet without coordination — the same overlap
+  window the sui cache key rotation and `legacy_names` use.
+- **E3 Removal is a ratchet with a receipt.** A layout leaves the ABI in
+  three committed steps: (1) marked deprecated in the corpus with the
+  replacement named, (2) every backend's emission of it removed in one
+  cycle, (3) the corpus rows deleted only when the committed matrix shows
+  zero live emitters. Skipping a step fails `abi-matrix-freshness`.
+- **E4 The corpus is versioned with the schema.** A schema change lands in
+  the same commit as its corpus rows and its migration note; `abi/CHANGELOG`
+  is generated from those commits, never hand-written.
+- **E5 Cross-version triangles.** The matrix's S3 pairs run not just
+  backend×backend but version×version within the overlap window: a v1
+  emitter talking to a v2 consumer is a first-class row, so the
+  communication proof holds *during* evolution, not only between
+  synchronized upgrades.
+
+This is the DOMINATION REFLEX applied to the ABI: the schema is a typed
+catalogue, evolution is a declaration against it, and the matrix is the
+gate that refuses the unproven combination.
+
+## 8. Blueshift generalized
+
+The theory this program implements (operator, 2026-11-29): **blueshift was
+the frontend's trick — the same source shifting to a compiled posture —
+and the stacked backends extend it to the whole language.** Every backend
+row in §1 is one shift target; the seam is what lets shifted and unshifted
+code compose; the matrix is the proof that shifting changes WHERE code
+runs, never WHAT it means. blue-ir is the blueshift point: one verified
+source, N postures, zero semantic drift — frontend to backend, hosted to
+kernel.
+
+## 9. What this plan refuses
 
 - A per-backend test suite. One backend's tests prove that backend; only
   the shared corpus proves the seam.
@@ -133,5 +176,9 @@ proven.
   eBPF and heap allocation, say), the corpus row declares the posture's
   permitted subset and the REFUSAL is what's compared — backends agree on
   what they refuse, too.
+- An unversioned buffer or a silent schema break. The tag is in the first
+  byte; the refusal naming the version is the only unknown-version
+  behavior. An ABI change without its corpus rows, migration note and
+  cross-version triangle rows does not land.
 - Manual matrix runs. The committed `abi/matrix.json` is written by CI or
   it is stale by definition.

@@ -117,6 +117,8 @@ proven.
 
 - With Phase 1 (blue-ir, landing now): the corpus skeleton + `abi/run.b`
   over B0/B1 — the differential harness exists before any new backend does
+  (✅ delivered 2026-11-29: `abi/`, `checks.abi-conformance`, both doors
+  green on every row; the S1/S2/S6 rows wait on Phase 2)
 - With Phase 2 (blue-seam): S1, S2, S6 rows; the fault battery
 - With Phase 3: the heapless posture joins the matrix (B7)
 - With Phase 4a/4b: Cranelift and LLVM rows; the artifact-level S3 in CD

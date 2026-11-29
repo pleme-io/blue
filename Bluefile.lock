@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:ab350efd8a304fba97f7540dc1d48173fee1c5082b3d76d85fd3efbe435155e4",
+  "bluefile_b3": "b3:73556b76b663558f20b5e522542acb30a278cf1e3440528985450d7d252e4324",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -28,6 +28,13 @@
       "llvmPackages.llvm"
     ],
     "checks": {
+      "abi-conformance": {
+        "file": "abi/run.b",
+        "inputs": [
+          "abi"
+        ],
+        "stage": "push"
+      },
       "catalog-quality": {
         "file": "gen/quality.b",
         "inputs": [

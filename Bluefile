@@ -116,6 +116,12 @@ check("kernel-run", "kernel/run.b", {stage: :ci})
 check("kernel-new", "gen/kernel-new.b", {stage: :ci})
 check("chart-gate", "nix/chart-gate.b", {stage: :push})
 check("vm-run", "nix/vm-run.b", {stage: :push})
+# The ABI conformance matrix (docs/BACKENDS-ABI.md §4): every live backend
+# runs the corpus in abi/, each row's door receipt is read back, receipts
+# are differentially compared against B0, and the committed abi/matrix.json
+# must be what a fresh run writes. A divergent or unexecuted row is red;
+# a pending backend is a named ➖ row, never a green one.
+check("abi-conformance", "abi/run.b", ["abi"], {stage: :push})
 check("kernel-compile", "gen/kernel-compile.b", ["kernel", "bidamas"], {stage: :ci})
 
 # Every kernel word against real kernels, in machines: the floor, the line plo

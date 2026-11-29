@@ -122,7 +122,7 @@ outside this register is missing — everything else exists and is reused.
 | G3 | Cranelift backend (Ph4a) | A4 | XL |
 | G4 | LLVM AOT backend (Ph4b) | A4 | XL |
 | G5 | capability-enforced codegen (Ph5) | A5 | M |
-| G6 | ABI corpus + `abi/run.b` harness | A1 | M — no freeze: pure addition |
+| G6 | ✅ delivered 2026-11-29: `abi/` (backends, values, programs, faults) + `abi/run.b` harness over B0/B1, held by `checks.abi-conformance` | A1 | M — no freeze: pure addition |
 | G7 | composite-artifact linker + its corpus class | A5 | L |
 | G8 | `mokei`: the once-declared data model | D1 | M |
 | G9 | schema + type renders from G8 | D2-3 | M |
@@ -166,8 +166,10 @@ outside this register is missing — everything else exists and is reused.
 | G37 | kensa-site 502 fix | agent |
 | G38 | runner-pool + origin reversion on rio's return | agent |
 
-Build order follows each track's law; the no-freeze rows (G6, G19-G22,
-G29, G31, G32) are startable any session, today.
+Build order follows each track's law; the no-freeze rows (G19-G22,
+G29, G31, G32) are startable any session, today. G6 (the ABI conformance
+harness) landed 2026-11-29: `abi/` holds the corpus and `abi/run.b` the
+matrix, green over B0 and B1.
 
 ## Precedence when tracks compete
 

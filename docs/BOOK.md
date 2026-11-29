@@ -1956,6 +1956,7 @@ needs is in [KERNEL.md](KERNEL.md) §3.
 - [Pure blue — the implementation plan](PURE-BLUE.md): the plan for blue implemented in blue; rungs, dependencies, invariants and order for every track
 - [Registry](REGISTRY.md): how a blue project is published and resolved: registries as renderings of the Bluefile
 - [ROADMAP — what an agent does next, and after that](ROADMAP.md): the master roadmap an agent follows — every track, its order, its gates, and the one next action at each fork
+- [SDLC — the language drives its own lifecycle](SDLC.md): blue drives its own SDLC — generation everywhere, the CLI as the one driver, CI/CD as renderings of the Bluefile
 - [SERVICE-ACCESS — one access declaration, enforced by every layer that builds a service](SERVICE-ACCESS.md): one access declaration, enforced by every layer that builds a service (design)
 - [SERVICE-ARCHITECTURE — the default blue service](SERVICE-ARCHITECTURE.md): the default blue service and the batteries it composes (design)
 - [SERVICE-DATA — Postgres, Valkey and the nervous system as defaults](SERVICE-DATA.md): Postgres, Valkey and the nervous system as the configurable defaults of a blue service (design)

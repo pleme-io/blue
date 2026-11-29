@@ -103,6 +103,40 @@ first, then F13's kensa console):
 Each lands with its fragment (or fragment-free, data-in-props), its doctest,
 and a `maku` or console page proving it in a product before the next.
 
+## 5a. Batteries included: the reference library and compile-time CSS
+
+Two extensions of the census, ratified by the operator 2026-11-29
+("batteries included... full library of themed components equivalent to
+the most popular out there... compile time resolution of things like css
+so the end product is incredibly performance optimized"):
+
+**The reference library.** The census does not stop at one product's
+needs. The destination is a library whose coverage is measured against
+the component inventories of the systems people already know — Material
+Design's, GitHub's Primer, a CV/design-system set — not to clone their
+look (the design language owns look; `vars_of` re-skins), but so that NO
+product's familiar shape is missing: inputs and selects with labeled
+errors, dialogs and drawers, tabs, toasts, tooltips, tables with sort and
+pagination, virtualized lists, date pickers, avatars, badges, spinners,
+progress, breadcrumbs, steppers, trees. Coverage is a counted number: the
+library's README table lists every component with a ✓, the census gate
+fails on a missing row, and the count is stated with its date (the
+standing rule). Each ships themable (roles in, `vars_of` out), a11y-rowed,
+and doctested — the admission bar never lowers for volume.
+
+**Compile-time CSS.** Styling resolves at BUILD, not in the browser:
+the renderer walks the composed tree once, computes the used styles per
+element (the typed style table already closes the vocabulary), and emits
+exactly the CSS the page uses — no runtime framework CSS, no unused
+rules, class names hashed to their used rule sets. The `var(--color-role)`
+indirection stays as the THEME seam (one `vars_of` block, swappable at
+document level); everything structural — layout, spacing, typography,
+per-component layout rules — is resolved and inlined at compile time.
+The gate: a rendered page's total CSS is bounded by its components'
+used rules (measured, in the F11 build), and there is no authored `.css`
+anywhere (the F11 ratchet, already in FRONTEND-PLAN §5). This is the
+same law the ABI holds for code: resolve once, verify, ship the minimum.
+
 ## 6. What "React-level" honestly means here, and what it waits on
 
 | React property | Ours | Tier |

@@ -1905,7 +1905,6 @@ needs is in [KERNEL.md](KERNEL.md) §3.
 - [Glossary: blue's terms and the concepts they name](GLOSSARY.md): every blue term mapped to the compiler, language or distributed-systems concept it names, in both directions, and how the parts meet in a compile, a test run and a deploy
 - [Obligation discovery](OBLIGATION-DISCOVERY.md): the relations between obligations and the candidate obligations blue obligations discover mines from the corpus, each with its evidence, tier and state (generated)
 - [blue language reference](REFERENCE.md): syntax, operators, reserved words, every built-in name and the Bluefile words
-- [blue roadmap](ROADMAP.md): the one blue roadmap, one row per track with its state and the evidence for it, and every conflict ruled once
 - [Safety first: blue's posture, row by row](SAFETY.md): the safety-first posture, one row per Rust guarantee: blue today, the gate, its tier and its off switch
 - [Settings](SETTINGS.md): every setting of each blue program with a core model, rendered from the model by settei (generated)
 - [blue — the agent guide](../AGENTS.md): rules for people and agents who write blue programs or change blue itself, with the build commands from the Bluefile
@@ -1918,6 +1917,7 @@ needs is in [KERNEL.md](KERNEL.md) §3.
 - [APPS — batteries included, every target, one command](APPS.md): the standard for blue applications — one core, a placement per target, two bars, and the generator that makes them repeatable
 - [arika (在り処): the design of record](ARIKA.md): arika, blue's word search, Phases 1 and 2 built for blue's own tree and the rest DESIGN: the recon, phases, gates with red runs, risks and every surface that names it
 - [Native async: the design of record](ASYNC.md): Native async in blue, DESIGN: one ontology of every async concept as a blue word over parked processes, the mutually exclusive architectures as blueshift positions with defaults, the integration with every system blue already has, and one test matrix that runs every position against the same oracle
+- [BACKENDS-ABI — the seam is a contract, and CI holds it](BACKENDS-ABI.md): the ABI conformance program — every backend, one seam, cross-backend communication, all locked in CI
 - [BIDAMA-COHESION — one word per job, foundations below, a complete vocabulary](BIDAMA-COHESION.md): one word per job, foundations below, a complete vocabulary across the bidamas (plan)
 - [BUILD-ASSURANCE — what a blue build proves, how fast, and from which cache](BUILD-ASSURANCE.md): what a blue build proves, how fast, and from which cache (design)
 - [BUILD-STACK — the default platform for a blue service, from Bluefile to a running node](BUILD-STACK.md): the default platform for a blue service, from Bluefile to a running node (design)
@@ -1955,6 +1955,7 @@ needs is in [KERNEL.md](KERNEL.md) §3.
 - [Performance: blue as a scripting language and as a tool](PERFORMANCE.md): what blue costs today, where the time goes, and the order to remove it
 - [Pure blue — the implementation plan](PURE-BLUE.md): the plan for blue implemented in blue; rungs, dependencies, invariants and order for every track
 - [Registry](REGISTRY.md): how a blue project is published and resolved: registries as renderings of the Bluefile
+- [ROADMAP — what an agent does next, and after that](ROADMAP.md): the master roadmap an agent follows — every track, its order, its gates, and the one next action at each fork
 - [SERVICE-ACCESS — one access declaration, enforced by every layer that builds a service](SERVICE-ACCESS.md): one access declaration, enforced by every layer that builds a service (design)
 - [SERVICE-ARCHITECTURE — the default blue service](SERVICE-ARCHITECTURE.md): the default blue service and the batteries it composes (design)
 - [SERVICE-DATA — Postgres, Valkey and the nervous system as defaults](SERVICE-DATA.md): Postgres, Valkey and the nervous system as the configurable defaults of a blue service (design)

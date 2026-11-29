@@ -172,6 +172,7 @@ was rendered. `blue help COMMAND` shows each one's flags.
 | `blue verbs ARGS...` | The verb graph (`bidamas/mokuroku/graph`): `import` region or merged TSVs into its row files, `export` them back to TSV (the only writer of TSV), `check` its gates against the recorded baseline, `findings` of a TSV directory. |
 | `blue cost FILE` | Each definition of FILE with its predicted price, in steps and allocations, its lists taken to hold 1000 elements (S1 of docs/ENGINES.md). |
 | `blue bounds ARGS...` | The execution bounds FILE's run measures to (W5.2 of docs/FACTS.md): it runs once, counting steps and allocated bytes, and proposes `bounds({steps:, alloc_bytes:})` at ten times each. |
+| `blue status [ARGS]...` | Project health, the SDLC's `git status` (`docs/SDLC.md` §2 row S5): for DIR (`.` by default) every `generate` rendering is rebuilt into a temporary directory and compared byte for byte with the tracked file, every `.b` file is checked with its findings tallied per rule, the `test` blocks are counted and the suite run, and the lock is read for freshness and pinned sources. |
 | `blue explain-name NAME AT` | How a bare NAME resolves at FILE:LINE: every tier of the resolution order, what each holds, and which wins. |
 | `blue census [ROOT]` | Count, over every `.b` file under ROOT, each finding of every rule still being ratcheted in, and fail unless each count equals its registry row's `ratchet`. |
 | `blue explain [CODE]` | Explain a diagnostic code (`blue explain B0001`), or list them all. |
@@ -238,7 +239,7 @@ rendered:
 | Surface forms | 36, with 13 operators and 26 reserved words |
 | Check rules | 98: 43 fix themselves, 8 suggest a fix |
 | Bluefile words | 34 |
-| Commands | 67 |
+| Commands | 68 |
 
 ## The standard library
 
@@ -2477,6 +2478,7 @@ Every `blue` verb with its flags. The agents page (`docs/agents.md`, rendered to
 | `blue verbs import\|export\|check\|findings` | the verb graph (`bidamas/mokuroku/graph`, `docs/verbs/H/DESIGN.md`): `import` TSVs into its row files, `export` them back (the only writer of TSV; the committed tables are Bluefile `generate`s, so `nix run .#regen` refreshes them through it), `check` its gates against the recorded baseline (`--record` writes it), `findings --tsv DIR` of a directory of TSVs |
 | `blue cost FILE` | each definition of FILE with its predicted price in steps and allocations, its lists taken to hold 1000 elements (S1 of docs/ENGINES.md); the price of each word is measured once per binary from probe programs and kept in `$XDG_CACHE_HOME/blue/cost/` |
 | `blue bounds FILE [--accept]` | the execution bounds FILE's run measures to: it runs once on the tree-walker and proposes `bounds({steps:, alloc_bytes:})` at ten times what it counted, rounded up to a power of ten; `--accept` writes the line into the nearest Bluefile and locks it, and refuses a Bluefile that already declares bounds |
+| `blue status [DIR] [--json]` | project health, the SDLC's `git status` ([`docs/SDLC.md`](docs/SDLC.md), §1): every `generate` rendering rebuilt into a temporary directory and compared byte for byte with the tracked file, every `.b` file under DIR checked with findings tallied per rule, `test` blocks counted and the suite run, the lock read for freshness and pinned sources; the exit status is the verdict |
 | `blue fmt file.b` | print the one formatting, zero-parameter calls bare (it resolves the file to know which); `--write` rewrites, `--check` fails on drift |
 | `blue reference` | the language reference as JSON |
 | `blue eval 'EXPR'` | evaluate once and print the value; `blue eval file.b:LINE:COL` evaluates the top-level form there in that file's context |

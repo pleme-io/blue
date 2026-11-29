@@ -201,6 +201,7 @@ was rendered. `blue help COMMAND` shows each one's flags.
 | `blue verbs ARGS...` | The verb graph (`bidamas/mokuroku/graph`): `import` region or merged TSVs into its row files, `export` them back to TSV (the only writer of TSV), `check` its gates against the recorded baseline, `findings` of a TSV directory. |
 | `blue cost FILE` | Each definition of FILE with its predicted price, in steps and allocations, its lists taken to hold 1000 elements (S1 of docs/ENGINES.md). |
 | `blue bounds ARGS...` | The execution bounds FILE's run measures to (W5.2 of docs/FACTS.md): it runs once, counting steps and allocated bytes, and proposes `bounds({steps:, alloc_bytes:})` at ten times each. |
+| `blue status [ARGS]...` | Project health, the SDLC's `git status` (`docs/SDLC.md` §2 row S5): for DIR (`.` by default) every `generate` rendering is rebuilt into a temporary directory and compared byte for byte with the tracked file, every `.b` file is checked with its findings tallied per rule, the `test` blocks are counted and the suite run, and the lock is read for freshness and pinned sources. |
 | `blue explain-name NAME AT` | How a bare NAME resolves at FILE:LINE: every tier of the resolution order, what each holds, and which wins. |
 | `blue census [ROOT]` | Count, over every `.b` file under ROOT, each finding of every rule still being ratcheted in, and fail unless each count equals its registry row's `ratchet`. |
 | `blue explain [CODE]` | Explain a diagnostic code (`blue explain B0001`), or list them all. |
@@ -267,7 +268,7 @@ rendered:
 | Surface forms | 36, with 13 operators and 26 reserved words |
 | Check rules | 98: 43 fix themselves, 8 suggest a fix |
 | Bluefile words | 34 |
-| Commands | 67 |
+| Commands | 68 |
 
 ## The standard library
 

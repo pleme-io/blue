@@ -38,6 +38,7 @@ Pillar 12 applied to the lifecycle itself, blue eating its own SDLC.
 | Packaging | `blue bundle` / `blue image build` / `blue workload render` | ✅ |
 | Docs | `blue doc`, the Book, llms.txt — generated and gated fresh | ✅ |
 | Crash/replay | `blue replay`/`crash`/`receipt verify` | ✅ |
+| Project health | `blue status` — every rendering rebuilt and compared byte for byte, every rule tallied, the suite run, the lock read (2026-11-29; S5 delivered) | ✅ |
 
 ## 2. What remains (the gap rows)
 
@@ -47,7 +48,6 @@ Pillar 12 applied to the lifecycle itself, blue eating its own SDLC.
 | S2 | **`blue release`** — the tag-driven model as a verb: cut the tag, one version across every artifact, build each placement's artifact, run the artifact-level gates, publish | wraps the release-strategy doc; gate: a release whose artifacts disagree on version refuses |
 | S3 | **`blue deploy`** — deliver a placement's built artifact to its target (the kensa `launch` shape generalized: stage → verify → fire) | gate: deploy verifies the artifact it shipped, by hash |
 | S4 | **`blue new --app`** — the APPS.md generator, wired to repo-forge archetypes | gate: app #2 exists |
-| S5 | **project health** — `blue status` for a repo: which renderings are stale, which gates red, which deps unpinned — the SDLC's `git status` | gate: it reports this repo truthfully |
 | S6 | **the release ladder in blue** — staging→prod promotion policies declared in the Bluefile, enforced by `blue release` | gate: an out-of-order promotion refuses |
 
 Each gap row lands individually, tested on the standing ground above —

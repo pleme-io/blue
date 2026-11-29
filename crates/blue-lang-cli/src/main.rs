@@ -73,6 +73,7 @@ const VERBS: &str = include_str!("../blue/verbs.b");
 const REUSE: &str = include_str!("../blue/reuse.b");
 const BOUNDS: &str = include_str!("../blue/bounds.b");
 const MEMORY: &str = include_str!("../blue/memory.b");
+const STATUS: &str = include_str!("../blue/status.b");
 
 const NATURALIZE: &str = include_str!("../blue/naturalize.b");
 mod config;
@@ -404,6 +405,21 @@ enum Cmd {
     /// `crates/blue-lang-cli/blue/bounds.b`, compiled into this binary.
     Bounds {
         #[arg(required = true, trailing_var_arg = true, allow_hyphen_values = true)]
+        args: Vec<String>,
+    },
+    /// Project health, the SDLC's `git status` (`docs/SDLC.md` §2 row S5):
+    /// for DIR (`.` by default) every `generate` rendering is rebuilt into a
+    /// temporary directory and compared byte for byte with the tracked file,
+    /// every `.b` file is checked with its findings tallied per rule, the
+    /// `test` blocks are counted and the suite run, and the lock is read for
+    /// freshness and pinned sources. `--json` writes the same report as one
+    /// JSON object. The exit status is the verdict: failure when a rendering
+    /// is stale, missing or failed, the lock is stale or leaves a source
+    /// unpinned or stray, a check finding is an error, or a test fails. The
+    /// tool is the blue program `crates/blue-lang-cli/blue/status.b`,
+    /// compiled into this binary.
+    Status {
+        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
     /// How a bare NAME resolves at FILE:LINE: every tier of the resolution
@@ -1453,6 +1469,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
 
         Cmd::Verbs { args } => embedded("verbs.b", VERBS, args),
         Cmd::Bounds { args } => embedded("bounds.b", BOUNDS, args),
+        Cmd::Status { args } => embedded("status.b", STATUS, args),
 
         Cmd::Cost { file } => {
             let src = std::fs::read_to_string(&file)

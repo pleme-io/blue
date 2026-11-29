@@ -153,7 +153,6 @@ outside this register is missing — everything else exists and is reused.
 | G29 | `blue ci` workflow renderer + hand-YAML gate | E/S1 | M — no freeze |
 | G30 | `blue release` verb | E/S2 | M |
 | G31 | `blue deploy` verb | E/S3 | M — no freeze |
-| G32 | `blue status` | E/S5 | S — no freeze |
 | G33 | promotion ladder in the Bluefile | E/S6 | M |
 
 **Fleet:**
@@ -167,9 +166,10 @@ outside this register is missing — everything else exists and is reused.
 | G38 | runner-pool + origin reversion on rio's return | agent |
 
 Build order follows each track's law; the no-freeze rows (G19-G22,
-G29, G31, G32) are startable any session, today. G6 (the ABI conformance
-harness) landed 2026-11-29: `abi/` holds the corpus and `abi/run.b` the
-matrix, green over B0 and B1.
+G29, G31) are startable any session, today. G32 (`blue status`) landed
+2026-11-29: the blue program `crates/blue-lang-cli/blue/status.b`, compiled
+into the binary. G6 (the ABI conformance harness) landed 2026-11-29: `abi/`
+holds the corpus and `abi/run.b` the matrix, green over B0 and B1.
 
 ## Precedence when tracks compete
 

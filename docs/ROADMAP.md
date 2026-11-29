@@ -107,6 +107,68 @@ Window 4 runs to 08:00Z 2026-11-30; close-out sequence per the
 kensa-engagement skill (stop units → final sync → hakken → triage → notas
 → phase off). Not a track — a scheduled event with a checklist.
 
+## The gap register (every part that does NOT exist, one row each)
+
+Assembled 2026-11-29 by walking every plan's ❄️/❌/⏳/gap rows. This is the
+complete build list; a row leaves it when its receipt lands. Nothing
+outside this register is missing — everything else exists and is reused.
+
+**Language core (freeze-gated unless marked):**
+
+| G# | Missing part | Track | Size |
+|---|---|---|---|
+| G1 | blue-seam: flat ABI layouts, verifier, marshalers (Ph2) | A2 | L |
+| G2 | heapless posture + negative battery (Ph3) | A3 | L |
+| G3 | Cranelift backend (Ph4a) | A4 | XL |
+| G4 | LLVM AOT backend (Ph4b) | A4 | XL |
+| G5 | capability-enforced codegen (Ph5) | A5 | M |
+| G6 | ABI corpus + `abi/run.b` harness | A1 | M — no freeze: pure addition |
+| G7 | composite-artifact linker + its corpus class | A5 | L |
+| G8 | `mokei`: the once-declared data model | D1 | M |
+| G9 | schema + type renders from G8 | D2-3 | M |
+| G10 | fragment-validity lint against the model | D4 | S |
+| G11 | model-derived invalidation in kyasshu | D6 | S |
+| G12 | `signal`/`store`/`machine` + `gamen::diff` | D7/F6 | L |
+| G13 | graphql-ws subscriptions (F9/D8) | B | M |
+| G14 | hydration + `Capability::Dom` import table (F8) | B | XL |
+| G15 | `blue dev` hot loop (F11) | B | L |
+| G16 | PWA offline routes + persist policies (F10) | B | M |
+
+**Product and tooling (mostly NOT freeze-gated):**
+
+| G# | Missing part | Track | Size |
+|---|---|---|---|
+| G17 | dogu GitHub birth (chain-starved, watcher armed) | B0 | — |
+| G18 | maku's real `source()` dep + lock | B1 | S |
+| G19 | repo-forge blue-app archetypes | B2 | M — no freeze |
+| G20 | app #2 via the generator | B3 | M — no freeze |
+| G21 | census wave 4: data_table, filter_bar | B4 | S — no freeze |
+| G22 | reference-library expansion past wave 4 (counted) | B | L — no freeze |
+| G23 | compile-time CSS resolver + emission | B | L |
+| G24 | ishou TokenSet ingestion into `language()` | B | S |
+| G25 | web-service app shape (kyuuji) | C1 | M |
+| G26 | wasm + wasi app shapes | C2-3 | M |
+| G27 | ios/android non-game shape | C4 | L |
+| G28 | desktop from one Bluefile (F15) | C5 | M |
+| G29 | `blue ci` workflow renderer + hand-YAML gate | E/S1 | M — no freeze |
+| G30 | `blue release` verb | E/S2 | M |
+| G31 | `blue deploy` verb | E/S3 | M — no freeze |
+| G32 | `blue status` | E/S5 | S — no freeze |
+| G33 | promotion ladder in the Bluefile | E/S6 | M |
+
+**Fleet:**
+
+| G# | Missing part | Owner |
+|---|---|---|
+| G34 | rio power-cycle | operator |
+| G35 | egress-flap root cause | agent |
+| G36 | kensa-pentest-access leaf fix | agent |
+| G37 | kensa-site 502 fix | agent |
+| G38 | runner-pool + origin reversion on rio's return | agent |
+
+Build order follows each track's law; the no-freeze rows (G6, G19-G22,
+G29, G31, G32) are startable any session, today.
+
 ## Precedence when tracks compete
 
 A0 > B0/B1 > the engagement's close-out at its hour > D0/D1 (they unlock

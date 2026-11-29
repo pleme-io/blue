@@ -293,6 +293,30 @@ F0 ─┬─ F1 ── F2 ──────────────┬─ F13 (
 | S | S1–S9, beside waves B–E, three agents at a time | kensa as a pure blue service |
 | F | F14, F15 | the design language; the console on web, desktop and phone |
 
+## 3a. Acceptance criteria (done-when, per milestone)
+
+A milestone is done when its row below is true AND its Ledger row flips.
+No other reading of "done" applies.
+
+| F | Done when |
+|---|---|
+| F0 | every web word is a verb-graph row with a contract; `blue verbs check` rc 0 |
+| F1 | the closed tag table + escaping have red-run tests; `render` output is byte-stable under a golden |
+| F2 | a route answers an HTTP request end-to-end in-process; the 501-refusal for unsupported upgrades is tested |
+| F3 | `danpen` agrees with apollo-compiler on the full corpus; `compose` of any fragment set is hash-stable |
+| F4 | B0048–B0052 fire on a violation corpus; `examples/frontend` passes clean |
+| F5 | `normalize`→`read` round-trips every corpus response; mutations settle optimistic writes; the persisted-hash SSR path round-trips |
+| F6 | `signal` updates propagate to exactly the subscribed nodes (count-tested); `gamen::diff` produces minimal patches on a golden sequence |
+| F7 | hanabi serves a blue policy whose `Hosted::call` p99 is measured and within budget |
+| F8 | the same program's receipts match in-page and under `blue run`; hydration restores interactive state; bytes + TTI measured |
+| F9 | a subscription delivers an update without reload, proven by a deterministic test double |
+| F10 | the PWA installs offline and serves its routes with the network off |
+| F11 | `blue dev` re-renders on save faster than a stated bound; module reload preserves unrelated state |
+| F12 | every census component has doctests + a product consumer; the app-bar four checks hold on a fresh clone |
+| F13 | an auditor completes open→filter→verify→export on the console, end to end |
+| F14 | two languages re-skin one page by swapping only `vars_of` output (the dogu receipt, generalized) |
+| F15 | the console ships web + desktop + iOS builds from one Bluefile, each passing its placement's tests |
+
 ## 4. How the agents run it
 
 From the H1 receipts (2026-10-22/23):

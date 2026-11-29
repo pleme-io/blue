@@ -293,6 +293,35 @@ F0 ─┬─ F1 ── F2 ──────────────┬─ F13 (
 | S | S1–S9, beside waves B–E, three agents at a time | kensa as a pure blue service |
 | F | F14, F15 | the design language; the console on web, desktop and phone |
 
+## 3a-0. The data bidama stack (React-level, stated as deliverables)
+
+Operator, 2026-11-29: "full componentization so data requirements and
+implementation requirements are properly localized... full scalable state
+and caching solution that integrates well with graphql... declaring model
+once and having everything be generated including queries on top of that
+data... bidamas for all this, each one planned out and delivered
+individually and tested building on top of the other." The stack, bottom
+to top — each row one bidama (or one extension of one), each landing with
+its own tests on top of the rows below it:
+
+| # | Bidama | Owns | Builds on | Status |
+|---|---|---|---|---|
+| D1 | `mokei` (model) | declare the entity model ONCE: entities, fields, relations, keys — the single source every row below renders from | CORE-MODEL's law | ❄️ new word |
+| D2 | schema render | the GraphQL SDL, generated from D1 — never hand-written, drift-proof by construction | D1 + `deeta` | ❄️ |
+| D3 | type render | the checked field-access types components read (maku's `Landing`-shape, generated) | D1 | ❄️ |
+| D4 | `danpen` fragments | colocated selection per component — EXISTS; gains: a fragment LINT against D1 (a component cannot select a field the model lacks) | D1 + danpen | extends F3 ✅ |
+| D5 | query compose | page documents from fragment folds — EXISTS (`compose`); gains: persisted-query hashes generated from D1, APQ-ready | D4 | extends F3 ✅ |
+| D6 | `kyasshu` cache | entity-keyed normalized store — EXISTS (F5); gains: typed invalidation from D1 mutations (`touches` derived, not hand-declared) | D1 + kyasshu | extends F5 ⏳ |
+| D7 | state | `signal`/`store`/`machine` — F6, the scalable local state that reads/writes through D6 | D6 | ❄️ F6 |
+| D8 | live | subscriptions over graphql-ws that write straight into D6 | D6 + F9 | ❄️ |
+
+The non-repetition law this encodes: **a field is declared once, in D1;
+schema, types, fragments' validity, invalidation and subscriptions are
+all renderings of it** — CORE-MODEL generalized to the data layer, the
+same law the ABI holds for backends and APPS holds for placements. Each
+row ships individually: planned (this table), delivered (its own commits
+and tests), building only on rows above it already green.
+
 ## 3a. Acceptance criteria (done-when, per milestone)
 
 A milestone is done when its row below is true AND its Ledger row flips.

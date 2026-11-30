@@ -1,0 +1,77 @@
+{
+  rustTests = [
+    "alsa"
+    "conformance"
+    "conformance-three-way"
+    "ir-conformance"
+    "kiwari"
+    "network"
+    "no-leak"
+    "reader-differential"
+  ];
+  programs = [
+    "bench-ratchet"
+    "blue-fmt"
+    "kurasuta-kinds-fresh"
+    "namespace-census"
+    "native-bench"
+    "script-standard"
+    "tree-sitter-blue-test"
+    "workflows-lint"
+  ];
+  subProjects = [
+    "component-fixture"
+    "example-docking"
+    "example-frontend"
+    "example-http"
+    "example-kernel-agent"
+    "example-service"
+    "example-service-factory"
+    "example-service-workload-off"
+    "examples"
+    "image-gate-refuses"
+    "project-fixture"
+    "source-fixture"
+  ];
+  nativeProject = [
+    "native-bidama-collisions"
+    "native-bidama-deps-resolve"
+    "native-bidama-form-chuuzou"
+    "native-bidama-form-kiban"
+    "native-bidama-locks-fresh"
+    "native-bidama-test-chuuzou"
+    "native-bidama-test-kiban"
+    "native-generated-hello-virt32-fresh"
+    "native-generated-native-defs-fresh"
+    "native-project"
+    "native-repository-lock-fresh"
+    "native-reuse-ratchet"
+    "native-test-beside"
+  ];
+  nativeBackends = [
+    "hello-virt32-qemu"
+    "native-corpus"
+    "native-def-keys"
+    "native-defs"
+    "native-native-builder"
+    "native-wasm"
+    "native-x64-corpus"
+  ];
+  engineSelfTests = [
+    "bidama-check-refuses"
+    "bidama-checks-in-its-own-root"
+    "bidamas-floor"
+    "blue-path-override"
+    "blue-project-first"
+    "distribution-is-the-binarys"
+    "module-surface"
+    "node-from-blue"
+    "overlay-reads-final-blue"
+    "package-fidelity"
+    "project-overlay"
+    "test-closure-narrow"
+    "toolchain-matrix"
+    "toolchain-selection"
+    "vm-check-lowering"
+  ];
+}

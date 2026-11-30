@@ -655,8 +655,17 @@
           blue = blueFor system;
           bl = import ./bidamas/mk-bidama.nix { inherit (pkgs) lib runCommand symlinkJoin makeWrapper makeBinaryWrapper; inherit blue; };
           workspaceTests = (import "${substrate}/lib/build/rust/workspace-tests.nix" { inherit lib; }).mkWorkspaceTests pkgs;
+          ledger = import ./nix/hand-gates.nix;
+          ledgered = lib.concatLists (lib.attrValues ledger);
+          outsideBluefile = hand:
+            let
+              names = lib.attrNames hand ++ lib.attrNames native.${system}.checks;
+              unledgered = lib.filter (n: !(lib.elem n ledgered)) names;
+            in
+            assert lib.assertMsg (unledgered == [ ]) "flake.nix declares the gates ${lib.concatStringsSep ", " unledgered} outside the Bluefile: declare each as a check row, or record it under its class in nix/hand-gates.nix, a ledger that only shrinks";
+            hand;
         in
-        engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" existing repository.${system}.checks) repository.${system}.postMergeChecks) native.${system}.checks) ({
+        engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" existing repository.${system}.checks) repository.${system}.postMergeChecks) native.${system}.checks) (outsideBluefile ({
           # Every .b file in the repository is in the one layout; each file
           # that is not is named. `mkBidama` holds each package the same way,
           # so this is the rest of the tree: specs, generators, fixtures.
@@ -1125,7 +1134,7 @@
             nixosModule = base.nixosModules.default;
             darwinModule = base.darwinModules.default;
           };
-        })
+        }))
       ) base.checks;
 
       checks = lib.mapAttrs (system: all:

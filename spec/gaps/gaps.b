@@ -229,17 +229,19 @@ gap(
 
 gap(
   "G30",
-  :open,
-  "tatara-lisp-eval 0.4.26 lifts a value back to code twice at each level of a one-argument macro call, so nested expansion doubles its work per level",
+  :closed,
+  "tatara-lisp-eval 0.4.26 lifted a value back to code twice at each level of a one-argument macro call, so nested expansion doubled its work per level",
   opened("2026-11-25"),
+  closed("2026-11-30"),
   owner("docs/COHESION.md, U11")
 )
 
 gap(
   "G31",
-  :open,
-  "on tatara-lisp-eval 0.4.26 a quote inside a quote evaluates to an opaque value, not a walkable list",
+  :closed,
+  "on tatara-lisp-eval 0.4.26 a quote inside a quote evaluated to an opaque value, not a walkable list",
   opened("2026-11-25"),
+  closed("2026-11-30"),
   owner("docs/COHESION.md, U11")
 )
 

@@ -1,9 +1,8 @@
 # Macros: defmacro, quote, unquote and unquote_splice. A macro rewrites its
 # unevaluated form. Hygiene and a bounded, host-free expansion phase are the
-# destination (G3); those rows are pending. G30 and G31 are tatara-lisp-eval
-# 0.4.26's: lifting a value back to code costs twice as much at each level of
-# a one-argument call (G30), and a quote inside a quote evaluates to an opaque
-# value (G31). Both close with the release that carries its fix.
+# destination (G3); those rows are pending. tatara-lisp-eval 0.4.27 closes G30
+# and G31: nested expansion of a one-argument macro call is linear in its
+# depth (G30), and a quote inside a quote evaluates to a walkable list (G31).
 
 row(
   "macros.expand",
@@ -159,8 +158,7 @@ row(
       "[t, list?(t)]"
     ]
   ),
-  value("[[quasiquote, [f, [unquote, [+, 1, 1]], [unquote, 2]]], true]"),
-  pending("G31", value("[sexp, false]"))
+  value("[[quasiquote, [f, [unquote, [+, 1, 1]], [unquote, 2]]], true]")
 )
 
 row(
@@ -177,6 +175,5 @@ row(
     ]
   ),
   value("40"),
-  pending("G30"),
   isolate()
 )

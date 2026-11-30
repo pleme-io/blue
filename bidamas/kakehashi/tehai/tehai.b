@@ -548,15 +548,25 @@ end
 @doc """
 loaded: A probe result held to a load bound. An up machine whose load per core
 busy? judges too high is busy: down, with `busy: true` and the load named. A
-load that did not read (nil) keeps the handshake's verdict, so a machine is
-never dropped on output tehai cannot parse.
+machine that answered the handshake but whose load read then `:stalled` (timed
+out, or ssh itself failed) is busy too: it cannot run a trivial command in
+time, so it cannot build. Output that came back but did not parse (nil) keeps
+the handshake's verdict, unless the machine was busy: it returns only on a load
+that reads below the resume bound. A `max` of 0 turns every load check off.
 
     loaded([true, "worker protocol 1.38"], {load: 189, cores: 10}, false, 2.0, 1.5) #=> [false, "busy: load 18.9/core", true]
     loaded([true, "worker protocol 1.38"], {load: 4, cores: 10}, false, 2.0, 1.5) #=> [true, "worker protocol 1.38, load 0.4/core"]
-    loaded([true, "worker protocol 1.38"], nil, true, 2.0, 1.5) #=> [true, "worker protocol 1.38"]
+    loaded([true, "worker protocol 1.38"], nil, false, 2.0, 1.5) #=> [true, "worker protocol 1.38"]
+    loaded([true, "worker protocol 1.38"], :stalled, false, 2.0, 1.5) #=> [false, "busy: load read timed out after handshake", true]
 """
 def loaded(result, l, was_busy, max, resume)
-  if result[0] == false or l.nil?
+  if result[0] == false or max <= 0
+    result
+  elsif l == :stalled
+    [false, "busy: load read timed out after handshake", true]
+  elsif l.nil? and was_busy
+    [false, "busy: load unread since busy", true]
+  elsif l.nil?
     result
   elsif busy?(l[:load] / l[:cores], was_busy, max, resume)
     [false, "busy: load #{per_core(l)}/core", true]
@@ -566,8 +576,9 @@ def loaded(result, l, was_busy, max, resume)
 end
 
 @doc """
-read_load: One machine's load over ssh, bounded like the probe, or nil when ssh
-cannot start, times out or prints what parse_load cannot read.
+read_load: One machine's load over ssh, bounded like the probe: the load,
+`:stalled` when the read timed out or ssh itself failed (exit 255), or nil when
+ssh cannot start here or prints what parse_load cannot read.
 
     read_load(probe_target, 1, "/nonexistent/ssh") #=> nil
 """
@@ -576,7 +587,27 @@ def read_load(m, timeout_s, ssh)
   if cap.nil?
     nil
   else
-    parse_load(stdout_of(cap))
+    stalled_or_parsed(
+      json_get(cap, :timed_out) == true,
+      status_of(cap),
+      stdout_of(cap)
+    )
+  end
+end
+
+@doc """
+stalled_or_parsed: A load read's verdict from its capture: `:stalled` when it
+timed out or ssh exited 255 (its own failure), else parse_load of its output.
+
+    stalled_or_parsed(true, -1, "") #=> :stalled
+    stalled_or_parsed(false, 255, "") #=> :stalled
+    stalled_or_parsed(false, 1, "restricted") #=> nil
+"""
+def stalled_or_parsed(timed_out, status, out)
+  if timed_out or status == 255
+    :stalled
+  else
+    parse_load(out)
   end
 end
 
@@ -1453,8 +1484,8 @@ test "a machine above the load bound is busy and named, one below it is kept"
     [false, "busy: load 2.1/core", true]
   assert loaded(up, {load: 20, cores: 10}, false, 2.0, 1.5) ==
     [true, "worker protocol 1.38, load 2.0/core"]
-  assert loaded(up, {load: 189, cores: 10}, false, 0, 1.5) ==
-    [true, "worker protocol 1.38, load 18.9/core"]
+  assert loaded(up, {load: 189, cores: 10}, false, 0, 1.5) == up
+  assert loaded(up, :stalled, false, 0, 1.5) == up
   assert loaded([false, "down"], {load: 189, cores: 10}, false, 2.0, 1.5) ==
     [false, "down"]
 end
@@ -1470,6 +1501,16 @@ test "a busy machine returns only below the resume bound"
   assert was_busy?([{line: "a", busy: true}], "a") == true
   assert was_busy?([{line: "a", busy: false}], "a") == false
   assert was_busy?([], "a") == false
+  assert loaded(up, nil, true, 2.0, 1.5) ==
+    [false, "busy: load unread since busy", true]
+  assert loaded(up, :stalled, true, 2.0, 1.5) ==
+    [false, "busy: load read timed out after handshake", true]
+  assert stalled_or_parsed(true, -1, unlines(["{ 0.1 0.1 0.1 }", "10"])) ==
+    :stalled
+  assert stalled_or_parsed(false, 255, "") == :stalled
+  assert stalled_or_parsed(false, 0, unlines(["{ 0.1 0.1 0.1 }", "10"])) ==
+    {load: 0.1, cores: 10}
+  assert stalled_or_parsed(false, 1, "restricted").nil?
 end
 
 test "the load is read over the probe's ssh, one sh -c word on the far side"
@@ -1500,7 +1541,7 @@ test "read_load reads a far side's load, and nil when ssh cannot start", {
   rm_rf(dir)
 end
 
-test "a load that does not read keeps the handshake's verdict", {
+test "a load that does not parse keeps the handshake's verdict", {
   kind: :integration,
   allow: %i[filesystem process]
 }
@@ -1509,8 +1550,22 @@ test "a load that does not read keeps the handshake's verdict", {
   garbled = load_ssh(dir, "garbled", "This account is restricted\\n")
   assert judged(worker_target, up, [], 1, garbled, load_bounds) == up
   assert judged(worker_target, up, [], 1, "/nonexistent/ssh", load_bounds) == up
+  rm_rf(dir)
+end
+
+test "a load read that times out after the handshake is busy", {
+  kind: :integration,
+  allow: %i[filesystem process]
+}
+  dir = probe_dir("load-stalled")
+  up = [true, "worker protocol 1.38"]
   hung = fake_ssh(dir, "hung", "sleep 10")
-  assert judged(worker_target, up, [], 1, hung, load_bounds) == up
+  assert judged(worker_target, up, [], 1, hung, load_bounds) ==
+    [false, "busy: load read timed out after handshake", true]
+  dropped = fake_ssh(dir, "dropped", "echo 'Connection closed' >&2; exit 255")
+  assert judged(worker_target, up, [], 1, dropped, load_bounds) ==
+    [false, "busy: load read timed out after handshake", true]
+  assert read_load(worker_target, 1, hung) == :stalled
   rm_rf(dir)
 end
 

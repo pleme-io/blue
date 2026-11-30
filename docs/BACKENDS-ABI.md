@@ -10,7 +10,7 @@ backend and also full test suite to lock in the seam/ABI... compile to
 multiple backends, communicate between them, and have that all proven via
 ci cd locked in testing"). This is the testing-and-CI half of
 [`BACKENDS-PLAN.md`](BACKENDS-PLAN.md); the plan owns WHAT each phase builds,
-this owns HOW the seam is proven and kept proven. The freeze law holds for
+this owns HOW the seam is proven and kept proven; [`BLUE-SEAM.md`](BLUE-SEAM.md) owns the ABI itself — the tiered byte format, ownership, calling convention and the per-backend map, hardened by verification research. The freeze law holds for
 implementation; nothing here touches blue-core before COHESION §8 opens
 except where BACKENDS-PLAN already sequenced it.
 

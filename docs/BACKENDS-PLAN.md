@@ -16,6 +16,7 @@ Interlocks, read before Phase 1:
 - The ABI conformance program (docs/BACKENDS-ABI.md) owns the test suite
   and CI lock for every backend this plan adds: one shared corpus, the
   differential matrix, the cross-backend triangle, all green-or-red in CI.
+- [`docs/BLUE-SEAM.md`](BLUE-SEAM.md) is Phase 2's canonical spec — the tiered ABI, per-backend constraints, hardened by verification research.
 - The DuckDB door plan (docs/DUCKDB-DOOR.md) shares the seam discipline:
   capability vtables across one auditable boundary.
 - Every phase lands through `git land` with the full gate battery; the

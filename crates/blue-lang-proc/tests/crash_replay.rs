@@ -370,7 +370,6 @@ fn a_map_has_one_trace_text_however_it_was_built() {
 }
 
 #[test]
-#[ignore = "G32: a crash's exit text is tatara-lisp-eval's Display, which walks a map in hash order in 0.4.26; the mark comes off with the bump to tatara-lisp 6011c03 (docs/ROADMAP.md, placement parity)"]
 fn a_crash_whose_error_holds_a_map_has_one_name_and_reproduces() {
     let traces = first_traces_of_fresh_runs(MAP_CRASH);
     assert_one_exit_text_in_key_order(&traces);
@@ -391,7 +390,6 @@ fn a_crash_whose_error_holds_a_map_has_one_name_and_reproduces() {
 }
 
 #[test]
-#[ignore = "G32: a killed process's exit text is tatara-lisp-eval's Display of its exit reason, which walks a map in hash order in 0.4.26; the mark comes off with the bump to tatara-lisp 6011c03 (docs/ROADMAP.md, placement parity)"]
 fn a_process_killed_with_a_map_has_one_exit_text_and_one_name() {
     assert_one_exit_text_in_key_order(&first_traces_of_fresh_runs(MAP_KILL));
 }

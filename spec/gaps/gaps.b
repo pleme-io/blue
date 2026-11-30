@@ -245,9 +245,10 @@ gap(
 
 gap(
   "G32",
-  :open,
-  "tatara-lisp-eval 0.4.26's `Display` walks a map in hash order, so a map it writes has more than one text: through the Lisp printers, as a process's exit text (a crash whose error holds the map, or a map exit reason), and in the message of the fault that ends a run",
+  :closed,
+  "tatara-lisp-eval 0.4.26's `Display` walked a map in hash order, so a map it wrote had more than one text: through the Lisp printers, as a process's exit text (a crash whose error holds the map, or a map exit reason), and in the message of the fault that ends a run",
   opened("2026-11-25"),
+  closed("2026-11-30"),
   owner("spec/README.md, the evaluators")
 )
 

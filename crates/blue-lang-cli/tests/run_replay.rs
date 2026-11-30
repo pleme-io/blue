@@ -306,7 +306,6 @@ fn a_run_that_tapes_a_map_reproduces_on_every_replay() {
 }
 
 #[test]
-#[ignore = "G32: the fault that ends a run quotes a value through tatara-lisp-eval's Display, which walks a map in hash order in 0.4.26, and that text is the run receipt's exit text; the mark comes off with the bump to tatara-lisp 6011c03 (docs/ROADMAP.md, placement parity)"]
 fn a_run_that_ends_on_a_fault_quoting_a_map_has_one_name_and_reproduces() {
     for (n, program) in [RAISED_MAP, EXITED_WITH_A_MAP].into_iter().enumerate() {
         let dir = scratch(&format!("quoted-{n}"));

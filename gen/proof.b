@@ -393,7 +393,7 @@ test "a land skips only the tests a flake check of the same run holds, and every
   assert land_args("", "land/x", "") == ""
 end
 
-test "every held test is defined where its row says, and the check that holds it is declared", {
+test "a held test is defined where its row says, and its check is declared", {
   allow: %i[environment filesystem]
 }
   root = getenv("GEN_ROOT", cwd)

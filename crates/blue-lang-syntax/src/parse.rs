@@ -69,6 +69,7 @@ pub struct ParseError {
     pub line: usize,
     /// 1-based column of `span.start`, in characters.
     pub col: usize,
+    pub code: Option<&'static str>,
 }
 
 impl ParseError {
@@ -81,6 +82,14 @@ impl ParseError {
             span,
             line: 0,
             col: 0,
+            code: None,
+        }
+    }
+
+    pub(crate) fn refused(code: &'static str, message: impl Into<String>, span: Span) -> Self {
+        Self {
+            code: Some(code),
+            ..Self::new(message, span)
         }
     }
 
@@ -95,7 +104,10 @@ impl ParseError {
 
 impl std::fmt::Display for ParseError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}:{}: {}", self.line, self.col, self.message)
+        match self.code {
+            Some(code) => write!(f, "{}:{}: error[{code}]: {}", self.line, self.col, self.message),
+            None => write!(f, "{}:{}: {}", self.line, self.col, self.message),
+        }
     }
 }
 
@@ -904,6 +916,19 @@ pub const MAX_EXPR_DEPTH: usize = 256;
 /// overflow is between 300 and 310. The error path is cold; the pointer is
 /// what keeps the bound a bound.
 type Fail = Box<ParseError>;
+
+fn send_refusal(receiver: &str, name: &str) -> String {
+    let x = if receiver.is_empty() || receiver.len() > 24 || receiver.contains('\n') {
+        "x"
+    } else {
+        receiver
+    };
+    format!(
+        "`{x}.{name}(…)` reads two ways, so it is refused: write `{name}({x}, …)` to call \
+         `{name}` with `{x}` first, or `({x}.{name})(…)` to call the function the field \
+         `{name}` holds"
+    )
+}
 
 fn fail(message: impl Into<String>, span: Span) -> Fail {
     Box::new(ParseError::new(message, span))
@@ -1796,7 +1821,11 @@ impl Parser {
     fn interpolated(span: Span, raw: &str) -> Result<Spanned, Fail> {
         let refuse =
             |message: String| fail(format!("in interpolation `#{{{raw}}}`: {message}"), span);
-        let inner = parse_expr(raw).map_err(|e| refuse(e.message))?;
+        let inner = parse_expr(raw).map_err(|e| {
+            let mut wrapped = refuse(e.message);
+            wrapped.code = e.code;
+            wrapped
+        })?;
         if let Sexp::List(items) = &inner {
             if let (Some(Sexp::Atom(Atom::Symbol(head))), Some(Sexp::Atom(Atom::Symbol(name)))) =
                 (items.first(), items.get(1))
@@ -2375,19 +2404,11 @@ impl Parser {
                 ],
             ));
         }
-        self.note(
-            Spelling::CallForm,
+        Err(Box::new(ParseError::refused(
+            "B0028",
+            send_refusal(&self.text(recv.span).to_string(), &name),
             dot.merge(name_span),
-            &format!("x.{name}(…)"),
-            &format!("{name}(x, …)"),
-        );
-        let (args, splat) = self.call_args()?;
-        Ok(self.call_node(
-            self.span_since(start),
-            vec![sym_at(name_span, &name), recv],
-            args,
-            splat,
-        ))
+        )))
     }
 
     fn call_node(
@@ -4090,14 +4111,39 @@ mod tests {
     }
 
     #[test]
-    fn method_call_with_args() {
-        assert_eq!(q("user.greet(1, 2)"), "(greet user 1 2)");
+    fn a_send_is_refused_as_b0028_naming_both_readings() {
+        for (src, x, f) in [
+            ("user.greet(1, 2)", "user", "greet"),
+            ("a.b(1).c", "a", "b"),
+            ("xs.map(*fs)", "xs", "map"),
+            ("f(xs).count()", "f(xs)", "count"),
+            ("\"#{r.run(2)}\"", "r", "run"),
+            ("def g(m)\n  m.info(\"hi\")\nend\n", "m", "info"),
+        ] {
+            let e = parse_program(src).expect_err(src);
+            assert_eq!(e.code, Some("B0028"), "{src}: {e}");
+            for reading in [format!("`{f}({x}, …)`"), format!("`({x}.{f})(…)`")] {
+                assert!(e.message.contains(&reading), "{src}: {e}");
+            }
+            assert!(e.to_string().contains("error[B0028]"), "{src}: {e}");
+            assert_eq!(spelling_notes(src).expect_err(src), e, "{src}");
+        }
+        let long = "very_long_receiver_name_here.go(1)";
+        let e = parse_program(long).expect_err(long);
+        assert!(e.message.contains("`go(x, …)`"), "{e}");
+        assert_eq!(parse_program("1.def").expect_err("def").code, None);
+    }
+
+    #[test]
+    fn a_field_call_is_read_then_called() {
+        assert_eq!(q("(user.greet)(1, 2)"), "((blue-field user :greet) 1 2)");
+        assert_eq!(q("user.greet"), "(blue-field user :greet)");
     }
 
     #[test]
     fn chained_fields_read_left_to_right() {
         assert_eq!(q("a.b.c"), "(blue-field (blue-field a :b) :c)");
-        assert_eq!(q("a.b(1).c"), "(blue-field (b a 1) :c)");
+        assert_eq!(q("(a.b)(1).c"), "(blue-field ((blue-field a :b) 1) :c)");
     }
 
     #[test]

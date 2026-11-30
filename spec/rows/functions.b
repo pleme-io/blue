@@ -365,8 +365,14 @@ row(
 row(
   "fn.method_call",
   "[1, 2].append([3])",
-  value("[1, 2, 3]"),
-  covers("form:x.f(y)")
+  fails(:parse, "error[B0028]: `[1, 2].append(…)` reads two ways")
+)
+
+row(
+  "fn.field_call",
+  join_lines(["r = {run: (n) -> n + 1}", "(r.run)(2)"]),
+  value("3"),
+  covers("form:(x.f)(y)")
 )
 
 row(

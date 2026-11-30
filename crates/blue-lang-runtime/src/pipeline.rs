@@ -2834,14 +2834,22 @@ fn literal_diagnostics(text: &str) -> Vec<blue_lang_check::Diagnostic> {
 }
 
 /// A syntax error in `text` as a [`B0006`](blue_lang_check::Code::B0006)
-/// diagnostic, so a tool reading `--format json` gets a parse failure in the
-/// same shape as every other finding. `None` when `text` parses.
+/// diagnostic, or a spelling the parser refuses as the rule it breaks
+/// (`x.f(y)` is [`B0028`](blue_lang_check::Code::B0028)), so a tool reading
+/// `--format json` gets a parse failure in the same shape as every other
+/// finding. `None` when `text` parses.
 #[must_use]
 pub fn syntax_diagnostic(text: &str) -> Option<blue_lang_check::Diagnostic> {
     let e = blue_lang_syntax::parse_program_tree(text).err()?;
     Some(
-        blue_lang_check::Diagnostic::new(blue_lang_check::Code::B0006, e.message, e.span)
-            .at_top_level(0),
+        blue_lang_check::Diagnostic::new(
+            e.code
+                .and_then(blue_lang_check::Code::parse)
+                .unwrap_or(blue_lang_check::Code::B0006),
+            e.message,
+            e.span,
+        )
+        .at_top_level(0),
     )
 }
 

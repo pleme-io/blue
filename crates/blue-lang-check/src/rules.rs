@@ -752,14 +752,20 @@ since `elsif` would leave the comment no line.",
         slug: "call-form",
         severity: Error,
         fix: Machine,
-        law: "a call is written `f(x, y)`: never `x.f(y)` or `x |> f(y)`",
+        law: "a call is written `f(x, y)`: `x |> f(y)` is rewritten to it, and `x.f(y)` is refused because it reads two ways",
         witness: "xs = [1]\nxs |> count\n",
         waivable: false,
         explanation: "\
-`x.f(y)`, `x |> f(y)` and `f(x, y)` are one tree, `(f x y)`. blue writes the
-call form: the function is named first, as a reader looks for it, and a
-recursive call reads forwards. `x.name` without parentheses is not a call:
-it reads the field `name` of a record.",
+`x |> f(y)` and `f(x, y)` are one tree, `(f x y)`. blue writes the call
+form: the function is named first, as a reader looks for it, and a
+recursive call reads forwards.
+
+`x.name` reads the field `name`, so `x.f(y)` reads two ways: the call
+`f(x, y)`, or a call of the function the field `f` holds, `(x.f)(y)`. The
+parser refuses it in every door (check, run, a session, a dependency) and
+names both. Only the author knows which one was meant, so no fix is
+applied: write `f(x, y)` or `(x.f)(y)`. Once the refusal has held, `x.f(y)`
+will mean `(x.f)(y)` (ROADMAP R27).",
     }
     B0029 {
         slug: "keyword-key",

@@ -75,7 +75,7 @@ and its owning page disagree, the owning page is right: fix this page.
 | unsafe seam | **An FFI boundary that holds Rust `unsafe`.** blue allows `unsafe` only at one audited seam per foreign ABI; `blue-lang-kiwari` enforces this today, and a workspace-wide deny is **design**. [SAFETY.md](SAFETY.md) |
 | FORM axis | **One canonical syntax, as gofmt gives, extended to spelling.** Each thing has one spelling, the shortest that stays distinct, and every tool writes it. [CANONICAL-FORMS.md](CANONICAL-FORMS.md) |
 | RIGOR axis | **Opt-in static analysis.** Types, memory and capability limits slide per declaration: declare nothing and get no analysis. [introduction.md](introduction.md) |
-| canonical spelling | **The formatter's one chosen syntax.** blue reads older or borrowed spellings (`&&`, `unless`, `x.f(y)`) and writes one; `blue fmt --write` and `blue check --fix` rewrite a file to it. [CANONICAL-FORMS.md](CANONICAL-FORMS.md) |
+| canonical spelling | **The formatter's one chosen syntax.** blue reads older or borrowed spellings (`&&`, `unless`, `x |> f(y)`) and writes one; `blue fmt --write` and `blue check --fix` rewrite a file to it. [CANONICAL-FORMS.md](CANONICAL-FORMS.md) |
 | the mark (blueshift ramp) | **The logo.** The mark is four solid cells across Nord's Frost band, `nord7` to `nord10`: a shift in colour, not in density. [blue-lang-art](../crates/blue-lang-art/src/lib.rs) |
 | irodori | **The fleet's colour-palette library (Nord).** `blue-lang-art` reads every colour from the `irodori` crate, and blue carries no hex of its own. [blue-lang-art](../crates/blue-lang-art/src/lib.rs) |
 

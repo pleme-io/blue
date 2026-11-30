@@ -452,7 +452,7 @@ const GREEDY_OPERANDS: &[&str] = &[
     "{a: 1}",
     "[a]",
     "a.b",
-    "a.b(1)",
+    "(a.b)(1)",
 ];
 
 fn contexts() -> Vec<String> {

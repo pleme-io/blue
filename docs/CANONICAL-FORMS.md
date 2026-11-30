@@ -56,7 +56,7 @@ and the refusals. `blue explain CODE` prints each row.
 | `a && b`, `a \|\| b`, `!x`, `∧ ∨ ¬` | `a and b`, `a or b`, `not x` | readability: read aloud without a lookup; `!` vanishes beside a name. Corpus: 676 `&&`, 333 `\|\|`, 208 `!` | parser (one tree) | B0025 | autofix |
 | `unless c` | `if not c` | readability: one conditional keyword; `unless … else` reads backwards. Corpus: 0 | parser | B0026 | autofix |
 | `else` holding only `if … end` | `elsif` | one tree; a flat chain, one `end`. Corpus: 2 | parser, formatter | B0027 | autofix (kept when a comment sits beside the inner `if`) |
-| `x.f(y)`, `x \|> f(y)` | `f(x, y)` | one tree; the function named first, a recursive call reads forwards. Corpus: 0, 0 | parser | B0028 | autofix |
+| `x \|> f(y)` | `f(x, y)` | one tree; the function named first, a recursive call reads forwards. `x.f(y)` reads two ways, `f(x, y)` or `(x.f)(y)`, so it is refused in every door and names both, with no fix (ROADMAP R27). Corpus: 0, 0 | parser | B0028 | autofix (the pipe) |
 | `{:a => 1}` | `{a: 1}` | one tree; reads as a field. Corpus: 0 (244 rockets with other keys stay) | parser | B0029 | autofix |
 | `def f`, `fn … end` | `def f()`, `fn() … end` | one tree; the definition says it takes nothing | parser | B0030 | autofix |
 | `not(x)`, `and(a, b)`, `mod(a, b)`, `equal?(a, b)`, `list(…)`, `define(x, v)`, `0 - x`, `≠ ≤ ≥ × ÷ − ≡` | `not x`, `a and b`, `a % b`, `a == b`, `[…]`, `x = v`, `-x`, the ASCII operator | one tree; readability: the operator a reader can type | parser | B0031 | autofix |

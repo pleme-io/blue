@@ -12,8 +12,11 @@
 //!
 //! ```
 //! use blue_lang_syntax::parse_expr;
-//! let form = parse_expr("user.greet(1)").unwrap();
+//! let form = parse_expr("greet(user, 1)").unwrap();
 //! assert_eq!(form.to_string(), "(greet user 1)");
+//! let field = parse_expr("(user.greet)(1)").unwrap();
+//! assert_eq!(field.to_string(), "((blue-field user :greet) 1)");
+//! assert_eq!(parse_expr("user.greet(1)").unwrap_err().code, Some("B0028"));
 //! ```
 
 pub mod doc;

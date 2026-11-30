@@ -2218,7 +2218,7 @@ def index(p, start, object, i)
 end
 
 @doc """
-send: `recv.name` or `recv.name(args)` from the `.` at i.
+send: the field read `recv.name` from the `.` at i; `recv.name(args)` reads two ways, so it is refused (B0028).
 
     send({toks: lex("x.y"), last: 3, r: reading}, 0, nil, 1)[1] #=> 3
 """
@@ -2228,28 +2228,15 @@ def send(p, start, recv, i)
   if nt[0] != :ident or reserved?(p, nt[3])
     raise(:parse, "expected a method name after `.`")
   end
-  head = [["receiver", recv], ["method", leaf("identifier", nt)]]
   if tok(p, i + 2)[0] == :lparen
-    got_args = call_args(p, i + 2)
-    args = got_args[0]
-    j = got_args[1]
-    anchor = if args[:anchor] == span_of(tok(p, i + 2))
-      span_of(dot)
-    else
-      args[:anchor]
-    end
-    [
-      node(
-        "send",
-        [start, ended(p, j)],
-        anchor,
-        concat_lists(head, [["arguments", args]])
-      ),
-      j
-    ]
-  else
-    [node("send", [start, nt[2]], span_of(dot), head), i + 2]
+    f = nt[3]
+    raise(
+      :parse,
+      "`x.#{f}(…)` reads two ways, so it is refused (B0028): write `#{f}(x, …)` or `(x.#{f})(…)`"
+    )
   end
+  head = [["receiver", recv], ["method", leaf("identifier", nt)]]
+  [node("send", [start, nt[2]], span_of(dot), head), i + 2]
 end
 
 @doc """
@@ -5216,15 +5203,15 @@ test "parse reads calls, maps, lists, indexes and sends with blue's spans", {
       ["list"],
       ["list", 1, 2]
     ]
-  assert read(["x[:k]", "x[0]", "x.y", "x.y(1)", "x.y(*z)"]) ==
+  assert read(["x[:k]", "x[0]", "x.y", "(x.y)(1)", "(x.y)(*z)"]) ==
     [
       %w[get x k],
       ["nth", 0, "x"],
       %w[blue-field x y],
-      ["y", "x", 1],
-      %w[apply y x z]
+      [%w[blue-field x y], 1],
+      ["apply", %w[blue-field x y], "z"]
     ]
-  assert parse("x.y(*z)")[0][3][0] == [4, 5, :sym, "apply"]
+  assert (parse("x.y(1)") rescue :refused) == :refused
   assert parse("{a: 1, **m}")[0][3][1] ==
     [1, 5, :list, [[1, 3, :sym, "hash-map"], [1, 3, :kw, "a"], [4, 5, :int, 1]]]
 end

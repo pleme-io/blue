@@ -151,9 +151,9 @@ pub const FORMS: &[Form] = &[
         doc: "A nil test: x.nil? is true of nil and of nothing else. Read, and written x.nil?, from nil?(x), x == nil and nil == x (B0047).",
     },
     Form {
-        example: "x.f(y)",
-        lowers_to: "(f x y)",
-        doc: "A method-style call: the receiver becomes the first argument. Read, and written f(x, y) (B0028).",
+        example: "(x.f)(y)",
+        lowers_to: "((blue-field x :f) y)",
+        doc: "A call of the function the field f holds: the field is read, then called. x.f(y) reads two ways, the call f(x, y) or this one, so it is refused in every door, naming both (B0028).",
     },
     Form {
         example: "xs |> f(a)",

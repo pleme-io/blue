@@ -522,8 +522,12 @@ impl<E: 'static> Session<E> {
                 ))
             })?,
         };
-        let mut forms = split(&text)
-            .map_err(|e| Stop::Error(Failure::new("parse", format!("{}:{e}", file.display()))))?;
+        let mut forms = split(&text).map_err(|e| {
+            Stop::Error(Failure::new(
+                e.code.unwrap_or("parse"),
+                format!("{}:{e}", file.display()),
+            ))
+        })?;
         for (order, f) in forms.iter_mut().enumerate() {
             if how == Load::Whole || f.persists() {
                 f.fresh = Some((order, None));
@@ -549,8 +553,12 @@ impl<E: 'static> Session<E> {
         budget: Option<usize>,
         action: Action,
     ) -> Result<Value, Stop> {
-        let new = split(code)
-            .map_err(|e| Stop::Error(Failure::new("parse", format!("{CODE_LABEL}:{e}"))))?;
+        let new = split(code).map_err(|e| {
+            Stop::Error(Failure::new(
+                e.code.unwrap_or("parse"),
+                format!("{CODE_LABEL}:{e}"),
+            ))
+        })?;
         let mut ctx = self.contexts.remove(key).unwrap_or_default();
         let mut forms = ctx.forms.clone();
         let mut code_at = 0;

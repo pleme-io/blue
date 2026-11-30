@@ -83,8 +83,23 @@ row(
 
 row(
   "canon.B0028.writes",
-  join_lines(["x = \"a\"", "x.concat(\"b\")"]),
+  join_lines(["x = \"a\"", "x |> concat(\"b\")"]),
   formats(unlines(["x = \"a\"", "concat(x, \"b\")"]))
+)
+
+row(
+  "canon.B0028.refused",
+  join_lines(["x = \"a\"", "x.concat(\"b\")"]),
+  fails(
+    :parse,
+    "`x.concat(…)` reads two ways, so it is refused: write `concat(x, …)` to call `concat` with `x` first, or `(x.concat)(…)` to call the function the field `concat` holds"
+  )
+)
+
+row(
+  "canon.B0028.kept",
+  join_lines(["r = {run: (n) -> n + 1}", "(r.run)(2)"]),
+  fixes(unlines(["r = {run: (n) -> n + 1}", "(r.run)(2)"]))
 )
 
 row(

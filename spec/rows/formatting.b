@@ -14,7 +14,7 @@ row(
   formats(unlines(["if not x", "  1", "end"]))
 )
 
-row("fmt.send_to_call", "x.f(y)", formats(unlines(["f(x, y)"])))
+row("fmt.field_call", "(x.f)(y)", formats(unlines(["(x.f)(y)"])))
 
 row(
   "fmt.else_if",

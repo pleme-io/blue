@@ -1676,3 +1676,59 @@ fn a_dependencys_form_rules_do_not_fail_its_importer() {
     assert!(!all.status.success(), "the importer judges under all");
     assert!(stderr(&all).contains("B0015"), "{}", stderr(&all));
 }
+
+fn names_both_readings(text: &str, x: &str, f: &str) -> bool {
+    text.contains("error[B0028]")
+        && text.contains(&format!("`{f}({x}, …)`"))
+        && text.contains(&format!("`({x}.{f})(…)`"))
+}
+
+#[test]
+fn a_send_is_refused_in_every_door_naming_both_readings() {
+    let src = "x = \"a\"\nwrite_stdout(x.concat(\"b\"))\n";
+    let entry = fresh("send-entry", src);
+    let path = entry.to_str().unwrap();
+    for door in [
+        vec!["check", path],
+        vec!["run", path],
+        vec!["test", path],
+        vec!["fmt", "--write", path],
+        vec!["check", "--fix", path],
+    ] {
+        let o = run(&door);
+        assert!(!o.status.success(), "{door:?} must refuse");
+        let said = format!("{}{}", stdout(&o), stderr(&o));
+        assert!(names_both_readings(&said, "x", "concat"), "{door:?}: {said}");
+        assert_eq!(std::fs::read_to_string(&entry).expect("read back"), src, "{door:?} wrote it");
+    }
+    let o = run(&["eval", "x = \"a\"\nx.concat(\"b\")"]);
+    assert!(!o.status.success(), "eval must refuse: {}", stdout(&o));
+    assert!(names_both_readings(&stderr(&o), "x", "concat"), "{}", stderr(&o));
+    let o = run(&["eval", "x = \"a\"\n(x.concat)(\"b\")"]);
+    assert!(!o.status.success(), "a string has no field `concat`");
+    let o = run(&["eval", "r = {run: (n) -> n + 1}\n[(r.run)(2), concat(\"a\", \"b\")]"]);
+    assert!(o.status.success(), "{}", stderr(&o));
+    assert_eq!(stdout(&o).trim(), "[3, \"ab\"]");
+
+    let root = std::env::temp_dir().join(format!("blue-cli-test-send-dist-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let pkg = root.join("sendpkg");
+    std::fs::create_dir_all(&pkg).expect("mkdir");
+    let dep = "def twice(s)\n  s.concat(s)\nend\n";
+    std::fs::write(pkg.join("sendpkg.b"), dep).expect("write pkg");
+    let user = fresh(
+        "send-user",
+        "use(\"sendpkg\", [:twice])\n\ntest \"twice\"\n  assert twice(\"ab\") == \"abab\"\nend\n\nwrite_stdout(twice(\"ab\"))\n",
+    );
+    let dist = [("BLUE_PATH", root.to_str().unwrap())];
+    for door in ["run", "test", "check"] {
+        let o = run_env(&[door, user.to_str().unwrap()], &dist);
+        assert!(!o.status.success(), "{door} ran the dependency's send: {}", stdout(&o));
+        assert!(names_both_readings(&stderr(&o), "s", "concat"), "{door}: {}", stderr(&o));
+        assert_eq!(
+            std::fs::read_to_string(pkg.join("sendpkg.b")).expect("read back"),
+            dep,
+            "{door} wrote the dependency"
+        );
+    }
+}

@@ -2668,19 +2668,21 @@ mod tests {
     }
 
     #[test]
-    fn a_field_read_keeps_its_dot_and_a_send_converges_on_the_call_form() {
+    fn a_field_read_keeps_its_dot_and_a_send_is_refused_not_rewritten() {
         assert_eq!(f("user.name").trim(), "user.name");
         assert_eq!(f("a.b.c").trim(), "a.b.c");
         assert_eq!(f("f(x).status").trim(), "f(x).status");
         assert_eq!(f("(a + b).total").trim(), "(a + b).total");
-        assert_eq!(f("user.greet(1, 2)").trim(), "greet(user, 1, 2)");
+        assert_eq!(f("(user.greet)(1, 2)").trim(), "(user.greet)(1, 2)");
+        let e = format_source("user.greet(1, 2)").expect_err("a send has no one rendering");
+        assert_eq!(e.code, Some("B0028"), "{e}");
+        let e = format_source_lossless("user.greet(1, 2)").expect_err("nor a lossless one");
+        assert!(e.to_string().contains("error[B0028]"), "{e}");
     }
 
-    /// And the convergence is real: both spellings format to the same text,
-    /// which is what "one way to format" means operationally.
     #[test]
     fn both_spellings_of_one_call_format_identically() {
-        assert_eq!(f("user.greet(1, 2)"), f("greet(user, 1, 2)"));
+        assert_eq!(f("x |> greet(1, 2)"), f("greet(x, 1, 2)"));
         assert_eq!(f("x |> f"), f("f(x)"));
     }
 

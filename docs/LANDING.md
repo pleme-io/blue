@@ -63,12 +63,58 @@ L3 and L5 first (small, and they remove the manual stops today); L2 next
 
 `BLUE_LAND_POLL_SECONDS` sets how often a land polls (default 60); the fixture tests run at 1.
 
-## 6. Tier ledger
+## 6. L4: a test runs only when what it reads changed (plan, 2026-11-30)
+
+Operator, 2026-11-30: *"marry tests to what was actually changed ... automate
+that in bluelang [and pleme-io/actions] so that we are always smart about
+this."*
+
+### 6.1 Receipts (measured 2026-11-30)
+
+| Receipt | Cost |
+|---|---|
+| eight green lands, runs 43748407883 to 46421242057: the slowest flake-check shard took 97 to 144 minutes and `cargo test` 76 to 99; the shard is the long pole of every land over 40 minutes | a land took 107 to 154 minutes |
+| run 46399590502, `cargo test`: `distribution.rs` took 3672 s, all of it `every_bidama_passes_its_own_tests`, which runs every bidama's own tests in one thread; the `bidama-test-*` checks of the same run ran the same tests, one derivation per package and level | 61 minutes of one job re-proved what a check of the same run proved |
+| the same run: `reader_in_blue.rs` took 586 s, and the `reader-differential` check ran the same target with the same arguments | 10 minutes, twice |
+| eight checks are a substrate workspace `cargo test` (`conformance`, `no-leak`, `ir-conformance`, `conformance-three-way`, `network`, `kiwari`, `reader-differential`, `blue-alsa`); each compiles the workspace in its own derivation. cargo-ci dealt the checks into shards by name: one shard held three of them and took 92 minutes, another held none and took 5 | the land waited on its unluckiest shard |
+| a land runs on hosted runners, which have no `SUI_CACHE_URL`: no check output reaches the next run, so every land builds every check from cache.nixos.org and source | nothing is ever skipped by identity |
+| the eight workspace checks take `src = ./.`, the whole tree, so any commit, a docs edit included, gives them a new identity (measured: one line appended to this file moved `checks.aarch64-darwin.no-leak` from `08gxyp3y…` to `5n5i1p9n…`) | a cache alone would skip none of them |
+| `blue-lang-pkg` compiles the distribution in, so a one-bidama edit changes the `blue` every `bidama-test-*` check runs | a cache alone reruns every bidama's tests on a one-bidama change |
+
+### 6.2 Destination
+
+A check is a function of its inputs, keyed by content identity. A land builds
+the checks whose identity changed and substitutes every other one from a cache
+the next land can read. A test runs once per land, in its content-addressed
+form. A program in blue reads the change and names the affected checks and
+crates; it fails closed, so a path it cannot place selects everything. The
+full uncached suite stays on main and nightly as the safety net, so a skip never
+rests on a guess.
+
+### 6.3 Phases
+
+| # | Phase | Where | What it cuts |
+|---|---|---|---|
+| L4.1 | **One run per test per land.** `cargo test` on a land ref skips each test a flake check of the same run holds (`held_elsewhere` in `gen/proof.b`). Main and the nightly run every test. Off: `BLUE_LAND_SKIP_HELD=off` | `gen/proof.b`, `gen/ci.b` | about 71 minutes of the `cargo test` job |
+| L4.2 | **Shards dealt by weight.** Heaviest first, each check to the lightest shard; a workspace `cargo test` check weighs 40, any other 1. The dealer is blue, a pleme-io/actions action any flake can use; cargo-ci takes it with `flake-check-plan: weighted`. Off: `BLUE_FLAKE_CHECK_PLAN=round-robin` | `pleme-io/actions/flake-check-plan`, substrate `cargo-ci.yml`, `gen/ci.b` | the slowest shard falls to about one workspace check alone |
+| L4.3 | **Check outputs outlive the run.** After a shard builds, it pushes each check's output (a check's `$out` is small and holds no closure). Every shard pulls before it builds. On fleet runners the store is sui (`sui-cache-push`); on hosted runners it is a `file://` cache in the Actions cache. GitHub lets a branch read only its own caches and main's, so the post-merge run on main takes the land's artifact and saves it under main's scope | pleme-io/actions, `post-merge.yml` | every check whose identity holds becomes a download |
+| L4.4 | **Identities that hold.** Each workspace check takes `lib.fileset` of what its crates and tests read, not `./.`; a missing input fails loudly in the sandbox. The `bidama-test-*` checks run a `blue` without the compiled-in distribution and read only `reachOf` their package, so a one-bidama change reruns only the packages that reach it | `flake.nix`, `nix/project.nix` | a docs or one-bidama change rebuilds only what reads it |
+| L4.5 | **The affected set, in blue.** `blue-affected` (pleme-io/actions, `run.b`) reads `BASE...HEAD`, maps each path to the Bluefile rows whose declared inputs hold it and to the workspace crates whose directory holds it plus their reverse dependencies, and answers the flake checks and the `cargo test -p` list. A path it cannot place selects everything. `gen/prepush.b`'s `selection` and the land's CI read the same answer | pleme-io/actions, `gen/prepush.b`, `gen/ci.b` | a one-crate change tests that crate and what depends on it |
+| L4.6 | **Cargo targets as check rows, compiled once.** The conformance family (four checks, one test binary, four environments) runs from one compile: substrate's workspace runner takes an environment per run | substrate `workspace-tests.nix`, `flake.nix` | three workspace compiles per land |
+| L4.7 | **Receipts.** Land time before and after, on a docs-only, a one-bidama and a one-crate change | this file | |
+
+Order: L4.1 and L4.2 first (no cache needed, the largest cut today), then L4.3
+with L4.4 (a cache is worth only the identities that hold), then L4.5 and L4.6.
+
+## 7. Tier ledger
 
 | Item | Tier |
 |---|---|
 | L2 | live (2c3ea8b0, `release-ref-mode: tag`): v0.0.193 is tagged at cafef4c8, a commit beside main that main does not contain; main's `[workspace.package].version` stays 0.0.192 and gained no release commit; crates.io serves 0.0.193. `gen/land.b` reads the workflow (`releases_beside_main?`) and turns `release_hold` off, so no land waits on a release run |
-| L4, L5 | DESIGN |
+| L4.1 | built 2026-11-30, not yet run on a land: `held_elsewhere` and `land_args` in `gen/proof.b`; the proof step of `ci.yml` passes the ref and `BLUE_LAND_SKIP_HELD`. Locks: a land skips exactly the held tests and main skips none (red when the skip reaches main or the off switch is ignored); each held test is still defined where its row says and its holder is still declared (red when the holder text changes). `cargo test -p blue-lang-pkg --test distribution -- --skip every_bidama_passes_its_own_tests` on cid: 14 passed, 1 filtered out, 46.8 s, where CI spent 3672 s on the 15. The first land measures the cut on a runner |
+| L4.2 | built 2026-11-30, not yet run on a land: `pleme-io/actions/flake-check-plan` (`run.b`, 13 tests: each heavy check gets a shard of its own, every check is dealt once and no shard is empty, the deal does not depend on order; three mutants each turn a test red), substrate `cargo-ci.yml` `flake-check-plan: weighted`, `gen/ci.b` renders it with 10 shards. Lands in that order: actions, substrate, blue |
+| L4.3 to L4.7 | DESIGN (6.3) |
+| L5 | DESIGN |
 | L1 | built 2026-11-10, no real batch run yet: `land_batch` in `gen/land.b`. A ticket now names its land's HEAD. The land at the front of the queue rebases main plus up to 7 lands queued after it into one tree, pushes it to `land/batch-<slug>`, and halves a red batch (`bisect`) until the breaking land is alone. A queued land reads its verdict from `land-verdict/<at>/<slug>`, and its `--watch` ends with it. Off: `--no-batch`, or the repository variable `BLUE_LAND_BATCH=off`: the turn refuses a batch, land.yml fails it at a step of its own, and the leader lands alone. Tested locally: pure tests of batch formation, halving and blame (8 mutants of `bisect`, `halves`, `batch_of`, `undecided` and `verdict_of` each turn a test red), and fixture tests with a fake `gh`: a green batch lands two lands in one run, a red batch lands its leader and blames the other with no run of its own, a blamed land's watch ends with the reason, `--no-batch` takes no one, the turn refuses a batch while off (8 driver mutants red, the land without batching among them). Only CI proves a batch run on real runners fast-forwarding main through several lands, the turn and absorb-release on a batch ref, and two real clients passing a verdict |
 | L3 | built 2026-11-10: `catch_up` in `gen/land.b` settles each commit whose rebase stops only on the locks, and `--no-regen` keeps the old stop. Four fixture tests run a fake `gen` and `cargo` on `PATH`: two commits settled one by one, a conflicted `Cargo.lock`, a lock that fails `--locked`, and a lock beside a source conflict. The first three went red on the old refusal, then green; the fourth guards the stop that stays. Dropping the `--locked` check or the `--no-regen` guard turns them red. No test runs the real `gen build .` on blue's workspace; the first land that settles on a real release is the proof |
 | a batch holds every land it names | built 2026-11-11: run 43028336649 on `land/batch-service/component-bidamas` was green and held none of that land's commits. Its leader had been blamed alone, and the back half of the batch ran under the leader's name. The worktree reflog also shows a later compose for the same land that held none of its commits, because another git had moved that worktree's HEAD. Now, before any suite runs, `try_batch` proves that the tree holds each land: each own commit reaches the tree by patch-id (`git cherry`) or by its rebased identity (author, author time, subject). A land that the tree does not hold leaves the batch. It gets a `land-alone/<at>/<slug>` notice beside its ticket, keeps its ticket and its place, and lands alone next. A batch ref takes the name of the first land it holds. Every exit that reports "landed" first proves that main holds the branch's commits; if not, it exits 1 and names the missing commits. A stale `index.lock` in the land's own worktree (older than the land, no process holding it) stops the land before it rebases and names the path. Five fixture tests: red on the old driver, green on the new one |

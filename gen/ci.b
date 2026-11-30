@@ -142,11 +142,12 @@ def blue_job()
         "name" => "read the suite proof noted on this commit, and the crates it does not cover",
         "id" => "proof",
         "continue-on-error" => true,
+        "env" => {"BLUE_LAND_SKIP_HELD" => "${{ vars.BLUE_LAND_SKIP_HELD }}"},
         "run" => join_lines(
           [
             "proven=\"$(#{blue_out}/bin/blue run --quiet gen/proof.b -- --verify HEAD)\"",
             "echo \"proven=$proven\" >> \"$GITHUB_OUTPUT\"",
-            "args=\"$(#{blue_out}/bin/blue run --quiet gen/proof.b -- --test-args \"$proven\")\" || args=\"#{whole_suite}\"",
+            "args=\"$(#{blue_out}/bin/blue run --quiet gen/proof.b -- --test-args \"$proven\" \"$GITHUB_REF_NAME\")\" || args=\"#{whole_suite}\"",
             "echo \"test-args=$args\" >> \"$GITHUB_OUTPUT\""
           ]
         )
@@ -180,12 +181,18 @@ check_job: substrate's cargo-ci flow: `nix flake check` in shards, and `cargo
 test` over what the suite proof does not cover: the whole suite on an unproven
 commit, and on a proven one the crates the proof leaves out
 (`gen/proof.b --test-args`). A proof step that answers nothing, or whose
-crate list fails, runs the whole suite (whole_suite). It grants
+crate list fails, runs the whole suite (whole_suite). On a land the suite
+skips the tests a flake check of the same run holds (`gen/proof.b`
+held_elsewhere). The shards are dealt by weight (`flake-check-plan:
+weighted`, pleme-io/actions/flake-check-plan), so each workspace `cargo test`
+check gets a shard of its own; `BLUE_FLAKE_CHECK_PLAN=round-robin` deals them by
+name as before. It grants
 `actions: read`, because substrate's `runner-resolve.yml`, which cargo-ci
 calls, asks for it, and GitHub refuses to start a run whose caller grants
 less.
 
     check_job["uses"] #=> "pleme-io/substrate/.github/workflows/cargo-ci.yml@main"
+    check_job["with"]["flake-check-plan"] #=> "${{ vars.BLUE_FLAKE_CHECK_PLAN || 'weighted' }}"
     check_job["permissions"]["actions"] #=> "read"
 """
 def check_job()
@@ -200,7 +207,8 @@ def check_job()
       "test-runner" => "ubuntu-latest",
       "cargo-test" => "${{ needs.blue.outputs.proven != 'true' || needs.blue.outputs.test-args != '' }}",
       "closure-artifact" => "blue-closure",
-      "flake-check-shards" => "${{ fromJSON(vars.BLUE_FLAKE_CHECK_SHARDS || '6') }}"
+      "flake-check-shards" => "${{ fromJSON(vars.BLUE_FLAKE_CHECK_SHARDS || '10') }}",
+      "flake-check-plan" => "${{ vars.BLUE_FLAKE_CHECK_PLAN || 'weighted' }}"
     },
     "secrets" => "inherit"
   }
@@ -433,7 +441,11 @@ test "a proven commit still runs cargo test over the crates its proof leaves out
   args = blue_job["outputs"]["test-args"]
   assert args == "${{ steps.proof.outputs.test-args }}"
   step = retsu::find_first((s) -> s["id"] == "proof", blue_job["steps"])
-  assert contains?(step["run"], "gen/proof.b -- --test-args \"$proven\"")
+  assert contains?(
+    step["run"],
+    "gen/proof.b -- --test-args \"$proven\" \"$GITHUB_REF_NAME\""
+  )
+  assert step["env"]["BLUE_LAND_SKIP_HELD"] == "${{ vars.BLUE_LAND_SKIP_HELD }}"
   with = check_job["with"]
   assert with["test-args"] ==
     "${{ needs.blue.outputs.test-args || '--workspace --no-fail-fast' }}"
@@ -483,6 +495,31 @@ test "the proof step falls back to the whole suite gen/proof.b answers for an un
   )
   assert status_of(answered) == 0
   assert stdout_of(answered) == whole_suite
+end
+
+test "a land's proof step skips the tests its flake checks hold, and main's runs every test"
+  needs_blue(self_exe)
+  answer = fn(ref)
+    stdout_of(
+      exec_capture(
+        "env",
+        "BLUE_LAND_SKIP_HELD=",
+        self_exe,
+        "run",
+        "--quiet",
+        path_join(getenv("GEN_ROOT", "."), "gen/proof.b"),
+        "--",
+        "--test-args",
+        "false",
+        ref
+      )
+    )
+  end
+  assert starts_with?(
+    answer("land/topic"),
+    "#{whole_suite} -- --skip every_bidama_passes_its_own_tests"
+  )
+  assert answer("main") == whole_suite
 end
 
 test "every workflow is rendered by a generate row or held as hand debt, and paid debt leaves the list"

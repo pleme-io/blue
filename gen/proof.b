@@ -1,5 +1,5 @@
 use("gitto", %i[as_tester ask])
-use("retsu", %i[first flat_map])
+use("retsu", %i[first flat_map reject])
 use("shisutemu", %i[status_of stderr_of stdout_of])
 use("tesuto", [:needs_blue])
 
@@ -51,6 +51,70 @@ def test_args(proven)
     ""
   else
     join(append(flat_map(unproven, (c) -> ["-p", c]), ["--no-fail-fast"]), " ")
+  end
+end
+
+@doc """
+held_elsewhere: The Rust tests a land's `cargo test` leaves to a flake check of
+the same land run, because that check runs the same test over the same tree: the
+distribution gate's run of every bidama's own tests is the `bidama-test-*`
+checks, one per package and level, and kiwari's reader differential is the
+`reader-differential` check, the same target with the same arguments. Each row
+names the test, the file that defines it, the file that declares the check that
+holds it and a text of that declaration. Run 46399590502 spent 3672 s of its
+cargo test in the first and 586 s in the second, while its flake-check shards
+ran both again.
+
+    map((h) -> h[:test], held_elsewhere)[0] #=> "every_bidama_passes_its_own_tests"
+"""
+def held_elsewhere()
+  reader = {
+    defined_in: "crates/blue-lang-kiwari/tests/reader_in_blue.rs",
+    held_in: "flake.nix",
+    holder: "\"--test\" \"reader_in_blue\""
+  }
+  [
+    {
+      test: "every_bidama_passes_its_own_tests",
+      defined_in: "crates/blue-lang-pkg/tests/distribution.rs",
+      held_in: "nix/project.nix",
+      holder: "name = \"bidama-test-${n}\";"
+    },
+    {
+      test: "yomi_lex_agrees_with_the_rust_lexer_over_every_blue_file",
+      **reader
+    },
+    {
+      test: "yomi_parse_agrees_with_the_rust_parser_on_every_snippet_of_the_slice",
+      **reader
+    },
+    {test: "yomi_parse_refuses_what_the_rust_parser_refuses", **reader},
+    {test: "yomi_parse_reads_a_corpus_file_identically_or_refuses_it", **reader}
+  ]
+end
+
+@doc """
+land_args: The `cargo test` arguments of a run on `ref`: on a land ref the
+tests held_elsewhere are skipped, since the land's flake checks run them, unless
+`skip` is "off"; on any other ref, main and the nightly among them, the
+arguments stand as given, so every test still runs there. Empty arguments stay
+empty.
+
+    land_args("--workspace --no-fail-fast", "main", "") #=> "--workspace --no-fail-fast"
+    land_args("", "land/x", "") #=> ""
+    starts_with?(land_args("--workspace", "land/x", ""), "--workspace -- --skip every_bidama_passes_its_own_tests") #=> true
+"""
+def land_args(args, ref, skip)
+  if args == "" or not starts_with?(ref, "land/") or skip == "off"
+    args
+  else
+    join(
+      append(
+        [args, "--"],
+        flat_map(held_elsewhere, (h) -> ["--skip", h[:test]])
+      ),
+      " "
+    )
   end
 end
 
@@ -262,10 +326,18 @@ def main()
     verify(argv_get(1))
   elsif count(argv) == 2 and first(argv) == "--test-args"
     write_stdout(test_args(argv_get(1)))
+  elsif count(argv) == 3 and first(argv) == "--test-args"
+    write_stdout(
+      land_args(
+        test_args(argv_get(1)),
+        argv_get(2),
+        getenv("BLUE_LAND_SKIP_HELD", "")
+      )
+    )
   elsif argv == ["--prove"]
     prove
   else
-    say("gen/proof.b --prove | --verify <rev> | --test-args <proven>")
+    say("gen/proof.b --prove | --verify <rev> | --test-args <proven> [<ref>]")
     exit_with(2)
   end
 end
@@ -308,6 +380,35 @@ test "a proven commit runs only the crates its proof does not cover, and an unpr
   assert test_args("") == "--workspace --no-fail-fast"
   assert suite_command ==
     "CARGO_BUILD_JOBS=8 nix develop -c cargo test --workspace --exclude blue-lang-wasm"
+end
+
+test "a land skips only the tests a flake check of the same run holds, and every other ref runs them"
+  whole = test_args("false")
+  landed = land_args(whole, "land/batch-x", "")
+  assert starts_with?(landed, "#{whole} -- ")
+  assert count(split(landed, "--skip ")) == count(held_elsewhere) + 1
+  assert every?((h) -> contains?(landed, "--skip #{h[:test]}"), held_elsewhere)
+  assert land_args(whole, "main", "") == whole
+  assert land_args(whole, "land/x", "off") == whole
+  assert land_args("", "land/x", "") == ""
+end
+
+test "every held test is defined where its row says, and the check that holds it is declared", {
+  allow: %i[environment filesystem]
+}
+  root = getenv("GEN_ROOT", cwd)
+  undefined = reject(
+    fn(h)
+      contains?(read_file(path_join(root, h[:defined_in])), "fn #{h[:test]}()")
+    end,
+    held_elsewhere
+  )
+  unheld = reject(
+    (h) -> contains?(read_file(path_join(root, h[:held_in])), h[:holder]),
+    held_elsewhere
+  )
+  assert map((h) -> h[:test], undefined) == []
+  assert map((h) -> h[:test], unheld) == []
 end
 
 test "the note names the command it proves and counts its binaries"

@@ -106,7 +106,7 @@ it; `blue explain --list` lists them.
 | B0089 | tautological-assertion | error | a test of a bidama asserts something the code could fail: never a bare literal, never one expression compared with itself |
 | B0090 | untargeted-definition | error | each definition of a bidama is named by a test of its file: called, referenced, or its `target:` |
 | B0091 | unexpected-raise | error | each tag a definition of a bidama raises is named by a test of its file, the way a test expects it |
-| B0092 | unstaged-check | error | the program of a Bluefile `check` row is gated at a declared stage: its row names `stage:` (`:push`, `:ci` or `:release`) |
+| B0092 | unstaged-check | error | the program of a Bluefile `check` row is gated at a declared stage: its row names `stage:` (`:push`, `:ci`, `:post_merge` or `:release`) |
 | B0093 | unsliced-assertion | error | each assertion of a test of a bidama reads code: its backward slice, through the test's own bindings, reaches a definition or a builtin, not only literals |
 | B0094 | unbuilt-variant | error | each arm of a union a bidama declares is constructed by a test of its file |
 | B0095 | optional-shape-untested | error | a definition with optional parameters that the tests of its file call is called with every optional argument given and with one left out |

@@ -1,0 +1,134 @@
+---
+kind: explanation
+summary: the canonical blue-seam specification — the tiered ABI, per-backend constraints hardened by verification research, and the conformance mapping
+---
+
+# BLUE-SEAM — the canonical flat ABI specification
+
+Status: **SPEC** (operator, 2026-11-30; the feature set and per-backend
+constraints are the operator's verified research, hardened by prior-art
+verification against rkyv/rel, Cap'n Proto, FlatBuffers, the eBPF verifier,
+WGSL's uniformity analysis and Cranelift's ABI gaps — receipts inline).
+This is Phase 2's working spec: [`BACKENDS-PLAN.md`](BACKENDS-PLAN.md) owns
+the phase, [`BACKENDS-ABI.md`](BACKENDS-ABI.md) owns the proof, this owns
+the ABI itself. The freeze law holds for implementation.
+
+## 0. The golden rule — two tiers over one byte format
+
+**Tier 0 (universal fixed subset)**: 16-byte aligned, fixed-stride structs,
+fixed arrays, little-endian scalars. Readable by every backend — including
+eBPF and GPUs.
+**Tier 1 (rich relative-offset subset)**: adds 1/2/4-byte relative
+offsets, inline variable-sized enums, strings, nested slices. Readable
+zero-copy by Rust, Cranelift, LLVM, heapless and WASM.
+
+Tier 0 is a strict subset of Tier 1: a packet parsed in eBPF (Tier 0)
+embeds directly inside a richer message (Tier 1) without copying or
+reformatting a byte. The embedding law: a Tier 0 block sits at a
+16-byte-aligned offset inside its parent, its length carried alongside
+like any field's — the parent's relative offset points at it exactly as
+it points at other data.
+
+**Verification receipts for the tier split**: FlatBuffers has a verifier
+but only the C/C++ implementations ship it — other bindings parse
+untrusted buffers blind; SBE ships none at all. blue-seam's Tier 0
+exists so the weakest verifier (eBPF, kernel) and the strongest one
+(blue's own O(N) pass) read the SAME bytes — the verification asymmetry
+of prior art never becomes blue's.
+
+## 1. Memory layout — position-independent, dense, aligned
+
+| Law | Spec | Receipt / trap closed |
+|---|---|---|
+| Fixed-width scalars | u8..u64, i8..i64, f32, f64, bool — fixed size, little-endian, deterministic C-like alignment. **No usize/isize in the ABI** | layouts bit-identical across wasm32 and x86_64/arm64. eBPF is host-endian: LE is safe on every platform it runs in practice; a BE-host deployment would need byteswap — named, not silently assumed |
+| 16-byte base alignment | every seam buffer starts on a 16-byte boundary | matches rkyv's archive alignment, SIMD/GPU vec4 loads — any backend loads aligned without faulting or penalty |
+| Narrow relative offsets | variable-length fields use signed/unsigned relative byte offsets (1/2/4 bytes) from the field's OWN address, rkyv-RelPtr style | position-independent: mmap anywhere, memcpy into wasm linear memory, cross-process — zero fixups. The IR layouter picks the width by REACH analysis (1-byte reaches ±127B: only very short inline data; 2-byte caps at 64KiB — a hardening trap named so the layouter never guesses) |
+| Inline variable-sized enums | an enum occupies only its active variant's bytes, not the largest | L1 density; goose-style fixed-stride structs remain available for O(1) indexing and eBPF/GPU compat |
+| No vtables on hot paths | unlike FlatBuffers, no per-object vtables — both sides compiled from the same blue-ir type hash, field access is one `*(base+offset)` load | closes the FlatBuffers class: vtable indirection per field, and the verifier-coverage gap (only C/C++ ship verifiers) |
+| Canonical preorder form | one deterministic single-segment preorder layout rule, Cap'n Proto style | BLAKE3-hashing, signing and blue replay work WITHOUT re-encoding. The malleability trap named: a signed buffer is immutable — re-encoding loses the signature linkage, so the verifier ALSO checks canonical form when the buffer is signed |
+
+## 2. Ownership and transfer — shared nothing
+
+| Mechanism | Spec | Trap closed |
+|---|---|---|
+| Borrowed loan (`&SeamSlice`) | caller allocates on its own data stack/arena, passes (ptr, len) read-only, reclaims O(1) | zero allocations, zero copies. LLVM marks borrowed inputs `readonly noalias` — unlocking vectorization ACROSS the seam; the borrow discipline makes the annotation true by construction, not UB-by-accident |
+| Owned transfer (`OwnedSeamBuf`) | for async/OTP messages and returns outliving the call: the contiguous block transfers to the callee (or an atomic block-pool index in shared memory) | no backend touches another's allocator or refcount — the Arc-cannot-cross-wasm trap closed at the type level |
+| In-place destination construction | `fn parse(in: SeamSlice, out: &mut SeamCursor)` — the caller's memory, written directly | zero intermediate copies; the heapless zone's stack is the seam buffer |
+| No cross-seam cycles | cyclic relative offsets FORBIDDEN — every buffer is a strict DAG/tree | linear-time validation, deterministic reclamation. The verifier battery's fault rows include cyclic offsets explicitly |
+
+## 3. Calling convention and control flow
+
+- **Register-first fast path**: scalars and small fixed results (≤16-32
+  bytes) pass in registers via the fixed convention (extern "C"/SysV/
+  AAPCS64); anything larger goes as a (ptr, len) seam slice.
+- **Explicit trap channel**: no unwinding, no setjmp/longjmp across seams
+  (both break on WASM/eBPF). Every fallible call returns a tagged Result
+  or writes a structured trap code to a fixed status slot.
+- **Re-entrancy and fuel**: seam depth tracked; an explicit fuel/budget
+  counter passes into untrusted or sandboxed zones — a runaway callee
+  cannot starve the host.
+
+## 4. Security, validation, capabilities
+
+- **Linear-time untrusted verifier**: one O(N) pass checks alignment,
+  offset bounds, non-overlap, acyclicity, UTF-8 and enum tags. Trusted
+  seam (compiled↔compiled): skipped, zero cost. Untrusted seam (wasm,
+  network, third-party bidama): one pass, then reads are zero-copy.
+  The verifier is ITERATIVE, never recursive — heapless-compatible by
+  construction. (Receipt: rkyv's bytecheck and FlatBuffers' generated
+  verifiers validate before access; SBE ships nothing — blue's verifier
+  is one program, not per-binding.)
+- **Opaque capability handles**: non-flattenable resources (sockets, fds,
+  virtualize clocks, OTP pids) cross as opaque 32/64-bit integer handles.
+- **Capability context pointer (cap_ctx)**: every zone receives ONLY the
+  function pointers for capabilities granted by `--allow` and the
+  Bluefile. Disallowed capabilities are absent from the vtable and
+  unlinked — the DUCKDB-DOOR discipline (capability vtables across one
+  auditable boundary) applied to every seam.
+- **IR type-hash handshake**: every boundary embeds a 64/128-bit hash of
+  the exact blue-ir type layout — mismatched versions fail at load time,
+  never silently misread.
+
+## 5. The backend map — each backend's subset (hardened)
+
+| Backend | Constraint (the hardest wall) | What it consumes of blue-seam |
+|---|---|---|
+| B0/B1 dynamic Rust runtime | Arc refcounts cannot cross into non-Rust backends; cannot hold pointers into transient native stacks | marshals Sexp↔SeamBuf once at the boundary; holds `OwnedSeamBuf` as an opaque byte-backed Sexp variant — forwards buffers between native zones WITHOUT unpacking |
+| B7 heapless (goose) | compiler-managed data stacks, stack-pointer reset, no global allocator; references must survive stack growth | native fit: the goose data stack IS the seam buffer; in-place destination construction + borrowed (ptr,len) loans = zero-copy calls |
+| B4 Cranelift (dev/JIT) | strict alignment, explicit conventions; limited exotic SIMD/register-passing support — no full C-ABI struct-argument support on ARM64 (wasmtime #11951), C-ABI divergences from LLVM remain (rustc_codegen_cranelift, June 2025) | consumes blue-ir directly; standard C/fastcc register passing for small values, (ptr, len, cap_ctx) for seam calls — the ABI never asks Cranelift for the conventions it lacks |
+| B5 LLVM (release/AOT) | alias analysis breaks on ambiguous mutability; UB on unaligned/OOB pointer arithmetic | borrowed SeamSlice inputs marked `readonly noalias`, out-cursors `noalias` — full vectorization and DSE across seam boundaries, legal because the borrow discipline guarantees the annotations |
+| B2 wasm32 (zero-import) | isolated 32-bit linear memory; cannot dereference 64-bit host pointers; explicit copy or shared WebAssembly.Memory view | because offsets are 32-bit-safe and no usize: ONE memcpy into wasm linear memory makes the whole graph readable, zero fixups |
+| B6 kernel eBPF | verifier-checked bounded stack (512 bytes), bounded loops only (kernel 5.3+), pointer arithmetic must stay provably in-bounds, ctx-field access size/alignment checked | the Tier 0 fixed-stride subset ONLY (fixed structs, bounded arrays, no variable-length relative hops); maps 1:1 onto ringbufs and XDP packet buffers, zero copies |
+| B8 GPU/NPU (SPIR-V/WGSL/Metal/CUDA) | divergent branching kills throughput; 16-byte vec4 alignment; no recursion, no dynamic allocation; WGSL pointer types parameterized by address space with uniformity analysis | the fixed-stride, 16-byte-aligned SoA subset of Tier 0. On Apple Silicon / UMA platforms, CPU and GPU read the SAME physical buffer with zero copies (Metal `.shared` storage is the native fit); on discrete GPUs the zero-copy claim is UMA-only and the spec says so |
+
+**B8 extends the BACKENDS-ABI census**: the GPU/NPU row joins the matrix
+with its own corpus subset (the fixed-stride Tier 0 rows) once a GPU
+placement exists.
+
+## 6. Conformance mapping (how BACKENDS-ABI's properties test this spec)
+
+| Property | Locks | Spec section |
+|---|---|---|
+| S1 round-trip | the canonical preorder form makes `flat(sexp_to_flat(s)) == s` byte-stable | §1.6 |
+| S2 verifier soundness | the fault battery (cyclic offsets, OOB, misalignment, bad tags, invalid UTF-8, trailing garbage, non-canonical padding on signed buffers) | §2 no-cycles + §4 verifier |
+| S3 triangle | zero-copy exchange: B_i emits, B_j consumes — wasm's one-memcpy proof, UMA GPU's same-physical-buffer proof | §5 per-backend rows |
+| S4 determinism | little-endian + canonical form = identical receipts on every backend | §1.1, §1.6 |
+| S5 capability wall | cap_ctx vtable injection; disallowed capabilities unlinked; typed refusal naming the capability | §4 |
+| S6 cost honesty | register-first fast path counted; seam-crossing costs in check match runtime | §3 |
+
+## 7. What the verification research changed
+
+- **The 1-byte offset width is restricted by reach**, not offered
+  unconditionally — rkyv's RelPtr carries explicit metadata for the same
+  reason; blue's layouter does reach analysis instead of runtime metadata.
+- **eBPF gets Tier 0 ONLY** — relative-offset chasing is statically
+  unprovable to the kernel verifier; the spec says so instead of hoping.
+- **GPU zero-copy is UMA-conditional** — Apple Silicon's `.shared`
+  storage and the metal-usm pattern are the receipt; discrete GPUs need
+  staging copies, and the corpus's GPU rows (when they exist) declare the
+  platform.
+- **The canonical-form check joins the verifier for signed buffers** —
+  closing the re-encoding malleability trap the signing law would
+  otherwise open.
+- **Cranelift's ABI gaps are respected by design** — the seam never asks
+  for struct-argument passing or exotic vector conventions it lacks.

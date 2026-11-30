@@ -12,14 +12,20 @@ pub enum SeamCmd {
         about = "S1: marshal every corpus value through the seam — emit, verify, read back, compare structurally, and re-emit to compare bytes. The receipt is green only when every row round-trips and the canonical emission is byte-stable"
     )]
     Roundtrip {
-        #[arg(value_name = "VALUES_JSON", help = "the value battery's receipt (rows with a wire column)")]
+        #[arg(
+            value_name = "VALUES_JSON",
+            help = "the value battery's receipt (rows with a wire column)"
+        )]
         values: PathBuf,
     },
     #[command(
         about = "S2: derive the deterministic fault rows from the corpus buffers — bit flips at declared offsets (version byte, node pad, relative-offset high bit, length high bit), cyclic zero offsets, overlapping regions, misaligned targets, invalid UTF-8, trailing garbage — and refuse every one with its typed refusal. The receipt is green only when no row is accepted"
     )]
     Battery {
-        #[arg(value_name = "VALUES_JSON", help = "the value battery's receipt (rows with a wire column)")]
+        #[arg(
+            value_name = "VALUES_JSON",
+            help = "the value battery's receipt (rows with a wire column)"
+        )]
         values: PathBuf,
     },
 }
@@ -33,9 +39,10 @@ pub fn run(cmd: SeamCmd) -> Result<ExitCode, String> {
 
 fn read_rows(path: &PathBuf) -> Result<Vec<(String, Value)>, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let json: Json =
-        serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-    let rows = json.as_array().ok_or("the values receipt is not an array")?;
+    let json: Json = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+    let rows = json
+        .as_array()
+        .ok_or("the values receipt is not an array")?;
     let mut out = Vec::new();
     for row in rows {
         let name = row
@@ -46,8 +53,8 @@ fn read_rows(path: &PathBuf) -> Result<Vec<(String, Value)>, String> {
         let Some(wire) = row.get("wire") else {
             continue;
         };
-        let value = blue_seam::marshal::wire_to_value(wire)
-            .map_err(|e| format!("{name}: wire: {e}"))?;
+        let value =
+            blue_seam::marshal::wire_to_value(wire).map_err(|e| format!("{name}: wire: {e}"))?;
         out.push((name, value));
     }
     Ok(out)
@@ -64,23 +71,29 @@ fn roundtrip(path: &PathBuf) -> Result<ExitCode, String> {
             let (bytes, layout) = blue_seam::to_flat(&ty, value, &mut budget)?;
             let verified = blue_seam::verify(&bytes, &ty, &mut budget)?;
             if verified.layout != layout {
-                return Err(Fault::Marshal(blue_seam::fault::MarshalRefusal::TypeMismatch {
-                    expected: "verifier layout".to_string(),
-                    found: "writer layout".to_string(),
-                }));
+                return Err(Fault::Marshal(
+                    blue_seam::fault::MarshalRefusal::TypeMismatch {
+                        expected: "verifier layout".to_string(),
+                        found: "writer layout".to_string(),
+                    },
+                ));
             }
             let back = blue_seam::marshal::flat_to_sexp(&bytes, &verified)?;
             let (again, _) = blue_seam::to_flat(&ty, &back, &mut budget)?;
             if again != bytes {
-                return Err(Fault::Marshal(blue_seam::fault::MarshalRefusal::TypeMismatch {
-                    expected: "canonical emission".to_string(),
-                    found: "re-emitted bytes differ".to_string(),
-                }));
+                return Err(Fault::Marshal(
+                    blue_seam::fault::MarshalRefusal::TypeMismatch {
+                        expected: "canonical emission".to_string(),
+                        found: "re-emitted bytes differ".to_string(),
+                    },
+                ));
             }
             Ok(())
         })();
         match outcome {
-            Ok(()) => receipts.push(json!({"name": name, "ok": true, "bytes": bytes_hex(&ty, value)})),
+            Ok(()) => {
+                receipts.push(json!({"name": name, "ok": true, "bytes": bytes_hex(&ty, value)}))
+            }
             Err(e) => failures.push(json!({"name": name, "fault": e.to_string()})),
         }
     }
@@ -93,7 +106,10 @@ fn roundtrip(path: &PathBuf) -> Result<ExitCode, String> {
     if failures.is_empty() {
         Ok(ExitCode::SUCCESS)
     } else {
-        Err(format!("S1: {} row(s) failed the round-trip", failures.len()))
+        Err(format!(
+            "S1: {} row(s) failed the round-trip",
+            failures.len()
+        ))
     }
 }
 
@@ -125,16 +141,17 @@ fn battery(path: &PathBuf) -> Result<ExitCode, String> {
         let Some(first) = layout.nodes.first() else {
             continue;
         };
-        let mut add = |suffix: &str, expect: &'static str, signed: bool, mutate: &dyn Fn(&mut Vec<u8>)| {
-            let mut buffer = bytes.clone();
-            mutate(&mut buffer);
-            fault_rows.push(Row {
-                name: format!("{name}/{suffix}"),
-                expect,
-                buffer,
-                signed,
-            });
-        };
+        let mut add =
+            |suffix: &str, expect: &'static str, signed: bool, mutate: &dyn Fn(&mut Vec<u8>)| {
+                let mut buffer = bytes.clone();
+                mutate(&mut buffer);
+                fault_rows.push(Row {
+                    name: format!("{name}/{suffix}"),
+                    expect,
+                    buffer,
+                    signed,
+                });
+            };
         let pad = (first.slot_pos + 1) as usize;
         add("version", "bad_version", false, &|b| b[0] ^= 1);
         add("pad", "non_canonical", false, &|b| b[pad] ^= 1);
@@ -142,7 +159,9 @@ fn battery(path: &PathBuf) -> Result<ExitCode, String> {
         add("trailing", "non_canonical", false, &|b| b.push(0x41));
         if let Some(node) = layout.nodes.iter().find(|n| is_reference(n.tag)) {
             let rel_at = (node.slot_pos + NODE_HEADER) as usize;
-            add("rel-negative", "oob_offset", false, &|b| b[rel_at + 3] ^= 0x80);
+            add("rel-negative", "oob_offset", false, &|b| {
+                b[rel_at + 3] ^= 0x80
+            });
             add("len-huge", "oob_offset", false, &|b| b[rel_at + 7] ^= 0x80);
             add("cyclic", "non_canonical", false, &|b| {
                 b[rel_at..rel_at + 4].copy_from_slice(&0i32.to_le_bytes())
@@ -157,7 +176,8 @@ fn battery(path: &PathBuf) -> Result<ExitCode, String> {
             let target = v0.target as usize;
             add("bad-utf8", "bad_utf8", false, &|b| b[target] ^= 0x80);
         }
-        if let (Some(v0), Some(victim)) = (strings.first(), strings.iter().max_by_key(|n| n.target)) {
+        if let (Some(v0), Some(victim)) = (strings.first(), strings.iter().max_by_key(|n| n.target))
+        {
             let start = victim.target as usize;
             let end = start + v0.len as usize;
             let rel = victim.target as i64 - (v0.slot_pos + NODE_HEADER) as i64;
@@ -172,11 +192,7 @@ fn battery(path: &PathBuf) -> Result<ExitCode, String> {
                 });
             }
         }
-        if let Some(list) = layout
-            .nodes
-            .iter()
-            .find(|n| n.tag == TAG_LIST && n.len > 0)
-        {
+        if let Some(list) = layout.nodes.iter().find(|n| n.tag == TAG_LIST && n.len > 0) {
             let rel_at = (list.slot_pos + NODE_HEADER) as usize;
             let rel = list.rel as i32;
             add("misaligned", "bad_alignment", false, &|b| {
@@ -238,8 +254,12 @@ fn refusal_name(fault: &Fault) -> String {
         Fault::Verify(blue_seam::fault::VerifyRefusal::OobOffset { .. }) => "oob_offset".into(),
         Fault::Verify(blue_seam::fault::VerifyRefusal::BadTag { .. }) => "bad_tag".into(),
         Fault::Verify(blue_seam::fault::VerifyRefusal::Overlap { .. }) => "overlap".into(),
-        Fault::Verify(blue_seam::fault::VerifyRefusal::NonCanonical { .. }) => "non_canonical".into(),
-        Fault::Verify(blue_seam::fault::VerifyRefusal::BadAlignment { .. }) => "bad_alignment".into(),
+        Fault::Verify(blue_seam::fault::VerifyRefusal::NonCanonical { .. }) => {
+            "non_canonical".into()
+        }
+        Fault::Verify(blue_seam::fault::VerifyRefusal::BadAlignment { .. }) => {
+            "bad_alignment".into()
+        }
         Fault::Verify(blue_seam::fault::VerifyRefusal::BadUtf8 { .. }) => "bad_utf8".into(),
         Fault::Verify(blue_seam::fault::VerifyRefusal::BadVersion { .. }) => "bad_version".into(),
         other => format!("{other}"),

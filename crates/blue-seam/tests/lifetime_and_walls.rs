@@ -2,8 +2,8 @@ use blue_seam::fault::Fault;
 use blue_seam::ty::SeamType;
 use blue_seam::{Grantor, OwnedSeamBuf, SeamBudget, SeamCursor, SeamSlice};
 use std::panic::AssertUnwindSafe;
-use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
+use std::sync::Arc;
 use tatara_lisp_eval::Value;
 
 fn extern_fn(thunk: usize) -> usize {
@@ -12,7 +12,10 @@ fn extern_fn(thunk: usize) -> usize {
 
 #[test]
 fn a_loan_borrowed_from_its_owner_cannot_outlive_it() {
-    let buf = OwnedSeamBuf::from_bytes(&SeamType::Value, vec![1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    let buf = OwnedSeamBuf::from_bytes(
+        &SeamType::Value,
+        vec![1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    );
     let loan: SeamSlice<'_> = buf.loan();
     assert_eq!(loan.len(), buf.as_slice().len());
     drop(loan);
@@ -72,7 +75,9 @@ fn the_cursor_writes_into_caller_memory() {
     let mut budget = SeamBudget::new();
     let mut scratch = vec![0u8; 512];
     let mut cursor = SeamCursor::new(&mut scratch);
-    cursor.write(&ty, &Value::Int(7), &mut budget).expect("write");
+    cursor
+        .write(&ty, &Value::Int(7), &mut budget)
+        .expect("write");
     let written = cursor.finish().expect("finish");
     let verified = blue_seam::verify(written, &ty, &mut budget).expect("verify");
     let back = blue_seam::read::to_value(written, &verified).expect("read");
@@ -108,30 +113,22 @@ fn an_unlinked_capability_refuses_by_name() {
 
 #[test]
 fn the_type_hash_is_stable_and_discriminating() {
-    let a = blue_seam::hash::type_hash(&SeamType::Struct(vec![
-        blue_seam::ty::StructField {
-            name: "x".into(),
-            ty: SeamType::I64,
-        },
-    ]));
-    let b = blue_seam::hash::type_hash(&SeamType::Struct(vec![
-        blue_seam::ty::StructField {
-            name: "x".into(),
-            ty: SeamType::I64,
-        },
-    ]));
-    let c = blue_seam::hash::type_hash(&SeamType::Struct(vec![
-        blue_seam::ty::StructField {
-            name: "y".into(),
-            ty: SeamType::I64,
-        },
-    ]));
-    let d = blue_seam::hash::type_hash(&SeamType::Struct(vec![
-        blue_seam::ty::StructField {
-            name: "x".into(),
-            ty: SeamType::U64,
-        },
-    ]));
+    let a = blue_seam::hash::type_hash(&SeamType::Struct(vec![blue_seam::ty::StructField {
+        name: "x".into(),
+        ty: SeamType::I64,
+    }]));
+    let b = blue_seam::hash::type_hash(&SeamType::Struct(vec![blue_seam::ty::StructField {
+        name: "x".into(),
+        ty: SeamType::I64,
+    }]));
+    let c = blue_seam::hash::type_hash(&SeamType::Struct(vec![blue_seam::ty::StructField {
+        name: "y".into(),
+        ty: SeamType::I64,
+    }]));
+    let d = blue_seam::hash::type_hash(&SeamType::Struct(vec![blue_seam::ty::StructField {
+        name: "x".into(),
+        ty: SeamType::U64,
+    }]));
     assert_eq!(a, b);
     assert_ne!(a, c, "a field's name is part of the layout");
     assert_ne!(a, d, "a field's type is part of the layout");
@@ -189,16 +186,24 @@ fn a_read_past_the_buffer_faults_and_never_panics() {
         ("root past the end", bytes.clone(), u64::MAX - 4),
         ("truncated slot", bytes[..12].to_vec(), 8),
         ("truncated region", bytes[..30].to_vec(), 8),
-        ("huge count", {
-            let mut b = bytes.clone();
-            b[20..24].copy_from_slice(&u32::MAX.to_le_bytes());
-            b
-        }, 8),
-        ("negative offset", {
-            let mut b = bytes.clone();
-            b[16..20].copy_from_slice(&i32::MIN.to_le_bytes());
-            b
-        }, 8),
+        (
+            "huge count",
+            {
+                let mut b = bytes.clone();
+                b[20..24].copy_from_slice(&u32::MAX.to_le_bytes());
+                b
+            },
+            8,
+        ),
+        (
+            "negative offset",
+            {
+                let mut b = bytes.clone();
+                b[16..20].copy_from_slice(&i32::MIN.to_le_bytes());
+                b
+            },
+            8,
+        ),
     ];
     for (name, buf, root) in cases {
         let verified = blue_seam::Verified {
@@ -215,7 +220,10 @@ fn a_read_past_the_buffer_faults_and_never_panics() {
         let read = outcome.unwrap_or_else(|_| panic!("{name}: the reader panicked"));
         let err = read.expect_err(name);
         assert!(
-            matches!(err, Fault::Verify(blue_seam::fault::VerifyRefusal::OobOffset { .. })),
+            matches!(
+                err,
+                Fault::Verify(blue_seam::fault::VerifyRefusal::OobOffset { .. })
+            ),
             "{name}: {err:?}"
         );
     }

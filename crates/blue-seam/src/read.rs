@@ -151,13 +151,16 @@ impl<'b> Reader<'b> {
                 let stride = elem
                     .fixed_size()
                     .ok_or_else(|| mismatch(elem.to_string(), "variable-size element"))?;
-                Ok(align_up(cur, ty.align()?.max(1)).saturating_add(stride.saturating_mul(*len as u64)))
+                Ok(align_up(cur, ty.align()?.max(1))
+                    .saturating_add(stride.saturating_mul(*len as u64)))
             }
             SeamType::Enum(_) => {
                 let (payload, pat) = self.enum_payload(ty, align_up(cur, ENUM_ALIGN))?;
                 self.end_of(payload, pat)
             }
-            _ if ty.is_variable_node() => Ok(align_up(cur, NODE_SLOT_ALIGN).saturating_add(NODE_SIZE)),
+            _ if ty.is_variable_node() => {
+                Ok(align_up(cur, NODE_SLOT_ALIGN).saturating_add(NODE_SIZE))
+            }
             _ => Err(mismatch(ty.to_string(), "field")),
         }
     }

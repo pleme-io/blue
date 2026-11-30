@@ -165,42 +165,43 @@ fn write_scalar(buf: &mut Vec<u8>, at: u64, s: Scalar, value: &Value) -> Result<
 }
 
 fn scalar_bytes(s: Scalar, value: &Value) -> Result<Vec<u8>, Fault> {
-    let mismatch = |expected: String| Fault::Marshal(MarshalRefusal::TypeMismatch {
-        expected,
-        found: format!("{value:?}"),
-    });
+    let mismatch = |expected: String| {
+        Fault::Marshal(MarshalRefusal::TypeMismatch {
+            expected,
+            found: format!("{value:?}"),
+        })
+    };
     Ok(match s {
         Scalar::U8 => vec![u8_of(value).ok_or_else(|| mismatch("u8".into()))?],
         Scalar::U16 => (u16::try_from(int_of(value).ok_or_else(|| mismatch("u16".into()))?)
             .map_err(|_| mismatch("u16".into()))?)
-            .to_le_bytes()
-            .to_vec(),
+        .to_le_bytes()
+        .to_vec(),
         Scalar::U32 => (u32::try_from(int_of(value).ok_or_else(|| mismatch("u32".into()))?)
             .map_err(|_| mismatch("u32".into()))?)
-            .to_le_bytes()
-            .to_vec(),
+        .to_le_bytes()
+        .to_vec(),
         Scalar::U64 => (u64::try_from(int_of(value).ok_or_else(|| mismatch("u64".into()))?)
             .map_err(|_| mismatch("u64".into()))?)
-            .to_le_bytes()
-            .to_vec(),
+        .to_le_bytes()
+        .to_vec(),
         Scalar::I8 => (i8::try_from(int_of(value).ok_or_else(|| mismatch("i8".into()))?)
             .map_err(|_| mismatch("i8".into()))?)
-            .to_le_bytes()
-            .to_vec(),
+        .to_le_bytes()
+        .to_vec(),
         Scalar::I16 => (i16::try_from(int_of(value).ok_or_else(|| mismatch("i16".into()))?)
             .map_err(|_| mismatch("i16".into()))?)
-            .to_le_bytes()
-            .to_vec(),
+        .to_le_bytes()
+        .to_vec(),
         Scalar::I32 => (i32::try_from(int_of(value).ok_or_else(|| mismatch("i32".into()))?)
             .map_err(|_| mismatch("i32".into()))?)
-            .to_le_bytes()
-            .to_vec(),
+        .to_le_bytes()
+        .to_vec(),
         Scalar::I64 => int_of(value)
             .ok_or_else(|| mismatch("i64".into()))?
             .to_le_bytes()
             .to_vec(),
-        Scalar::F32 => (float_of(value)
-            .ok_or_else(|| mismatch("f32".into()))? as f32)
+        Scalar::F32 => (float_of(value).ok_or_else(|| mismatch("f32".into()))? as f32)
             .to_le_bytes()
             .to_vec(),
         Scalar::F64 => float_of(value)
@@ -367,10 +368,12 @@ fn emit_enum(ctx: &mut Emit, variants: &[crate::ty::Variant], value: &Value) -> 
     let idx = variants
         .iter()
         .position(|v| variant_matches(&v.ty, value))
-        .ok_or_else(|| Fault::Marshal(MarshalRefusal::TypeMismatch {
-            expected: "enum variant".to_string(),
-            found: format!("{value:?}"),
-        }))?;
+        .ok_or_else(|| {
+            Fault::Marshal(MarshalRefusal::TypeMismatch {
+                expected: "enum variant".to_string(),
+                found: format!("{value:?}"),
+            })
+        })?;
     let payload = &variants[idx].ty;
     let pa = payload_align(payload)?;
     let base = align_up(ctx.buf.len() as u64, ENUM_ALIGN);
@@ -410,10 +413,12 @@ fn map_get<'a>(value: &'a Value, name: &str) -> Result<&'a Value, Fault> {
         }));
     };
     m.get(&MapKey::Keyword(Arc::from(name.to_string())))
-        .ok_or_else(|| Fault::Marshal(MarshalRefusal::TypeMismatch {
-            expected: format!("field {name}"),
-            found: "absent".to_string(),
-        }))
+        .ok_or_else(|| {
+            Fault::Marshal(MarshalRefusal::TypeMismatch {
+                expected: format!("field {name}"),
+                found: "absent".to_string(),
+            })
+        })
 }
 
 fn variant_matches(ty: &SeamType, value: &Value) -> bool {
@@ -472,8 +477,7 @@ fn emit_variable_slot(
             let Value::List(l) = value else {
                 return Err(mismatch(ty.to_string(), value));
             };
-            len = u32::try_from(l.len())
-                .map_err(|_| too_large("list count", l.len() as u64))?;
+            len = u32::try_from(l.len()).map_err(|_| too_large("list count", l.len() as u64))?;
             pending_ty = match ty {
                 SeamType::List(elem) => SeamType::List(elem.clone()),
                 _ => SeamType::List(Box::new(SeamType::Value)),
@@ -483,8 +487,7 @@ fn emit_variable_slot(
             let Value::Map(m) = value else {
                 return Err(mismatch(ty.to_string(), value));
             };
-            len = u32::try_from(m.len())
-                .map_err(|_| too_large("map count", m.len() as u64))?;
+            len = u32::try_from(m.len()).map_err(|_| too_large("map count", m.len() as u64))?;
             pending_ty = SeamType::Value;
         }
         TAG_NIL => {}

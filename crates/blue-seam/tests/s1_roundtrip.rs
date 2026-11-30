@@ -18,12 +18,13 @@ fn value_eq(a: &Value, b: &Value) -> bool {
         (Value::List(x), Value::List(y)) => {
             let xs: Vec<Value> = x.iter().cloned().collect();
             let ys: Vec<Value> = y.iter().cloned().collect();
-            xs.len() == ys.len()
-                && xs.iter().zip(ys.iter()).all(|(a, b)| value_eq(a, b))
+            xs.len() == ys.len() && xs.iter().zip(ys.iter()).all(|(a, b)| value_eq(a, b))
         }
         (Value::Map(x), Value::Map(y)) => {
-            let mut xs: Vec<(MapKey, Value)> = x.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
-            let mut ys: Vec<(MapKey, Value)> = y.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+            let mut xs: Vec<(MapKey, Value)> =
+                x.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+            let mut ys: Vec<(MapKey, Value)> =
+                y.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
             xs.sort_by(|a, b| blue_seam::write::canonical_key_cmp(&a.0, &b.0));
             ys.sort_by(|a, b| blue_seam::write::canonical_key_cmp(&a.0, &b.0));
             xs.len() == ys.len()
@@ -45,7 +46,10 @@ fn s1(name: &str, value: &Value) -> Result<(), Fault> {
         "{name}: version byte missing"
     );
     let verified = verify(&bytes, &ty, &mut budget)?;
-    assert_eq!(verified.layout, layout, "{name}: verifier layout differs from writer layout");
+    assert_eq!(
+        verified.layout, layout,
+        "{name}: verifier layout differs from writer layout"
+    );
     let read_back = blue_seam::marshal::flat_to_sexp(&bytes, &verified)?;
     assert!(
         value_eq(value, &read_back),
@@ -69,7 +73,10 @@ fn corpus_rows() -> Vec<(String, Value)> {
         ("float-negative".into(), Value::Float(-2.75)),
         ("string-empty".into(), Value::Str(Arc::from(""))),
         ("string-single".into(), Value::Str(Arc::from("a"))),
-        ("string-ascii".into(), Value::Str(Arc::from("hello, world!"))),
+        (
+            "string-ascii".into(),
+            Value::Str(Arc::from("hello, world!")),
+        ),
         (
             "string-escaped".into(),
             Value::Str(Arc::from("tab\tquote\"backslash\\")),
@@ -108,15 +115,15 @@ fn corpus_rows() -> Vec<(String, Value)> {
                     Value::Int(2),
                     Value::list([
                         Value::Int(3),
-                        Value::list([
-                            Value::Int(4),
-                            Value::list([Value::Int(5)]),
-                        ]),
+                        Value::list([Value::Int(4), Value::list([Value::Int(5)])]),
                     ]),
                 ]),
             ]),
         ),
-        ("map-empty".into(), Value::map(Vec::<(MapKey, Value)>::new())),
+        (
+            "map-empty".into(),
+            Value::map(Vec::<(MapKey, Value)>::new()),
+        ),
         (
             "map-single".into(),
             Value::map([(MapKey::Keyword(Arc::from("a")), Value::Int(1))]),
@@ -158,7 +165,10 @@ fn corpus_rows() -> Vec<(String, Value)> {
         (
             "record-point".into(),
             Value::map([
-                (MapKey::Keyword(Arc::from("$record")), Value::Str(Arc::from("point(x,y)"))),
+                (
+                    MapKey::Keyword(Arc::from("$record")),
+                    Value::Str(Arc::from("point(x,y)")),
+                ),
                 (MapKey::Keyword(Arc::from("x")), Value::Int(1)),
                 (MapKey::Keyword(Arc::from("y")), Value::Int(2)),
             ]),
@@ -166,8 +176,14 @@ fn corpus_rows() -> Vec<(String, Value)> {
         (
             "record-unicode".into(),
             Value::map([
-                (MapKey::Keyword(Arc::from("$record")), Value::Str(Arc::from("point(x,y)"))),
-                (MapKey::Keyword(Arc::from("x")), Value::Str(Arc::from("café"))),
+                (
+                    MapKey::Keyword(Arc::from("$record")),
+                    Value::Str(Arc::from("point(x,y)")),
+                ),
+                (
+                    MapKey::Keyword(Arc::from("x")),
+                    Value::Str(Arc::from("café")),
+                ),
                 (MapKey::Keyword(Arc::from("y")), Value::Float(0.5)),
             ]),
         ),
@@ -209,7 +225,10 @@ fn s1_over_wire_json_rows() {
         ("str", r#"{"$t":"str","v":"café 🐸"}"#),
         ("kw", r#"{"$t":"kw","v":"done"}"#),
         ("sym", r#"{"$t":"sym","v":"sym-name"}"#),
-        ("list", r#"{"$t":"list","e":[{"$t":"int","v":1},{"$t":"list","e":[{"$t":"str","v":"two"}]}]}"#),
+        (
+            "list",
+            r#"{"$t":"list","e":[{"$t":"int","v":1},{"$t":"list","e":[{"$t":"str","v":"two"}]}]}"#,
+        ),
         (
             "map",
             r#"{"$t":"map","e":[[{"$t":"kw","v":"a"},{"$t":"int","v":1}],[{"$t":"str","v":"k"},{"$t":"kw","v":"fast"}]]}"#,
@@ -246,7 +265,11 @@ fn typed_struct_round_trip_is_fixed_layout() {
     value.insert("x", Value::Int(-7));
     value.insert("y", Value::Float(2.5));
     value.insert("tag", Value::Str(Arc::from("hello")));
-    let v = Value::map(value.into_iter().map(|(k, v)| (MapKey::Keyword(Arc::from(k)), v)));
+    let v = Value::map(
+        value
+            .into_iter()
+            .map(|(k, v)| (MapKey::Keyword(Arc::from(k)), v)),
+    );
     let mut budget = SeamBudget::new();
     let (bytes, layout) = blue_seam::to_flat(&ty, &v, &mut budget).expect("emit");
     let verified = verify(&bytes, &ty, &mut budget).expect("verify");
@@ -254,7 +277,10 @@ fn typed_struct_round_trip_is_fixed_layout() {
     let x = blue_seam::read::struct_field(&bytes, &ty, verified.root, "x").expect("x");
     assert!(value_eq(&Value::Int(-7), &x), "x field: {x:?}");
     let tag = blue_seam::read::struct_field(&bytes, &ty, verified.root, "tag").expect("tag");
-    assert!(value_eq(&Value::Str(Arc::from("hello")), &tag), "tag field: {tag:?}");
+    assert!(
+        value_eq(&Value::Str(Arc::from("hello")), &tag),
+        "tag field: {tag:?}"
+    );
     assert!(!ty.is_tier0(), "a struct with a string field is Tier 1");
 }
 
@@ -279,7 +305,11 @@ fn reach_analysis_picks_the_narrowest_width() {
     value.insert("near", Value::Str(Arc::from("n")));
     value.insert("big", Value::Str(Arc::from(big)));
     value.insert("far", Value::Str(Arc::from("f")));
-    let v = Value::map(value.into_iter().map(|(k, v)| (MapKey::Keyword(Arc::from(k)), v)));
+    let v = Value::map(
+        value
+            .into_iter()
+            .map(|(k, v)| (MapKey::Keyword(Arc::from(k)), v)),
+    );
     let mut budget = SeamBudget::new();
     let (bytes, layout) = blue_seam::to_flat(&ty, &v, &mut budget).expect("emit");
     verify(&bytes, &ty, &mut budget).expect("verify");

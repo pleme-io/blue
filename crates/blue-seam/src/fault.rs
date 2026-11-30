@@ -110,7 +110,10 @@ impl fmt::Display for LayoutRefusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Unreachable { slot, target } => {
-                write!(f, "unreachable: slot {slot} cannot reach target {target} in 4 bytes")
+                write!(
+                    f,
+                    "unreachable: slot {slot} cannot reach target {target} in 4 bytes"
+                )
             }
             Self::EnumPayloadNotFixed { ty } => {
                 write!(f, "enum payload not fixed: {ty}")
@@ -134,7 +137,11 @@ impl fmt::Display for VerifyRefusal {
                 write!(f, "bad_tag: at {at} tag {tag}, expected {expected}")
             }
             Self::Overlap { a, b } => {
-                write!(f, "overlap: [{}, {}) and [{}, {})", a.start, a.end, b.start, b.end)
+                write!(
+                    f,
+                    "overlap: [{}, {}) and [{}, {})",
+                    a.start, a.end, b.start, b.end
+                )
             }
             Self::NonCanonical { at, why } => write!(f, "non_canonical: at {at} {why}"),
             Self::BadAlignment { at, align } => {
@@ -156,7 +163,10 @@ impl fmt::Display for NonCanonical {
                 write!(f, "mispositioned: expected {expected}, found {found}")
             }
             Self::TrailingGarbage { expected_end, end } => {
-                write!(f, "trailing garbage: ends at {end}, structure ends at {expected_end}")
+                write!(
+                    f,
+                    "trailing garbage: ends at {end}, structure ends at {expected_end}"
+                )
             }
         }
     }

@@ -7,7 +7,7 @@ use blue_lang_check::Ty;
 use blue_lang_ir::{Module, RecordDef, UnionDef};
 
 use crate::fault::{Fault, LayoutRefusal};
-use crate::ty::{StructField, SeamType, Variant};
+use crate::ty::{SeamType, StructField, Variant};
 
 pub fn seam_type_of_ty(ty: &Ty) -> Result<SeamType, Fault> {
     Ok(match ty {
@@ -79,17 +79,21 @@ pub fn seam_type_of_module(module: &Module, ty: &Ty) -> Result<SeamType, Fault> 
             .records
             .iter()
             .find(|r| r.name == *name)
-            .ok_or_else(|| Fault::Layout(LayoutRefusal::UnsupportedType {
-                ty: format!("record {name}"),
-            }))
+            .ok_or_else(|| {
+                Fault::Layout(LayoutRefusal::UnsupportedType {
+                    ty: format!("record {name}"),
+                })
+            })
             .and_then(seam_type_of_record),
         Ty::Union(name, _) => module
             .unions
             .iter()
             .find(|u| u.name == *name)
-            .ok_or_else(|| Fault::Layout(LayoutRefusal::UnsupportedType {
-                ty: format!("union {name}"),
-            }))
+            .ok_or_else(|| {
+                Fault::Layout(LayoutRefusal::UnsupportedType {
+                    ty: format!("union {name}"),
+                })
+            })
             .and_then(seam_type_of_union),
         other => seam_type_of_ty(other),
     }

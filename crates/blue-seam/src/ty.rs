@@ -136,8 +136,17 @@ impl SeamType {
 
     pub fn is_tier0(&self) -> bool {
         match self {
-            Self::U8 | Self::U16 | Self::U32 | Self::U64 | Self::I8 | Self::I16 | Self::I32
-            | Self::I64 | Self::F32 | Self::F64 | Self::Bool => true,
+            Self::U8
+            | Self::U16
+            | Self::U32
+            | Self::U64
+            | Self::I8
+            | Self::I16
+            | Self::I32
+            | Self::I64
+            | Self::F32
+            | Self::F64
+            | Self::Bool => true,
             Self::FixedArray { elem, .. } => elem.is_tier0(),
             Self::Struct(fields) => fields.iter().all(|f| f.ty.is_tier0()),
             _ => false,
@@ -150,9 +159,12 @@ impl SeamType {
             Self::U16 | Self::I16 => 2,
             Self::U32 | Self::I32 | Self::F32 => 4,
             Self::U64 | Self::I64 | Self::F64 => 8,
-            Self::Str | Self::Bytes | Self::Keyword | Self::Symbol | Self::List(_) | Self::Value => {
-                NODE_SLOT_ALIGN
-            }
+            Self::Str
+            | Self::Bytes
+            | Self::Keyword
+            | Self::Symbol
+            | Self::List(_)
+            | Self::Value => NODE_SLOT_ALIGN,
             Self::FixedArray { elem, .. } => elem.align()?,
             Self::Struct(fields) => fields
                 .iter()
@@ -178,9 +190,12 @@ impl SeamType {
             Self::U16 | Self::I16 => Some(2),
             Self::U32 | Self::I32 | Self::F32 => Some(4),
             Self::U64 | Self::I64 | Self::F64 => Some(8),
-            Self::Str | Self::Bytes | Self::Keyword | Self::Symbol | Self::List(_) | Self::Value => {
-                Some(NODE_SIZE)
-            }
+            Self::Str
+            | Self::Bytes
+            | Self::Keyword
+            | Self::Symbol
+            | Self::List(_)
+            | Self::Value => Some(NODE_SIZE),
             Self::FixedArray { elem, len } => {
                 let es = elem.fixed_size()?;
                 Some(es * *len as u64)

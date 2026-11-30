@@ -179,7 +179,10 @@ impl Drop for SeamSlice<'_> {
     fn drop(&mut self) {
         if let Some(grantor) = &self.grantor {
             if cfg!(debug_assertions) && !grantor.alive.load(Ordering::Acquire) {
-                panic!("blue-seam: grantor gone at loan drop (base {:#x})", grantor.base);
+                panic!(
+                    "blue-seam: grantor gone at loan drop (base {:#x})",
+                    grantor.base
+                );
             }
         }
     }
@@ -200,7 +203,12 @@ impl<'a> SeamCursor<'a> {
         }
     }
 
-    pub fn parse(&mut self, slice: &SeamSlice, ty: &SeamType, budget: &mut SeamBudget) -> Result<(), Fault> {
+    pub fn parse(
+        &mut self,
+        slice: &SeamSlice,
+        ty: &SeamType,
+        budget: &mut SeamBudget,
+    ) -> Result<(), Fault> {
         let verified = verify(slice.as_slice(), ty, budget)?;
         let value = crate::read::to_value_of(slice.as_slice(), ty, &verified)?;
         let (bytes, layout) = crate::write::to_flat(ty, &value, budget)?;
@@ -209,7 +217,12 @@ impl<'a> SeamCursor<'a> {
         Ok(())
     }
 
-    pub fn write(&mut self, ty: &SeamType, value: &tatara_lisp_eval::Value, budget: &mut SeamBudget) -> Result<(), Fault> {
+    pub fn write(
+        &mut self,
+        ty: &SeamType,
+        value: &tatara_lisp_eval::Value,
+        budget: &mut SeamBudget,
+    ) -> Result<(), Fault> {
         let (bytes, layout) = crate::write::to_flat(ty, value, budget)?;
         self.bytes = bytes;
         self.layout = layout;

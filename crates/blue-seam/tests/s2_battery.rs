@@ -1,5 +1,5 @@
 use blue_seam::fault::{Fault, VerifyRefusal};
-use blue_seam::ty::{StructField, SeamType, VERSION};
+use blue_seam::ty::{SeamType, StructField, VERSION};
 use blue_seam::{verify, verify_signed, Layout, SeamBudget, Verified};
 use std::sync::Arc;
 use tatara_lisp_eval::value::MapKey;

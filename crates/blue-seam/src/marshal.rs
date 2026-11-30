@@ -120,7 +120,10 @@ fn req_f64(obj: &serde_json::Map<String, Json>, outer: &Json) -> Result<f64, Fau
         .ok_or_else(|| wire_fault(outer))
 }
 
-fn req_array<'a>(obj: &'a serde_json::Map<String, Json>, outer: &Json) -> Result<&'a Vec<Json>, Fault> {
+fn req_array<'a>(
+    obj: &'a serde_json::Map<String, Json>,
+    outer: &Json,
+) -> Result<&'a Vec<Json>, Fault> {
     obj.get("e")
         .and_then(|v| v.as_array())
         .ok_or_else(|| wire_fault(outer))

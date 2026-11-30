@@ -72,11 +72,7 @@ pub fn verify_signed(
     Ok(verified)
 }
 
-pub fn walk(
-    buf: &[u8],
-    ty: &SeamType,
-    budget: &mut SeamBudget,
-) -> Result<Verified, Fault> {
+pub fn walk(buf: &[u8], ty: &SeamType, budget: &mut SeamBudget) -> Result<Verified, Fault> {
     if buf.is_empty() {
         return Err(Fault::Verify(VerifyRefusal::BadVersion { tag: 0 }));
     }
@@ -255,9 +251,7 @@ impl<'t, 'b> Walk<'t, 'b> {
         let SeamType::FixedArray { elem, len } = ty else {
             return Err(mismatch(ty));
         };
-        let stride = elem
-            .fixed_size()
-            .ok_or_else(|| mismatch(elem))?;
+        let stride = elem.fixed_size().ok_or_else(|| mismatch(elem))?;
         let total = stride.saturating_mul(*len as u64);
         self.require(base, total)?;
         Ok(base + total)
@@ -330,24 +324,24 @@ impl<'t, 'b> Walk<'t, 'b> {
                                 self.push_region_work(fty, child)?;
                             }
                             SeamType::FixedArray { elem, len } => {
-                                let stride = elem
-                                    .fixed_size()
-                                    .ok_or_else(|| mismatch(elem))?;
+                                let stride = elem.fixed_size().ok_or_else(|| mismatch(elem))?;
                                 let child = align_up(cur, fty.align()?.max(1));
                                 cur = self.array_cursor(fty, cur)?;
-                                if elem.is_variable_node() || matches!(&**elem, SeamType::Struct(_)) {
+                                if elem.is_variable_node() || matches!(&**elem, SeamType::Struct(_))
+                                {
                                     for k in 0..*len as u64 {
                                         let at = child + k * stride;
                                         if elem.is_variable_node() {
-                                            self.work
-                                                .push((align_up(at, NODE_SLOT_ALIGN), elem));
+                                            self.work.push((align_up(at, NODE_SLOT_ALIGN), elem));
                                         } else {
                                             self.push_region_work(elem, at)?;
                                         }
                                     }
                                 }
                             }
-                            SeamType::Enum(_) => cur = self.enum_cursor(fty, align_up(cur, ENUM_ALIGN))?,
+                            SeamType::Enum(_) => {
+                                cur = self.enum_cursor(fty, align_up(cur, ENUM_ALIGN))?
+                            }
                             _ if fty.is_variable_node() => {
                                 cur = self.field_cursor(fty, cur)?;
                                 self.work
@@ -360,9 +354,7 @@ impl<'t, 'b> Walk<'t, 'b> {
                 Ok(())
             }
             SeamType::FixedArray { elem, len } => {
-                let stride = elem
-                    .fixed_size()
-                    .ok_or_else(|| mismatch(elem))?;
+                let stride = elem.fixed_size().ok_or_else(|| mismatch(elem))?;
                 for k in 0..*len as u64 {
                     let at = base + k * stride;
                     if elem.is_variable_node() {
@@ -519,7 +511,13 @@ impl<'t, 'b> Walk<'t, 'b> {
                     }));
                 }
                 self.nodes[node].target = target;
-                self.intervals.push((Interval { start: target, end: region }, node));
+                self.intervals.push((
+                    Interval {
+                        start: target,
+                        end: region,
+                    },
+                    node,
+                ));
                 for k in 0..len as u64 {
                     let at = target + k * stride;
                     if elem.is_variable_node() {
@@ -535,8 +533,7 @@ impl<'t, 'b> Walk<'t, 'b> {
             }
             TAG_MAP => {
                 self.check_align(target, NODE_SLOT_ALIGN)?;
-                let region =
-                    target.saturating_add((2 * NODE_SIZE).saturating_mul(len as u64));
+                let region = target.saturating_add((2 * NODE_SIZE).saturating_mul(len as u64));
                 if region > self.buf.len() as u64 {
                     return Err(Fault::Verify(VerifyRefusal::OobOffset {
                         at: slot_rel_at,
@@ -545,11 +542,18 @@ impl<'t, 'b> Walk<'t, 'b> {
                     }));
                 }
                 self.nodes[node].target = target;
-                self.intervals.push((Interval { start: target, end: region }, node));
+                self.intervals.push((
+                    Interval {
+                        start: target,
+                        end: region,
+                    },
+                    node,
+                ));
                 for k in 0..len as u64 {
                     let at = target + k * 2 * NODE_SIZE;
                     self.work.push((align_up(at, NODE_SLOT_ALIGN), &VALUE_TY));
-                    self.work.push((align_up(at + NODE_SIZE, NODE_SLOT_ALIGN), &VALUE_TY));
+                    self.work
+                        .push((align_up(at + NODE_SIZE, NODE_SLOT_ALIGN), &VALUE_TY));
                 }
                 Ok(pos + NODE_SIZE)
             }

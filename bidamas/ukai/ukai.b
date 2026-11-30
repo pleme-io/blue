@@ -1478,12 +1478,7 @@ applied_of: the hosts a state document says this side applied; [] for no documen
     applied_of(nil) #=> []
 """
 def applied_of(doc)
-  xs = as_json(doc, "applied")
-  if xs.nil? or not list?(xs)
-    []
-  else
-    filter((x) -> string?(x), xs)
-  end
+  strings_of(doc, "applied")
 end
 
 @doc """
@@ -1524,11 +1519,21 @@ strings_of: the strings of the list a state document holds at `key`; [] for no d
     strings_of(nil, "peers") #=> []
 """
 def strings_of(doc, key)
+  listed(doc, key, string?)
+end
+
+@doc """
+listed: the items of the list a state document holds at `key` that `keep` holds of; [] for no document or no list.
+
+    listed(nil, "peers", string?) #=> []
+    listed(json_parse("{\"t\":[5,\"x\"]}"), "t", integer?) #=> [5]
+"""
+def listed(doc, key, keep)
   xs = as_json(doc, key)
   if xs.nil? or not list?(xs)
     []
   else
-    filter((x) -> string?(x), xs)
+    filter(keep, xs)
   end
 end
 
@@ -1547,12 +1552,7 @@ rewrites_of_key: the times a state document holds at `key`; [] when it names non
     rewrites_of_key(nil, "restarts_ms") #=> []
 """
 def rewrites_of_key(doc, key)
-  xs = as_json(doc, key)
-  if xs.nil? or not list?(xs)
-    []
-  else
-    filter((x) -> integer?(x), xs)
-  end
+  listed(doc, key, integer?)
 end
 
 @doc """
@@ -2806,4 +2806,13 @@ test "a run's pure parts: the platform, the restart, the held hosts and the line
   assert line == "#{outcome_label(o)} #{row_key(s)} planned=1 failed=0"
   assert summary(o, s, [], [], true) ==
     "#{outcome_label(o)} #{row_key(s)} planned=0 failed=0 restarted=overlay"
+end
+
+test "a state document's lists: only the kept items, and [] for no document, no list or not a list"
+  doc = json_parse(json_stringify({peers: ["a", 3], t: [5, "x"], n: 4}))
+  assert listed(doc, "peers", string?) == ["a"]
+  assert listed(doc, "t", integer?) == [5]
+  assert listed(doc, "n", integer?) == []
+  assert listed(doc, "none", string?) == []
+  assert listed(nil, "peers", string?) == []
 end

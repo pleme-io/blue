@@ -246,7 +246,7 @@ rendered:
 <details>
 <summary>Every bidama, with the purpose its <code>@moduledoc</code> states</summary>
 
-79 packages, 6991 definitions, 2447 tests.
+79 packages, 6991 definitions, 2452 tests.
 
 - [angou](bidamas/CATALOG.md#angou) (暗号) — number theory and the classical ciphers built on it.
 - [baito](bidamas/CATALOG.md#baito) (バイト) — bytes as data: integers at a declared width and order, and record layouts that say where each field sits.
@@ -3949,7 +3949,7 @@ Source: `docs/agents.md`
 
 # blue — the agent guide
 
-**Feature freeze (operator, 2026-11-25; ROADMAP R21 in [ROADMAP.md](docs/ROADMAP.md)).** Until every exit criterion in [COHESION.md](docs/COHESION.md) §8 holds, main takes only the cohesion plan's units and the fixes their reviews ask for, a bug fix with its lock, a security fix, and release, ledger, regen and lock mechanics. A new word, form, operator, bidama, CLI verb, flag, Bluefile entry, switch, capability, evaluator rung, placement or design track waits, unless a unit needs it. A change that is not a unit names its clause (fix, security or mechanics) in its first sentence. After the freeze, a new meaning lands only through the concept merge of COHESION.md §10.2: no word has it yet, and it becomes a row in the one table that owns its concern.
+**Feature freeze (operator, 2026-11-25, scoped 2026-11-30; ROADMAP R21 in [ROADMAP.md](docs/ROADMAP.md)).** The freeze holds blue-core. Until every exit criterion in [COHESION.md](docs/COHESION.md) §8 holds, blue-core takes only the cohesion plan's units and the fixes their reviews ask for, a bug fix with its lock, a security fix, and release, ledger, regen and lock mechanics. A new word, form, operator, bidama, CLI verb, flag, Bluefile entry, switch, capability, evaluator rung, placement or design track waits, unless a unit needs it. The rows ROADMAP marks ❄️ wait; a row it marks "no freeze" (a pure addition, a family repository or a product repository) proceeds. A change that is not a unit names its clause (fix, security or mechanics) in its first sentence. After the freeze, a new meaning lands only through the concept merge of COHESION.md §10.2: no word has it yet, and it becomes a row in the one table that owns its concern.
 
 No `pending-shikumi:` — M2 closed 2026-09-29. `BlueConfig`
 (`crates/blue-lang-cli/src/config.rs`) implements `shikumi::TieredConfig` with

@@ -2512,6 +2512,138 @@ test "every block of a page runs, and a wrong output or a failing command is nam
   assert contains?(last(found), "blue block 1 failed")
 end
 
+test "a console step holds, or names why it does not, with no blue run to judge"
+  ok = [[:status, 0], [:stdout, unlines(["1"])], [:stderr, ""]]
+  bad = [[:status, 2], [:stdout, ""], [:stderr, "no such file"]]
+  assert step_failure("blue eval 1", ["1"], ok, false).nil?
+  assert step_failure("blue eval 1", [], ok, false).nil?
+  assert step_failure("blue eval 1", ["2"], ok, false) ==
+    "`blue eval 1` printed [\"1\"], the page shows [\"2\"]"
+  assert step_failure("blue x", [], bad, false) ==
+    "`blue x` exited 2: no such file"
+  assert step_failure("blue x", ["no such"], bad, true).nil?
+  assert step_failure("blue x", ["gone"], bad, true) ==
+    "`blue x` did not print [\"gone\"]: [\"no such file\"]"
+  assert step_failure("blue eval 1", [], ok, true) ==
+    "`blue eval 1` exited 0; the page shows it failing"
+end
+
+test "a console block reads as steps, a command as words and a page as fenced blocks, with nothing run"
+  steps = console_steps(
+    join_lines(
+      ["no command yet", "$ mkdir sub", "$ blue eval '1 + 2'", "3", "4"]
+    )
+  )
+  assert steps == [["mkdir sub", []], ["blue eval '1 + 2'", %w[3 4]]]
+  assert console_steps("") == []
+  assert command_words("A=1  blue eval \"x y\" 'z'") ==
+    ["A=1", "blue", "eval", "x y", "z"]
+  assert command_words("") == []
+  blocks = fenced_blocks(
+    join_lines(
+      ["text", "```", "plain", "```", "```console fails", "$ blue x", "```"]
+    )
+  )
+  assert blocks ==
+    [
+      {lang: "", args: [], code: "plain"},
+      {lang: "console", args: ["fails"], code: "$ blue x"}
+    ]
+  assert fenced_blocks("") == []
+end
+
+test "a block's file is written through the formatter when it is blue, and as written otherwise"
+  dir = temp_dir("hon-write")
+  write_block_file(path_join(dir, "sub/a.b"), "x   =  1")
+  write_block_file(path_join(dir, "notes.txt"), "a  b")
+  assert read_file(path_join(dir, "sub/a.b")) == unlines(["x = 1"])
+  assert read_file(path_join(dir, "notes.txt")) == unlines(["a  b"])
+end
+
+test "a project's packages fact renders its catalogue, and a packages root the rendering cannot see is refused by name"
+  root = temp_dir("hon-facts")
+  mkdir_p(path_join(root, "docs"))
+  write_file(
+    path_join(root, "Bluefile.lock"),
+    "{\"manifest\": {\"packages\": [\"pkgs\"]}}"
+  )
+  write_file(
+    path_join(root, "docs/packages.md"),
+    unlines(
+      [
+        "---",
+        "kind: reference",
+        "summary: the packages",
+        "---",
+        "# Packages",
+        "",
+        "```hon",
+        "packages",
+        "```"
+      ]
+    )
+  )
+  refused = begin
+    rendering(:llms_full, root, "")
+    nil
+  rescue e
+    e.kind
+  end
+  assert refused == :no_packages
+  mkdir_p(path_join(root, "pkgs/demo"))
+  write_program(
+    path_join(root, "pkgs/demo/Bluefile"),
+    unlines(["package(\"demo\", \"0.1.0\")"])
+  )
+  write_program(
+    path_join(root, "pkgs/demo/demo.b"),
+    unlines(
+      [
+        "def one()",
+        "  1",
+        "end",
+        "",
+        "test \"one is 1\"",
+        "  assert one == 1",
+        "end"
+      ]
+    )
+  )
+  assert contains?(
+    rendering(:llms_full, root, ""),
+    "1 packages, 1 definitions, 1 tests."
+  )
+end
+
+test "the commands and language facts render what blue reference says"
+  needs_blue(self_exe)
+  root = temp_dir("hon-reference")
+  mkdir_p(path_join(root, "docs"))
+  write_file(
+    path_join(root, "docs/language.md"),
+    unlines(
+      [
+        "---",
+        "kind: reference",
+        "summary: the language",
+        "---",
+        "# Language",
+        "",
+        "```hon",
+        "commands",
+        "```",
+        "",
+        "```hon",
+        "language",
+        "```"
+      ]
+    )
+  )
+  text = rendering(:llms_full, root, "")
+  assert contains?(text, "| Command | What it does |")
+  assert contains?(text, "| Built-in names | ")
+end
+
 test "a code span that calls a known name links to it, and a package name links to its catalogue entry"
   links = reference_links(
     [["argv_get", "Environment and arguments"]],

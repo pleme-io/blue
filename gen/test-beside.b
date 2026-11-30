@@ -106,7 +106,7 @@ def recorded()
       "unbranched: heni 6",
       "unbranched: hikisuu 5",
       "unbranched: hizuke 1",
-      "unbranched: hon 31",
+      "unbranched: hon 22",
       "unbranched: ibuki 1",
       "unbranched: isshou 85",
       "unbranched: junjo 1",

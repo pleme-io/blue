@@ -267,6 +267,9 @@ fn within(src: &Source, form: Spanned) -> Spanned {
     }
     let end = form.span.end;
     map_branches(form, &mut |body| {
+        if !statements_of(&body).into_iter().any(holds_guard) {
+            return body;
+        }
         let at = body.span;
         sequence(raise_seq(src, statements(body), end), at)
     })

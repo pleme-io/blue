@@ -33,6 +33,8 @@ const KEPT: &[&str] = &[
     "def bare_after_case(go, x)\n  if go\n    case x\n    when :a\n      return 1\n    end\n    return\n  end\n  :other\nend\n",
     "def bare_after_elsif(go, c, d)\n  if go\n    if c\n      return 1\n    elsif d\n      return 2\n    end\n    return\n  end\n  :other\nend\n",
     "def bare_after_try_guard(c, n)\n  case c\n  when :go\n    h = half(n)?\n    if h > 1\n      return :big\n    end\n    return\n  end\n  :other\nend\n",
+    "def guard_beside_bare_else(c, d)\n  if c\n    if d\n      return 1\n    end\n    :x\n  else\n    return\n  end\nend\n",
+    "def elsif_guard_beside_bare_else(c, d, e)\n  if c\n    :v\n  elsif d\n    if e\n      return 1\n    end\n    :x\n  else\n    return\n  end\nend\n",
 ];
 
 /// Red run: printing the lowered tree as it stands turned the first guard
@@ -299,6 +301,8 @@ fn bodies(x: &[Shape]) -> Vec<Vec<Shape>> {
         Shape::If(v(), None, Some(x.clone())),
         Shape::If(v(), Some(x.clone()), Some(v())),
         Shape::If(v(), Some(v()), Some(x.clone())),
+        Shape::If(x.clone(), None, Some(vec![BareReturn])),
+        Shape::If(v(), Some(x.clone()), Some(vec![BareReturn])),
         Shape::Case(x.clone(), None),
         Shape::Case(x.clone(), Some(v())),
         Shape::Case(v(), Some(x.clone())),
@@ -335,7 +339,7 @@ fn every_guard_shape_formats_as_written() {
             }
         }
     }
-    assert_eq!(shapes, 20355, "the shapes every run checks");
+    assert_eq!(shapes, 24540, "the shapes every run checks");
     assert!(
         otherwise.is_empty(),
         "{} of {shapes} shapes:\n{}",

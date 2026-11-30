@@ -65,6 +65,8 @@ const NESTED: &[&str] = &[
     "def bare_after_guard(go, c)\n  if go\n    if c\n      return 1\n    end\n    return\n  end\n  :other\nend\n",
     "def bare_after_case(go, x)\n  if go\n    case x\n    when :a\n      return 1\n    end\n    return\n  end\n  :other\nend\n",
     "def bare_after_elsif(go, c, d)\n  if go\n    if c\n      return 1\n    elsif d\n      return 2\n    end\n    return\n  end\n  :other\nend\n",
+    "def guard_beside_bare_else(c, d)\n  if c\n    if d\n      return 1\n    end\n    :x\n  else\n    return\n  end\nend\n",
+    "def elsif_guard_beside_bare_else(c, d, e)\n  if c\n    :v\n  elsif d\n    if e\n      return 1\n    end\n    :x\n  else\n    return\n  end\nend\n",
 ];
 
 const TRIED: &[&str] = &[

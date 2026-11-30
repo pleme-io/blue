@@ -28,16 +28,14 @@ use tatara_lisp_eval::Value;
 use crate::fault::{Fault, LayoutRefusal, MarshalRefusal};
 use crate::fuel::SeamBudget;
 use crate::ty::{
-    align_up, payload_align, Scalar, SeamType, LEN_WIDTH, NODE_HEADER, NODE_SLOT_ALIGN,
-    TAG_BOOL, TAG_BYTES, TAG_FLOAT, TAG_INT, TAG_KEYWORD, TAG_LIST, TAG_MAP, TAG_NIL, TAG_STR,
-    TAG_SYMBOL, VERSION,
+    align_up, payload_align, Scalar, SeamType, ENUM_ALIGN, LEN_WIDTH, NODE_HEADER, NODE_SIZE,
+    NODE_SLOT_ALIGN, TAG_BOOL, TAG_BYTES, TAG_FLOAT, TAG_INT, TAG_KEYWORD, TAG_LIST, TAG_MAP,
+    TAG_NIL, TAG_STR, TAG_SYMBOL, VERSION,
 };
 
 pub const REL_WIDTHS: [u8; 3] = [1, 2, 4];
 
 pub const REL_MAX: [i64; 3] = [127, 32_767, 2_147_483_647];
-
-const NODE_SIZE: u64 = NODE_HEADER + NODE_SLOT_ALIGN + LEN_WIDTH;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct NodeOut {
@@ -87,6 +85,34 @@ pub fn to_flat(
 ) -> Result<(Vec<u8>, Layout), Fault> {
     ty.validate()?;
     budget.enter()?;
+    let out = plan(value, budget).and_then(|()| emit_root(ty, value, budget));
+    budget.exit();
+    out
+}
+
+fn plan(value: &Value, budget: &SeamBudget) -> Result<(), Fault> {
+    let mut work = vec![value];
+    while let Some(v) = work.pop() {
+        budget.spend(1)?;
+        match v {
+            Value::List(l) => work.extend(l.iter()),
+            Value::Map(m) => {
+                for (_, item) in m.iter() {
+                    budget.spend(1)?;
+                    work.push(item);
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+fn emit_root(
+    ty: &SeamType,
+    value: &Value,
+    budget: &mut SeamBudget,
+) -> Result<(Vec<u8>, Layout), Fault> {
     let mut ctx = Emit {
         buf: Vec::new(),
         layout: Layout::default(),
@@ -94,38 +120,34 @@ pub fn to_flat(
     };
     ctx.buf.push(VERSION);
     let mut pendings = Vec::new();
-    let root = match ty.scalar() {
+    let root = align_up(1, ty.align()?.max(1));
+    match ty.scalar() {
         Some(s) => {
-            let at = align_up(1, s.align());
-            zero_fill(&mut ctx.buf, at);
-            write_scalar(&mut ctx.buf, at, s, value)?;
-            at + s.size()
+            zero_fill(&mut ctx.buf, root);
+            write_scalar(&mut ctx.buf, root, s, value)?;
         }
         None => match ty {
             SeamType::Struct(_) => {
-                let end = emit_struct(&mut ctx, ty, value, &mut pendings)?;
-                end
+                emit_struct(&mut ctx, ty, value, &mut pendings)?;
             }
             SeamType::FixedArray { .. } => {
-                let end = emit_fixed_array(&mut ctx, ty, value, &mut pendings)?;
-                end
+                emit_fixed_array(&mut ctx, ty, value, &mut pendings)?;
             }
-            SeamType::Enum(variants) => emit_enum(&mut ctx, variants, value)?,
+            SeamType::Enum(variants) => {
+                emit_enum(&mut ctx, variants, value)?;
+            }
             _ => {
-                let (node, end) = emit_variable_slot(&mut ctx, ty, value, &mut pendings)?;
+                let (node, _) = emit_variable_slot(&mut ctx, ty, value, &mut pendings)?;
                 pendings.push(node);
-                end
             }
         },
-    };
+    }
     ctx.layout.root = root;
     for pending in pendings {
         place_extent(&mut ctx, pending)?;
     }
     ctx.layout.total = ctx.buf.len() as u64;
-    let (buf, layout) = (ctx.buf, ctx.layout);
-    budget.exit();
-    Ok((buf, layout))
+    Ok((ctx.buf, ctx.layout))
 }
 
 fn zero_fill(buf: &mut Vec<u8>, to: u64) {
@@ -342,7 +364,6 @@ fn list_items(value: &Value, expect: usize) -> Result<Vec<Value>, Fault> {
 }
 
 fn emit_enum(ctx: &mut Emit, variants: &[crate::ty::Variant], value: &Value) -> Result<u64, Fault> {
-    ctx.budget.spend(1)?;
     let idx = variants
         .iter()
         .position(|v| variant_matches(&v.ty, value))
@@ -352,7 +373,7 @@ fn emit_enum(ctx: &mut Emit, variants: &[crate::ty::Variant], value: &Value) -> 
         }))?;
     let payload = &variants[idx].ty;
     let pa = payload_align(payload)?;
-    let base = align_up(ctx.buf.len() as u64, 8);
+    let base = align_up(ctx.buf.len() as u64, ENUM_ALIGN);
     zero_fill(&mut ctx.buf, base);
     ctx.buf.push(idx as u8);
     let pat = align_up(base + 1, pa.max(1));
@@ -410,19 +431,21 @@ fn variant_matches(ty: &SeamType, value: &Value) -> bool {
 }
 
 fn type_matches(ty: &SeamType, value: &Value) -> bool {
-    match (ty, value) {
-        (SeamType::U8, Value::Int(_))
-        | (SeamType::U16, Value::Int(_))
-        | (SeamType::U32, Value::Int(_))
-        | (SeamType::I8, Value::Int(_))
-        | (SeamType::I16, Value::Int(_))
-        | (SeamType::I32, Value::Int(_))
-        | (SeamType::U64, Value::Int(_))
-        | (SeamType::I64, Value::Int(_)) => true,
-        (SeamType::F32, Value::Float(_)) | (SeamType::F64, Value::Float(_)) => true,
-        (SeamType::Bool, Value::Bool(_)) => true,
-        _ => false,
-    }
+    matches!(
+        (ty, value),
+        (
+            SeamType::U8
+                | SeamType::U16
+                | SeamType::U32
+                | SeamType::U64
+                | SeamType::I8
+                | SeamType::I16
+                | SeamType::I32
+                | SeamType::I64,
+            Value::Int(_)
+        ) | (SeamType::F32 | SeamType::F64, Value::Float(_))
+            | (SeamType::Bool, Value::Bool(_))
+    )
 }
 
 fn emit_variable_slot(
@@ -431,7 +454,6 @@ fn emit_variable_slot(
     value: &Value,
     _pendings: &mut Vec<Pending>,
 ) -> Result<(Pending, u64), Fault> {
-    ctx.budget.spend(1)?;
     let at = align_up(ctx.buf.len() as u64, NODE_SLOT_ALIGN);
     zero_fill(&mut ctx.buf, at + NODE_SIZE);
     let tag = variable_tag(ty, value)?;
@@ -471,9 +493,10 @@ fn emit_variable_slot(
         }
         _ => return Err(mismatch(ty.to_string(), value)),
     }
-    let len_bytes = len.to_le_bytes();
-    let len_at = (at + NODE_HEADER + LEN_WIDTH) as usize;
-    ctx.buf[len_at..len_at + 4].copy_from_slice(&len_bytes);
+    if !matches!(tag, TAG_NIL | TAG_BOOL | TAG_INT | TAG_FLOAT) {
+        let len_at = (at + NODE_HEADER + LEN_WIDTH) as usize;
+        ctx.buf[len_at..len_at + 4].copy_from_slice(&len.to_le_bytes());
+    }
     ctx.layout.nodes.push(NodeOut {
         slot_pos: at,
         tag,
@@ -490,7 +513,7 @@ fn emit_variable_slot(
     Ok((pending, at + NODE_SIZE))
 }
 
-fn write_value_payload(buf: &mut Vec<u8>, at: u64, tag: u8, value: &Value) -> Result<(), Fault> {
+fn write_value_payload(buf: &mut [u8], at: u64, tag: u8, value: &Value) -> Result<(), Fault> {
     let bytes = match tag {
         TAG_BOOL => vec![match value {
             Value::Bool(true) => 1,
@@ -570,6 +593,13 @@ fn mismatch(expected: String, value: &Value) -> Fault {
 }
 
 fn place_extent(ctx: &mut Emit, pending: Pending) -> Result<(), Fault> {
+    ctx.budget.enter()?;
+    let out = place_extent_inner(ctx, pending);
+    ctx.budget.exit();
+    out
+}
+
+fn place_extent_inner(ctx: &mut Emit, pending: Pending) -> Result<(), Fault> {
     let slot_rel_at = ctx.layout.nodes[pending.node].slot_pos + NODE_HEADER;
     match &pending.ty {
         SeamType::Str | SeamType::Bytes | SeamType::Keyword | SeamType::Symbol => {
@@ -586,8 +616,8 @@ fn place_extent(ctx: &mut Emit, pending: Pending) -> Result<(), Fault> {
                 _ => return Err(mismatch("list".into(), &pending.value)),
             };
             let mut elem_pendings = Vec::new();
-            let mut cur = target;
             if let Some(s) = elem.scalar() {
+                let mut cur = target;
                 for item in &items {
                     cur = align_up(cur, s.align());
                     zero_fill(&mut ctx.buf, cur);
@@ -596,9 +626,8 @@ fn place_extent(ctx: &mut Emit, pending: Pending) -> Result<(), Fault> {
                 }
             } else if elem.is_variable_node() {
                 for item in &items {
-                    let (p, end) = emit_variable_slot(ctx, elem, item, &mut elem_pendings)?;
+                    let (p, _) = emit_variable_slot(ctx, elem, item, &mut elem_pendings)?;
                     elem_pendings.push(p);
-                    cur = end;
                 }
             } else if matches!(&**elem, SeamType::Struct(_)) {
                 let stride = elem
@@ -606,9 +635,7 @@ fn place_extent(ctx: &mut Emit, pending: Pending) -> Result<(), Fault> {
                     .ok_or_else(|| too_large("list element stride", 0))?;
                 for item in &items {
                     let end = emit_struct(ctx, elem, item, &mut elem_pendings)?;
-                    let elem_end = target + align_up(end - target, stride);
-                    zero_fill(&mut ctx.buf, elem_end);
-                    cur = elem_end;
+                    zero_fill(&mut ctx.buf, target + align_up(end - target, stride));
                 }
             } else {
                 return Err(mismatch(elem.to_string(), &pending.value));
@@ -628,10 +655,9 @@ fn place_extent(ctx: &mut Emit, pending: Pending) -> Result<(), Fault> {
                     _ => return Err(mismatch("list".into(), &pending.value)),
                 };
                 let mut elem_pendings = Vec::new();
-                let mut cur = target;
                 for item in &items {
-                    let (_, end) = emit_variable_slot(ctx, &elem, item, &mut elem_pendings)?;
-                    cur = end;
+                    let (p, _) = emit_variable_slot(ctx, &elem, item, &mut elem_pendings)?;
+                    elem_pendings.push(p);
                 }
                 patch_rel(ctx, pending.node, slot_rel_at, target)?;
                 for p in elem_pendings {

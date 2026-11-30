@@ -255,7 +255,7 @@ fn typed_struct_round_trip_is_fixed_layout() {
     assert!(value_eq(&Value::Int(-7), &x), "x field: {x:?}");
     let tag = blue_seam::read::struct_field(&bytes, &ty, verified.root, "tag").expect("tag");
     assert!(value_eq(&Value::Str(Arc::from("hello")), &tag), "tag field: {tag:?}");
-    assert!(ty.is_tier0() == false || true);
+    assert!(!ty.is_tier0(), "a struct with a string field is Tier 1");
 }
 
 #[test]
@@ -284,7 +284,7 @@ fn reach_analysis_picks_the_narrowest_width() {
     let (bytes, layout) = blue_seam::to_flat(&ty, &v, &mut budget).expect("emit");
     verify(&bytes, &ty, &mut budget).expect("verify");
     let widths: Vec<u8> = layout.nodes.iter().map(|n| n.width).collect();
-    assert_eq!(widths, vec![1, 4, 1], "reach widths");
+    assert_eq!(widths, vec![1, 1, 4], "reach widths");
 }
 
 #[test]

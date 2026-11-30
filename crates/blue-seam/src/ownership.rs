@@ -95,7 +95,7 @@ impl OwnedSeamBuf {
     }
 
     pub fn to_value(&self, verified: &Verified) -> Result<tatara_lisp_eval::Value, Fault> {
-        crate::read::to_value(&self.bytes, verified)
+        crate::read::to_value_of(&self.bytes, &self.ty, verified)
     }
 }
 
@@ -202,7 +202,7 @@ impl<'a> SeamCursor<'a> {
 
     pub fn parse(&mut self, slice: &SeamSlice, ty: &SeamType, budget: &mut SeamBudget) -> Result<(), Fault> {
         let verified = verify(slice.as_slice(), ty, budget)?;
-        let value = crate::read::to_value(slice.as_slice(), &verified)?;
+        let value = crate::read::to_value_of(slice.as_slice(), ty, &verified)?;
         let (bytes, layout) = crate::write::to_flat(ty, &value, budget)?;
         self.bytes = bytes;
         self.layout = layout;

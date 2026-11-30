@@ -96,10 +96,6 @@ fn string_of(s: &str) -> std::sync::Arc<str> {
     std::sync::Arc::from(s.to_string())
 }
 
-fn req_obj<'a>(v: &'a Json, _outer: &Json) -> Result<&'a serde_json::Map<String, Json>, Fault> {
-    v.as_object().ok_or_else(|| wire_fault(v))
-}
-
 fn req_str<'a>(obj: &'a serde_json::Map<String, Json>, outer: &Json) -> Result<&'a str, Fault> {
     obj.get("v")
         .and_then(|v| v.as_str())

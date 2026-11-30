@@ -105,7 +105,6 @@ fn bit(bytes: &mut [u8], at: usize) {
 
 fn battery() -> Vec<Row> {
     let mut rows = Vec::new();
-    let mut budget = SeamBudget::new();
 
     let (bytes, layout) = emit(&typed_ty(), &typed_value());
     rows.push(Row {
@@ -169,7 +168,7 @@ fn battery() -> Vec<Row> {
         signed: false,
         expect: "oob_offset",
     });
-    let big_node = &layout.nodes[2];
+    let big_node = &layout.nodes[1];
     rows.push(Row {
         name: "typed/overlap".into(),
         buffer: {
@@ -326,6 +325,7 @@ fn red_run_without_the_verifier_the_rows_are_not_refused() {
     let rows = battery();
     let mut receipt = Vec::new();
     let mut unchecked_accepted = 0usize;
+    let mut panicked = Vec::new();
     for row in &rows {
         let ty = if row.name.starts_with("value/") {
             SeamType::Value
@@ -351,8 +351,11 @@ fn red_run_without_the_verifier_the_rows_are_not_refused() {
                 unchecked_accepted += 1;
                 "accepted (misread)"
             }
-            Ok(Err(e)) => "read-error",
-            Err(_) => "panic",
+            Ok(Err(_)) => "read-error",
+            Err(_) => {
+                panicked.push(row.name.clone());
+                "panic"
+            }
         };
         receipt.push(format!("{:>28}: {verdict}", row.name));
         let _ = ty;
@@ -364,6 +367,10 @@ fn red_run_without_the_verifier_the_rows_are_not_refused() {
     assert!(
         unchecked_accepted > 0,
         "no row passed unchecked: the red run proves nothing"
+    );
+    assert!(
+        panicked.is_empty(),
+        "an unchecked read panicked instead of faulting: {panicked:?}"
     );
 }
 
@@ -380,5 +387,5 @@ fn unknown_version_refuses_by_name() {
     bytes[0] = 9;
     let err = verify(&bytes, &SeamType::Value, &mut SeamBudget::new()).expect_err("version");
     assert_eq!(refusal_name(&err), "bad_version");
-    assert!(VERSION == 1);
+    assert_eq!(VERSION, 1);
 }

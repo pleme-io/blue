@@ -18,13 +18,11 @@ use crate::fault::{Fault, Interval, NonCanonical, VerifyRefusal};
 use crate::fuel::SeamBudget;
 use crate::read;
 use crate::ty::{
-    align_up, payload_align, SeamType, LEN_WIDTH, NODE_HEADER, NODE_SLOT_ALIGN, TAG_BOOL,
-    TAG_BYTES, TAG_FLOAT, TAG_INT, TAG_KEYWORD, TAG_LIST, TAG_MAP, TAG_NIL, TAG_STR, TAG_SYMBOL,
-    VERSION,
+    align_up, payload_align, SeamType, ENUM_ALIGN, LEN_WIDTH, NODE_HEADER, NODE_SIZE,
+    NODE_SLOT_ALIGN, TAG_BOOL, TAG_BYTES, TAG_FLOAT, TAG_INT, TAG_KEYWORD, TAG_LIST, TAG_MAP,
+    TAG_NIL, TAG_STR, TAG_SYMBOL, VERSION,
 };
 use crate::write::{reach_width, Layout, NodeOut};
-
-const NODE_SIZE: u64 = NODE_HEADER + NODE_SLOT_ALIGN + LEN_WIDTH;
 
 const BASE_ALIGN: u64 = 16;
 
@@ -37,7 +35,7 @@ pub struct Verified {
 }
 
 pub fn base_alignment(base: usize) -> Result<(), Fault> {
-    if base as u64 % BASE_ALIGN != 0 {
+    if !(base as u64).is_multiple_of(BASE_ALIGN) {
         return Err(Fault::Verify(VerifyRefusal::BadAlignment {
             at: 0,
             align: BASE_ALIGN,
@@ -60,7 +58,7 @@ pub fn verify_signed(
     budget: &mut SeamBudget,
 ) -> Result<Verified, Fault> {
     let verified = verify(buf, ty, budget)?;
-    let value = read::to_value(buf, &verified)?;
+    let value = read::to_value_of(buf, ty, &verified)?;
     let (re_emitted, _) = crate::write::to_flat(ty, &value, budget)?;
     if re_emitted.as_slice() != buf {
         return Err(Fault::Verify(VerifyRefusal::NonCanonical {
@@ -74,9 +72,9 @@ pub fn verify_signed(
     Ok(verified)
 }
 
-pub fn walk<'t>(
+pub fn walk(
     buf: &[u8],
-    ty: &'t SeamType,
+    ty: &SeamType,
     budget: &mut SeamBudget,
 ) -> Result<Verified, Fault> {
     if buf.is_empty() {
@@ -93,27 +91,20 @@ pub fn walk<'t>(
         budget,
         work: Vec::new(),
     };
-    let root = match ty.scalar() {
+    let root = align_up(1, ty.align()?.max(1));
+    w.check_zero(1, root)?;
+    let root_end = match ty.scalar() {
         Some(s) => {
-            let pos = align_up(1, s.align());
-            w.require(pos, s.size())?;
-            w.check_zero(1, pos)?;
-            pos + s.size()
+            w.require(root, s.size())?;
+            root + s.size()
         }
         None => match ty {
             SeamType::Struct(_) | SeamType::FixedArray { .. } | SeamType::Enum(_) => {
-                let base = align_up(1, ty.align()?.max(1));
-                w.check_zero(1, base)?;
-                w.layout_cursor(ty, base)?
+                w.layout_cursor(ty, root)?
             }
-            _ => {
-                let pos = align_up(1, NODE_SLOT_ALIGN);
-                w.check_zero(1, pos)?;
-                w.node_and_cascade(ty, pos)?
-            }
+            _ => w.node_and_cascade(ty, root)?,
         },
     };
-    let root_end = root;
     for (interval, _) in &w.intervals {
         if interval.start < root_end {
             return Err(Fault::Verify(VerifyRefusal::Overlap {
@@ -142,11 +133,13 @@ pub fn walk<'t>(
             },
         }));
     }
+    let mut nodes = w.nodes;
+    nodes.sort_by_key(|n| n.slot_pos);
     Ok(Verified {
         layout: Layout {
             total: w.buf.len() as u64,
             root,
-            nodes: w.nodes,
+            nodes,
         },
         root,
     })
@@ -190,7 +183,7 @@ impl<'t, 'b> Walk<'t, 'b> {
     }
 
     fn check_align(&self, at: u64, align: u64) -> Result<(), Fault> {
-        if align > 1 && at % align != 0 {
+        if align > 1 && !at.is_multiple_of(align) {
             return Err(Fault::Verify(VerifyRefusal::BadAlignment { at, align }));
         }
         Ok(())
@@ -245,7 +238,7 @@ impl<'t, 'b> Walk<'t, 'b> {
                     self.array_cursor(ty, base)
                 }
                 SeamType::Enum(_) => {
-                    let base = align_up(cur, 8);
+                    let base = align_up(cur, ENUM_ALIGN);
                     self.enum_cursor(ty, base)
                 }
                 _ if ty.is_variable_node() => {
@@ -354,7 +347,7 @@ impl<'t, 'b> Walk<'t, 'b> {
                                     }
                                 }
                             }
-                            SeamType::Enum(_) => cur = self.enum_cursor(fty, cur)?,
+                            SeamType::Enum(_) => cur = self.enum_cursor(fty, align_up(cur, ENUM_ALIGN))?,
                             _ if fty.is_variable_node() => {
                                 cur = self.field_cursor(fty, cur)?;
                                 self.work
@@ -386,6 +379,9 @@ impl<'t, 'b> Walk<'t, 'b> {
 
     fn node_and_cascade(&mut self, ty: &'t SeamType, pos: u64) -> Result<u64, Fault> {
         let end = self.node(ty, pos)?;
+        while let Some((at, node_ty)) = self.work.pop() {
+            self.node(node_ty, at)?;
+        }
         Ok(end)
     }
 
@@ -418,6 +414,33 @@ impl<'t, 'b> Walk<'t, 'b> {
             }
             _ => return Err(mismatch(ty)),
         }
+        let slot_rel_at = pos + NODE_HEADER;
+        match tag {
+            TAG_NIL | TAG_BOOL | TAG_INT | TAG_FLOAT => {
+                if tag == TAG_BOOL && self.buf[slot_rel_at as usize] > 1 {
+                    return Err(Fault::Verify(VerifyRefusal::BadTag {
+                        at: slot_rel_at,
+                        tag: self.buf[slot_rel_at as usize] as u64,
+                        expected: "0..=1".to_string(),
+                    }));
+                }
+                match tag {
+                    TAG_NIL => self.check_zero(slot_rel_at, pos + NODE_SIZE)?,
+                    TAG_BOOL => self.check_zero(slot_rel_at + 1, pos + NODE_SIZE)?,
+                    _ => {}
+                }
+                self.nodes.push(NodeOut {
+                    slot_pos: pos,
+                    tag,
+                    width: 4,
+                    rel: 0,
+                    target: 0,
+                    len: 0,
+                });
+                return Ok(pos + NODE_SIZE);
+            }
+            _ => {}
+        }
         let rel = self.read_rel(pos)?;
         let len = self.read_len(pos)?;
         let node = self.nodes.len();
@@ -429,7 +452,6 @@ impl<'t, 'b> Walk<'t, 'b> {
             target: 0,
             len,
         });
-        let slot_rel_at = pos + NODE_HEADER;
         if rel == 0 {
             return Err(Fault::Verify(VerifyRefusal::NonCanonical {
                 at: pos,
@@ -454,22 +476,6 @@ impl<'t, 'b> Walk<'t, 'b> {
             }
         };
         match tag {
-            TAG_NIL | TAG_INT | TAG_FLOAT => {
-                self.nodes[node].target = 0;
-                Ok(pos + NODE_SIZE)
-            }
-            TAG_BOOL => {
-                let b = self.buf[(pos + NODE_HEADER) as usize];
-                if b > 1 {
-                    return Err(Fault::Verify(VerifyRefusal::BadTag {
-                        at: pos + NODE_HEADER,
-                        tag: b as u64,
-                        expected: "0..=1".to_string(),
-                    }));
-                }
-                self.nodes[node].target = 0;
-                Ok(pos + NODE_SIZE)
-            }
             TAG_STR | TAG_BYTES | TAG_KEYWORD | TAG_SYMBOL => {
                 let end = target.saturating_add(len as u64);
                 if end > self.buf.len() as u64 {
@@ -503,6 +509,7 @@ impl<'t, 'b> Walk<'t, 'b> {
                 } else {
                     return Err(mismatch(elem));
                 };
+                self.check_align(target, NODE_SLOT_ALIGN)?;
                 let region = target.saturating_add(stride.saturating_mul(len as u64));
                 if region > self.buf.len() as u64 {
                     return Err(Fault::Verify(VerifyRefusal::OobOffset {
@@ -511,7 +518,6 @@ impl<'t, 'b> Walk<'t, 'b> {
                         end: self.buf.len() as u64,
                     }));
                 }
-                self.check_align(target, NODE_SLOT_ALIGN)?;
                 self.nodes[node].target = target;
                 self.intervals.push((Interval { start: target, end: region }, node));
                 for k in 0..len as u64 {
@@ -528,6 +534,7 @@ impl<'t, 'b> Walk<'t, 'b> {
                 Ok(pos + NODE_SIZE)
             }
             TAG_MAP => {
+                self.check_align(target, NODE_SLOT_ALIGN)?;
                 let region =
                     target.saturating_add((2 * NODE_SIZE).saturating_mul(len as u64));
                 if region > self.buf.len() as u64 {
@@ -537,7 +544,6 @@ impl<'t, 'b> Walk<'t, 'b> {
                         end: self.buf.len() as u64,
                     }));
                 }
-                self.check_align(target, NODE_SLOT_ALIGN)?;
                 self.nodes[node].target = target;
                 self.intervals.push((Interval { start: target, end: region }, node));
                 for k in 0..len as u64 {

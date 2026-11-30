@@ -94,6 +94,8 @@ pub const TAG_MAP: u8 = 9;
 pub const NODE_HEADER: u64 = 8;
 pub const NODE_SLOT_ALIGN: u64 = 8;
 pub const LEN_WIDTH: u64 = 4;
+pub const NODE_SIZE: u64 = NODE_HEADER + NODE_SLOT_ALIGN;
+pub const ENUM_ALIGN: u64 = 8;
 
 impl SeamType {
     pub fn scalar(&self) -> Option<Scalar> {
@@ -144,12 +146,13 @@ impl SeamType {
 
     pub fn align(&self) -> Result<u64, Fault> {
         Ok(match self {
-            Self::U8 | Self::I8 | Self::Bool | Self::Str | Self::Bytes | Self::Keyword
-            | Self::Symbol => 1,
+            Self::U8 | Self::I8 | Self::Bool => 1,
             Self::U16 | Self::I16 => 2,
             Self::U32 | Self::I32 | Self::F32 => 4,
             Self::U64 | Self::I64 | Self::F64 => 8,
-            Self::List(_) | Self::Value => NODE_SLOT_ALIGN,
+            Self::Str | Self::Bytes | Self::Keyword | Self::Symbol | Self::List(_) | Self::Value => {
+                NODE_SLOT_ALIGN
+            }
             Self::FixedArray { elem, .. } => elem.align()?,
             Self::Struct(fields) => fields
                 .iter()
@@ -165,7 +168,7 @@ impl SeamType {
                 .into_iter()
                 .max()
                 .unwrap_or(1)
-                .max(1),
+                .max(ENUM_ALIGN),
         })
     }
 
@@ -176,7 +179,7 @@ impl SeamType {
             Self::U32 | Self::I32 | Self::F32 => Some(4),
             Self::U64 | Self::I64 | Self::F64 => Some(8),
             Self::Str | Self::Bytes | Self::Keyword | Self::Symbol | Self::List(_) | Self::Value => {
-                Some(NODE_HEADER + NODE_SLOT_ALIGN + NODE_SLOT_ALIGN)
+                Some(NODE_SIZE)
             }
             Self::FixedArray { elem, len } => {
                 let es = elem.fixed_size()?;
@@ -272,7 +275,7 @@ pub fn align_up(cur: u64, align: u64) -> u64 {
     if align == 0 {
         return cur;
     }
-    (cur + align - 1) / align * align
+    cur.saturating_add(align - 1) / align * align
 }
 
 impl fmt::Display for SeamType {

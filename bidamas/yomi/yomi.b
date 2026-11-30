@@ -750,14 +750,18 @@ doc_at: `@doc` or `@moduledoc` and its heredoc text, the closing line's
 indentation taken off every line.
 
     doc_at(text_bytes("@doc \"\"\"\nhi\n\"\"\"\n"), 16, 0)[0] #=> [:doc, 0, 15, [false, "hi"]]
+    doc_at(text_bytes("@waive B0002"), 12, 0)[0] #=> [:waive, 0, 6, nil]
 """
 def doc_at(b, n, start)
   we = run_end(b, n, start + 1, ident_continue?)
   word = text_of(b, start + 1, we)
+  if word == "waive"
+    return [[:waive, start, we, nil], we]
+  end
   if word != "doc" and word != "moduledoc"
     raise(
       :lex,
-      "unexpected `@#{word}`: blue's attributes are `@doc` and `@moduledoc`"
+      "unexpected `@#{word}`: blue's attributes are `@doc`, `@moduledoc` and `@waive`"
     )
   end
   p = run_end(b, n, we, (c) -> c == 32 or c == 9)
@@ -1023,6 +1027,9 @@ def program(p, i, acc)
       )
     end
     patterned(widened(map(guard_walk, tried_forms)))
+  elsif t[0] == :waive
+    got_form = waived(p, j)
+    program(p, got_form[1], cons(got_form[0], acc))
   elsif t[0] == :doc
     got_form = documentation(p, j, acc == [])
     form = got_form[0]
@@ -1076,6 +1083,56 @@ def documentation(p, i, opening)
       raise(:parse, "`@doc` documents a definition")
     end
     [[t[1], v[1], v[2], v[3]], k]
+  end
+end
+
+@doc """
+waived: The form below a `@waive` attribute, as `doc::strip` leaves it: the
+attribute is dropped, and the form takes the attribute's start.
+
+    waived({toks: lex("@waive B0002, \"r\"\nx = 1"), last: 8, r: reading}, 0)[0][0] #=> 0
+"""
+def waived(p, i)
+  t = tok(p, i)
+  if tok(p, i + 1)[0] != :ident
+    raise(:parse, "a waiver is `@waive CODE, \"why\"`")
+  end
+  j = waive_texts(p, i + 2, 0)
+  end_of_statement(p, j, [])
+  k = skip_newlines(p, j)
+  nt = tok(p, k)
+  if nt[0] == :eof
+    raise(:parse, "`@waive` waives the form below it, and none follows")
+  end
+  got = if nt[0] == :waive
+    waived(p, k)
+  elsif nt[0] == :doc
+    documentation(p, k, false)
+  else
+    got_n = top_statement(p, k)
+    end_of_statement(p, got_n[1], [])
+    [lower_one(p[:r], got_n[0]), got_n[1]]
+  end
+  v = got[0]
+  [[t[1], v[1], v[2], v[3]], got[1]]
+end
+
+@doc """
+waive_texts: Where a waiver's reason and optional end day stop, from the
+comma after its code at i.
+
+    waive_texts({toks: lex(", \"r\""), last: 2}, 0, 0) #=> 2
+"""
+def waive_texts(p, i, n)
+  if tok(p, i)[0] == :comma and n < 2
+    if tok(p, i + 1)[0] != :str
+      raise(:parse, "a waiver's reason and end day are strings")
+    end
+    waive_texts(p, i + 2, n + 1)
+  elsif n == 0
+    raise(:parse, "a waiver is `@waive CODE, \"why\"`")
+  else
+    i
   end
 end
 

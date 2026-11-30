@@ -338,21 +338,25 @@ and no keyword arguments.",
         slug: "malformed-waiver",
         severity: Error,
         fix: None,
-        law: "a waiver names a known, waivable code and gives a reason: `# waive B0002: <reason>`",
+        law: "a waiver names a known, waivable code, gives a reason, and holds until a day not yet past: `@waive B0002, \"<reason>\"`",
         witness: "# waive B0001\ndef f()\n  1\nend\n",
         waivable: false,
         explanation: "\
-A waiver is a comment on its own line directly above a top-level definition:
+A waiver is an `@waive` attribute directly above a top-level definition,
+above its `@doc` when it has one:
 
-    # waive B0002: the parameter is part of a callback's fixed shape
+    @waive B0002, \"the parameter is part of a callback's fixed shape\"
     def on_event(event, ctx)
       ...
 
 It suppresses that one code inside that one definition, and nothing else.
 There is no file-wide or global waiver. A waiver must name a code from the
-registry (`blue explain --list`) and give a reason after the colon; one that
-does not is itself an error, because a waiver nobody can read is a silent
-exception.",
+registry (`blue explain --list`) and give a reason; one that does not is
+itself an error, because a waiver nobody can read is a silent exception. A
+third argument, `\"2027-01-31\"`, is the last day it holds (UTC); a waiver
+whose day has passed, or whose day is not `YYYY-MM-DD`, is this error and
+suppresses nothing. The comment `# waive B0002: reason` is read the same way
+for one window (ROADMAP R26).",
     }
     B0008 {
         slug: "unused-waiver",

@@ -66,6 +66,7 @@ fn rust_line(t: &Token) -> String {
         TokenKind::Pipe => ("pipe", String::new()),
         TokenKind::Op(s) => ("op", format!("{s:?}")),
         TokenKind::Doc { module, text } => ("doc", format!("{module} {text:?}")),
+        TokenKind::Waive => ("waive", String::new()),
         TokenKind::Comment(s) => ("comment", format!("{s:?}")),
         TokenKind::Newline => ("newline", String::new()),
         TokenKind::Eof => ("eof", String::new()),

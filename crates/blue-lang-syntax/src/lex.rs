@@ -106,6 +106,9 @@ pub enum TokenKind {
         module: bool,
         text: String,
     },
+    /// `@waive`: the attribute that waives a rule on the form below it
+    /// ([`crate::doc::WAIVE_HEAD`]); its code and reason follow as tokens.
+    Waive,
 
     // trivia — emitted, never skipped
     Comment(String),
@@ -150,6 +153,7 @@ impl fmt::Display for TokenKind {
             Self::Op(o) => write!(f, "`{o}`"),
             Self::Doc { module: false, .. } => f.write_str("`@doc`"),
             Self::Doc { module: true, .. } => f.write_str("`@moduledoc`"),
+            Self::Waive => f.write_str("`@waive`"),
             Self::Comment(_) => f.write_str("a comment"),
             Self::Newline => f.write_str("the end of the line"),
             Self::Eof => f.write_str("the end of the file"),
@@ -476,9 +480,15 @@ impl<'a> Lexer<'a> {
         let module = match &self.src[word_start..self.pos] {
             "doc" => false,
             "moduledoc" => true,
+            "waive" => {
+                self.push(TokenKind::Waive, start);
+                return Ok(());
+            }
             other => {
                 return Err(self.err(
-                    format!("unexpected `@{other}`: blue's attributes are `@doc` and `@moduledoc`"),
+                    format!(
+                        "unexpected `@{other}`: blue's attributes are `@doc`, `@moduledoc` and `@waive`"
+                    ),
                     start,
                 ))
             }

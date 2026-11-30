@@ -1040,10 +1040,66 @@ impl Parser {
                 out.push(self.documentation(module, text, out.is_empty())?);
                 continue;
             }
+            if matches!(self.peek(), TokenKind::Waive) {
+                out.push(self.waived()?);
+                continue;
+            }
             out.push(self.statement()?);
             self.end_of_statement(&[])?;
         }
         Ok(out)
+    }
+
+    /// `@waive CODE, "why"` or `@waive CODE, "why", "YYYY-MM-DD"` over the
+    /// top-level form it waives a rule on ([`crate::doc::WAIVE_HEAD`]).
+    fn waived(&mut self) -> Result<Spanned, Fail> {
+        let span = self.peek_span();
+        self.bump();
+        let shape = "a waiver is `@waive CODE, \"why\"`, or `@waive CODE, \"why\", \"YYYY-MM-DD\"` with the day it ends";
+        let code_span = self.peek_span();
+        let TokenKind::Ident(code) = self.bump() else {
+            return Err(fail(shape, code_span));
+        };
+        let mut items = vec![
+            sym_at(span, crate::doc::WAIVE_HEAD),
+            sym_at(code_span, &code),
+        ];
+        let mut texts = 0;
+        while self.at(&TokenKind::Comma) && texts < 2 {
+            self.bump();
+            let text = self.expr(0)?;
+            if text.as_string().is_none() {
+                return Err(fail(shape, text.span));
+            }
+            items.push(text);
+            texts += 1;
+        }
+        if texts == 0 {
+            return Err(fail(shape, span));
+        }
+        self.end_of_statement(&[])?;
+        self.skip_newlines();
+        let inner = match self.peek().clone() {
+            TokenKind::Eof => {
+                return Err(fail(
+                    "`@waive` waives the form below it, and none follows",
+                    span,
+                ))
+            }
+            TokenKind::Waive => self.waived()?,
+            TokenKind::Doc {
+                module: false,
+                text,
+            } => self.documentation(false, text, false)?,
+            _ => {
+                let form = self.statement()?;
+                self.end_of_statement(&[])?;
+                form
+            }
+        };
+        let whole = Span::new(span.start, inner.span.end);
+        items.push(inner);
+        Ok(list_at(whole, items))
     }
 
     /// `@moduledoc """…"""` as the first form, or `@doc """…"""` over the
@@ -1937,6 +1993,10 @@ impl Parser {
                 self.lines_literal(span, vec![s], Vec::new())
             }
             TokenKind::Str(s) => Ok(atom_at(span, Atom::Str(s))),
+            TokenKind::Waive => Err(fail(
+                "`@waive` sits at the top level, above the form it waives, never inside a form",
+                span,
+            )),
             TokenKind::Doc { module, .. } => Err(fail(
                 format!(
                     "`{}` sits at the top level, above the definition it documents, never \

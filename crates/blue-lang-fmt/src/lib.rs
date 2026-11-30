@@ -895,6 +895,24 @@ impl<'s> Renderer<'s> {
     /// an expression: the two positions are two renderers, not one with a
     /// guess.
     fn stmt(&self, s: &Spanned) -> Doc {
+        if let Some(w) = blue_lang_syntax::doc::waive(s) {
+            let mut head = Doc::text("@waive ")
+                .concat(self.expr(w.code, 0))
+                .concat(Doc::text(", "))
+                .concat(atom(&tatara_lisp::Atom::Str(w.why.to_string())));
+            if let Some(until) = w.until {
+                head = head
+                    .concat(Doc::text(", "))
+                    .concat(atom(&tatara_lisp::Atom::Str(until.to_string())));
+            }
+            let mut doc = head;
+            if self.real(w.attribute) && self.real(w.form.span) {
+                for c in self.take(w.attribute.end, w.form.span.start) {
+                    doc = doc.concat(Doc::hardline()).concat(self.own_line(c));
+                }
+            }
+            return doc.concat(Doc::hardline()).concat(self.stmt(w.form));
+        }
         if let Some((text, def)) = blue_lang_syntax::doc::documented(s) {
             return heredoc("@doc", text)
                 .concat(Doc::hardline())

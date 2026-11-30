@@ -50,13 +50,70 @@ pub const DOC_HEAD: &str = "blue-doc";
 /// The head `@moduledoc` lowers to.
 pub const MODULEDOC_HEAD: &str = "blue-moduledoc";
 
+/// The head `@waive` lowers to: `(blue-waive CODE "why" ["until"] FORM)`.
+pub const WAIVE_HEAD: &str = "blue-waive";
+
+/// One `@waive` attribute: the code it names, its reason, the day it ends,
+/// and the form below it.
+pub struct Waive<'a> {
+    pub code: &'a Spanned,
+    pub why: &'a str,
+    pub until: Option<&'a str>,
+    pub attribute: Span,
+    pub form: &'a Spanned,
+}
+
+/// The `@waive` attribute a top-level form carries, if it is one.
+#[must_use]
+pub fn waive(form: &Spanned) -> Option<Waive<'_>> {
+    let items = form.as_list()?;
+    if items.first()?.as_symbol() != Some(WAIVE_HEAD) {
+        return None;
+    }
+    let (code, why, until, inner) = match items {
+        [_, code, why, inner] => (code, why, None, inner),
+        [_, code, why, until, inner] => (code, why, Some(until.as_string()?), inner),
+        _ => return None,
+    };
+    let last = until.map_or(why.span, |_| items[3].span);
+    Some(Waive {
+        code,
+        why: why.as_string()?,
+        until,
+        attribute: Span::new(form.span.start, last.end),
+        form: inner,
+    })
+}
+
+/// Every `@waive` attribute on a top-level form, outermost first.
+#[must_use]
+pub fn waivers(form: &Spanned) -> Vec<Waive<'_>> {
+    let mut out = Vec::new();
+    let mut at = form;
+    while let Some(w) = waive(at) {
+        at = w.form;
+        out.push(w);
+    }
+    out
+}
+
+/// A top-level form without its `@waive` attributes.
+#[must_use]
+pub fn unwaived(form: &Spanned) -> &Spanned {
+    let mut at = form;
+    while let Some(w) = waive(at) {
+        at = w.form;
+    }
+    at
+}
+
 /// The name every doctest's `test` block starts with.
 pub const DOCTEST_PREFIX: &str = "@doc ";
 
 /// The text and definition of a documented top-level form.
 #[must_use]
 pub fn documented(form: &Spanned) -> Option<(&str, &Spanned)> {
-    match form.as_list()? {
+    match unwaived(form).as_list()? {
         [head, text, def] if head.as_symbol() == Some(DOC_HEAD) => Some((text.as_string()?, def)),
         _ => None,
     }
@@ -82,7 +139,7 @@ pub fn module_doc(forms: &[Spanned]) -> Option<(&str, Span)> {
 /// Is `form` a doc node of either kind?
 #[must_use]
 pub fn is_doc_node(form: &Spanned) -> bool {
-    documented(form).is_some() || moduledoc_text(form).is_some()
+    documented(form).is_some() || moduledoc_text(form).is_some() || waive(form).is_some()
 }
 
 /// The forms every undocumented consumer sees: a documented definition is
@@ -92,6 +149,17 @@ pub fn strip(forms: Vec<Spanned>) -> Vec<Spanned> {
     forms
         .into_iter()
         .filter(|f| moduledoc_text(f).is_none())
+        .map(|f| {
+            let span = f.span;
+            let mut f = f;
+            while waive(&f).is_some() {
+                let SpannedForm::List(mut items) = f.form else {
+                    unreachable!("a waiver is a list")
+                };
+                f = items.pop().expect("a waiver holds its form");
+            }
+            Spanned::new(span, f.form)
+        })
         .map(|f| match f.form {
             SpannedForm::List(mut items)
                 if items.len() == 3 && items[0].as_symbol() == Some(DOC_HEAD) =>
@@ -126,20 +194,33 @@ pub fn redocument(src: &str, forms: Vec<Spanned>) -> Vec<Spanned> {
     for f in forms {
         let wrapper = documented_forms
             .iter()
-            .find(|d| d.span == f.span && documented(d).is_some());
-        match wrapper.and_then(|w| w.as_list()) {
-            Some([head, text, def]) => out.push(Spanned::new(
-                f.span,
-                SpannedForm::List(vec![
-                    head.clone(),
-                    text.clone(),
-                    Spanned::new(def.span, f.form),
-                ]),
-            )),
-            _ => out.push(f),
+            .find(|d| d.span == f.span && (documented(d).is_some() || waive(d).is_some()));
+        match wrapper {
+            Some(w) => out.push(rewrapped(w, f)),
+            None => out.push(f),
         }
     }
     out
+}
+
+fn rewrapped(wrapper: &Spanned, form: Spanned) -> Spanned {
+    match wrapper.as_list() {
+        Some(items) if waive(wrapper).is_some() => {
+            let (inner, attrs) = items.split_last().expect("a waiver holds its form");
+            let mut out = attrs.to_vec();
+            out.push(rewrapped(inner, Spanned::new(inner.span, form.form)));
+            Spanned::new(wrapper.span, SpannedForm::List(out))
+        }
+        Some([head, text, def]) if head.as_symbol() == Some(DOC_HEAD) => Spanned::new(
+            wrapper.span,
+            SpannedForm::List(vec![
+                head.clone(),
+                text.clone(),
+                Spanned::new(def.span, form.form),
+            ]),
+        ),
+        _ => Spanned::new(wrapper.span, form.form),
+    }
 }
 
 /// The name a definition binds: `def f`, `defmacro m`, `x = …`.
@@ -485,5 +566,39 @@ mod tests {
             crate::parse_program_documented("def f()\n  @doc \"\"\"\n  x\n  \"\"\"\n  1\nend\n")
                 .unwrap_err();
         assert!(e.message.contains("top level"), "{e}");
+    }
+
+    #[test]
+    fn a_waiver_is_in_the_documented_tree_and_out_of_the_lowered_one() {
+        let bare = "def f(x)\n  1\nend\n";
+        let waived =
+            "@waive B0002, \"fixed\"\n@waive B0001, \"also\", \"2999-01-01\"\ndef f(x)\n  1\nend\n";
+        let doc = crate::parse_program_documented(waived).unwrap();
+        let ws = waivers(&doc[0]);
+        assert_eq!(ws.len(), 2);
+        assert_eq!(
+            (ws[0].code.as_symbol(), ws[0].why, ws[0].until),
+            (Some("B0002"), "fixed", None)
+        );
+        assert_eq!(ws[1].until, Some("2999-01-01"));
+        let tree = |s: &str| -> Vec<String> {
+            crate::parse_program_tree(s)
+                .unwrap()
+                .iter()
+                .map(|f| f.to_sexp().to_string())
+                .collect()
+        };
+        assert_eq!(tree(waived), tree(bare));
+        for refused in [
+            "def f(x)\n  @waive B0002, \"r\"\n  1\nend\n",
+            "@waive B0002\ndef f(x)\n  1\nend\n",
+            "@waive B0002, \"r\"\n",
+            "@waive B0002, 1\ndef f(x)\n  1\nend\n",
+        ] {
+            assert!(
+                crate::parse_program_documented(refused).is_err(),
+                "{refused:?}"
+            );
+        }
     }
 }

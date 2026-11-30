@@ -52,8 +52,8 @@ it; `blue explain --list` lists them.
 | B0032 | trailing-comma | error | no comma before a closing bracket |
 | B0033 | literal-spelling | error | a literal is written as `blue fmt` writes its value: digits of six or more grouped `1_000_000`, an invisible character escaped `\u{1b}` |
 | B0034 | negated-comparison | error | a negated equality is written with the other operator: `a != b`, never `not (a == b)` |
-| B0035 | else-nil | error | an `if` has no `else` whose body is empty or `nil` |
-| B0036 | builtin-synonym | error | a builtin with two names is called by its readable one: `first` not `car`, `rest` not `cdr` or `next`, `a % b` not `modulo`/`rem`, `boolean?` not `bool?`, `compose` not `comp`, `reduce` not `foldl`, `x != nil` not `some?(x)`, `e.kind`/`e.message` not `error_kind`/`error_message` |
+| B0035 | else-nil | error | an `if`, or a `case` whose arms compare values, has no `else` whose body is empty or `nil` |
+| B0036 | builtin-synonym | error | a builtin with two names is called by its readable one: `first` not `car`, `rest` not `cdr` or `next`, `a % b` not `modulo`/`rem`, `boolean?` not `bool?`, `compose` not `comp`, `reduce` not `foldl`, `x != nil` not `some?(x)`, `e.kind`/`e.message` not `error_kind`/`error_message`, `if c … end` not `when(c, …)` |
 | B0037 | error-spelling | error | an error is raised with `raise` and caught with `rescue` by its snake_case kind: never `throw(error(…))`, `try(…, catch(…))` or `rescue :type-mismatch` |
 | B0038 | swallowed-error | error | a `rescue` that catches every error and does nothing names the error `_` |
 | B0039 | duplicate-test-name | error | the tests of a file have distinct names |
@@ -116,6 +116,7 @@ it; `blue explain --list` lists them.
 | B0099 | undeclared-access | error | the program of a `service(...)` row runs under the `access` that row declares, never the default |
 | B0100 | exclusive-waivers | error | a form never waives both codes of a ratified exclusive relation: one of the two covers nothing |
 | B0101 | undeclared-suspension | error | in a restricted file, a definition that can reach a suspension point is declared with `suspends(f)` |
+| B0102 | comment-form | error | a note is a `#` comment, never a call to `comment` |
 
 The registry is the source of truth: `gen/diagnostics.b` renders this table
 from `blue reference`, which reads `RULES`, into this page, whose prose lives

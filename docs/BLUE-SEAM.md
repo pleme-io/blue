@@ -116,7 +116,88 @@ placement exists.
 | S5 capability wall | cap_ctx vtable injection; disallowed capabilities unlinked; typed refusal naming the capability | §4 |
 | S6 cost honesty | register-first fast path counted; seam-crossing costs in check match runtime | §3 |
 
-## 7. What the verification research changed
+## 7. Lifetime, arenas, GC across the seam — and blueshift as the nexus
+
+The hardest Phase 2 design question (operator, 2026-11-30: "full lifetime
+semantics designed across seam, and arenas across seam, and even gc across
+seam while being wise with defaults and mutually exclusive configurations
+and architectures and have blueshift configure all of it as the nexus of
+that morphality"). The answer is a **memory-regime declaration per zone**,
+and blueshift — which already chooses a zone's posture — is the nexus that
+configures all of it. Each regime is a typed configuration of the same
+seam; mutually exclusive regimes on the same buffer are refusal scopes;
+compatible ones compose through the seam's ownership rules.
+
+### 7.1 The three memory regimes (per zone, declared in blueshift)
+
+| Regime | Storage | Lifetime law | Default for |
+|---|---|---|---|
+| **GC** (hosted: B0/B1) | Arc/Sexp heap, cycle-collecting | the seam buffer is an opaque byte-backed Sexp variant; the Arc holds it; release happens when the GC drops the last reference — the seam NEVER frees it | services, any hosted zone |
+| **Arena** (B4/B5/B7 native, and hosted zones that opt in) | region allocator, scoped: everything allocated in a call's arena dies at the call's end, one pointer reset | borrowed loans live exactly as long as the arena; OwnedSeamBuf transfers OUT of the arena into the caller's regime at the boundary — the only object that escapes | compiled zones; hot paths |
+| **Static** (B6 eBPF, B8 GPU, B7 bare) | fixed buffers: ringbufs, XDP frames, GPU-resident Tier 0 blocks | lifetime = the packet/frame's; no allocation at all | kernel, GPU, bare metal |
+
+Blueshift declares which regime each zone uses; the same blue source runs
+under any regime. Mutually exclusive: a buffer is owned by ONE regime —
+the seam's transfer rules are the only way it changes hands. Synergistic:
+GC zones hand Arena zones a borrowed loan for a call, the loan dies with
+the arena, and the ownership is sound because the loan never outlives its
+grantor's scope.
+
+### 7.2 Cross-regime lifetime rules (the soundness core)
+
+| Crossing | Law | Enforced by |
+|---|---|---|
+| GC → Arena (borrow) | the loan's lifetime ≤ the GC object's remaining lifetime: the GC pins the object (no collection, no move) while the loan is outstanding — tracked by a pin count on the opaque variant, decremented at the call's return | the pin count in the runtime; an unpinned loan is a compile error in the IR (the capability check sees the pin) |
+| Arena → GC (transfer) | `OwnedSeamBuf` crosses by COPYING the bytes into a GC-allocated opaque variant at the boundary — the arena's bytes never join the GC heap | the marshaler; zero-copy is impossible here by definition (different allocators) and the spec says so instead of pretending |
+| Arena → Arena | the block-pool index in shared memory (BACKENDS-PLAN §2's atomic transfer); both arenas agree on the pool's lifetime — the POOL outlives both calls, declared in the Bluefile | the pool's capability entry; a zone without the pool capability cannot receive transfers |
+| GC → GC | plain Arc semantics — the seam is transparent (same allocator both sides) | no machinery; the fast path |
+| Static → anything | static buffers are read-only loans with unbounded-but-finite lifetime (the packet/frame dies with its capture) | the receiver's fuel counter bounds the read |
+
+**The one rule that makes all of it sound: a borrowed loan never
+outlives its grantor's pinned scope, and an OwnedSeamBuf is always a
+COPY at a regime boundary.** Zero-copy happens only inside one regime
+(arena→arena through the shared pool, UMA GPU, same-allocator GC). The
+spec does not pretend cross-allocator zero-copy is possible.
+
+### 7.3 GC integration across the seam (the honest hard part)
+
+The GC regime's seam buffer is opaque to the GC (a byte-backed variant —
+no interior blue pointers, the DAG law guarantees no pointers INTO the
+buffer). Consequences, each designed rather than hoped:
+
+- **No seam buffer is ever scanned** by the GC — the opaque variant is a
+  leaf. Cycle collection cannot free or relocate it; the pin count is the
+  only lifetime coupling.
+- **Relocation**: if blue's GC ever moves objects (it does not today —
+  Arc), a moved seam buffer must fix up NOTHING because the buffer's
+  interior is relative-offset only; the opaque variant's base pointer
+  updates once, and native zones holding a LOAN of a moved buffer are
+  forbidden by the pin rule (loans pin; pinned objects don't move).
+- **Panics mid-call**: the arena's drop is guaranteed by the call frame
+  (arena-per-call, dropped in the `ensure` clause) — a panicking callee
+  leaks nothing; an OwnedSeamBuf already transferred stays transferred.
+
+### 7.4 Defaults (wise, so nothing is configured until it matters)
+
+- Zones default to their architecture's natural regime: hosted→GC,
+  native→Arena, kernel/GPU→Static. `blueshift` changes nothing unless the
+  Bluefile says so.
+- Calls default to BORROWED loans; OwnedSeamBuf is opt-in per function in
+  the IR (the `owns` annotation) — the zero-cost path is the default.
+- Escapes to the GC default to COPY (the only sound option); zero-copy
+  escapes require the shared pool, declared and capability-gated.
+
+### 7.5 What blueshift configures (the nexus)
+
+Per zone, in the Bluefile, blueshift sets: the memory regime; the arena
+size/bounds; the pool membership (shared arena pools, capability-gated);
+the loan policy (borrow-by-default, pin accounting); and the fuel budget.
+Blueshift renders ALL of it into the zone's backend configuration — the
+morphism's nexus: one declared source, every lifetime decision rendered
+per placement, and the ABI matrix proving each rendering against the same
+corpus.
+
+## 8. What the verification research changed
 
 - **The 1-byte offset width is restricted by reach**, not offered
   unconditionally — rkyv's RelPtr carries explicit metadata for the same

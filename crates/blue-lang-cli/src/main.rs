@@ -1431,7 +1431,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             }
         }
 
-        Cmd::Seam { cmd } => seam::run(*cmd),
+        Cmd::Seam { cmd } => seam::run(cmd).map_err(CliError::Fmt),
 
         Cmd::Check { hook: true, .. } => {
             census::reuse_hook();

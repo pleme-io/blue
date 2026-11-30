@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use blue_seam::ty::SeamType;
+use blue_seam::ty::{SeamType, NODE_HEADER, TAG_LIST, TAG_STR};
 use blue_seam::{Fault, SeamBudget};
 use serde_json::{json, Value as Json};
 use tatara_lisp_eval::Value;
@@ -121,110 +121,67 @@ fn battery(path: &PathBuf) -> Result<ExitCode, String> {
         let Ok((bytes, layout)) = blue_seam::to_flat(&ty, value, &mut budget) else {
             continue;
         };
-        let total = bytes.len();
-        let first = match layout.nodes.first() {
-            Some(n) => n,
-            None => continue,
+        let total = bytes.len() as u64;
+        let Some(first) = layout.nodes.first() else {
+            continue;
         };
-        fn push(
-            fault_rows: &mut Vec<Row>,
-            name: &str,
-            bytes: &[u8],
-            base: u64,
-            suffix: &str,
-            expect: &'static str,
-            mutate: &dyn Fn(&mut Vec<u8>, u64),
-        ) {
-            let mut b = bytes.to_vec();
-            mutate(&mut b, base);
+        let mut add = |suffix: &str, expect: &'static str, signed: bool, mutate: &dyn Fn(&mut Vec<u8>)| {
+            let mut buffer = bytes.clone();
+            mutate(&mut buffer);
             fault_rows.push(Row {
                 name: format!("{name}/{suffix}"),
                 expect,
-                buffer: b,
-                signed: false,
+                buffer,
+                signed,
+            });
+        };
+        let pad = (first.slot_pos + 1) as usize;
+        add("version", "bad_version", false, &|b| b[0] ^= 1);
+        add("pad", "non_canonical", false, &|b| b[pad] ^= 1);
+        add("pad-signed", "non_canonical", true, &|b| b[pad] ^= 1);
+        add("trailing", "non_canonical", false, &|b| b.push(0x41));
+        if let Some(node) = layout.nodes.iter().find(|n| is_reference(n.tag)) {
+            let rel_at = (node.slot_pos + NODE_HEADER) as usize;
+            add("rel-negative", "oob_offset", false, &|b| b[rel_at + 3] ^= 0x80);
+            add("len-huge", "oob_offset", false, &|b| b[rel_at + 7] ^= 0x80);
+            add("cyclic", "non_canonical", false, &|b| {
+                b[rel_at..rel_at + 4].copy_from_slice(&0i32.to_le_bytes())
             });
         }
-        push(fault_rows, name, bytes, first.slot_pos, "version", "bad_version", &|b, _| {
-            b[0] ^= 1
-        });
-        push(
-            fault_rows,
-            name,
-            bytes,
-            first.slot_pos,
-            "pad",
-            "non_canonical",
-            &|b, base| b[(base + 1) as usize] ^= 1,
-        );
-        {
-            let mut b = bytes.clone();
-            b[(first.slot_pos + 1) as usize] ^= 1;
-            fault_rows.push(Row {
-                name: format!("{name}/pad-signed"),
-                expect: "non_canonical",
-                buffer: b,
-                signed: true,
-            });
-        }
-        push(fault_rows, name, bytes, first.slot_pos, "rel-negative", "oob_offset", &|b, base| {
-            b[(base + 11) as usize] ^= 0x80
-        });
-        push(fault_rows, name, bytes, first.slot_pos, "len-huge", "oob_offset", &|b, base| {
-            b[(base + 15) as usize] ^= 0x80
-        });
-        push(fault_rows, name, bytes, first.slot_pos, "cyclic", "non_canonical", &|b, base| {
-            let at = (base + 8) as usize;
-            b[at..at + 4].copy_from_slice(&0i32.to_le_bytes());
-        });
-        push(fault_rows, name, bytes, first.slot_pos, "trailing", "non_canonical", &|b, _| b.push(0x41));
-        if let Some(str_node) = layout
+        let strings: Vec<_> = layout
             .nodes
             .iter()
-            .find(|n| n.tag == blue_seam::ty::TAG_STR && n.len > 0)
-        {
-            let target = str_node.target as usize;
-            push(fault_rows, name, bytes, first.slot_pos, "bad-utf8", "bad_utf8", &|b, _| b[target] ^= 0x80);
+            .filter(|n| n.tag == TAG_STR && n.len > 0)
+            .collect();
+        if let Some(v0) = strings.first() {
+            let target = v0.target as usize;
+            add("bad-utf8", "bad_utf8", false, &|b| b[target] ^= 0x80);
         }
-        if let (Some(v0), Some(victim)) = (
-            layout
-                .nodes
-                .iter()
-                .find(|n| n.tag == blue_seam::ty::TAG_STR && n.len > 0),
-            layout
-                .nodes
-                .iter()
-                .filter(|n| n.tag == blue_seam::ty::TAG_STR && n.len > 0)
-                .max_by_key(|n| n.target),
-        ) {
+        if let (Some(v0), Some(victim)) = (strings.first(), strings.iter().max_by_key(|n| n.target)) {
+            let start = victim.target as usize;
+            let end = start + v0.len as usize;
+            let rel = victim.target as i64 - (v0.slot_pos + NODE_HEADER) as i64;
             if victim.target != v0.target
-                && victim.target as u64 + v0.len as u64 <= total as u64
+                && end as u64 <= total
+                && rel > 0
+                && std::str::from_utf8(&bytes[start..end]).is_ok()
             {
-                let rel = victim.target as i64 - (v0.slot_pos + 8) as i64;
-                if rel > 0 {
-                    push("overlap", "overlap", &|b| {
-                        let at = (v0.slot_pos + 8) as usize;
-                        b[at..at + 4].copy_from_slice(&(rel as i32).to_le_bytes());
-                    });
-                }
-            }
-        }
-        if let Some(mid) = layout.nodes.iter().find(|n| {
-            n.target > 0
-                && n.target + n.len as u64 < total as u64
-                && n.tag == blue_seam::ty::TAG_LIST
-        }) {
-            let rel_at = (mid.slot_pos + 8) as usize;
-            let rel = i32::from_le_bytes([
-                bytes[rel_at],
-                bytes[rel_at + 1],
-                bytes[rel_at + 2],
-                bytes[rel_at + 3],
-            ]);
-            if mid.target + 1 <= total as u64 {
-                push("misaligned", "bad_alignment", &|b| {
-                    b[rel_at..rel_at + 4].copy_from_slice(&(rel + 1).to_le_bytes());
+                let rel_at = (v0.slot_pos + NODE_HEADER) as usize;
+                add("overlap", "overlap", false, &|b| {
+                    b[rel_at..rel_at + 4].copy_from_slice(&(rel as i32).to_le_bytes())
                 });
             }
+        }
+        if let Some(list) = layout
+            .nodes
+            .iter()
+            .find(|n| n.tag == TAG_LIST && n.len > 0)
+        {
+            let rel_at = (list.slot_pos + NODE_HEADER) as usize;
+            let rel = list.rel as i32;
+            add("misaligned", "bad_alignment", false, &|b| {
+                b[rel_at..rel_at + 4].copy_from_slice(&(rel + 1).to_le_bytes())
+            });
         }
     }
     let mut refused = 0usize;
@@ -270,6 +227,10 @@ fn battery(path: &PathBuf) -> Result<ExitCode, String> {
             mismatches.len()
         ))
     }
+}
+
+fn is_reference(tag: u8) -> bool {
+    tag >= TAG_STR
 }
 
 fn refusal_name(fault: &Fault) -> String {

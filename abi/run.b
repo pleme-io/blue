@@ -74,7 +74,7 @@ receipt, written to the scratch directory for `blue seam` to read.
     nth(0, row_ids) #=> "backends"
 """
 def row_ids()
-  append(%w[backends corpus/values seam/roundtrip seam/faults], program_ids)
+  append(%w[backends corpus/values seam/roundtrip seam/battery], program_ids)
 end
 
 @doc """
@@ -98,11 +98,7 @@ that takes arguments passes them after `--`.
 """
 def run_words(backend, id, receipt_path)
   if seam_row?(id)
-    [
-      blue_exe,
-      "seam",
-      retsu::last(split(id, "/"))
-    ]
+    [blue_exe, "seam", last(split(id, "/"))]
   else
     [
       blue_exe,
@@ -321,7 +317,7 @@ def matrix()
   write_file(values_path, values_stdout)
   row_args = {
     "seam/roundtrip" => [values_path],
-    "seam/faults" => [values_path]
+    "seam/battery" => [values_path]
   }
   rows = retsu::flat_map(
     retsu::enumerate(ids),
@@ -540,12 +536,18 @@ test "the seam round-trip covers every corpus value and refuses nothing"
   values_path = path_join(scratch, "values.json")
   write_file(values_path, values_stdout)
   stdout = get(
-    run_row({"id" => SEAM_ID, "door" => SEAM_DOOR}, "seam/roundtrip", [values_path], scratch, 1),
+    run_row(
+      {"id" => SEAM_ID, "door" => SEAM_DOOR},
+      "seam/roundtrip",
+      [values_path],
+      scratch,
+      1
+    ),
     :stdout
   )
   receipt = json_read(stdout)
-  assert get(receipt, "rows") == length(json_read(values_stdout))
-  assert get(receipt, "failures") == []
+  assert receipt["rows"] == length(json_read(values_stdout))
+  assert receipt["failures"] == []
 end
 
 test "the seam fault battery is deterministic and refuses every row with its typed name"
@@ -557,16 +559,28 @@ test "the seam fault battery is deterministic and refuses every row with its typ
   values_path = path_join(scratch, "values.json")
   write_file(values_path, values_stdout)
   first_run = get(
-    run_row({"id" => SEAM_ID, "door" => SEAM_DOOR}, "seam/faults", [values_path], scratch, 1),
+    run_row(
+      {"id" => SEAM_ID, "door" => SEAM_DOOR},
+      "seam/battery",
+      [values_path],
+      scratch,
+      1
+    ),
     :stdout
   )
   second_run = get(
-    run_row({"id" => SEAM_ID, "door" => SEAM_DOOR}, "seam/faults", [values_path], scratch, 2),
+    run_row(
+      {"id" => SEAM_ID, "door" => SEAM_DOOR},
+      "seam/battery",
+      [values_path],
+      scratch,
+      2
+    ),
     :stdout
   )
   assert first_run == second_run
   receipt = json_read(first_run)
-  assert get(receipt, "rows") > 0
-  assert get(receipt, "refused") == get(receipt, "rows")
-  assert get(receipt, "mismatches") == []
+  assert receipt["rows"] > 0
+  assert receipt["refused"] == receipt["rows"]
+  assert receipt["mismatches"] == []
 end

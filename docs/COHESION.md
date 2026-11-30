@@ -199,7 +199,7 @@ Four units are held for review fixes:
 
 ## 7. The freeze
 
-The operator ruled a feature freeze on 2026-11-25: ROADMAP R21 in [ROADMAP.md](ROADMAP.md). It holds until every exit criterion in §8 is met.
+The operator ruled a feature freeze on 2026-11-25: ROADMAP R21 in [ROADMAP.md](ROADMAP.md). The operator lifted it on 2026-11-30: feature tracks now run beside the waves. The waves continue until every exit criterion in §8 is met, and the re-audit of §10.4 judges what the parallel tracks add. The rest of this section is the freeze as it held, kept as the record.
 
 The freeze holds blue-core. On 2026-11-30 the operator scoped it ("balance that", ROADMAP R21 as amended): the rows [ROADMAP.md](ROADMAP.md) marks ❄️ wait, and a row it marks "no freeze" proceeds beside the waves. Such a row is a pure addition (a new file or directory that changes no existing meaning, as the ABI harness in `abi/` and `blue status` were), or work in a family repository or a product repository.
 

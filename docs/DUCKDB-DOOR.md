@@ -1,3 +1,8 @@
+---
+kind: explanation
+summary: the DuckDB door plan — duckdb_open, duckdb_query and duckdb_exec in process, in place of kueri's exec of the duckdb CLI
+---
+
 # The DuckDB door — plan, written before code
 
 Status: DESIGN, opened 2026-11-27. The unit exists because a measured gap

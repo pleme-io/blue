@@ -1,3 +1,8 @@
+---
+kind: explanation
+summary: the stacked backends plan — blue-ir, the canonical flat seam, the heapless posture, Cranelift and LLVM rows, capability-enforced codegen
+---
+
 # Stacked backends, the canonical flat seam, and capability-enforced codegen — the plan
 
 Status: DESIGN, ratified by the operator 2026-11-27. Not yet started.

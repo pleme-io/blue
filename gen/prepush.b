@@ -284,11 +284,15 @@ end
 
 @doc """
 beside_scope: The packages a push's coverage gate measures: `:whole` when a
-changed path sits in a packages root outside every package, or is the
-coverage program, else each package a changed path sits in.
+changed path is the coverage program, a nix file of a packages root, or sits in
+a directory of a root that is no package, else each package a changed path
+sits in. Another file of the root itself (its catalogue, its ledgers) is read
+by no package's tests.
 
     beside_scope(["bidamas/hon/hon.b", "bidamas/hon/x.json", "gen/a.b"], ["bidamas"], "gen/test-beside.b", %w[hon retsu]) #=> ["hon"]
-    beside_scope(["bidamas/NAMES.md"], ["bidamas"], "gen/test-beside.b", ["hon"]) #=> :whole
+    beside_scope(["bidamas/hon/hon.b", "bidamas/CATALOG.md", "bidamas/NAMES.md"], ["bidamas"], "gen/test-beside.b", ["hon"]) #=> ["hon"]
+    beside_scope(["bidamas/mk-bidama.nix"], ["bidamas"], "gen/test-beside.b", ["hon"]) #=> :whole
+    beside_scope(["bidamas/gone/gone.b"], ["bidamas"], "gen/test-beside.b", ["hon"]) #=> :whole
     beside_scope(["gen/test-beside.b"], ["bidamas"], "gen/test-beside.b", ["hon"]) #=> :whole
     beside_scope(["README.md"], ["bidamas"], nil, ["hon"]) #=> []
 """
@@ -298,7 +302,17 @@ def beside_scope(paths, roots, coverage, packages)
     fn(p)
       flat_map(
         filter((r) -> starts_with?(p, "#{r}/"), roots),
-        (r) -> [split(p, "/")[count(split(r, "/"))]]
+        fn(r)
+          parts = split(p, "/")
+          depth = count(split(r, "/"))
+          if count(parts) > depth + 1
+            [parts[depth]]
+          elsif ends_with?(p, ".nix")
+            [:stray]
+          else
+            []
+          end
+        end
       )
     end
   )

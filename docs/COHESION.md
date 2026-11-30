@@ -63,7 +63,7 @@ Wave 0 has no dependencies. Each later wave depends only on earlier waves.
 |---|---|---|---|---|
 | ❌ | U1 | Write doors keep meaning | M | ➖ |
 | ⏳ | U2 | The nil test is a question | S | ➖ |
-| ⏳ | U3 | One text for keys and floats | M | ➖ |
+| ✅ | U3 | One text for keys and floats | M | ➖ |
 | ⏳ | U4 | Snake-case kinds at the rescue seam | M | ➖ |
 | ❌ | U5 | VM and walker mean one thing | M | ➖ |
 | ⏳ | U6 | The native column can say no | M | ➖ |
@@ -71,7 +71,7 @@ Wave 0 has no dependencies. Each later wave depends only on earlier waves.
 | ⏳ | U8 | Gates and ratchets can say no | L | ➖ |
 | ⏳ | U9 | Docs of record match main | L | ➖ |
 | ❌ | U10 | One capability vocabulary and the shebang hold | L | ➖ |
-| ⏳ | U11 | Macro foundations | M | ➖ |
+| ✅ | U11 | Macro foundations | M | ➖ |
 | ⏳ | U12 | One definition recognizer | S | ➖ |
 | ❌ | U13 | Docs teach only canonical spellings | M | ➖ |
 | ⏳ | U14 | settei has one engine and one reader | L | ➖ |
@@ -79,17 +79,20 @@ Wave 0 has no dependencies. Each later wave depends only on earlier waves.
 U2, U4, U6, U7 and U11 land together (2026-11-25). U11 lands its first two
 commits. Its third commit adds the G30 and G31 rows to `spec/rows/macros.b`,
 with the DIAGNOSTICS text on the head that a project rule receives for
-`quote … end`. That commit waits for the tatara-lisp release that closes both
-gaps: the tatara-lisp release gate runs the rows of blue main against the
-candidate, so the two marks on main would turn that release red.
+`quote … end`. That commit waited for the tatara-lisp release that closes both
+gaps, since the tatara-lisp release gate runs the rows of blue main against the
+candidate. tatara-lisp 0.4.27 is that release (2026-11-30): blue takes it, the
+commit lands, and a second commit takes the G30 and G31 marks away and closes
+both gaps.
 
 U3, U8, U9, U12 and U14 land together after them (2026-11-25), with their
 rulings ROADMAP R17 (U3), ROADMAP R18 (U8), ROADMAP R19 and ROADMAP R20 (U9).
 Their integration onto the main of 2026-11-30 records ROADMAP R23: the
 roadmap's gap register takes its ids from the one ledger ROADMAP R19 made.
-U3's gap G32 stays open until blue bumps to the tatara-lisp release that holds
-its map order (6011c03): the bump takes the `flaky("G32")` mark and the three
-ignored G32 tests away in one commit.
+U3's gap G32 closes with the bump to tatara-lisp 0.4.27 (2026-11-30), which
+holds its map order: the bump takes the `flaky("G32")` mark and the three
+ignored G32 tests away in one commit, and `blue_lang_proc::order` forwards to
+the key order of tatara-lisp-eval.
 
 Four units are held for review fixes:
 
@@ -248,7 +251,7 @@ So U10 is on the critical path. U1 blocks U15, U17 and U58; U10 blocks U28, U37 
 
 ### 9.2 Work beyond the units
 
-- **tatara-lisp releases.** One release carries U3's ordered map text and U11's linear lift and nested quasiquote. Their branches are `cohesion/u3-one-text-for-keys-and-floats` and `cohesion/u11-macro-foundations` in tatara-lisp. blue's bump lands with U11's last commit, which removes the G30 and G31 marks. A later release carries U24's bridge for callers in Lisp order. tatara-lisp's release runs blue main's conformance against the candidate, so a blue pending mark that only the release closes waits for the release, never the reverse.
+- **tatara-lisp releases.** 0.4.27 carries U3's ordered map text and U11's linear lift and nested quasiquote, and blue takes it with U11's last commit, which removes the G30 and G31 marks (2026-11-30). A later release carries U24's bridge for callers in Lisp order. tatara-lisp's release runs blue main's conformance against the candidate, so a blue pending mark that only the release closes waits for the release, never the reverse.
 - **The consumers sweep.** A unit that changes a spelling lands after its consumers are rewritten by its fixer (`blue gen/consumers.b sweep`, then `fix REPO`), as the agent guide requires. U16, U17, U24, U27, U46, U53 and U74 change spellings. U10 already has branches in televisao and blackmatter-claude (`cohesion/u10-one-capability-vocabulary`).
 - **The re-audit** (criterion 3), and a red run of each §10.3 gate (criterion 4).
 

@@ -216,16 +216,22 @@ bidama changed. A path in `every_gate_paths` (`Cargo.lock`, `flake.lock`,
 `flake.nix`, the hooks, the gate itself) or a path no gate names selects every
 gate, so an unknown path fails closed. A landing (a push to `main` or a land
 ref) also runs the land gates its paths select: the census, the reuse ratchet,
-the bench, and `regen` in every project that generates (each red names the file
+the distribution's ratchets (shapes, names, tiers, ledgers), coverage as
+`checks.test-beside` measures it (the `bidama-test-*` checks of the changed
+packages, built in the sandbox, judged by `nix/test-beside.b`), the bench, and
+`regen` in every project that generates (each red names the file
 it rewrote; commit it). `regen` became a land gate on 2026-11-08: two pages
 gained front matter, the hook ran no gate, and CI found the four index files
 stale after a 50-minute run; regen takes about 103 s warm. The heavy gates run
 in CI, or here with `BLUE_PREPUSH_FULL=1`: `gen --version` against substrate's
 one gen pin, the sweep of every consumer in `gen/consumers.json`, `gen confirm` (red runs `gen build .` and names the files to commit),
-tests beside every bidama definition, each member's test targets compiled
+each member's test targets compiled
 alone (`cargo test -p M --no-run`, since `--workspace` unifies features and
 hid a break), the `registry_graph`, `check_corpus`, `distribution` and
-`verb_graph` tests, and conformance, strict as CI runs it. These caught four
+`verb_graph` tests, and conformance with the runs and environment
+`checks.conformance` declares, read from the flake (2026-11-30: the hand copy
+lacked `BLUE_COMPONENT` and `BLUE_WASMTIME` since 2026-11-06, so it was red on
+every host). These caught four
 `main` reds on 2026-10-22 that CI found only after the push; run in full on
 every push they took about 4.5 min warm (2026-10-23: regen of the root 71 s,
 the per-member compile 44 s, the tests 136 s) and blocked a push for ~8 min

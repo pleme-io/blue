@@ -162,7 +162,7 @@ def gate_table()
     },
     {
       id: "conformance",
-      label: "conformance, strict as CI runs it",
+      label: "conformance, with the runs and env checks.conformance declares",
       weight: :heavy,
       inputs: %w[spec/** crates/** bidamas/**]
     },
@@ -1062,6 +1062,76 @@ def build_toolchain(root, dir)
 end
 
 @doc """
+cargo_runs: The host commands of a `workspaceTests` flake check, from its
+`cfg`: one `cargo test` per run, its arguments and, after `--`, its harness
+arguments. The sandbox's `--frozen` is the runner's own, so the host's cargo
+builds incrementally on the checkout's target.
+
+    cargo_runs({"runs" => [{"args" => ["-p", "blue-lang-test", "--test", "conformance"], "harnessArgs" => []}]}) #=> [["cargo", "test", "-q", "-p", "blue-lang-test", "--test", "conformance"]]
+    cargo_runs({"runs" => [{"args" => ["-p", "x"], "harnessArgs" => ["--skip", "y"]}]}) #=> [["cargo", "test", "-q", "-p", "x", "--", "--skip", "y"]]
+    cargo_runs({}) #=> []
+"""
+def cargo_runs(cfg)
+  map(
+    fn(r)
+      harness = r["harnessArgs"] or []
+      append(
+        append(%w[cargo test -q], r["args"] or []),
+        if harness == []
+          []
+        else
+          append(["--"], harness)
+        end
+      )
+    end,
+    cfg["runs"] or []
+  )
+end
+
+@doc """
+cargo_env: The environment a `workspaceTests` flake check declares, as the
+pairs `exec_with_env` takes, sorted by name.
+
+    cargo_env({"env" => {"B" => "2", "A" => "1"}}) #=> [["A", "1"], ["B", "2"]]
+    cargo_env({}) #=> []
+"""
+def cargo_env(cfg)
+  sort_keyed(first, map_entries(cfg["env"] or {}))
+end
+
+@doc """
+mirrored: A `workspaceTests` flake check run on the host as CI declares it:
+its `cfg` read from the flake, every store path its environment names
+realized by building the check's inputs, then each of its `cargo test` runs
+with that environment, on the checkout's incremental target. The runs and
+the environment have one declaration, the flake check's.
+"""
+def mirrored(root, attr)
+  at = "#{root}#checks.#{current_system}.#{attr}"
+  read = exec_capture("nix", "eval", "--json", "#{at}.cfg")
+  if status_of(read) != 0
+    [:blind, stderr_of(read)]
+  else
+    cfg = json_read(stdout_of(read))
+    inputs = nix_build(["#{at}.inputDerivation"])
+    if status_of(inputs) != 0
+      [:blind, stderr_of(inputs)]
+    else
+      results = map(
+        (argv) -> verdict(exec_with_env(cargo_env(cfg), *argv)),
+        cargo_runs(cfg)
+      )
+      red = filter((r) -> first(r) == :red, results)
+      if red == []
+        [:green, ""]
+      else
+        [:red, join(map(last, red), "")]
+      end
+    end
+  end
+end
+
+@doc """
 beside_runs: The runs directory `nix/test-beside.b` reads, laid out as
 `checks.test-beside` lays it out: one directory per package, and in it the
 output of each of its `bidama-test-*` checks, named for the check.
@@ -1685,21 +1755,8 @@ def main()
     ],
     "conformance" => [
       [
-        "conformance, strict as CI runs it",
-        fn()
-          verdict(
-            exec_with_env(
-              [["BLUE_BIN", "#{bin}/blue"], %w[BLUE_CONFORMANCE_STRICT 1]],
-              "cargo",
-              "test",
-              "-q",
-              "-p",
-              "blue-lang-test",
-              "--test",
-              "conformance"
-            )
-          )
-        end
+        "conformance, with the runs and env checks.conformance declares",
+        () -> mirrored(root, "conformance")
       ]
     ]
   }

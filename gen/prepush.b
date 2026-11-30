@@ -415,9 +415,11 @@ end
 prose_gates: The flake checks that judge a prose landing, from the lock's
 manifest: every generated file's freshness, the catalogue and the root lock, each
 check that declares docs as an input, and each receipt. Declaring a new check
-with docs as an input adds it here.
+with docs as an input adds it here; a `post_merge` row runs after the merge, so
+it judges no landing.
 
     prose_gates({"generated" => {"book" => {}}, "checks" => {"docs" => {"inputs" => ["docs"]}, "x" => {"inputs" => ["y"]}}, "receipts" => {"docs" => {}}}) #=> ["generated-book-fresh", "bidama-catalog-fresh", "repository-lock-fresh", "docs", "docs-receipt"]
+    prose_gates({"generated" => {}, "checks" => {"evals" => {"inputs" => ["docs"], "stage" => "post_merge"}}, "receipts" => {}}) #=> ["bidama-catalog-fresh", "repository-lock-fresh"]
 """
 def prose_gates(manifest)
   flat_map(
@@ -432,7 +434,9 @@ def prose_gates(manifest)
         filter(
           fn(e)
             inputs = last(e)["inputs"]
-            not inputs.nil? and member?("docs", inputs)
+            not inputs.nil? and
+              member?("docs", inputs) and
+              last(e)["stage"] != "post_merge"
           end,
           map_entries(manifest["checks"])
         )

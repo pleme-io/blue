@@ -1949,15 +1949,17 @@ is `# waive B0089: reason` above the test, counted against the row
         slug: "unstaged-check",
         severity: Error,
         fix: None,
-        law: "the program of a Bluefile `check` row is gated at a declared stage: its row names `stage:` (`:push`, `:ci` or `:release`)",
+        law: "the program of a Bluefile `check` row is gated at a declared stage: its row names `stage:` (`:push`, `:ci`, `:post_merge` or `:release`)",
         witness: "def gate()\n  1\nend\n\ntest \"gate\"\n  assert gate == 1\nend\n",
         role: "gate",
         explanation: "\
 The pipeline is the Bluefile (docs/TESTING.md section 9): a gate is a `check`
-row, and its stage says where it gates first. Every row is a nix check; a
-`:push` row also runs before a push (the pre-push gate list is the `:push`
-rows, `gen/prepush.b`), a `:release` row before a release, and `blue test DIR
---stage S` runs the rows of one stage:
+row, and its stage says where it gates first. Every row is a nix check. A
+`:push`, `:ci` or `:release` row gates every land; a `:push` row also runs
+before a push (the pre-push gate list is the `:push` rows, `gen/prepush.b`),
+a `:release` row before a release, and a `:post_merge` row leaves the land
+and runs after the merge (`postMerge.<system>`). `blue test DIR --stage S`
+runs the rows of one stage:
 
     check(\"land\", \"gen/land.b\", [\"gen/land.b\"], {stage: :push})
 

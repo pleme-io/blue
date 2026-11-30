@@ -93,7 +93,10 @@ fn a_stage_or_kind_blue_does_not_know_is_refused() {
         &[("gate/quick.b", GREEN), ("gate/slow.b", GREEN)],
     );
     let (ok, out) = p.stage(&["--stage", "nightly"]);
-    assert!(!ok && out.contains("push, ci, release"), "{out}");
+    assert!(
+        !ok && out.contains("push, ci, post_merge, release"),
+        "{out}"
+    );
     let (ok, out) = p.stage(&["--stage", "push", "--kind", "fuzz"]);
     assert!(!ok && out.contains("--kind"), "{out}");
 }

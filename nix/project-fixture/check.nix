@@ -22,9 +22,14 @@
 
 let
   fx = engine.projectFor { inherit pkgs blue src appliance; };
+  twice = builtins.tryEval (engine.projectFor { inherit pkgs blue src appliance; postMerge = [ "smoke" ]; }).checks;
 in
+assert pkgs.lib.assertMsg (fx.postMergeNames == [ "deep" ] && fx.postMergeChecks ? deep && !(fx.checks ? deep) && fx.checks ? smoke)
+  "project-fixture: the {stage: :post_merge} row is the post-merge tier, out of checks: postMergeNames ${builtins.toJSON fx.postMergeNames}";
+assert pkgs.lib.assertMsg (!twice.success) "project-fixture: postMerge naming a check row was accepted; a row's stage is its tier";
 pkgs.runCommand "project-fixture" { } ''
   : ${pkgs.lib.concatStringsSep " " (pkgs.lib.attrValues fx.checks)}
+  : ${fx.postMergeChecks.deep}
   GREET_OUT=$PWD/greet ${fx.apps.greet.program}
   test "${fx.apps.greet.program}" = "${fx.packages.greet}/bin/greet"
   GREET_OUT=$PWD/greet-installed ${fx.packages.greet}/bin/greet

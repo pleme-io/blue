@@ -339,10 +339,12 @@ workflow read the same entries.
 
 **The pipeline is the Bluefile.** A gate is a `check(name, file)` row. A
 rendering is a `generate` row. No new Bluefile word is minted for the
-pipeline: `check` takes an options map, `{stage: :push | :ci | :release,
-kind:}` (T3, built). The stage is the earliest runner that gates on the row:
-every row is a nix check whatever its stage, a `:push` row also runs before
-a push, a `:release` row before a release. `kind:` names the test kind the
+pipeline: `check` takes an options map, `{stage: :push | :ci | :post_merge |
+:release, kind:}` (T3, built). The stage is the earliest runner that gates on
+the row, and it is the row's tier: a `:push`, `:ci` or `:release` row is a
+pre-merge nix check that every land builds, a `:push` row also runs before a
+push, a `:release` row before a release, and a `:post_merge` row leaves the
+land and runs after the merge. `kind:` names the test kind the
 row holds. A row that declares no stage is B0092 on its program, on every
 door that checks tests.
 
@@ -364,7 +366,7 @@ name for "run the declared tests".
 |---|---|---|
 | nix | `checks.<name>` = `blue test file`, one derivation per row, cached | unchanged: nix is the hermetic, cached executor of each row |
 | pre-push | `gen/prepush.b`: the Bluefile's `:push` rows (`declared_gates`, from the lock) after the 19 host gates of `gate_table`, which hold at 19 and only fall (the `ledgers` gate raised it from 18 on 2026-11-20: two reds reached main because the land ran neither test) | `blue test . --stage push`; each host gate (cargo fmt, gen tie) becomes a `check` row |
-| CI | `.github/workflows/ci.yml`, rendered by `gen/ci.b` (`generate("ci", …)`, gated fresh); its `check` job is substrate's `cargo-ci.yml`, which runs `nix flake check`, every `check` row whatever its stage | unchanged; the logic of each job moves into a `check` row |
+| CI | `.github/workflows/ci.yml`, rendered by `gen/ci.b` (`generate("ci", …)`, gated fresh); its `check` job is substrate's `cargo-ci.yml`, which runs `nix flake check`, every `check` row but the `:post_merge` ones | unchanged; the logic of each job moves into a `check` row |
 | release | `auto-release.yml` uses substrate's `rust-auto-release.yml` | the same rendering, with `--stage release` gates before the substrate flow |
 
 **No big bang with `pleme-io/actions` and substrate.** The rendered workflow
@@ -403,11 +405,16 @@ A check answers one of two questions, and the answer places it:
 | pre-merge | is this change correct? | every land (`checks.<system>`) | tests, conformance, format, generated freshness, locks, check and lint gates, runnable docs |
 | post-merge | are the tests and the system good enough? | every push to `main`, nightly (`.github/workflows/post-merge.yml`, `postMerge.<system>`) | mutation testing, performance baselines, VM and real-kernel boots, model evals |
 
-The tier is data: `nix/check-tiers.nix` lists the post-merge checks, `checksAll`
-holds every check, `checks` is `checksAll` without them. A check moves between
-tiers by one line; nothing is deleted. The project engine takes the same list
-(`projectFor { postMerge = …; }`), so `checks.project`, the Bluefile rows'
-aggregate, holds only pre-merge checks. CI builds every attribute of
+The tier is the row's stage: a `check` row with `{stage: :post_merge}` is a
+post-merge check, and the project engine derives the tier from the lock, so
+every `lib.project` consumer gets it as `postMerge.<system>`. `checksAll` holds
+every check, `checks` is `checksAll` without the tier. A check moves between
+tiers by its row's stage; nothing is deleted. `nix/check-tiers.nix` is read for
+one window and holds only the two checks no row declares (`bench-ratchet`,
+`hello-virt32-qemu`); evaluation refuses a name it does not already hold, and
+`lib.project` refuses a `postMerge` name that is a check row, since the row
+declares its tier. `checks.project`, the Bluefile rows' aggregate, holds only
+pre-merge checks. CI builds every attribute of
 `checks.<system>`, dealt into its flake-check shards, and `checks.project` is one
 of them; evaluation refuses a tier name that is no
 check and a `project` that still names a post-merge one. A post-merge check is not a duplicate

@@ -1131,6 +1131,8 @@
       checks = lib.mapAttrs (system: all:
         let
           named = (import ./nix/check-tiers.nix).postMerge;
+          nixOnly = [ "hello-virt32-qemu" "bench-ratchet" ];
+          grown = lib.filter (n: !(lib.elem n nixOnly)) named;
           tier = repository.${system}.postMergeNames;
           pre = builtins.removeAttrs all tier;
           unknown = lib.filter (n: !(all ? ${n})) named;
@@ -1139,6 +1141,7 @@
           shardsLeft = lib.filter (n: lib.any (t: lib.hasPrefix "${t}-" n) (lib.attrNames shardsOf)) (lib.attrNames pre);
           shardsOf = lib.filterAttrs (t: _: lib.elem t named) repository.${system}.shards;
         in
+        assert lib.assertMsg (grown == [ ]) "nix/check-tiers.nix names ${lib.concatStringsSep ", " grown}: it holds only the nix-only checks no Bluefile row declares, and only shrinks; a check row's tier is its {stage: :post_merge}";
         assert lib.assertMsg (unknown == [ ]) "nix/check-tiers.nix: postMerge names ${lib.concatStringsSep ", " unknown}, which no check of ${system} is";
         assert lib.assertMsg (leaked == [ ]) "checks.project still builds the post-merge checks ${lib.concatStringsSep ", " leaked}; pass the tier to projectFor as postMerge";
         assert lib.assertMsg (shardsLeft == [ ]) "the pre-merge checks keep shards of a post-merge check: ${lib.concatStringsSep ", " shardsLeft}; projectFor's postMergeNames must carry each tier check's shards";

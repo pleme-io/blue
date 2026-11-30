@@ -357,9 +357,11 @@ pub struct Check {
 }
 
 /// The stages a `check` row may name: the earliest runner that gates on it.
-/// Every row is a nix check whatever its stage; `push` also runs before a
-/// push, `release` before a release.
-pub const CHECK_STAGES: &[&str] = &["push", "ci", "release"];
+/// A `push`, `ci` or `release` row is a pre-merge nix check that every land
+/// builds; `push` also runs before a push, `release` before a release. A
+/// `post_merge` row is a nix check that leaves the land and runs after the
+/// merge (`postMerge.<system>`), the tier the row itself declares.
+pub const CHECK_STAGES: &[&str] = &["push", "ci", "post_merge", "release"];
 
 /// A quarantined test: why it is held out and the last day it may be.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1023,7 +1025,7 @@ const WORDS: &[Word] = &[
     Word {
         name: "check",
         signature: "check(name, file[, inputs][, {stage:, kind:}])",
-        doc: "A test file run as `checks.<name>` with `blue test`. A file with no test blocks fails. `inputs` lists the project paths the tests read, found under $GEN_ROOT. The options name the row's `stage:` (`:push`, `:ci`, `:release`: the earliest runner that gates on it; `blue test DIR --stage S` runs the rows of a stage, and the pre-push gate list is the `:push` rows) and the `kind:` of test it holds (a test kind). The program of a row that declares no stage is B0092.",
+        doc: "A test file run as `checks.<name>` with `blue test`. A file with no test blocks fails. `inputs` lists the project paths the tests read, found under $GEN_ROOT. The options name the row's `stage:` (`:push`, `:ci`, `:post_merge`, `:release`: the earliest runner that gates on it; a `:post_merge` row leaves the land and runs after the merge as `postMerge.<system>`, every other row is a pre-merge check; `blue test DIR --stage S` runs the rows of a stage, and the pre-push gate list is the `:push` rows) and the `kind:` of test it holds (a test kind). The program of a row that declares no stage is B0092.",
         min: 2,
         max: 4,
         record: |c, into| {
@@ -2316,8 +2318,9 @@ mod tests {
     #[test]
     fn check_records_its_stage_and_kind_with_or_without_inputs() {
         let p = project_of(
-            "check(\"land\", \"gen/land.b\", [\"gen\"], {stage: :push, kind: :unit})\ncheck(\"docs\", \"gen/docs.b\", {stage: :ci})",
+            "check(\"land\", \"gen/land.b\", [\"gen\"], {stage: :push, kind: :unit})\ncheck(\"docs\", \"gen/docs.b\", {stage: :ci})\ncheck(\"evals\", \"gen/evals.b\", {stage: :post_merge})",
         );
+        assert_eq!(p.checks["evals"].stage.as_deref(), Some("post_merge"));
         assert_eq!(p.checks["land"].stage.as_deref(), Some("push"));
         assert_eq!(p.checks["land"].kind.as_deref(), Some("unit"));
         assert_eq!(p.checks["land"].inputs, vec!["gen"]);

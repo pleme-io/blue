@@ -41,7 +41,7 @@
 # | `needs(name, range)` | refused at evaluation when the distribution lacks `name` |
 # | `tool(name[, platforms])` | the nixpkgs attribute, on PATH for the runner, runs, checks and apps; with `platforms`, only on those (`linux`, `darwin`), and skipped elsewhere |
 # | `run(name, file[, reads[, inputs]])` | `packages.<name>`: `blue run file` with `RUN_OUT=$out`, `RUN_READS/<read>` holding each read run's output, and `inputs` under `$GEN_ROOT` |
-# | `check(name, file[, inputs][, {stage:, kind:}])` | `checks.<name>`: `blue test file`, whatever its stage; `inputs` are the project paths the tests read, under `$GEN_ROOT`; `stage` (push, ci, release) is read by `blue test DIR --stage` and the pre-push gate list |
+# | `check(name, file[, inputs][, {stage:, kind:}])` | `checks.<name>`: `blue test file`; `inputs` are the project paths the tests read, under `$GEN_ROOT`; `stage` (push, ci, post_merge, release) is read by `blue test DIR --stage` and the pre-push gate list, and a `post_merge` row is `postMerge.<name>` instead, out of `checks` and `checks.project` |
 # | `app(name, file)` | `apps.<name>` and `packages.<name>`: the program installed as a command (`mkBlueApp`, the project's bidamas and tools) that runs `blue run file` from the caller's directory, and an `overlays.default` entry `<name>` for a consumer's package set; with a runner, `packages.appliance-<name>` (`nix/bundle.nix`: `blue bundle` seals the program and the lock's verified capabilities onto `blue-appliance`, one executable held to them, pure when the lock records none) and, on Linux, `packages.appliance-<name>-image` (that executable alone in a scratch image) |
 # | `generate(name, output, program[, inputs])` | `packages.generated-<name>`, `checks.generated-<name>-fresh`; `inputs` are the project paths the program reads, under `$GEN_ROOT` |
 # | `catalog(path)` | `packages.bidama-catalog`, `checks.bidama-catalog-fresh` |
@@ -50,7 +50,7 @@
 # | `toolchain(entry)` | the `blueToolchain` entry the project builds with, checked against substrate's registry (`toolchainEntries`): an unknown name, or an entry whose rung has not landed, is refused at evaluation; `blueToolchain` names the choice; none selects `rust` |
 # | `rule(code, file, def[, severity])` | `checks.project-rules-hold`: `blue check` on every `.b` of the project's packages and every run, check and app program, which runs the project rules beside the registry |
 # | `generate`, `catalog` or `workload` | `apps.regen` |
-# | `projectFor { postMerge = [ name … ]; }` | those checks leave `checks` and `checks.project` and are `postMergeChecks`, run after the merge |
+# | `projectFor { postMerge = [ name … ]; }` | checks no `check` row declares (a nix-only check) that leave `checks` and `checks.project` beside the `post_merge` rows; a name that is a `check` row is refused, since its row declares its tier |
 # | every project | `checks.project` (every other pre-merge check, one name for CI) and, on Linux, `apps.scan-images` (each service's scan floor and grype gate) |
 # | `image(name, spec)` | Linux only: `packages.image-<name>` through `mkHardenedImageSet` (`nix/image.nix`; the direct `mkPackageImage` / `mkDistrolessImage` path is configured off, revived by `legacy.directImages = true`), `packages.image-<name>-manifest` (the archive's manifest.json, which `blue image build` reads), `checks.image-<name>-distroless` (`image-gate.b` over the closure) |
 # | `workload(name, spec)` | configured off (refused) unless `legacy.rawWorkloads = true`; then `packages.workload-<name>` (`blue workload render`), `checks.workload-<name>-fresh` |
@@ -749,13 +749,17 @@ let
         });
 
       allChecks = disjoint "check" (disjoint "check" (disjoint "check" gates ruleGate) checkWords) receiptChecks;
+      postMergeRows = attrNames (lib.filterAttrs (_: c: (c.stage or null) == "post_merge") m.checks);
+      postMergeTwice = lib.filter (cn: m.checks ? ${cn}) postMerge;
       postMergeNames = lib.concatMap
         (cn: if shards ? ${cn} && m.checks ? ${cn} then attrNames (shardChecks cn m.checks.${cn} shards.${cn}) else [ cn ])
-        postMerge;
+        (postMergeRows ++ postMerge);
       preMergeChecks = builtins.removeAttrs allChecks postMergeNames;
       postMergeChecks = lib.filterAttrs (n: _: lib.elem n postMergeNames) allChecks;
     in
-    if missingNeeds != [ ] then
+    if postMergeTwice != [ ] then
+      throw "lib.project: postMerge names ${lib.concatStringsSep ", " postMergeTwice}, which the Bluefile declares as check rows; a row's stage is its tier: write {stage: :post_merge} on the row"
+    else if missingNeeds != [ ] then
       throw "lib.project: the Bluefile needs ${lib.concatStringsSep ", " missingNeeds}, which neither the project nor the distribution it composes over provides${lib.concatStrings (lib.mapAttrsToList (sn: f: "; source(\"${sn}\") added nothing: ${f.refused}") refusedSources)}"
     else if toolchainRefusal != null then
       throw toolchainRefusal
@@ -816,5 +820,8 @@ in
         (_: p: disjoint "app" p.apps { default = { type = "app"; program = "${p.runner}/bin/${p.name}"; }; })
         per;
       checks = lib.mapAttrs (_: p: p.checks) per;
+    }
+    // lib.optionalAttrs (any.postMergeChecks != { }) {
+      postMerge = lib.mapAttrs (_: p: p.postMergeChecks) per;
     };
 }

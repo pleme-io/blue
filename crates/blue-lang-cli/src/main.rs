@@ -498,7 +498,7 @@ enum Cmd {
     Test {
         file: PathBuf,
         /// Run the `check` rows of the project in FILE whose row declares
-        /// this stage: push, ci or release.
+        /// this stage: push, ci, post_merge or release.
         #[arg(long, value_name = "STAGE")]
         stage: Option<String>,
         /// With `--stage`, only the rows that declare this test kind.

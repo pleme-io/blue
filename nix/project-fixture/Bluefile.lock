@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:0f32715f803bbd9f2e4a749064bcf7116809ea1da620a9367ba89be6889e2c94",
+  "bluefile_b3": "b3:d78d8d2e99dda5b88aa9ed5170c26e9610f1c5f98527d2a8a6e0f3c449fd361e",
   "manifest": {
     "schema": 1,
     "name": "project-fixture",
@@ -35,6 +35,10 @@
       ]
     },
     "checks": {
+      "deep": {
+        "file": "checks/deep.b",
+        "stage": "post_merge"
+      },
       "smoke": {
         "file": "checks/smoke.b",
         "stage": "ci"

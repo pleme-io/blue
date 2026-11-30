@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:ed3d4e28dcf70fcd83c63f9fefc10da64c547c3288241977330d8c55b8e922f8",
+  "bluefile_b3": "b3:9fb355c8a584f7a73728609377268eba0925524a6c63165fbdfbac898f9b000f",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -82,7 +82,7 @@
       },
       "heni-mutations": {
         "file": "gen/heni-gate.b",
-        "stage": "ci"
+        "stage": "post_merge"
       },
       "kernel-compile": {
         "file": "gen/kernel-compile.b",
@@ -94,11 +94,11 @@
       },
       "kernel-new": {
         "file": "gen/kernel-new.b",
-        "stage": "ci"
+        "stage": "post_merge"
       },
       "kernel-run": {
         "file": "kernel/run.b",
-        "stage": "ci"
+        "stage": "post_merge"
       },
       "land": {
         "file": "gen/land.b",
@@ -147,7 +147,7 @@
         "inputs": [
           "eval"
         ],
-        "stage": "ci"
+        "stage": "post_merge"
       },
       "mutation-census": {
         "file": "gen/mutation-census.b",

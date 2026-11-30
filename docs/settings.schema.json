@@ -336,6 +336,18 @@
         "type": "integer",
         "x-unit": "milliseconds"
       },
+      "max_load_per_core": {
+        "default": 2.0,
+        "description": "a builder whose 1-minute load per core rises above this is busy and left out; 0 keeps every builder whatever its load",
+        "minimum": 0,
+        "type": "number"
+      },
+      "resume_load_per_core": {
+        "default": 1.5,
+        "description": "a busy builder returns once its load per core falls below this",
+        "minimum": 0,
+        "type": "number"
+      },
       "ssh": {
         "default": "ssh",
         "description": "the ssh binary; a bare name is looked up on PATH, and the state says so",

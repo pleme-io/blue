@@ -97,6 +97,8 @@ the nix builders and substituters that answer: each declared one probed, and the
 | `declared` | text | `/etc/nix/machines` | any text |  | `TEHAI_DECLARED` |  | file, env |  | the machines file nix-darwin or NixOS declares |
 | `live` | text | `/var/run/tehai/machines` | any text |  | `TEHAI_LIVE` |  | file, env |  | the machines file of the builders that answered |
 | `max_handshake_ms` | int | `0` | 0 or more | milliseconds | `TEHAI_MAX_HANDSHAKE_MS` |  | file, env |  | a builder slower to answer is left out; 0 keeps every builder that answers |
+| `max_load_per_core` | float | `2.0` | 0 or more |  | `TEHAI_MAX_LOAD_PER_CORE` |  | file, env |  | a builder whose 1-minute load per core rises above this is busy and left out; 0 keeps every builder whatever its load |
+| `resume_load_per_core` | float | `1.5` | 0 or more |  | `TEHAI_RESUME_LOAD_PER_CORE` |  | file, env |  | a busy builder returns once its load per core falls below this |
 | `ssh` | text | `ssh` | any text |  | `TEHAI_SSH` |  | file, env |  | the ssh binary; a bare name is looked up on PATH, and the state says so |
 | `state` | text | `/var/run/tehai/state.json` | any text |  | `TEHAI_STATE` |  | file, env |  | the state record of the last check |
 | `substituters_declared` | text | `unset` | any text |  | `TEHAI_SUBSTITUTERS_DECLARED` |  | file, env |  | the substituters file to check; none is checked when unset |

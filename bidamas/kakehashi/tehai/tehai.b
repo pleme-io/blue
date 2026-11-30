@@ -202,6 +202,16 @@ to run, by absolute path when the caller has one (services.tehai passes
     take_n(probe_argv(machine("ssh://root@plo x - 8 8 - - -"), 2, "/usr/bin/ssh"), 3) #=> ["/usr/bin/ssh", "-o", "BatchMode=yes"]
 """
 def probe_argv(m, timeout_s, ssh)
+  ssh_argv(m, timeout_s, ssh, remote_command(m))
+end
+
+@doc """
+ssh_argv: The ssh command that runs `remote` on one machine: non-interactive,
+with probe_argv's connect timeout and keep-alive, as the machine's user and key.
+
+    last(ssh_argv(machine("ssh://root@plo x - 8 8 - - -"), 2, "ssh", ["uptime"])) #=> "uptime"
+"""
+def ssh_argv(m, timeout_s, ssh, remote)
   key = if m[:key].nil?
     []
   else
@@ -224,7 +234,7 @@ def probe_argv(m, timeout_s, ssh)
       "-o",
       "ServerAliveCountMax=1"
     ],
-    concat_lists(key, concat_lists([dest], remote_command(m)))
+    concat_lists(key, concat_lists([dest], remote))
   )
 end
 
@@ -264,7 +274,6 @@ def handshake(proto)
   end
 end
 
-# waive B0083: integration debt recorded 2026-11-13: no test of this file declared kind: :integration reaches it yet
 @doc """
 probe: [up?, detail] for one machine. The opening magic of its store protocol
 is sent, and it is up only when the far side replies with the protocol's own
@@ -349,7 +358,8 @@ def state(c, prev, now)
     up: c[:up],
     since_ms: since,
     checked_ms: now,
-    detail: c[:detail]
+    detail: c[:detail],
+    busy: c[:busy] == true
   }
 end
 
@@ -388,7 +398,8 @@ def or_empty(xs)
         {
           line: get_str(p, "line", ""),
           up: as_json(p, "up") == true,
-          since_ms: get_int(p, "since_ms", 0)
+          since_ms: get_int(p, "since_ms", 0),
+          busy: as_json(p, "busy") == true
         }
       end,
       xs
@@ -440,14 +451,203 @@ def timed_probe(m, timeout_s, ssh, max_ms)
 end
 
 @doc """
+load_command: What the far side runs to report its 1-minute load and its core
+count: darwin's sysctl, or linux's /proc/loadavg and nproc when sysctl has no
+such keys. One `sh -c` word, so the builder user's login shell only unquotes it.
+
+    first(load_command) #=> "sh"
+"""
+def load_command()
+  [
+    "sh",
+    "-c",
+    "'sysctl -n vm.loadavg hw.ncpu 2>/dev/null || { cat /proc/loadavg; nproc; }'"
+  ]
+end
+
+@doc """
+load_argv: The ssh command that reads one machine's load, on probe_argv's options.
+
+    last(load_argv(machine("ssh://root@plo x - 8 8 - - -"), 2, "ssh")) #=> last(load_command)
+"""
+def load_argv(m, timeout_s, ssh)
+  ssh_argv(m, timeout_s, ssh, load_command)
+end
+
+@doc """
+number_or_nil: A Float from numeric text, or nil for anything else, NaN included.
+
+    number_or_nil("1/234") #=> nil
+"""
+def number_or_nil(text)
+  n = to_float(text) rescue nil
+  if n.nil? or n != n
+    nil
+  else
+    n
+  end
+end
+
+@doc """
+parse_load: {load:, cores:} from load_command's output, or nil when it does
+not read. Darwin prints `{ 1m 5m 15m }` then the core count; linux prints
+/proc/loadavg then nproc. The first line's first number is the 1-minute load,
+the last line is the core count.
+
+    parse_load(unlines(["{ 18.90 17.10 16.42 }", "10"])) #=> {load: 18.9, cores: 10}
+    parse_load(unlines(["0.52 0.58 0.59 1/234 5678", "8"])) #=> {load: 0.52, cores: 8}
+    parse_load("Permission denied") #=> nil
+"""
+def parse_load(text)
+  ls = filter((l) -> is_empty(l) == false, map(trim, split(text, line_break)))
+  if size(ls) < 2
+    nil
+  else
+    toks = fields(replace(replace(first(ls), "{", " "), "}", " "))
+    load = number_or_nil(first(toks))
+    cores = to_int(last(ls))
+    if load.nil? or cores.nil? or load < 0 or cores < 1
+      nil
+    else
+      {load:, cores:}
+    end
+  end
+end
+
+@doc """
+per_core: A load per core, to one decimal place, as the state's detail writes it.
+
+    per_core({load: 190, cores: 10}) #=> "19.0"
+"""
+def per_core(l)
+  to_s(round(l[:load] / l[:cores] * 10) / 10.0)
+end
+
+@doc """
+busy?: Whether a machine at `ratio` load per core is too busy to take work. A
+machine that was not busy turns busy above `max`; a busy one stays busy until
+it is below `resume` and not above `max`, so a load near the line does not
+flap it in and out. A `max` of 0 turns the check off.
+
+    busy?(2.1, false, 2.0, 1.5) #=> true
+    busy?(1.8, true, 2.0, 1.5) #=> true
+    busy?(1.8, false, 2.0, 1.5) #=> false
+    busy?(1.4, true, 2.0, 1.5) #=> false
+    busy?(50, false, 0, 1.5) #=> false
+"""
+def busy?(ratio, was_busy, max, resume)
+  if max <= 0
+    false
+  elsif was_busy
+    ratio >= resume or ratio > max
+  else
+    ratio > max
+  end
+end
+
+@doc """
+loaded: A probe result held to a load bound. An up machine whose load per core
+busy? judges too high is busy: down, with `busy: true` and the load named. A
+load that did not read (nil) keeps the handshake's verdict, so a machine is
+never dropped on output tehai cannot parse.
+
+    loaded([true, "worker protocol 1.38"], {load: 189, cores: 10}, false, 2.0, 1.5) #=> [false, "busy: load 18.9/core", true]
+    loaded([true, "worker protocol 1.38"], {load: 4, cores: 10}, false, 2.0, 1.5) #=> [true, "worker protocol 1.38, load 0.4/core"]
+    loaded([true, "worker protocol 1.38"], nil, true, 2.0, 1.5) #=> [true, "worker protocol 1.38"]
+"""
+def loaded(result, l, was_busy, max, resume)
+  if result[0] == false or l.nil?
+    result
+  elsif busy?(l[:load] / l[:cores], was_busy, max, resume)
+    [false, "busy: load #{per_core(l)}/core", true]
+  else
+    [true, "#{result[1]}, load #{per_core(l)}/core"]
+  end
+end
+
+@doc """
+read_load: One machine's load over ssh, bounded like the probe, or nil when ssh
+cannot start, times out or prints what parse_load cannot read.
+
+    read_load(probe_target, 1, "/nonexistent/ssh") #=> nil
+"""
+def read_load(m, timeout_s, ssh)
+  cap = exec_within(timeout_s * 3000, *load_argv(m, timeout_s, ssh)) rescue nil
+  if cap.nil?
+    nil
+  else
+    parse_load(stdout_of(cap))
+  end
+end
+
+@doc """
+local_names: The names that mean this machine: the loopback names and the
+host's own name, short and long.
+
+    local_names("ryn.bravo.pleme.internal") #=> ["localhost", "127.0.0.1", "::1", "ryn.bravo.pleme.internal", "ryn"]
+"""
+def local_names(hostname)
+  base = %w[localhost 127.0.0.1 ::1]
+  if is_empty(hostname)
+    base
+  else
+    concat_lists(base, [hostname, before_first_or_all(hostname, ".")])
+  end
+end
+
+@doc """
+local?: Whether a declared machine is this one, which tehai never marks busy.
+
+    local?({host: "ryn"}, local_names("ryn.bravo.pleme.internal")) #=> true
+"""
+def local?(m, names)
+  contains(names, m[:host]) or
+    contains(names, before_first_or_all(m[:host], "."))
+end
+
+@doc """
+was_busy?: Whether the previous run left the machine declared by `line` busy.
+
+    was_busy?([{line: "a", busy: true}], "a") #=> true
+"""
+def was_busy?(previous, line)
+  p = previous_of(previous, line)
+  p != nil and p[:busy] == true
+end
+
+@doc """
+judged: A probe result with the machine's load read and judged by loaded, when
+`load` names the bounds ({max:, resume:, local:}). An unset `load`, a down
+machine and this machine itself keep the result as it is.
+
+    judged(probe_target, [false, "down"], [], 1, "ssh", {max: 2.0, resume: 1.5, local: []}) #=> [false, "down"]
+"""
+def judged(m, result, previous, timeout_s, ssh, load)
+  if load.nil? or result[0] == false or local?(m, load[:local])
+    result
+  else
+    loaded(
+      result,
+      read_load(m, timeout_s, ssh),
+      was_busy?(previous, m[:line]),
+      load[:max],
+      load[:resume]
+    )
+  end
+end
+
+@doc """
 run: Check every declared machine once; write the live file and the state.
 An up machine whose handshake takes longer than max_ms is written down; 0 is
-no bound. The state record is what it answers.
+no bound. With `load` ({max:, resume:, local:}) an up machine is also judged
+by its load per core, and a busy one is left out. The state record is what it
+answers.
 
     procedure?(run) #=> true
 """
-def run(declared_path, live_path, state_path, timeout_s, ssh, max_ms)
+def run(declared_path, live_path, state_path, timeout_s, ssh, max_ms, load?)
   now = now_ms
+  previous = read_previous(state_path)
   machines = parse(read_or(declared_path, ""))
   good = filter((m) -> m[:ok], machines)
   refused = map(
@@ -455,10 +655,22 @@ def run(declared_path, live_path, state_path, timeout_s, ssh, max_ms)
     filter((m) -> m[:ok] == false, machines)
   )
   checked = map(
-    (m) -> kakehashi::tehai::checked(m, timed_probe(m, timeout_s, ssh, max_ms)),
+    fn(m)
+      kakehashi::tehai::checked(
+        m,
+        judged(
+          m,
+          timed_probe(m, timeout_s, ssh, max_ms),
+          previous,
+          timeout_s,
+          ssh,
+          load
+        )
+      )
+    end,
     good
   )
-  states = kakehashi::tehai::states(checked, read_previous(state_path), now)
+  states = kakehashi::tehai::states(checked, previous, now)
   mkdir_p(path_dirname(live_path))
   write_atomic(live_path, live_text(checked))
   record = {
@@ -477,10 +689,16 @@ end
 @doc """
 checked: one declared entry paired with its probe result, the row live_text and states read.
 
-    checked({line: "l", host: "h"}, [true, "ok"]) #=> {line: "l", host: "h", up: true, detail: "ok"}
+    checked({line: "l", host: "h"}, [true, "ok"]) #=> {line: "l", host: "h", up: true, detail: "ok", busy: false}
 """
 def checked(m, result)
-  {line: m[:line], host: m[:host], up: result[0], detail: result[1]}
+  {
+    line: m[:line],
+    host: m[:host],
+    up: result[0],
+    detail: result[1],
+    busy: size(result) > 2 and result[2] == true
+  }
 end
 
 # ── substituters ─────────────────────────────────────────────────────
@@ -641,6 +859,20 @@ def config_model()
         doc: "a builder slower to answer is left out; 0 keeps every builder that answers"
       }
     ),
+    "max_load_per_core" => k(
+      2.0,
+      {
+        min: 0,
+        doc: "a builder whose 1-minute load per core rises above this is busy and left out; 0 keeps every builder whatever its load"
+      }
+    ),
+    "resume_load_per_core" => k(
+      1.5,
+      {
+        min: 0,
+        doc: "a busy builder returns once its load per core falls below this"
+      }
+    ),
     "substituters_declared" => k(
       nil,
       {
@@ -670,6 +902,20 @@ def config()
 end
 
 @doc """
+this_host: This machine's host name, as `hostname` prints it, or "" when it cannot run.
+
+    string?(this_host) #=> true
+"""
+def this_host()
+  cap = exec_capture("hostname") rescue nil
+  if cap.nil?
+    ""
+  else
+    trim(stdout_of(cap))
+  end
+end
+
+@doc """
 main: The daemon's entry point: its settings settled from its model. A bare "ssh" (PATH lookup) is the fallback, and the state says so. Substituters are checked only when substituters_declared names a file.
 
     procedure?(() -> main) #=> true
@@ -682,7 +928,12 @@ def main()
     c["state"],
     c["timeout_s"],
     c["ssh"],
-    c["max_handshake_ms"]
+    c["max_handshake_ms"],
+    {
+      max: c["max_load_per_core"],
+      resume: c["resume_load_per_core"],
+      local: local_names(this_host)
+    }
   )
   if is_empty(c["substituters_declared"]) == false
     run_substituters(
@@ -852,7 +1103,6 @@ test "a missing ssh binary is named, and the state records which ssh ran"
   rm_rf(dir)
 end
 
-# waive B0083: integration debt recorded 2026-11-13: no test of this file declared kind: :integration reaches it yet
 @doc """
 fake_ssh: a stand-in ssh the probe tests run: a script in `dir` named `name` whose body is `body`, made executable; its path.
 
@@ -1091,6 +1341,8 @@ test "the model keeps every environment name and default the daemon read by hand
       TEHAI_DECLARED
       TEHAI_LIVE
       TEHAI_MAX_HANDSHAKE_MS
+      TEHAI_MAX_LOAD_PER_CORE
+      TEHAI_RESUME_LOAD_PER_CORE
       TEHAI_SSH
       TEHAI_STATE
       TEHAI_SUBSTITUTERS_DECLARED
@@ -1143,6 +1395,172 @@ test "the model keeps every environment name and default the daemon read by hand
   assert s[:config]["timeout_s"] == 2
   assert s[:config]["max_handshake_ms"] == 0
   assert map((r) -> r[:key], s[:refusals]) == %w[max_handshake_ms timeout_s]
+  assert [d["max_load_per_core"], d["resume_load_per_core"]] == [2.0, 1.5]
+  t = settei::settle(
+    "tehai",
+    m,
+    nil,
+    settei::env_of(
+      {"TEHAI_MAX_LOAD_PER_CORE" => "4", "TEHAI_RESUME_LOAD_PER_CORE" => "-1"}
+    )
+  )
+  assert t[:config]["max_load_per_core"] == 4.0
+  assert t[:config]["resume_load_per_core"] == 1.5
+  assert map((r) -> r[:key], t[:refusals]) == ["resume_load_per_core"]
+end
+
+@doc """
+load_ssh: a stand-in ssh that answers the worker handshake as nix-daemon and
+prints `load` as load_command's output otherwise; its path.
+
+    procedure?(load_ssh) #=> true
+"""
+def load_ssh(dir, name, load)
+  fake_ssh(
+    dir,
+    name,
+    "case \"$*\" in *nix-daemon*) head -c 8 > /dev/null; #{worker_reply};; *) printf '#{load}';; esac"
+  )
+end
+
+@doc """
+load_bounds: the load bounds the tests judge by: tehai's defaults, with ryn as this machine.
+
+    load_bounds[:max] #=> 2.0
+"""
+def load_bounds()
+  {max: 2.0, resume: 1.5, local: local_names("ryn.bravo.pleme.internal")}
+end
+
+test "the load reads from darwin's sysctl and linux's /proc/loadavg, and nothing else"
+  assert parse_load(unlines(["{ 189.40 180.02 170.11 }", "10"])) ==
+    {load: 189.4, cores: 10}
+  assert parse_load(unlines(["0.52 0.58 0.59 1/234 5678", "8"])) ==
+    {load: 0.52, cores: 8}
+  assert parse_load("").nil?
+  assert parse_load("10").nil?
+  assert parse_load(unlines(["Permission denied", "10"])).nil?
+  assert parse_load(unlines(["{ 1.0 1.0 1.0 }", "ten"])).nil?
+  assert parse_load(unlines(["{ 1.0 1.0 1.0 }", "0"])).nil?
+  assert parse_load(unlines(%w[nan 4])).nil?
+end
+
+test "a machine above the load bound is busy and named, one below it is kept"
+  up = [true, "worker protocol 1.38"]
+  assert loaded(up, {load: 189, cores: 10}, false, 2.0, 1.5) ==
+    [false, "busy: load 18.9/core", true]
+  assert loaded(up, {load: 21, cores: 10}, false, 2.0, 1.5) ==
+    [false, "busy: load 2.1/core", true]
+  assert loaded(up, {load: 20, cores: 10}, false, 2.0, 1.5) ==
+    [true, "worker protocol 1.38, load 2.0/core"]
+  assert loaded(up, {load: 189, cores: 10}, false, 0, 1.5) ==
+    [true, "worker protocol 1.38, load 18.9/core"]
+  assert loaded([false, "down"], {load: 189, cores: 10}, false, 2.0, 1.5) ==
+    [false, "down"]
+end
+
+test "a busy machine returns only below the resume bound"
+  up = [true, "worker protocol 1.38"]
+  assert first(loaded(up, {load: 18, cores: 10}, true, 2.0, 1.5)) == false
+  assert first(loaded(up, {load: 18, cores: 10}, false, 2.0, 1.5)) == true
+  assert first(loaded(up, {load: 15, cores: 10}, true, 2.0, 1.5)) == false
+  assert first(loaded(up, {load: 14, cores: 10}, true, 2.0, 1.5)) == true
+  assert busy?(2.5, true, 2.0, 3.0) == true
+  assert busy?(1.9, true, 2.0, 3.0) == false
+  assert was_busy?([{line: "a", busy: true}], "a") == true
+  assert was_busy?([{line: "a", busy: false}], "a") == false
+  assert was_busy?([], "a") == false
+end
+
+test "the load is read over the probe's ssh, one sh -c word on the far side"
+  m = machine("ssh-ng://u@cid x /k 1 1 - - -")
+  argv = load_argv(m, 3, "/usr/bin/ssh")
+  assert take_n(argv, 3) == %w[/usr/bin/ssh -o BatchMode=yes]
+  assert contains(argv, "ConnectTimeout=3") == true
+  assert take_n(reverse(argv), 4) ==
+    reverse(concat_lists(["u@cid"], load_command))
+  assert ssh_argv(m, 3, "/usr/bin/ssh", ["x"]) ==
+    concat_lists(take_n(argv, size(argv) - 3), ["x"])
+  assert size(load_command) == 3
+  assert number_or_nil("18.9") == 18.9
+  assert number_or_nil("{").nil?
+  assert number_or_nil("nan").nil?
+  assert per_core({load: 189, cores: 10}) == "18.9"
+  assert per_core({load: 20, cores: 10}) == "2.0"
+end
+
+test "read_load reads a far side's load, and nil when ssh cannot start", {
+  kind: :integration,
+  allow: %i[filesystem process]
+}
+  dir = probe_dir("load-read")
+  hot = load_ssh(dir, "hot", "{ 190.0 180.0 170.0 }\\n10\\n")
+  assert read_load(worker_target, 2, hot) == {load: 190.0, cores: 10}
+  assert read_load(worker_target, 1, "/nonexistent/ssh").nil? == true
+  rm_rf(dir)
+end
+
+test "a load that does not read keeps the handshake's verdict", {
+  kind: :integration,
+  allow: %i[filesystem process]
+}
+  dir = probe_dir("load-garbled")
+  up = [true, "worker protocol 1.38"]
+  garbled = load_ssh(dir, "garbled", "This account is restricted\\n")
+  assert judged(worker_target, up, [], 1, garbled, load_bounds) == up
+  assert judged(worker_target, up, [], 1, "/nonexistent/ssh", load_bounds) == up
+  hung = fake_ssh(dir, "hung", "sleep 10")
+  assert judged(worker_target, up, [], 1, hung, load_bounds) == up
+  rm_rf(dir)
+end
+
+test "this machine is never busy, and a busy far side is", {
+  kind: :integration,
+  allow: %i[filesystem process]
+}
+  dir = probe_dir("load-local")
+  up = [true, "worker protocol 1.38"]
+  hot = load_ssh(dir, "hot", "{ 190.0 180.0 170.0 }\\n10\\n")
+  local = machine("ssh-ng://u@ryn aarch64-darwin - 1 1 - - -")
+  assert judged(local, up, [], 2, hot, load_bounds) == up
+  long = machine("ssh-ng://u@ryn.bravo.pleme.internal x - 1 1 - - -")
+  assert judged(long, up, [], 2, hot, load_bounds) == up
+  assert judged(worker_target, up, [], 2, hot, load_bounds) ==
+    [false, "busy: load 19.0/core", true]
+  assert judged(worker_target, up, [], 2, hot, nil) == up
+  me = this_host
+  assert string?(me) == true
+  assert local?({host: "localhost"}, local_names(me)) == true
+  assert local?({host: "ryn"}, local_names("")) == false
+  rm_rf(dir)
+end
+
+test "a run leaves a busy builder out until its load falls below resume", {
+  kind: :integration,
+  allow: %i[clock filesystem process]
+}
+  dir = probe_dir("load-run")
+  declared = path_join(dir, "machines")
+  write_file(declared, unlines(["ssh-ng://u@cid aarch64-darwin - 1 1 - - -"]))
+  live = path_join(dir, "live")
+  state = path_join(dir, "state.json")
+  go = fn(load)
+    run(declared, live, state, 2, load_ssh(dir, "ssh", load), 0, load_bounds)
+  end
+  r = go("{ 189.0 1 1 }\\n10\\n")
+  assert read_file(live) == ""
+  assert first(r[:machines])[:detail] == "busy: load 18.9/core"
+  assert first(r[:machines])[:busy] == true
+  assert contains?(read_file(state), "\"busy\":true") == true
+  r2 = go("{ 18.0 1 1 }\\n10\\n")
+  assert read_file(live) == ""
+  assert first(r2[:machines])[:since_ms] == first(r[:machines])[:since_ms]
+  r3 = go("{ 14.0 1 1 }\\n10\\n")
+  assert read_file(live) ==
+    unlines(["ssh-ng://u@cid aarch64-darwin - 1 1 - - -"])
+  assert first(r3[:machines])[:detail] == "worker protocol 1.38, load 1.4/core"
+  assert first(r3[:machines])[:busy] == false
+  rm_rf(dir)
 end
 
 test "config settles tehai's model: the defaults when no file and no TEHAI_ variable set it"

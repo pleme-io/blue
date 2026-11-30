@@ -420,6 +420,7 @@ dependencies = [
  "blue-lang-test",
  "blue-lang-waku",
  "blue-lang-wasm",
+ "blue-seam",
  "clap",
  "katsuji",
  "libc",
@@ -729,6 +730,19 @@ dependencies = [
  "blue-lang-runtime",
  "serde_json",
  "yaml-rust2",
+]
+
+[[package]]
+name = "blue-seam"
+version = "0.0.192"
+dependencies = [
+ "blake3",
+ "blue-lang-check",
+ "blue-lang-ir",
+ "serde",
+ "serde_json",
+ "tatara-lisp-eval",
+ "thiserror 2.0.19",
 ]
 
 [[package]]

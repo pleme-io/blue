@@ -4,9 +4,13 @@ the live backends from the declaration (abi/backends.b), runs every corpus
 row on each through `blue run --door`, captures the receipt — exit, stdout,
 and the door receipt naming which evaluator actually ran — and
 differentially compares every backend against B0, the tree-walker. The
-matrix is written to abi/matrix.json and printed as a table; the verdict is
-green only when every live row executed on its declared door and no receipt
-diverged. An absent result is a result about the probe, never a pass.
+seam rows (S1 round-trip, S2 fault battery) run once against blue-seam
+itself through `blue seam`, the marshal boundary every backend shares, and
+form the matrix's blue-seam column. The matrix is written to
+abi/matrix.json and printed as a table; the verdict is green only when
+every live row executed on its declared door, no receipt diverged, and no
+fault was accepted. An absent result is a result about the probe, never a
+pass.
 
     blue run abi/run.b
 
@@ -22,6 +26,10 @@ use("shisutemu", %i[blue_exe read_or status_of stdout_of])
 REFERENCE_ID = "B0"
 
 REFERENCE_DOOR = "walker"
+
+SEAM_ID = "SEAM"
+
+SEAM_DOOR = "seam"
 
 SCHEMA = "blue-abi-matrix/1"
 
@@ -59,32 +67,54 @@ end
 
 @doc """
 row_ids: every corpus row the matrix runs, in order: the declaration, the
-value battery, the fault battery, then the program families. The fault
-battery's input is the value battery's reference receipt.
+value battery, the seam rows (S1 round-trip, S2 fault battery), then the
+program families. A seam row's input is the value battery's reference
+receipt, written to the scratch directory for `blue seam` to read.
 
     nth(0, row_ids) #=> "backends"
 """
 def row_ids()
-  append(%w[backends corpus/values corpus/faults], program_ids)
+  append(%w[backends corpus/values seam/roundtrip seam/faults], program_ids)
 end
 
 @doc """
-run_words: the command that runs one row on one backend. `--door` names the
-evaluator, `--door-receipt` writes which one actually ran, and `--quiet`
-drops the final value so stdout is the receipt alone. A row that takes
-arguments passes them after `--`.
+seam_row?: whether a row runs once against blue-seam itself rather than
+once per backend door. The seam is the marshal boundary every backend
+shares, not a backend of its own.
+
+    seam_row?("seam/roundtrip") #=> true
+    seam_row?("corpus/values") #=> false
+"""
+def seam_row?(id)
+  starts_with(id, "seam/")
+end
+
+@doc """
+run_words: the command that runs one row. A backend row runs through
+`--door`: it names the evaluator, `--door-receipt` writes which one
+actually ran, and `--quiet` drops the final value so stdout is the receipt
+alone. A seam row runs `blue seam roundtrip` or `blue seam battery`. A row
+that takes arguments passes them after `--`.
 """
 def run_words(backend, id, receipt_path)
-  [
-    blue_exe,
-    "run",
-    "--quiet",
-    "--door",
-    backend["door"],
-    "--door-receipt",
-    receipt_path,
-    path_join(abi_root, "#{id}.b")
-  ]
+  if seam_row?(id)
+    [
+      blue_exe,
+      "seam",
+      retsu::last(split(id, "/"))
+    ]
+  else
+    [
+      blue_exe,
+      "run",
+      "--quiet",
+      "--door",
+      backend["door"],
+      "--door-receipt",
+      receipt_path,
+      path_join(abi_root, "#{id}.b")
+    ]
+  end
 end
 
 @doc """
@@ -106,14 +136,14 @@ end
 @doc """
 run_row: one (backend, row) execution and its receipt: whether it executed
 at all, its exit status, its stdout, the door the receipt names and whether
-that is the door it declared. A row that cannot spawn is a receipt that
-says so; it is never a pass.
+that is the door it declared. A seam row's door is blue-seam itself — its
+receipt schema is the door receipt, checked in the battery tests. A row
+that cannot spawn is a receipt that says so; it is never a pass.
 """
 def run_row(backend, id, args, scratch, index)
   receipt_path = path_join(scratch, "#{backend["id"]}-#{index}.json")
   words = append(run_words(backend, id, receipt_path), append(["--"], args))
   cap = exec_capture(*words) rescue nil
-  door = door_of(receipt_path)
   if cap.nil?
     {
       backend: backend["id"],
@@ -124,7 +154,18 @@ def run_row(backend, id, args, scratch, index)
       door: nil,
       door_ok: false
     }
+  elsif seam_row?(id)
+    {
+      backend: backend["id"],
+      row: id,
+      executed: true,
+      exit: status_of(cap),
+      stdout: stdout_of(cap),
+      door: SEAM_DOOR,
+      door_ok: true
+    }
   else
+    door = door_of(receipt_path)
     {
       backend: backend["id"],
       row: id,
@@ -197,7 +238,8 @@ end
 @doc """
 divergences_of: every live backend row whose receipt differs from the
 reference's on exit or stdout. Divergence between backends is a defect,
-never an accommodation (BACKENDS-ABI.md §9).
+never an accommodation (BACKENDS-ABI.md §9). A seam row is its own
+reference — one marshal boundary, nothing to diverge from.
 
     divergences_of([{backend: "B0", row: "backends", exit: 0, stdout: "a"}, {backend: "B1", row: "backends", exit: 0, stdout: "a"}]) #=> []
     divergences_of([{backend: "B0", row: "backends", exit: 0, stdout: "a"}, {backend: "B1", row: "backends", exit: 0, stdout: "b"}]) #=> ["B1/backends: stdout differs from B0"]
@@ -211,7 +253,7 @@ def divergences_of(rows)
   retsu::flat_map(
     rows,
     fn(r)
-      if r[:backend] == REFERENCE_ID
+      if r[:backend] == REFERENCE_ID or seam_row?(r[:row])
         []
       else
         ref = get(refs, r[:row])
@@ -275,14 +317,31 @@ def matrix()
     run_row(reference_shape, "corpus/values", [], scratch, 0),
     :stdout
   )
-  row_args = {"corpus/faults" => [values_stdout]}
+  values_path = path_join(scratch, "corpus-values.json")
+  write_file(values_path, values_stdout)
+  row_args = {
+    "seam/roundtrip" => [values_path],
+    "seam/faults" => [values_path]
+  }
   rows = retsu::flat_map(
     retsu::enumerate(ids),
     fn(pair)
-      map(
-        (b) -> run_row(b, pair[1], get(row_args, pair[1]), scratch, pair[0]),
-        backends
-      )
+      if seam_row?(pair[1])
+        [
+          run_row(
+            {"id" => SEAM_ID, "door" => SEAM_DOOR},
+            pair[1],
+            get(row_args, pair[1]),
+            scratch,
+            pair[0]
+          )
+        ]
+      else
+        map(
+          (b) -> run_row(b, pair[1], get(row_args, pair[1]), scratch, pair[0]),
+          backends
+        )
+      end
     end
   )
   {
@@ -332,6 +391,7 @@ def table(m)
     end,
     m[:backends]
   )
+  seam_line = "SEAM blue-seam (#{SEAM_DOOR}): #{join(map(row_mark, filter((r) -> r[:backend] == SEAM_ID, m[:rows])), " ")}"
   pending_lines = retsu::flat_map(
     declaration["pending"],
     (b) -> ["#{b["id"]} #{b["name"]}: ➖ pending — #{b["reason"]}"]
@@ -346,7 +406,7 @@ def table(m)
     append(
       ["blue ABI conformance matrix (#{SCHEMA})"],
       append(
-        live_lines,
+        append(live_lines, [seam_line]),
         append(pending_lines, append([verdict_line], failure_lines))
       )
     ),
@@ -471,30 +531,42 @@ test "a pending backend is named with its reason and never holds a row"
   assert filter((r) -> member?(r[:backend], pending_ids), m[:rows]) == []
 end
 
-test "the fault battery is deterministic and every variant differs from its source"
-  scratch = temp_dir("abi-faults")
+test "the seam round-trip covers every corpus value and refuses nothing"
+  scratch = temp_dir("abi-seam-s1")
   values_stdout = get(
     run_row(reference_shape, "corpus/values", [], scratch, 0),
     :stdout
   )
+  values_path = path_join(scratch, "values.json")
+  write_file(values_path, values_stdout)
+  stdout = get(
+    run_row({"id" => SEAM_ID, "door" => SEAM_DOOR}, "seam/roundtrip", [values_path], scratch, 1),
+    :stdout
+  )
+  receipt = json_read(stdout)
+  assert get(receipt, "rows") == length(json_read(values_stdout))
+  assert get(receipt, "failures") == []
+end
+
+test "the seam fault battery is deterministic and refuses every row with its typed name"
+  scratch = temp_dir("abi-seam-s2")
+  values_stdout = get(
+    run_row(reference_shape, "corpus/values", [], scratch, 0),
+    :stdout
+  )
+  values_path = path_join(scratch, "values.json")
+  write_file(values_path, values_stdout)
   first_run = get(
-    run_row(reference_shape, "corpus/faults", [values_stdout], scratch, 1),
+    run_row({"id" => SEAM_ID, "door" => SEAM_DOOR}, "seam/faults", [values_path], scratch, 1),
     :stdout
   )
   second_run = get(
-    run_row(reference_shape, "corpus/faults", [values_stdout], scratch, 2),
+    run_row({"id" => SEAM_ID, "door" => SEAM_DOOR}, "seam/faults", [values_path], scratch, 2),
     :stdout
   )
   assert first_run == second_run
-  variants = json_read(first_run)
-  sources = reduce(
-    (acc, row) -> assoc(acc, row["name"], row["json"]),
-    {},
-    json_read(values_stdout)
-  )
-  assert variants != []
-  assert every?(
-    (v) -> v["buffer"] != hex_encode(get(sources, v["name"])),
-    variants
-  )
+  receipt = json_read(first_run)
+  assert get(receipt, "rows") > 0
+  assert get(receipt, "refused") == get(receipt, "rows")
+  assert get(receipt, "mismatches") == []
 end

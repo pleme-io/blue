@@ -5,8 +5,9 @@ every primitive, every composite, nesting to depth 5, unicode edge cases
 collection. Started, not exhaustive: each row is named, and a feature that
 lands without its row is not a feature.
 
-The seam's marshal round-trip (S1) consumes this battery once blue-seam
-exists (gap G39); until then the harness proves both doors render every row
+The seam's marshal round-trip (S1) consumes this battery through the wire
+column, the lossless tagged transport for the classes plain JSON flattens
+(keyword, symbol, record); the harness proves both doors render every row
 identically, text and JSON.
 
     blue run --quiet abi/corpus/values.b
@@ -71,16 +72,52 @@ def corpus()
 end
 
 @doc """
+wire_of: the lossless tagged wire form of a value, the transport the seam's
+S1 rows consume: every atom carries its class (`$t`), lists and maps carry
+their elements, map entries as [key, value] pairs. A plain JSON column
+flattens keyword, symbol and record; this one does not.
+
+    wire_of(nil) #=> {"$t" => "nil"}
+    wire_of(:done) #=> {"$t" => "kw", "v" => ":done"}
+"""
+def wire_of(v)
+  if v.nil?
+    {"$t" => "nil"}
+  elsif v == true or v == false
+    {"$t" => "bool", "v" => v}
+  elsif integer?(v)
+    {"$t" => "int", "v" => v}
+  elsif float?(v)
+    {"$t" => "float", "v" => v}
+  elsif string?(v)
+    {"$t" => "str", "v" => v}
+  elsif keyword?(v)
+    {"$t" => "kw", "v" => v}
+  elsif symbol?(v)
+    {"$t" => "sym", "v" => v}
+  elsif list?(v)
+    {"$t" => "list", "e" => map(wire_of, v)}
+  elsif map?(v)
+    {
+      "$t" => "map",
+      "e" => map((p) -> [wire_of(p[0]), wire_of(p[1])], map_entries(v))
+    }
+  else
+    {"$t" => "nil"}
+  end
+end
+
+@doc """
 row_receipt: one corpus row as evidence: its name, blue's own rendering of
-the value, and its JSON. The fault battery derives its buffers from the JSON
-column; the text column covers what JSON cannot carry.
+the value, its JSON, and its wire form. The seam rows consume the wire
+column; the fault battery derives its buffers from what blue-seam emits.
 
     get(row_receipt({name: "int-one", value: 1}), :json) #=> "1"
     get(row_receipt({name: "string-ascii", value: "hi"}), :text) #=> "hi"
 """
 def row_receipt(row)
   v = row[:value]
-  {name: row[:name], text: to_s(v), json: json_stringify(v)}
+  {name: row[:name], text: to_s(v), json: json_stringify(v), wire: wire_of(v)}
 end
 
 def main()

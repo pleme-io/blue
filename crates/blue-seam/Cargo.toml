@@ -1,0 +1,19 @@
+[package]
+name = "blue-seam"
+description = "The canonical flat ABI of the stacked backends plan (Phase 2): the two-tier layout engine, the canonical preorder writer, the iterative O(N) untrusted verifier, and the loan/ownership types across the seam."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+
+[dependencies]
+blake3 = { version = "1", default-features = false, features = ["std", "pure"] }
+blue-lang-check = { workspace = true }
+blue-lang-ir = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tatara-lisp-eval = { workspace = true }
+thiserror = { workspace = true }

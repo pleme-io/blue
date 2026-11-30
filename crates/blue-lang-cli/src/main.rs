@@ -103,6 +103,7 @@ mod repl;
 mod replay;
 mod scaffold;
 mod script;
+mod seam;
 mod sigint;
 mod source_lines;
 mod stage;
@@ -280,6 +281,16 @@ enum Cmd {
     /// error-severity diagnostics, and names the first construct the IR
     /// does not model yet.
     Ir { file: PathBuf },
+    /// The seam verbs over the ABI corpus (docs/BLUE-SEAM.md): `roundtrip`
+    /// proves S1 (emit, verify, read back, compare, re-emit byte-stable)
+    /// over every row of the value battery's receipt, and `battery`
+    /// derives the deterministic fault rows and refuses every one with
+    /// its typed refusal (S2). Each prints one JSON receipt and exits
+    /// non-zero on a failure or an accepted fault.
+    Seam {
+        #[command(subcommand)]
+        cmd: seam::SeamCmd,
+    },
     /// Check a program against every rule in the registry — unbound names,
     /// unused bindings, types, waivers — and report the typing analysis.
     ///
@@ -1419,6 +1430,8 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
                 }
             }
         }
+
+        Cmd::Seam { cmd } => seam::run(*cmd),
 
         Cmd::Check { hook: true, .. } => {
             census::reuse_hook();

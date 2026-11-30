@@ -2816,7 +2816,7 @@ pub fn form_diagnostics_against(text: &str, formatted: &str) -> Vec<blue_lang_ch
                 tatara_lisp::Span::new(0, written.len()),
             )
             .at_top_level(0)
-            .with_help(help),
+            .with_help(help.as_str()),
         );
     }
     if out.is_empty() {

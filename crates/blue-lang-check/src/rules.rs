@@ -298,7 +298,7 @@ the check: untyped code is not analysed at all.",
         witness: "def f(s: Str) -> Int\n  s + 1\nend\n",
         explanation: "\
 Arithmetic operators take `Int`, comparisons `<` `<=` `>` `>=` take `Int`, and
-`&&` `||` take `Bool`. Inside a typed definition an operand whose type is
+`and` `or` take `Bool`. Inside a typed definition an operand whose type is
 known and different is reported at the operand itself.",
     }
     B0005 {

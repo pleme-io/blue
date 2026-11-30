@@ -2258,7 +2258,7 @@ impl<'t> Walker<'t> {
             )
             .at_top_level(self.top_level)
             .with_help(
-                "write the path as a literal at the top of the file: `use(\"thing/sub\")`, `use(%i[thing sub])`, `use(**%i[thing sub])`; a path held in a variable is known only when the program runs, and imports are read before that",
+                "write the path as a literal at the top of the file: `use(\"thing/sub\")`; a path held in a variable is known only when the program runs, and imports are read before that",
             );
             self.diagnostics.push(d);
             return;

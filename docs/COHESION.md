@@ -61,19 +61,19 @@ Wave 0 has no dependencies. Each later wave depends only on earlier waves.
 
 | State | Unit | Title | Size | After |
 |---|---|---|---|---|
-| ❌ | U1 | Write doors keep meaning | M | ➖ |
+| ⏳ | U1 | Write doors keep meaning | M | ➖ |
 | ⏳ | U2 | The nil test is a question | S | ➖ |
 | ✅ | U3 | One text for keys and floats | M | ➖ |
 | ⏳ | U4 | Snake-case kinds at the rescue seam | M | ➖ |
-| ❌ | U5 | VM and walker mean one thing | M | ➖ |
+| ⏳ | U5 | VM and walker mean one thing | M | ➖ |
 | ⏳ | U6 | The native column can say no | M | ➖ |
 | ⏳ | U7 | PERFORMANCE R19 sees purity and scope | M | ➖ |
 | ⏳ | U8 | Gates and ratchets can say no | L | ➖ |
 | ⏳ | U9 | Docs of record match main | L | ➖ |
-| ❌ | U10 | One capability vocabulary and the shebang hold | L | ➖ |
+| ⏳ | U10 | One capability vocabulary and the shebang hold | L | ➖ |
 | ✅ | U11 | Macro foundations | M | ➖ |
 | ⏳ | U12 | One definition recognizer | S | ➖ |
-| ❌ | U13 | Docs teach only canonical spellings | M | ➖ |
+| ⏳ | U13 | Docs teach only canonical spellings | M | ➖ |
 | ⏳ | U14 | settei has one engine and one reader | L | ➖ |
 
 U2, U4, U6, U7 and U11 land together (2026-11-25). U11 lands its first two
@@ -94,32 +94,21 @@ holds its map order: the bump takes the `flaky("G32")` mark and the three
 ignored G32 tests away in one commit, and `blue_lang_proc::order` forwards to
 the key order of tatara-lisp-eval.
 
-Four units are held for review fixes:
-
-- U1: `blue fmt` refuses a canonical file in which a tail `if` holds a guard
-  in a branch and its whole `else` is a bare `return`. `within` builds that
-  `else` again with an empty span, so the `return` is lost, the printer drops
-  the `else` and the meaning law refuses the result. The G1 ✅ row in
-  GUARD-RETURN.md says that `blue fmt` keeps every guard as written.
-- U5: the door gate does not flush on an empty write. On the default door,
-  `display("a")`, `write_stdout("")` and then `write_stderr("b")` print `b`
-  first, where the walker and the VM print `"a"` first.
-- U10: the help of `blue run --allow` says that a script that declares no
-  capability runs with none, and does not say that `--allow` or a Bluefile can
-  hold it. The plan edits the review names (r2doors-14 and its locks in U28,
-  the line-1 lock of `blue test` in U56, and a unit for the label flip, the
-  Bluefile fixer and the meta-word grammar) are not made yet.
-- U13: three spellings that the gated texts teach are refused by
-  `blue check`: B0073's help offers `use(%i[thing sub])`, `blue doc list?`
-  teaches `x == nil`, and B0004's explanation names `&&` and `||`.
+U1, U5, U10 and U13 land with their review fixes, and U15 and U17 with them
+(2026-11-30, wave 1a). The integration renumbers what two units took twice:
+U17's ruling is ROADMAP R27 (U15 keeps R26), U5's is ROADMAP R28 (U1 keeps
+R25), and U15's comment-form rule is B0103 (U5's captured-rebind keeps
+B0102). The plan edits U10's review names (r2doors-14 and its locks in U28,
+the line-1 lock of `blue test` in U56, and a unit for the label flip, the
+Bluefile fixer and the meta-word grammar) stay with those units.
 
 ### Wave 1: one table per concern
 
 | State | Unit | Title | Size | After |
 |---|---|---|---|---|
-| ❌ | U15 | Formatter canon and typed waivers | L | U1 |
+| ⏳ | U15 | Formatter canon and typed waivers | L | U1 |
 | ❌ | U16 | One position meaning | S | ➖ |
-| ❌ | U17 | One call through a field | S | U1 |
+| ⏳ | U17 | One call through a field | S | U1 |
 | ❌ | U18 | One reader front | L | ➖ |
 | ❌ | U19 | One type and binder grammar | M | ➖ |
 | ❌ | U20 | Collections answer totally | M | U9 |

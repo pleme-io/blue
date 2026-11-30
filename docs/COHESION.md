@@ -85,6 +85,8 @@ candidate, so the two marks on main would turn that release red.
 
 U3, U8, U9, U12 and U14 land together after them (2026-11-25), with their
 rulings ROADMAP R17 (U3), ROADMAP R18 (U8), ROADMAP R19 and ROADMAP R20 (U9).
+Their integration onto the main of 2026-11-30 records ROADMAP R23: the
+roadmap's gap register takes its ids from the one ledger ROADMAP R19 made.
 U3's gap G32 stays open until blue bumps to the tatara-lisp release that holds
 its map order (6011c03): the bump takes the `flaky("G32")` mark and the three
 ignored G32 tests away in one commit.
@@ -196,14 +198,16 @@ Four units are held for review fixes:
 
 The operator ruled a feature freeze on 2026-11-25: ROADMAP R21 in [ROADMAP.md](ROADMAP.md). It holds until every exit criterion in §8 is met.
 
-While the freeze holds, main takes only:
+The freeze holds blue-core. On 2026-11-30 the operator scoped it ("balance that", ROADMAP R21 as amended): the rows [ROADMAP.md](ROADMAP.md) marks ❄️ wait, and a row it marks "no freeze" proceeds beside the waves. Such a row is a pure addition (a new file or directory that changes no existing meaning, as the ABI harness in `abi/` and `blue status` were), or work in a family repository or a product repository.
+
+While the freeze holds, blue-core takes only:
 
 - the units of this plan, and the fixes their reviews ask for;
 - a bug fix with its lock;
 - a security fix;
 - release, ledger, regen and lock mechanics.
 
-Everything else waits. A new word, form, operator, bidama, CLI verb, flag, Bluefile entry, switch, capability, evaluator rung, placement or design track does not land, unless a unit of this plan needs it. An open track in [ROADMAP.md](ROADMAP.md) keeps its row and its state; its next step waits. A consumer repository uses blue as it is. A change to blue that a consumer needs is a bug fix, or it waits.
+Everything else in blue-core waits. A new word, form, operator, bidama, CLI verb, flag, Bluefile entry, switch, capability, evaluator rung, placement or design track does not land in blue-core, unless a unit of this plan needs it or ROADMAP marks its row "no freeze". An open ❄️ row in [ROADMAP.md](ROADMAP.md) keeps its state; its next step waits. A consumer repository uses blue as it is. A change to blue that a consumer needs is a bug fix, or it waits.
 
 A change that is not a unit names its clause in its first sentence: fix, security or mechanics.
 
@@ -220,7 +224,7 @@ blue is fully cohesive when all six criteria hold. Each one is checked, never cl
 | 5 | Every conformance column passes each row or pends on a named gap. No divergence between evaluators lacks a gap id. | `checks.conformance` and its columns |
 | 6 | The consumers sweep is green at the final pin: every fleet repository that uses blue builds and passes its tests. | `blue gen/consumers.b sweep` |
 
-When all six hold, the cohesion row in [ROADMAP.md](ROADMAP.md) turns ✅ with these links, and the freeze ends.
+When all six hold, the cohesion track (Track W) in [ROADMAP.md](ROADMAP.md) turns ✅ with these links, and the freeze ends.
 
 ## 9. What it takes
 

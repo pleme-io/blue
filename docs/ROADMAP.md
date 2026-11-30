@@ -17,7 +17,9 @@ Action here is a defect.
 - **Freeze**: blue-core takes only cohesion units / fixes with locks /
   security / release mechanics until `docs/COHESION.md` §8 exit criteria
   hold. Everything below marked ❄️ waits on it. Everything else is
-  buildable in family repos and product repos.
+  buildable in family repos and product repos. The rows marked "no
+  freeze" (pure additions, family and product repos) proceed (R21,
+  amended 2026-11-30). The cohesion track below is the freeze's exit.
 - **Land discipline**: every phase lands via `git land` with the full gate
   battery. CI green by full SHA or it did not land.
 - **Receipts**: a standard is proven by its receipt (app #2, composite
@@ -101,6 +103,28 @@ S1 can ride any quiet session (extend `gen/ci.b`, gate hand-written YAML
 out). ❄️ marks apply only where a new CLI verb touches blue-core; S1/S3
 render from existing verbs.
 
+## Track W — cohesion (one model per domain; the freeze's exit)
+
+Canonical: [`COHESION.md`](COHESION.md) (the plan, its units and its
+rulings) + [`cohesion/LENSES.md`](cohesion/LENSES.md) (the audit's 25
+lenses). Each wave is a set of units; a unit is ✅ when its lock is green on
+main. A ruling a unit makes is a row in § Rulings below, from R14.
+
+| Step | Work | Gate |
+|---|---|---|
+| W0 | Wave 0's first land: U2, U4, U6, U7, U11 (R14 to R16) | on main 2026-11-25 |
+| W0b | Wave 0's second land: U3, U8, U9, U12, U14 (R17 to R20, R23); then the held U1, U5, U10, U13 | the land run greens; main fast-forwards |
+| W1 | Wave 1: one table per concern (COHESION.md §5) | every wave 1 unit ✅ |
+| W2 | Wave 2: unifications on the tables | every wave 2 unit ✅ |
+| W3 | Wave 3: closing the chains | every wave 3 unit ✅ |
+| W4 | The re-audit with the 25 lenses (COHESION.md §10.4) | no new finding of medium severity or higher |
+
+The track's gate is [`COHESION.md`](COHESION.md) §8, the six exit criteria;
+when all six hold, the freeze ends.
+
+**Next action: W0b** — land `cohesion/wave-0b` with `git land`, then the
+held units, then W1. R22 is held for U10's D3 ruling in wave 1.
+
 ## The engagement (parallel, time-boxed)
 
 Window 4 runs to 08:00Z 2026-11-30; close-out sequence per the
@@ -113,67 +137,124 @@ Assembled 2026-11-29 by walking every plan's ❄️/❌/⏳/gap rows. This is th
 complete build list; a row leaves it when its receipt lands. Nothing
 outside this register is missing — everything else exists and is reused.
 
+Each row's id is a row of [`spec/gaps/gaps.b`](../spec/gaps/gaps.b), the
+one ledger that allocates every G id (R19, R23). The register was assembled
+as G1 to G38, ids the spec rows already used; each row took the id 38 above
+(G1 is G39, G38 is G76), and its ledger row names the old id with `was(…)`.
+
 **Language core (freeze-gated unless marked):**
 
 | G# | Missing part | Track | Size |
 |---|---|---|---|
-| G1 | blue-seam: flat ABI layouts, verifier, marshalers (Ph2) | A2 | L |
-| G2 | heapless posture + negative battery (Ph3) | A3 | L |
-| G3 | Cranelift backend (Ph4a) | A4 | XL |
-| G4 | LLVM AOT backend (Ph4b) | A4 | XL |
-| G5 | capability-enforced codegen (Ph5) | A5 | M |
-| G6 | ✅ delivered 2026-11-29: `abi/` (backends, values, programs, faults) + `abi/run.b` harness over B0/B1, held by `checks.abi-conformance` | A1 | M — no freeze: pure addition |
-| G7 | composite-artifact linker + its corpus class | A5 | L |
-| G8 | `mokei`: the once-declared data model | D1 | M |
-| G9 | schema + type renders from G8 | D2-3 | M |
-| G10 | fragment-validity lint against the model | D4 | S |
-| G11 | model-derived invalidation in kyasshu | D6 | S |
-| G12 | `signal`/`store`/`machine` + `gamen::diff` | D7/F6 | L |
-| G13 | graphql-ws subscriptions (F9/D8) | B | M |
-| G14 | hydration + `Capability::Dom` import table (F8) | B | XL |
-| G15 | `blue dev` hot loop (F11) | B | L |
-| G16 | PWA offline routes + persist policies (F10) | B | M |
+| G39 | blue-seam: flat ABI layouts, verifier, marshalers (Ph2) | A2 | L |
+| G40 | heapless posture + negative battery (Ph3) | A3 | L |
+| G41 | Cranelift backend (Ph4a) | A4 | XL |
+| G42 | LLVM AOT backend (Ph4b) | A4 | XL |
+| G43 | capability-enforced codegen (Ph5) | A5 | M |
+| G44 | ✅ delivered 2026-11-29: `abi/` (backends, values, programs, faults) + `abi/run.b` harness over B0/B1, held by `checks.abi-conformance` | A1 | M — no freeze: pure addition |
+| G45 | composite-artifact linker + its corpus class | A5 | L |
+| G46 | `mokei`: the once-declared data model | D1 | M |
+| G47 | schema + type renders from G46 | D2-3 | M |
+| G48 | fragment-validity lint against the model | D4 | S |
+| G49 | model-derived invalidation in kyasshu | D6 | S |
+| G50 | `signal`/`store`/`machine` + `gamen::diff` | D7/F6 | L |
+| G51 | graphql-ws subscriptions (F9/D8) | B | M |
+| G52 | hydration + `Capability::Dom` import table (F8) | B | XL |
+| G53 | `blue dev` hot loop (F11) | B | L |
+| G54 | PWA offline routes + persist policies (F10) | B | M |
 
 **Product and tooling (mostly NOT freeze-gated):**
 
 | G# | Missing part | Track | Size |
 |---|---|---|---|
-| G17 | dogu GitHub birth (chain-starved, watcher armed) | B0 | — |
-| G18 | maku's real `source()` dep + lock | B1 | S |
-| G19 | repo-forge blue-app archetypes | B2 | M — no freeze |
-| G20 | app #2 via the generator | B3 | M — no freeze |
-| G21 | ✅ delivered 2026-11-29: dogu/table/ (data_table, filter_bar), 33/33 | B4 | S — no freeze |
-| G22 | reference-library expansion past wave 4 (counted) | B | L — no freeze |
-| G23 | compile-time CSS resolver + emission | B | L |
-| G24 | ishou TokenSet ingestion into `language()` | B | S |
-| G25 | web-service app shape (kyuuji) | C1 | M |
-| G26 | wasm + wasi app shapes | C2-3 | M |
-| G27 | ios/android non-game shape | C4 | L |
-| G28 | desktop from one Bluefile (F15) | C5 | M |
-| G29 | `blue ci` workflow renderer + hand-YAML gate | E/S1 | M — no freeze |
-| G30 | `blue release` verb | E/S2 | M |
-| G31 | `blue deploy` verb | E/S3 | M — no freeze |
-| G33 | promotion ladder in the Bluefile | E/S6 | M |
+| G55 | dogu GitHub birth (chain-starved, watcher armed) | B0 | — |
+| G56 | maku's real `source()` dep + lock | B1 | S |
+| G57 | repo-forge blue-app archetypes | B2 | M — no freeze |
+| G58 | app #2 via the generator | B3 | M — no freeze |
+| G59 | ✅ delivered 2026-11-29: dogu/table/ (data_table, filter_bar), 33/33 | B4 | S — no freeze |
+| G60 | reference-library expansion past wave 4 (counted) | B | L — no freeze |
+| G61 | compile-time CSS resolver + emission | B | L |
+| G62 | ishou TokenSet ingestion into `language()` | B | S |
+| G63 | web-service app shape (kyuuji) | C1 | M |
+| G64 | wasm + wasi app shapes | C2-3 | M |
+| G65 | ios/android non-game shape | C4 | L |
+| G66 | desktop from one Bluefile (F15) | C5 | M |
+| G67 | `blue ci` workflow renderer + hand-YAML gate | E/S1 | M — no freeze |
+| G68 | `blue release` verb | E/S2 | M |
+| G69 | `blue deploy` verb | E/S3 | M — no freeze |
+| G71 | promotion ladder in the Bluefile | E/S6 | M |
 
 **Fleet:**
 
 | G# | Missing part | Owner |
 |---|---|---|
-| G34 | rio power-cycle | operator |
-| G35 | egress-flap root cause | agent |
-| G36 | kensa-pentest-access leaf fix | agent |
-| G37 | kensa-site 502 fix | agent |
-| G38 | runner-pool + origin reversion on rio's return | agent |
+| G72 | rio power-cycle | operator |
+| G73 | egress-flap root cause | agent |
+| G74 | kensa-pentest-access leaf fix | agent |
+| G75 | kensa-site 502 fix | agent |
+| G76 | runner-pool + origin reversion on rio's return | agent |
 
-Build order follows each track's law; the no-freeze rows (G19-G22,
-G29, G31) are startable any session, today. G32 (`blue status`) landed
+Build order follows each track's law; the no-freeze rows (G57-G60,
+G67, G69) are startable any session, today. G70 (`blue status`) landed
 2026-11-29: the blue program `crates/blue-lang-cli/blue/status.b`, compiled
-into the binary. G6 (the ABI conformance harness) landed 2026-11-29: `abi/`
+into the binary. G44 (the ABI conformance harness) landed 2026-11-29: `abi/`
 holds the corpus and `abi/run.b` the matrix, green over B0 and B1.
 
 ## Precedence when tracks compete
 
 A0 > B0/B1 > the engagement's close-out at its hour > D0/D1 (they unlock
-everything) > A1 > B2/B3 > everything else. When in doubt: the step that
+everything) > W, the cohesion waves (they unblock every ❄️ row) > A1 >
+B2/B3 > everything else. When in doubt: the step that
 unblocks the most other steps wins; among equals, the oldest unfinished
 row wins.
+
+## One deliverable, one owner
+
+Some deliverables are planned in several design docs under different ids.
+Each has one owner row, which holds the state and the lock. The other ids
+are aliases: they point at the owner and keep no state of their own.
+Folded 2026-11-18 from a sweep of every plan doc.
+
+| Deliverable | Owner | Aliases |
+|---|---|---|
+| ownership facts, cached by `def_hash` | PURE-BLUE M1 | FACTS W0 (the fact store in mondou) |
+| reuse in place from inferred uniqueness | PURE-BLUE M3, B5 | FACTS W2 (static uniqueness) |
+| supervisors, restart windows | PURE-BLUE R5 | ASYNC A5, BUILD-STACK S8, FRONTEND-PLAN S4 |
+| `await`, `scope`, the `heikou` space | ASYNC A2 | BIDAMA-COHESION (heikou), STDLIB (heikou) |
+| TLS in the runtime | PURE-BLUE R7 | HTTP2 P4, VERB-ROADMAP H1, FRONTEND-PLAN S1, placement G24 |
+| the reader, source to tree | PURE-BLUE F1 | NATURALIZE-TREESITTER M3, CST-PLAN P0-P3 |
+| secrets | SAFETY row 14 | STDLIB `himitsu`, BIDAMA-COHESION, SUBSTRATE, FRONTEND-PLAN S6, SERVICE-ARCHITECTURE `secret_open` |
+| VM re-entry for callbacks | PERFORMANCE 3.3 | BLUE-SPEED row 2, COMPILE-TIME phase 4 |
+| `placement` rendered to Flux | SERVICE-ACCESS A7 | BUILD-STACK S5, SUBSTRATE L1.4 |
+| the self-hosting fixpoint | PURE-BLUE S1 | BLUE-NATIVE N9, N10 |
+
+## Rulings
+
+One answer per question. An overridden text stays, marked superseded with a
+dated receipt.
+
+| # | Conflict | Resolution | Rejected | Date, who |
+|---|---|---|---|---|
+| R1 | the earlier rule "blue expresses derivations: cut it" vs full nix in blue | operator override: blue lowers to sui's derivation seam (`sui_spec::derivation::apply`), not to `sui-ir`. The earlier rule is superseded (2026-11-06) | lowering to `sui-ir` (it copies Nix syntax) | 2026-10-24, operator |
+| R2 | the check ladder's "zero analysis at rung 0" vs nil-safety on by default | builtin signatures are declared, so the nil rule needs no inference across calls; narrowing is local to one function | a global inference pass | 2026-10-24, operator |
+| R3 | `delay` re-runs a re-entrant thunk vs lazy scopes for overlays | a cycle is a typed refusal that names its path. The blackhole state is SAFETY.md row 19 (2026-11-06) | silent re-entry | 2026-10-24, operator |
+| R4 | FlakeHub as the registry vs pleme-io sui | the Bluefile and the lock are the truth; sui is the primary backend; FlakeHub is optional and off | FlakeHub as primary | 2026-10-24, operator |
+| R5 | arika's schema source: forge-gen (OpenAPI in) vs a blue schema | a blue schema over `toriyose/outou`; GraphQL, MCP tools and tables render from it | forge-gen: a third format, and a Rust MCP proxy | 2026-11-06, operator (D2-D4) |
+| R6 | mokuroku reads source as text vs the engine's facts | one producer: mondou's emitter. mokuroku reads the facts in Phase 2 and keeps its output | a second analyser | 2026-11-06, operator |
+| R7 | arika's own full-text words vs the `sakuin` verb space | arika is the first consumer of `sakuin` and drives it into existence | private full-text words inside arika | 2026-11-06, operator |
+| R8 | arika's T6 vs codesearch | codesearch owns vectors, BM25 and trigrams; arika feeds it word chunks and calls it for T6 | a second embedding store | 2026-11-06, operator |
+| R9 | a PreToolUse hook that blocks a copy vs one that advises | advisory; the `blue census --reuse` ratchet enforces | blocking at write time | 2026-11-06, operator (D6) |
+| R10 | a default that moves work (folding, indexing, the memo) vs a step bound that counts work | the default stands down under any step bound or dispatch bound; its exactness is held by a test that runs without one (FACTS.md C2, C3) | counting the moved work against the bound | 2026-11-17, measured (`processes.spawn_server.dispatch_steps_refuses_a_long_message_and_keeps_the_state` went red) |
+| R11 | PERFORMANCE R6, a guard dropped where types are proven, vs an interpreter that emits no type guard | PERFORMANCE R6 folds into the native tier (PERFORMANCE R7): proven types need no entry check there | typed operators on the VM (under 2 % at best) | 2026-11-17, operator |
+| R12 | a default that is exact but slower vs the ratchet | a default ships only on a measured gain; the measurement stays beside the rule | shipping it for consistency with the cascade | 2026-11-17, measured (PERFORMANCE R5 on the walker, PERFORMANCE R11 arena) |
+| R13 | PERFORMANCE 3.1 and BLUE-SPEED row 4, linear builtins moved to Rust, vs PURE-BLUE, the code moved into blue | both stand: the Rust runtime stays a fully supported fallback, so its builtins are made fast in Rust; the pure-blue runtime writes the same builtins in blue; C1, the three-way conformance, holds the two equal row for row | one runtime dropping its builtins for the other's | 2026-11-17, operator (Rust as the full fallback runtime); applied 2026-11-18 |
+| R14 (U2) | CANONICAL-FORMS row 69 and B0047, a map holding a `nil?` key answers `.nil?` with that key, vs okite D0001, D0002 and D0010 and the same row's "each form answers the same on every input class" | `.nil?` is the nil test on every value and never a field, in the runtime and the check stage; a map's `nil?` key is read `m["nil?"]` or `m[:nil?]` | lowering every nil test to `(nil? x)`: a program's own `def nil?` would capture it, and every def_hash that tests nil would move | 2026-11-25, cohesion audit surface-1 |
+| R15 (U4) | tatara-lisp's catch-visible tags (`type-mismatch`, `native-fn`) vs a blue keyword, which cannot hold `-`, so no `rescue` could name a runtime fault | every kind a blue program reads is snake case. The erase stage binds each caught error through one seam (`errors::in_blue_words`, the `blue-caught` head): it writes the tag in snake case and the car/cdr wording in blue's words. Every reader of a kind (`.kind`, `rescue :k`, `error_kind`, `to_s`, the uncaught printer) reads through the same seam. A hyphenated kind after `rescue` is read as the snake one (B0037). Naming a kind by meaning (`native_fn` split into `:not_found`, `:parse_error`) is the host-error seam's work, not this one | respelling in tatara (its tags serve its own Lisp, and blue builds on the released crate); respelling only at each reader (the value kept the hyphen, so `==`, rendering and mailboxes disagreed with `.kind`) | 2026-11-25, audit host-1 |
+| R16 (U6) | C1's "a row hashiru has no code for is blind" read as any failed compile, and Int rows read from the exit status (b6e7063b), vs I1, R13 and spec/README's "a death is never a pass" | the native column reads a value only from what a `:show` run writes; any other exit or a signal is a crash. Both backend row drivers end an error through `kuzushi::exit_for`: 3, blind, only for a gap (`GAP_KINDS`) or the call-depth bound, and 5, red, for anything else. A name nothing native binds is refused before code is made, and a literal is decoded once (`kuzushi::literal_of`) | an exit status read as a value; a caught error of any kind read as a gap | 2026-11-25, audit (evaluators-4, evaluators-5, r2metal-13) |
+| R17 (U3) | one text for a Float: `to_s` wrote one past 1e16 with no point (`10000000000000000`), the formatter wrote it as its literal (`10000000000000000.0`), and the audit's reviewers proposed Ruby's `Float#to_s` (`1.0e+16`) | a Float's text is the formatter's literal (B0033), one function, `blue_lang_syntax::render::render_float`: `10000000000000000.0`, `1.0e21`, `2.5e-300`, so `to_s`, the REPL, source and every emitter built on `to_s` write one text, and every finite Float keeps its point (D0005) | Ruby's layout, a second text beside the canonical literal; serde's `1e+16`, which Nix and YAML 1.1 read as no float | 2026-11-25, cohesion U3 |
+| R18 (U8) | `git land --direct`, the operator's push to `main` (2026-11-20), vs "CI guards main" and every gate failing where it runs | a direct land commits the regeneration its rebase needs, then builds every check CI builds for a land, each attribute of `checks.<system>` on CI's system (`x86_64-linux` unless `BLUE_LAND_SYSTEM` names another), before it pushes, so a red check stops it before `main` moves and the checks judge the tree it pushes; `BLUE_LAND_DIRECT=project` (the Bluefile aggregate alone) and `BLUE_LAND_DIRECT=prepush-only` (the old path) are variants, off by default; the post-merge tier, `cargo test` and the consumers sweep still run after `main` moves; I6 counts hand-written Rust only, a rise needs a typed receipt in the ledger, and a blind measure is red | pushing first and fixing forward after CI reds (`669dfb7e`, `bfd48257`, `161459da`); a second, glob-based gate selection; the Bluefile aggregate alone as the default, which left 63 of CI's 342 `x86_64-linux` checks to run first after `main` moved (counted 2026-11-25) | 2026-11-25, cohesion plan U8 |
+| R19 (U9) | G ids allocated in three places with no registry the runner reads: the architecture gap audit (G1 to G23, and the authority series G24 to G29 on 2026-11-07, which HORIZON H11 to H17 carry), this page's placement-parity row (G24 on 2026-11-16, G25 to G28 on 2026-11-20, G29 on 2026-11-25) and the marks in `spec/rows/`, so G24 to G29 each named two gaps | one ledger allocates every G id, `spec/gaps/gaps.b`, and the conformance runner refuses a mark or door rule naming a gap it does not hold or has closed, and an id with two rows. An id keeps the meaning this repository's marks and pages gave it: G24 the component's TLS, G25 to G28 the native column's closed gaps, G29 native `to_s` of nil, G30 and G31 tatara-lisp 0.4.26's macro gaps (U11), G32 the hash order of tatara-lisp-eval's `Display` (U3). The authority series, which no row or page here cites by id, takes G33 to G38, each row naming the audit's id with `was(…)` | the audit's first allocation keeps its id (it renames five marks of this wave, U6's G29 among them, and takes U11's G30 and G31 and U3's G32); a prefix of the suite's own (CG18), since receipts and history cite the ids as they are | 2026-11-25, decided under "one owner per id" (audit evaluators-9) |
+| R20 (U9) | STDLIB §0, §2.4 and §4.9 (2026-10-19: raise is the one policy, kyohi's result wrapper is retired, there are no `_or` variants and a §8 rule refuses new ones) vs ABSENCE and HORIZON H1 (the operator's intent of 2026-10-24, Option and Result; kyohi's declared result union and `?` on umu's option, built 2026-11-12) | three channels, stated once in ABSENCE.md §0: an absence is a umu option (a lookup answers nil until ABSENCE's P3), a refusal a caller branches on is a kyohi result, a fault is a raise; nil is the unit and JSON null and nothing else; `umu::value_or` is the one default word, and the legacy `_or` words retire at P3, so callers are rewritten once. STDLIB's texts stay, each marked superseded | raise as the one policy (the code and the operator's intent went to Option and Result); rewriting the `_or` callers now (the corpus would be rewritten twice, before and after P3) | 2026-11-25, recorded under the operator's intent of 2026-10-24 (audit absence-2, absence-14) |
+| R21 | new features vs the cohesion refactor ([COHESION.md](COHESION.md)): 276 confirmed findings, most of them two ways for one meaning, grew from parallel sessions that each added a local way with no step that merged the concepts | a feature freeze: until COHESION.md §8's exit criteria hold, main takes only the plan's units and the fixes their reviews ask for, a bug fix with its lock, a security fix, and release, ledger, regen and lock mechanics; every other change waits, and a change that is not a unit names its clause (fix, security or mechanics) in its first sentence (COHESION.md §7). After the freeze, a new meaning lands only through the concept merge (COHESION.md §10.2). Amended 2026-11-30, operator ("balance that"): the freeze holds blue-core, so the rows this page marks ❄️ wait; a row marked "no freeze" (a pure addition, a family repository or a product repository) proceeds beside the waves | building new surfaces beside the refactor, which regrows the drift faster than the waves remove it | 2026-11-25, operator; amended 2026-11-30, operator |
+| R22 | held for U10's D3 ruling (cohesion wave 1) | not ruled yet | ➖ | 2026-11-30, held |
+| R23 | the gap register's ids G1 to G38 (2026-11-29) vs the ids `spec/gaps/gaps.b` already allocates and spec rows mark (G1, G3, G4, G8, G9, G11, G12, G16 to G24, G29 to G38), so one id named two gaps | one gap id, one meaning: the ledger of R19 allocates every G id. The register's rows take G39 to G76 in register order (the old id plus 38), each a ledger row whose `was(…)` names the register's id; a delivered row is a closed gap. A plan that needs a gap id takes the next free one from the ledger | keeping the register's ids and renaming the spec's (the runner, the marks and their receipts cite those); a prefix per series | 2026-11-30, cohesion wave 0b integration |

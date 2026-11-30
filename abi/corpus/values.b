@@ -6,7 +6,7 @@ collection. Started, not exhaustive: each row is named, and a feature that
 lands without its row is not a feature.
 
 The seam's marshal round-trip (S1) consumes this battery once blue-seam
-exists (gap G1); until then the harness proves both doors render every row
+exists (gap G39); until then the harness proves both doors render every row
 identically, text and JSON.
 
     blue run --quiet abi/corpus/values.b

@@ -31,7 +31,7 @@ row so a run that silently took another evaluator cannot read as executed.
 ## What is not here yet
 
 The seam properties S1/S2/S6 (round-trip, verifier soundness, cost
-honesty) need `blue-seam` — gap G1, Track A2. Until it exists the fault
+honesty) need `blue-seam` — gap G39, Track A2. Until it exists the fault
 battery locks its generator's contract (deterministic, declared offsets,
 every variant differs from its source) over the JSON rendering as the
 stand-in flat buffer; the verifier-refuses-every-variant half joins with

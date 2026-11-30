@@ -4,7 +4,7 @@ faults: the fault-injection battery generator of the ABI corpus
 value battery deterministically: bit flips at declared offsets — byte 0 (the
 version tag E1 reserves), the first byte after the header, the middle, and
 the last byte. The flat buffer is the row's JSON rendering until blue-seam
-(gap G1) ships its own layout; the generator's contract — deterministic,
+(gap G39) ships its own layout; the generator's contract — deterministic,
 declared offsets, every variant differing from its source — is what the
 harness locks now, and the verifier's refusal of every variant (S2) joins
 when the seam does.

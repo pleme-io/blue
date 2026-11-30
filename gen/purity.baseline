@@ -17,7 +17,7 @@ purity-bytes: crates/blue-lang-kiwari 67967
 purity-bytes: crates/blue-lang-lsp 209756
 purity-bytes: crates/blue-lang-mondou 283987
 purity-bytes: crates/blue-lang-pkg 619266
-purity-bytes: crates/blue-lang-proc 399649
+purity-bytes: crates/blue-lang-proc 398221
 purity-bytes: crates/blue-lang-runtime 1505967
 purity-bytes: crates/blue-lang-saturate 11573
 purity-bytes: crates/blue-lang-senses 47392

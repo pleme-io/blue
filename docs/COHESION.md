@@ -137,7 +137,7 @@ Four units are held for review fixes:
 | ❌ | U35 | Contain the C in the kernel seam | M | ➖ |
 | ❌ | U36 | One lever table that decides | M | U7 |
 | ❌ | U37 | Host words keep their contracts | L | U10 |
-| ❌ | U38 | The Bluefile declares every gate | M | U8 |
+| ⏳ | U38 | The Bluefile declares every gate | M | U8 |
 | ❌ | U39 | Renderings come from one source | L | U13 |
 | ❌ | U40 | Facts hold every word, and faces render them | L | U12 |
 | ❌ | U41 | One CLI vocabulary and clean scaffolds | L | ➖ |

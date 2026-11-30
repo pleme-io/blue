@@ -530,3 +530,465 @@ fn collect_local_defines(form: &Spanned, locals: &mut BTreeSet<String>) {
         _ => {}
     }
 }
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stream {
+    Stdout,
+    Stderr,
+}
+
+impl Stream {
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Stream::Stdout => "stdout",
+            Stream::Stderr => "stderr",
+        }
+    }
+
+    fn at(self) -> usize {
+        match self {
+            Stream::Stdout => 0,
+            Stream::Stderr => 1,
+        }
+    }
+}
+
+type Target = Box<dyn Fn(Stream, &[u8]) -> std::io::Result<()> + Send + Sync>;
+
+pub struct Sink {
+    mode: std::sync::Mutex<Mode>,
+    target: Target,
+}
+
+#[derive(Default)]
+enum Mode {
+    #[default]
+    Pass,
+    Record([Tally; 2]),
+    Replay([Replay; 2]),
+}
+
+#[derive(Default)]
+struct Tally {
+    bytes: u64,
+    hash: blake3::Hasher,
+}
+
+struct Replay {
+    want: u64,
+    hash: blake3::Hash,
+    seen: u64,
+    running: blake3::Hasher,
+    state: Replayed,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Replayed {
+    Matching,
+    Past,
+    Differs,
+}
+
+impl Replay {
+    fn of(tally: &Tally) -> Self {
+        Self {
+            want: tally.bytes,
+            hash: tally.hash.finalize(),
+            seen: 0,
+            running: blake3::Hasher::new(),
+            state: if tally.bytes == 0 {
+                Replayed::Past
+            } else {
+                Replayed::Matching
+            },
+        }
+    }
+
+    fn take<'b>(&mut self, bytes: &'b [u8]) -> &'b [u8] {
+        match self.state {
+            Replayed::Past => bytes,
+            Replayed::Differs => &[],
+            Replayed::Matching => {
+                let room = usize::try_from(self.want - self.seen).unwrap_or(usize::MAX);
+                let (head, rest) = bytes.split_at(room.min(bytes.len()));
+                self.running.update(head);
+                self.seen += head.len() as u64;
+                if self.seen < self.want {
+                    return &[];
+                }
+                if self.running.finalize() == self.hash {
+                    self.state = Replayed::Past;
+                    rest
+                } else {
+                    self.state = Replayed::Differs;
+                    &[]
+                }
+            }
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Divergence {
+    pub stream: Stream,
+    pub wrote: u64,
+    pub reached: u64,
+}
+
+impl std::fmt::Display for Divergence {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        if self.reached < self.wrote {
+            write!(
+                f,
+                "the walker wrote {} of the {} bytes the vm wrote to {}",
+                self.reached,
+                self.wrote,
+                self.stream.name()
+            )
+        } else {
+            write!(
+                f,
+                "the walker's first {} bytes of {} are not the {} the vm wrote",
+                self.wrote,
+                self.stream.name(),
+                self.wrote
+            )
+        }
+    }
+}
+
+fn to_os(stream: Stream, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    match stream {
+        Stream::Stdout => {
+            let mut out = std::io::stdout().lock();
+            out.write_all(bytes).and_then(|()| out.flush())
+        }
+        Stream::Stderr => {
+            let mut err = std::io::stderr().lock();
+            err.write_all(bytes).and_then(|()| err.flush())
+        }
+    }
+}
+
+impl Default for Sink {
+    fn default() -> Self {
+        Self::to(to_os)
+    }
+}
+
+impl Sink {
+    #[must_use]
+    pub fn to(target: impl Fn(Stream, &[u8]) -> std::io::Result<()> + Send + Sync + 'static) -> Self {
+        Self {
+            mode: std::sync::Mutex::new(Mode::Pass),
+            target: Box::new(target),
+        }
+    }
+
+    fn mode(&self) -> std::sync::MutexGuard<'_, Mode> {
+        self.mode.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    pub fn record(&self) {
+        *self.mode() = Mode::Record([Tally::default(), Tally::default()]);
+    }
+
+    pub fn replay(&self) {
+        let mut mode = self.mode();
+        let tallies = match &*mode {
+            Mode::Record(t) => [Replay::of(&t[0]), Replay::of(&t[1])],
+            _ => [Replay::of(&Tally::default()), Replay::of(&Tally::default())],
+        };
+        *mode = Mode::Replay(tallies);
+    }
+
+    #[must_use]
+    pub fn witnessing(&self) -> bool {
+        !matches!(*self.mode(), Mode::Pass)
+    }
+
+    pub fn write(&self, stream: Stream, bytes: &[u8]) -> std::io::Result<()> {
+        let mut mode = self.mode();
+        let out = match &mut *mode {
+            Mode::Pass => bytes,
+            Mode::Record(tallies) => {
+                let t = &mut tallies[stream.at()];
+                t.bytes += bytes.len() as u64;
+                t.hash.update(bytes);
+                bytes
+            }
+            Mode::Replay(replays) => replays[stream.at()].take(bytes),
+        };
+        if out.is_empty() {
+            return Ok(());
+        }
+        (self.target)(stream, out)
+    }
+
+    pub fn verdict(&self) -> Result<(), Divergence> {
+        let mode = self.mode();
+        let Mode::Replay(replays) = &*mode else {
+            return Ok(());
+        };
+        for stream in [Stream::Stdout, Stream::Stderr] {
+            let r = &replays[stream.at()];
+            if r.state != Replayed::Past {
+                return Err(Divergence {
+                    stream,
+                    wrote: r.want,
+                    reached: r.seen,
+                });
+            }
+        }
+        Ok(())
+    }
+}
+
+fn written(
+    sink: &Sink,
+    word: &'static str,
+    stream: Stream,
+    text: &str,
+    span: tatara_lisp::Span,
+) -> Result<tatara_lisp_eval::Value, tatara_lisp_eval::EvalError> {
+    sink.write(stream, text.as_bytes())
+        .map_err(|e| tatara_lisp_eval::EvalError::native_fn(word, e.to_string(), span))?;
+    Ok(tatara_lisp_eval::Value::Nil)
+}
+
+pub fn gate<H: 'static>(sink: &std::sync::Arc<Sink>, interp: &mut tatara_lisp_eval::Interpreter<H>) {
+    use tatara_lisp_eval::ffi::Arity;
+    use tatara_lisp_eval::Value;
+    for (word, stream) in [("write_stdout", Stream::Stdout), ("write_stderr", Stream::Stderr)] {
+        let s = std::sync::Arc::clone(sink);
+        interp.register_fn(word, Arity::Exact(1), move |a: &[Value], _h: &mut H, sp| {
+            let text = crate::stdlib::as_str(&a[0], sp)?;
+            written(&s, word, stream, &text, sp)
+        });
+    }
+    let s = std::sync::Arc::clone(sink);
+    interp.register_fn("display", Arity::Exact(1), move |a: &[Value], _h: &mut H, sp| {
+        written(&s, "display", Stream::Stdout, &a[0].to_string(), sp)
+    });
+    let s = std::sync::Arc::clone(sink);
+    interp.register_fn("newline", Arity::Exact(0), move |_a: &[Value], _h: &mut H, sp| {
+        written(&s, "newline", Stream::Stdout, "\n", sp)
+    });
+    let s = std::sync::Arc::clone(sink);
+    interp.register_fn("print", Arity::Exact(1), move |a: &[Value], _h: &mut H, sp| {
+        written(&s, "print", Stream::Stdout, &format!("{}\n", a[0]), sp)
+    });
+    let s = std::sync::Arc::clone(sink);
+    interp.register_fn("println", Arity::Any, move |a: &[Value], _h: &mut H, sp| {
+        let line: Vec<String> = a.iter().map(ToString::to_string).collect();
+        written(&s, "println", Stream::Stdout, &format!("{}\n", line.join(" ")), sp)
+    });
+}
+
+#[must_use]
+pub fn witnessed<T>(
+    vm: &str,
+    walker: Result<T, crate::pipeline::RunError>,
+    sink: &Sink,
+) -> (Result<T, crate::pipeline::RunError>, String) {
+    use crate::pipeline::RunError;
+    const AGAIN: &str =
+        "the vm raised, and the run, which reached no host effect, ran again on the walker";
+    let ended = match &walker {
+        Ok(_) => "ended clean".to_string(),
+        Err(RunError::Eval(fault)) => format!("raised ({})", fault.message),
+        Err(other) => format!("stopped ({other})"),
+    };
+    match sink.verdict() {
+        Err(d) => (
+            Err(RunError::Eval(Box::new(crate::observe::Fault::from(format!(
+                "door_divergence: the vm raised ({vm}) and the walker {ended}; {d}; `--door walker` runs it on the reference"
+            ))))),
+            format!("{AGAIN}, which {ended} after writing other bytes than the vm ({d}), so the run ends with door_divergence"),
+        ),
+        Ok(()) => {
+            let why = match &walker {
+                Err(RunError::Eval(fault)) if fault.message == vm => format!(
+                    "{AGAIN}, which wrote the bytes the vm wrote and raised the same error, so the error carries its place and stack"
+                ),
+                _ => format!(
+                    "{AGAIN}, which wrote the bytes the vm wrote and {ended} where the vm raised ({vm}); the walker is the reference, so its outcome stands"
+                ),
+            };
+            (walker, why)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::pipeline::RunError;
+    use std::sync::{Arc, Mutex};
+
+    fn captured() -> (Sink, Arc<Mutex<Vec<u8>>>) {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let into = Arc::clone(&seen);
+        let sink = Sink::to(move |stream, bytes| {
+            let mut s = into.lock().unwrap();
+            if stream == Stream::Stderr {
+                s.extend_from_slice(b"!");
+            }
+            s.extend_from_slice(bytes);
+            Ok(())
+        });
+        (sink, seen)
+    }
+
+    fn raised(message: &str) -> RunError {
+        RunError::Eval(Box::new(crate::observe::Fault::from(message.to_string())))
+    }
+
+    fn text(seen: &Arc<Mutex<Vec<u8>>>) -> String {
+        String::from_utf8(seen.lock().unwrap().clone()).unwrap()
+    }
+
+    #[test]
+    fn a_walker_that_writes_the_vm_bytes_and_raises_the_same_keeps_its_error_and_writes_once() {
+        let (sink, seen) = captured();
+        sink.record();
+        sink.write(Stream::Stdout, b"before\n").unwrap();
+        sink.replay();
+        sink.write(Stream::Stdout, b"before\n").unwrap();
+        let (outcome, why) = witnessed::<()>(
+            "boom: at the bottom",
+            Err(raised("boom: at the bottom")),
+            &sink,
+        );
+        assert!(matches!(outcome, Err(RunError::Eval(f)) if f.message == "boom: at the bottom"));
+        assert!(why.contains("the same error"), "{why}");
+        assert_eq!(text(&seen), "before\n");
+    }
+
+    #[test]
+    fn a_walker_that_ends_clean_past_the_vm_bytes_stands_and_writes_only_the_rest() {
+        let (sink, seen) = captured();
+        sink.record();
+        sink.write(Stream::Stdout, b"A ").unwrap();
+        sink.replay();
+        for chunk in [&b"A "[..], b"eval=3 ", b"B\n"] {
+            sink.write(Stream::Stdout, chunk).unwrap();
+        }
+        let (outcome, why) = witnessed("unbound symbol `q`", Ok(3), &sink);
+        assert_eq!(outcome.ok(), Some(3));
+        assert!(why.contains("ended clean"), "{why}");
+        assert_eq!(text(&seen), "A eval=3 B\n");
+    }
+
+    #[test]
+    fn a_walker_that_raises_another_error_after_the_vm_bytes_stands() {
+        let (sink, _) = captured();
+        sink.record();
+        sink.write(Stream::Stdout, b"x").unwrap();
+        sink.replay();
+        sink.write(Stream::Stdout, b"xy").unwrap();
+        let (outcome, why) = witnessed::<()>("vm: early", Err(raised("late: later")), &sink);
+        assert!(matches!(outcome, Err(RunError::Eval(f)) if f.message == "late: later"));
+        assert!(why.contains("raised (late: later)"), "{why}");
+    }
+
+    #[test]
+    fn a_write_across_the_vm_bytes_writes_only_its_tail() {
+        let (sink, seen) = captured();
+        sink.record();
+        sink.write(Stream::Stdout, b"abcdef").unwrap();
+        sink.replay();
+        sink.write(Stream::Stdout, b"ab").unwrap();
+        sink.write(Stream::Stdout, b"cdefgh").unwrap();
+        assert_eq!(sink.verdict(), Ok(()));
+        assert_eq!(text(&seen), "abcdefgh");
+    }
+
+    #[test]
+    fn a_walker_that_writes_other_bytes_ends_with_door_divergence_and_writes_nothing_more() {
+        let (sink, seen) = captured();
+        sink.record();
+        sink.write(Stream::Stdout, b"first line, same is false\n").unwrap();
+        sink.replay();
+        sink.write(Stream::Stdout, b"first line, same is true\n").unwrap();
+        sink.write(Stream::Stdout, b"after the check\n").unwrap();
+        let (outcome, why) = witnessed("diverged: no", Ok(()), &sink);
+        let Err(e) = outcome else {
+            panic!("a divergence ends the run")
+        };
+        assert_eq!(e.exit_status(), 1);
+        assert!(e.to_string().contains("door_divergence"), "{e}");
+        assert!(e.to_string().contains("--door walker"), "{e}");
+        assert!(why.contains("door_divergence"), "{why}");
+        assert_eq!(text(&seen), "first line, same is false\n");
+    }
+
+    #[test]
+    fn a_walker_that_stops_short_of_the_vm_bytes_diverges() {
+        let (sink, _) = captured();
+        sink.record();
+        sink.write(Stream::Stdout, b"vm\n").unwrap();
+        sink.replay();
+        sink.write(Stream::Stdout, b"3\n").unwrap();
+        assert_eq!(
+            sink.verdict(),
+            Err(Divergence {
+                stream: Stream::Stdout,
+                wrote: 3,
+                reached: 2,
+            })
+        );
+    }
+
+    #[test]
+    fn each_stream_is_held_apart_and_one_the_vm_left_empty_passes_at_once() {
+        let (sink, seen) = captured();
+        sink.record();
+        sink.write(Stream::Stdout, b"out").unwrap();
+        sink.replay();
+        sink.write(Stream::Stderr, b"err").unwrap();
+        sink.write(Stream::Stdout, b"out").unwrap();
+        assert_eq!(sink.verdict(), Ok(()));
+        assert_eq!(text(&seen), "out!err");
+    }
+
+    #[test]
+    fn a_sink_that_never_recorded_passes_everything_through() {
+        let (sink, seen) = captured();
+        assert!(!sink.witnessing());
+        sink.write(Stream::Stdout, b"x").unwrap();
+        assert_eq!(sink.verdict(), Ok(()));
+        assert_eq!(text(&seen), "x");
+    }
+
+    #[test]
+    fn the_gate_holds_every_word_the_reference_files_under_output() {
+        let mut documented: Vec<&str> = crate::docs::NAMES
+            .iter()
+            .filter(|d| d.topic == crate::docs::Topic::Output)
+            .map(|d| d.name)
+            .collect();
+        documented.sort_unstable();
+        let mut gated = OUTPUT.to_vec();
+        gated.sort_unstable();
+        assert_eq!(documented, gated);
+    }
+
+    #[test]
+    fn every_output_word_writes_through_the_gate() {
+        let program = "(write_stdout \"a\") (write_stderr \"b\") (println \"c\" 1) (print 2) (display \"d\") (newline)";
+        for word in OUTPUT {
+            assert!(program.contains(&format!("({word}")), "{word} is not called");
+        }
+        let (sink, seen) = captured();
+        let sink = Arc::new(sink);
+        sink.record();
+        let mut interp = crate::interpreter_hostless();
+        gate(&sink, &mut interp);
+        let forms = tatara_lisp::read_spanned(program).unwrap();
+        interp.eval_program(&forms, &mut ()).unwrap();
+        assert_eq!(text(&seen), "a!b\"c\" 1\n2\n\"d\"\n");
+    }
+}

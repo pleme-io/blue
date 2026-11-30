@@ -258,6 +258,17 @@ pub fn attach_node_accounted<H: 'static>(
             child
         });
     }
+    if let Some(sink) = &account.sink {
+        let made = std::sync::Arc::clone(&config.child);
+        let sink = std::sync::Arc::clone(sink);
+        config.child = std::sync::Arc::new(move || {
+            let mut child = made();
+            if sink.witnessing() {
+                door::gate(&sink, &mut child);
+            }
+            child
+        });
+    }
     dispatch::install(interp);
     #[cfg(feature = "host")]
     if hold.is_none_or(|h| h.frame.reach.permits("temp_dir")) {
@@ -285,6 +296,7 @@ pub struct Account {
     pub steps: Option<std::sync::Arc<std::sync::atomic::AtomicU64>>,
     pub clock: Option<ClockKind>,
     pub door: std::sync::Arc<std::sync::Mutex<Option<door::Door>>>,
+    pub sink: Option<std::sync::Arc<door::Sink>>,
 }
 
 impl Account {

@@ -311,6 +311,18 @@ pub fn run_framed_planned(
     // name is read off the interpreter that will run it, never off a list.
     // Building it is not a stage; nothing is evaluated until `eval_prepared`.
     let inputs_again = inputs.clone();
+    let witness = (executor == Executor::Auto).then(|| account.sink.clone().unwrap_or_default());
+    let witnessing;
+    let account = match &witness {
+        Some(sink) => {
+            witnessing = crate::Account {
+                sink: Some(std::sync::Arc::clone(sink)),
+                ..account.clone()
+            };
+            &witnessing
+        }
+        None => account,
+    };
     let (mut interp, mut prepared) = prepared_on(entry, inputs, loader, surface, hold)?;
     hold_to_frame(&mut interp, &mut prepared, hold, account)?;
     if let (Executor::Auto, Some(planner)) = (executor, memo) {
@@ -362,27 +374,29 @@ pub fn run_framed_planned(
     if let Ok(mut slot) = account.door.lock() {
         *slot = Some(door);
     }
-    let value = match evaluate_held(&mut interp, &prepared, hold, account, executor) {
-        Err(RunError::Eval(_)) if chosen == Executor::Auto && executor == Executor::Vm => {
+    let recording = witness.as_ref().filter(|_| executor == Executor::Vm);
+    if let Some(sink) = recording {
+        sink.record();
+        crate::door::gate(sink, &mut interp);
+    }
+    let value = match (
+        evaluate_held(&mut interp, &prepared, hold, account, executor),
+        recording,
+    ) {
+        (Err(RunError::Eval(vm)), Some(sink)) if chosen == Executor::Auto => {
+            sink.replay();
             let (mut again, mut replayed) =
                 prepared_on(entry, inputs_again, loader, surface, hold)?;
             hold_to_frame(&mut again, &mut replayed, hold, account)?;
-            for word in crate::door::OUTPUT {
-                again.register_fn(
-                    *word,
-                    tatara_lisp_eval::Arity::Any,
-                    |_: &[Value], _h: &mut (), _s| Ok(Value::Nil),
-                );
-            }
+            crate::door::gate(sink, &mut again);
+            let walker = evaluate_held(&mut again, &replayed, hold, account, Executor::Walker);
+            let (outcome, why) = crate::door::witnessed(&vm.message, walker, sink);
             if let Ok(mut slot) = account.door.lock() {
-                *slot = Some(crate::door::Door::chosen(
-                    crate::door::Ran::Walker,
-                    "the vm raised, and the run, which reached no host effect, ran again on the walker with its output already written, so the error carries its place and stack",
-                ));
+                *slot = Some(crate::door::Door::chosen(crate::door::Ran::Walker, why));
             }
-            evaluate_held(&mut again, &replayed, hold, account, Executor::Walker)?
+            outcome?
         }
-        outcome => outcome?,
+        (outcome, _) => outcome?,
     };
     Ok(Run {
         value,
@@ -458,7 +472,7 @@ fn hold_to_frame(
         account.places.defer(move || places);
     }
     let Some(hold) = hold else {
-        if account.identify.is_some() {
+        if account.identify.is_some() || account.sink.is_some() {
             crate::attach_node_accounted(interp, None, account);
         }
         return Ok(());

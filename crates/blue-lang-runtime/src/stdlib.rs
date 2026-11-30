@@ -85,7 +85,7 @@ fn trim_with(text: &str, opts: &Value, s: tatara_lisp::Span) -> Result<Value, Ev
     Ok(Value::Str(out.into()))
 }
 
-fn as_str(v: &Value, span: tatara_lisp::Span) -> Result<String, EvalError> {
+pub(crate) fn as_str(v: &Value, span: tatara_lisp::Span) -> Result<String, EvalError> {
     match v {
         Value::Str(s) => Ok(s.to_string()),
         // A symbol is text the author wrote; accepting it makes `upcase(:ok)`

@@ -279,3 +279,86 @@ fn a_repeating_definition_in_a_used_package_does_not_plan_the_memo() {
     let door = door_of(&d.join("r"));
     assert_eq!(door["door"], "vm", "{door}");
 }
+
+const EVAL_LOCAL: &str = "def main()\n  q = quote\n    1 + 2\n  end\n  write_stdout(\"A \")\n  write_stdout(\"eval=#{eval(q)} \")\n  write_stdout(\"B#{line_break}\")\n  :finished\nend\n";
+
+const OTHER_BYTES: &str = "def main()\n  q = quote\n    1 + 2\n  end\n  r = eval(q) rescue :vm\n  write_stdout(\"#{r}#{line_break}\")\n  eval(q)\nend\n";
+
+const CHILD_THEN_RAISE: &str = "def main()\n  me = self\n\n  spawn(\n    fn()\n      write_stdout(\"child line#{line_break}\")\n      send(me, :done)\n    end\n  )\n\n  receive()\n  write_stdout(\"main got done#{line_break}\")\n  raise(:boom, \"main fails after the child wrote\")\nend\n";
+
+fn the_vm_alone_raises(file: &Path, d: &Path) {
+    let vm = run_with(file, &d.join("vm"), Some(("BLUE_DOOR", "vm")));
+    assert!(
+        !vm.status.success() && String::from_utf8_lossy(&vm.stderr).contains("unbound symbol `q`"),
+        "the fixture needs a raise only the vm makes, and eval of a local no longer raises there: give it another construct the vm misses\n{}",
+        String::from_utf8_lossy(&vm.stderr)
+    );
+}
+
+#[test]
+fn a_vm_raise_the_walker_does_not_make_ends_as_the_walker_ends() {
+    let d = dir("vm-only-raise");
+    let file = write(&d, "eval_local.b", EVAL_LOCAL);
+    the_vm_alone_raises(&file, &d);
+    let auto = run_with(&file, &d.join("auto"), None);
+    let walker = run_with(&file, &d.join("walker"), Some(("BLUE_DOOR", "walker")));
+    assert_eq!(
+        String::from_utf8_lossy(&auto.stdout),
+        "A eval=3 B\n:finished\n",
+        "{}",
+        String::from_utf8_lossy(&auto.stderr)
+    );
+    assert_eq!(auto.stdout, walker.stdout);
+    assert_eq!(auto.stderr, walker.stderr);
+    assert_eq!(auto.status.code(), walker.status.code());
+    let why = door_of(&d.join("auto"))["why"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert!(
+        why.contains("ended clean") && why.contains("unbound symbol"),
+        "{why}"
+    );
+}
+
+#[test]
+fn a_vm_raise_after_bytes_the_walker_would_not_write_ends_with_door_divergence() {
+    let d = dir("divergence");
+    let file = write(&d, "other.b", OTHER_BYTES);
+    the_vm_alone_raises(&file, &d);
+    let auto = run_with(&file, &d.join("auto"), None);
+    assert_eq!(auto.status.code(), Some(1));
+    assert_eq!(String::from_utf8_lossy(&auto.stdout), "vm\n");
+    let err = String::from_utf8_lossy(&auto.stderr);
+    assert!(
+        err.contains("door_divergence") && err.contains("--door walker"),
+        "{err}"
+    );
+    let door = door_of(&d.join("auto"));
+    assert!(
+        door["why"].as_str().unwrap().contains("door_divergence"),
+        "{door}"
+    );
+}
+
+#[test]
+fn a_vm_fault_writes_a_spawned_processs_output_once() {
+    let d = dir("child-once");
+    let file = write(&d, "child.b", CHILD_THEN_RAISE);
+    let auto = run_with(&file, &d.join("auto"), None);
+    assert!(!auto.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&auto.stdout),
+        "child line\nmain got done\n"
+    );
+    let err = String::from_utf8_lossy(&auto.stderr);
+    assert!(
+        err.contains("child.b:") && err.contains("main fails after the child wrote"),
+        "{err}"
+    );
+    let door = door_of(&d.join("auto"));
+    assert!(
+        door["why"].as_str().unwrap().contains("the same error"),
+        "{door}"
+    );
+}

@@ -244,5 +244,17 @@
     "file": "ukai.b",
     "find": "  if integer?(limit) and n >= limit and b[:verdict] == \"ok\"\n",
     "replace": "  if integer?(limit) and n >= limit\n"
+  },
+  {
+    "name": "a missing table is unread",
+    "file": "ukai.b",
+    "find": "  if c[:status] == 2 and contains?(c[:stderr], \"FIB table does not exist\")\n",
+    "replace": "  if false\n"
+  },
+  {
+    "name": "any ip failure reads as an empty table",
+    "file": "ukai.b",
+    "find": "  if c[:status] == 2 and contains?(c[:stderr], \"FIB table does not exist\")\n",
+    "replace": "  if c[:status] != 0\n"
   }
 ]

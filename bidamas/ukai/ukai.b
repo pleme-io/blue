@@ -347,6 +347,19 @@ def bad(why)
   {ok: false, why:}
 end
 
+@doc """
+table_from: ukai's own routing table read from `ip route show table N`. A table that does not exist yet is an empty one, because ukai has added nothing to it; any other failure is unread.
+
+    table_from({argv: ["ip"], status: 2, stdout: "", stderr: "Error: ipv4: FIB table does not exist.\nDump terminated"})[:value] #=> []
+"""
+def table_from(c)
+  if c[:status] == 2 and contains?(c[:stderr], "FIB table does not exist")
+    ok([])
+  else
+    from_capture(c, parse_ip_route)
+  end
+end
+
 def from_capture(c, parser)
   if c[:status] != 0
     bad(
@@ -1311,10 +1324,7 @@ def observe(cfg)
         parse_getent
       ),
       peers: peers_observed(cfg),
-      table: from_capture(
-        capture(ip_table_argv(ip, cfg[:table])),
-        parse_ip_route
-      )
+      table: table_from(capture(ip_table_argv(ip, cfg[:table])))
     }
   else
     {
@@ -2577,6 +2587,22 @@ test "nixos: a table route through an old gateway is retracted with its rule, th
   assert member?("199.38.181.93", o[:routes][:add]) == true
   unread = assemble(cfg, assoc(obs, :table, bad("ip exited 2")))
   assert decide(unread)[:unread] == [:stale]
+  missing = {
+    argv: ["/bin/ip"],
+    status: 2,
+    stdout: "",
+    stderr: join_lines(
+      ["Error: ipv4: FIB table does not exist.", "Dump terminated"]
+    )
+  }
+  empty = assemble(cfg, assoc(obs, :table, table_from(missing)))
+  assert empty[:stale] != :unread
+  assert ok?(
+    table_from(
+      assoc(missing, :stderr, "RTNETLINK answers: Operation not permitted")
+    )
+  ) == false
+  assert ok?(table_from(assoc(missing, :status, 1))) == false
 end
 
 test "the applied record: a dry run or a failure keeps it, a retract removes its hosts, a bypass adds its own"

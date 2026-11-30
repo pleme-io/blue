@@ -1761,15 +1761,29 @@ fn a_send_is_refused_in_every_door_naming_both_readings() {
         let o = run(&door);
         assert!(!o.status.success(), "{door:?} must refuse");
         let said = format!("{}{}", stdout(&o), stderr(&o));
-        assert!(names_both_readings(&said, "x", "concat"), "{door:?}: {said}");
-        assert_eq!(std::fs::read_to_string(&entry).expect("read back"), src, "{door:?} wrote it");
+        assert!(
+            names_both_readings(&said, "x", "concat"),
+            "{door:?}: {said}"
+        );
+        assert_eq!(
+            std::fs::read_to_string(&entry).expect("read back"),
+            src,
+            "{door:?} wrote it"
+        );
     }
     let o = run(&["eval", "x = \"a\"\nx.concat(\"b\")"]);
     assert!(!o.status.success(), "eval must refuse: {}", stdout(&o));
-    assert!(names_both_readings(&stderr(&o), "x", "concat"), "{}", stderr(&o));
+    assert!(
+        names_both_readings(&stderr(&o), "x", "concat"),
+        "{}",
+        stderr(&o)
+    );
     let o = run(&["eval", "x = \"a\"\n(x.concat)(\"b\")"]);
     assert!(!o.status.success(), "a string has no field `concat`");
-    let o = run(&["eval", "r = {run: (n) -> n + 1}\n[(r.run)(2), concat(\"a\", \"b\")]"]);
+    let o = run(&[
+        "eval",
+        "r = {run: (n) -> n + 1}\n[(r.run)(2), concat(\"a\", \"b\")]",
+    ]);
     assert!(o.status.success(), "{}", stderr(&o));
     assert_eq!(stdout(&o).trim(), "[3, \"ab\"]");
 
@@ -1786,8 +1800,16 @@ fn a_send_is_refused_in_every_door_naming_both_readings() {
     let dist = [("BLUE_PATH", root.to_str().unwrap())];
     for door in ["run", "test", "check"] {
         let o = run_env(&[door, user.to_str().unwrap()], &dist);
-        assert!(!o.status.success(), "{door} ran the dependency's send: {}", stdout(&o));
-        assert!(names_both_readings(&stderr(&o), "s", "concat"), "{door}: {}", stderr(&o));
+        assert!(
+            !o.status.success(),
+            "{door} ran the dependency's send: {}",
+            stdout(&o)
+        );
+        assert!(
+            names_both_readings(&stderr(&o), "s", "concat"),
+            "{door}: {}",
+            stderr(&o)
+        );
         assert_eq!(
             std::fs::read_to_string(pkg.join("sendpkg.b")).expect("read back"),
             dep,

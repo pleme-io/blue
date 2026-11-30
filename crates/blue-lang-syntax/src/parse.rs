@@ -105,7 +105,11 @@ impl ParseError {
 impl std::fmt::Display for ParseError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self.code {
-            Some(code) => write!(f, "{}:{}: error[{code}]: {}", self.line, self.col, self.message),
+            Some(code) => write!(
+                f,
+                "{}:{}: error[{code}]: {}",
+                self.line, self.col, self.message
+            ),
             None => write!(f, "{}:{}: {}", self.line, self.col, self.message),
         }
     }

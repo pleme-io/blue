@@ -149,6 +149,15 @@ pub fn parse_program_written(src: &str) -> Result<Vec<Spanned>, ParseError> {
         .and_then(|forms| lower_documented(forms).map_err(|e| e.located(src)))
 }
 
+/// The documented tree of a program every compile door accepts: the parse
+/// [`parse_program_documented`] gives, refused where a lowering pass refuses
+/// it, as [`parse_program_tree`] does.
+pub fn parse_program_checked(src: &str) -> Result<Vec<Spanned>, ParseError> {
+    let forms = parse_program_documented(src)?;
+    lower_documented(forms.clone()).map_err(|e| e.located(src))?;
+    Ok(forms)
+}
+
 pub fn lower_documented(forms: Vec<Spanned>) -> Result<Vec<Spanned>, ParseError> {
     lowered(forms, |forms| forms)
 }

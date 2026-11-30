@@ -668,3 +668,19 @@ fn a_short_chain_and_a_short_paren_group_stay_on_one_line() {
         assert_eq!(holds_every_law("flat-chain", src), src);
     }
 }
+
+#[test]
+fn the_formatter_refuses_what_every_compile_door_refuses() {
+    for src in [
+        "def f(xs, y)\n  ys = [*xs, y]\n  ys\nend\n",
+        "def f(y)\n  g(h(y)?)\nend\n",
+    ] {
+        let door = blue_lang_syntax::parse_program_tree(src)
+            .expect_err("a compile door refuses it")
+            .to_string();
+        match format_source_lossless(src) {
+            Err(FormatError::Parse(e)) => assert_eq!(e.to_string(), door, "{src:?}"),
+            other => panic!("{src:?}: the formatter answered {other:?}, the compile door {door}"),
+        }
+    }
+}

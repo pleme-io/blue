@@ -230,10 +230,15 @@ fn write_one(out: &mut String, s: &Shape, depth: usize, tail: bool, kept: bool) 
     }
 }
 
-fn program(body: &[Shape], kept: bool) -> String {
+fn written(body: &[Shape], kept: bool) -> String {
     let mut out = String::from("def f(c, d, x, n)\n");
     write(&mut out, body, 1, true, kept);
     out.push_str("end\n");
+    out
+}
+
+fn program(body: &[Shape], kept: bool) -> String {
+    let out = written(body, kept);
     format_source_lossless(&out).unwrap_or_else(|e| panic!("{out}{e}"))
 }
 
@@ -319,14 +324,16 @@ fn every_guard_shape_formats_as_written() {
     let mut shapes = 0;
     for x in sequences() {
         for body in bodies(&x) {
-            let src = program(&body, true);
-            let lowered = blue_lang_syntax::parse_program_tree(&src);
             if never_runs(&body) {
+                let src = written(&body, true);
+                let lowered = blue_lang_syntax::parse_program_tree(&src);
                 if let Some(Err(e)) = lowered.ok().map(|t| format_tree_lossless(&src, &t)) {
                     otherwise.push(format!("{src}--- refused: {e}"));
                 }
                 continue;
             }
+            let src = program(&body, true);
+            let lowered = blue_lang_syntax::parse_program_tree(&src);
             shapes += 1;
             let lowered = lowered.unwrap_or_else(|e| panic!("{src}{e}"));
             let expected = program(&body, false);

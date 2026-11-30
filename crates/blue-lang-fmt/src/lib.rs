@@ -176,7 +176,7 @@ fn doc_texts(src: &str) -> Vec<String> {
 /// forms, so every comment inside a `def` was refused: 31 of the repository's
 /// 52 files on 2026-09-27.
 pub fn format_source_lossless(src: &str) -> Result<String, FormatError> {
-    let tree = blue_lang_syntax::parse_program_documented(src)?;
+    let tree = blue_lang_syntax::parse_program_checked(src)?;
     format_tree_lossless(src, &tree)
 }
 

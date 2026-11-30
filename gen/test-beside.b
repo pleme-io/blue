@@ -346,7 +346,7 @@ test "every bidama is tested beside its definitions, beyond the debt recorded"
     if getenv("BLUE_TEST_BESIDE_CORPUS", "") == "on"
       nil
     else
-      "checks.test-beside judges the corpus from the bidama-test outputs; the pre-push gate sets BLUE_TEST_BESIDE_CORPUS=on to measure it here"
+      "checks.test-beside judges the corpus from the bidama-test outputs, and the land's test-beside gate builds those checks; BLUE_TEST_BESIDE_CORPUS=on measures it here, in a checkout"
     end
   )
   r = judge_all(

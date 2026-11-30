@@ -4,6 +4,7 @@ test-beside: the coverage gate every project with `packages` gets as `checks.tes
     default_policy[:recorded] #=> ""
 """
 
+use("moji", [:before_first])
 use("retsu", %i[find_first first size])
 use("shisutemu", %i[status_of stderr_of stdout_of])
 
@@ -117,14 +118,47 @@ def runs_of(dir)
   )
 end
 
+@doc """
+measured_policy: The policy narrowed to the packages a run measured: every level entry and the recorded debt stay, and a waiver stays only when its package was measured. The pre-push gate measures the packages a push changes, so a waiver of a package it did not measure is not stale there; `checks.test-beside` measures every package and judges the whole policy.
+
+    measured_policy({entries: [level("*", :enforce, "w"), waive("p::f", "w", "2027-01-01"), waive("q::g", "w", "2027-01-01")], recorded: "untested: q 1"}, ["p"]) #=> {entries: [level("*", :enforce, "w"), waive("p::f", "w", "2027-01-01")], recorded: "untested: q 1"}
+    measured_policy({entries: [waive("p::a::f", "w", "2027-01-01")], recorded: ""}, ["p"])[:entries] #=> [waive("p::a::f", "w", "2027-01-01")]
+    measured_policy({entries: [waive("p::f", "w", "2027-01-01")], recorded: ""}, [])[:entries] #=> []
+"""
+def measured_policy(policy, packages)
+  {
+    entries: filter(
+      fn(e)
+        e[:entry] != :waive or member?(before_first(e[:name], "::"), packages)
+      end,
+      policy[:entries]
+    ),
+    recorded: policy[:recorded]
+  }
+end
+
+@doc """
+judged_policy: The policy a run judges by: the whole policy, or with `--measured` among its arguments the policy narrowed to the packages the runs hold (`measured_policy`).
+
+    judged_policy({entries: [waive("q::g", "w", "2027-01-01")], recorded: ""}, [], ["x", "p.b"])[:entries] #=> [waive("q::g", "w", "2027-01-01")]
+    judged_policy({entries: [waive("q::g", "w", "2027-01-01")], recorded: ""}, [], ["x", "p.b", "--measured"])[:entries] #=> []
+"""
+def judged_policy(policy, runs, words)
+  if member?("--measured", words)
+    measured_policy(policy, map((m) -> m[:package], runs))
+  else
+    policy
+  end
+end
+
 def main()
-  runs = first(argv)
+  measured = runs_of(first(argv))
   file = argv_get(1, "")
-  policy = read_policy(self_exe, file)
+  policy = judged_policy(read_policy(self_exe, file), measured, argv)
   r = judge_coverage(
     policy[:entries],
     policy[:recorded],
-    runs_of(runs),
+    measured,
     join(take(10, chars(now_rfc3339)), "")
   )
   home = if file == ""

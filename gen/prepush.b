@@ -1,6 +1,6 @@
 use("gitto", [:changed_generated])
 use("jisho", %i[from_entries merge])
-use("moji", %i[glob_match? take_chars])
+use("moji", %i[drop_chars glob_match? take_chars])
 
 use("retsu", %i[all_but_last enumerate first flat_map last reject rest])
 
@@ -9,7 +9,7 @@ use(
   %i[blue_exe duration_text show_step status_of stderr_of stdout_of]
 )
 
-use("tesuto", [:needs_blue])
+use("tesuto", %i[fresh_dir needs_blue])
 
 @doc """
 gate_table: Every gate the pre-push hook knows, as data. A gate has an id, a
@@ -19,7 +19,7 @@ land ref; a heavy gate runs with BLUE_PREPUSH_FULL=1, and otherwise CI runs it
 when the push lands. The none weight names paths that no gate reads.
 
     map((g) -> get(g, :id), filter((g) -> get(g, :weight) == :light, gate_table)) #=> ["cargo-fmt", "blue-fmt", "locks", "retired", "gen-confirm", "swept-codes", "heni-finds", "ledgers"]
-    map((g) -> get(g, :id), filter((g) -> get(g, :weight) == :land, gate_table)) #=> ["census", "reuse", "bench", "regen"]
+    map((g) -> get(g, :id), filter((g) -> get(g, :weight) == :land, gate_table)) #=> ["census", "reuse", "distribution", "bench", "regen"]
 """
 def gate_table()
   [
@@ -86,6 +86,17 @@ def gate_table()
       inputs: %w[**/*.b reuse.baseline]
     },
     {
+      id: "distribution",
+      label: "the distribution's ratchets: shapes, names, tiers and ledgers",
+      weight: :land,
+      inputs: %w[
+        bidamas/**
+        crates/blue-lang-check/**
+        crates/blue-lang-mondou/**
+        crates/blue-lang-pkg/**
+      ]
+    },
+    {
       id: "bench",
       label: "the quick bench workloads hold their cost baseline",
       weight: :land,
@@ -128,12 +139,6 @@ def gate_table()
       label: "Cargo.gen.lock tied",
       weight: :heavy,
       inputs: %w[Cargo.lock Cargo.gen.lock **/Cargo.toml]
-    },
-    {
-      id: "test-beside",
-      label: "tests beside every bidama definition",
-      weight: :heavy,
-      inputs: %w[bidamas/** gen/test-beside.b]
     },
     {
       id: "test-targets",
@@ -216,13 +221,138 @@ def locked_checks()
 end
 
 @doc """
+coverage_gates: The coverage gate the Bluefile declares: a project with
+`packages` gets `checks.test-beside` unless a `skip("test-beside", why)` turns
+it off, and the pre-push gate of the same name is a land gate that builds that
+check's own derivations, so a land judges coverage as CI measures it, in the
+sandbox. It reads the packages and the `coverage(file)` program.
+
+    map((g) -> g[:id], coverage_gates({"packages" => ["bidamas"], "coverage" => "gen/test-beside.b"})) #=> ["test-beside"]
+    coverage_gates({"packages" => ["bidamas"], "coverage" => "gen/test-beside.b"})[0][:inputs] #=> ["bidamas/**", "gen/test-beside.b"]
+    coverage_gates({"packages" => ["bidamas"], "skips" => {"test-beside" => "why"}}) #=> []
+    coverage_gates({"packages" => []}) #=> []
+    coverage_gates(nil) #=> []
+"""
+def coverage_gates(manifest)
+  m = manifest or {}
+  roots = m["packages"] or []
+  if roots == [] or not (m["skips"] or {})["test-beside"].nil?
+    []
+  else
+    [
+      {
+        id: "test-beside",
+        label: "tests beside every bidama definition, measured as checks.test-beside measures them",
+        weight: :land,
+        check: "test-beside",
+        inputs: append(
+          map((r) -> "#{r}/**", roots),
+          reject((c) -> c.nil?, [m["coverage"]])
+        )
+      }
+    ]
+  end
+end
+
+@doc """
+locked_manifest: The manifest of the lock beside this program's project root
+(GEN_ROOT, else the working directory); none when there is no lock.
+
+    map?(locked_manifest) #=> true
+"""
+def locked_manifest()
+  lock = path_join(getenv("GEN_ROOT", "."), "Bluefile.lock")
+  if path_exists(lock)
+    json_read(read_file(lock))["manifest"] or {}
+  else
+    {}
+  end
+end
+
+@doc """
 pipeline_table: The gates a push runs from: the host gates of gate_table, which
-are no Bluefile row yet, then the Bluefile's push rows.
+are no Bluefile row yet, then the Bluefile's push rows and its coverage gate.
 
     count(pipeline_table) >= count(gate_table) #=> true
 """
 def pipeline_table()
-  append(gate_table, declared_gates(locked_checks))
+  append(
+    append(gate_table, declared_gates(locked_checks)),
+    coverage_gates(locked_manifest)
+  )
+end
+
+@doc """
+beside_scope: The packages a push's coverage gate measures: `:whole` when a
+changed path sits in a packages root outside every package, or is the
+coverage program, else each package a changed path sits in.
+
+    beside_scope(["bidamas/hon/hon.b", "bidamas/hon/x.json", "gen/a.b"], ["bidamas"], "gen/test-beside.b", %w[hon retsu]) #=> ["hon"]
+    beside_scope(["bidamas/NAMES.md"], ["bidamas"], "gen/test-beside.b", ["hon"]) #=> :whole
+    beside_scope(["gen/test-beside.b"], ["bidamas"], "gen/test-beside.b", ["hon"]) #=> :whole
+    beside_scope(["README.md"], ["bidamas"], nil, ["hon"]) #=> []
+"""
+def beside_scope(paths, roots, coverage, packages)
+  inside = flat_map(
+    paths,
+    fn(p)
+      flat_map(
+        filter((r) -> starts_with?(p, "#{r}/"), roots),
+        (r) -> [split(p, "/")[count(split(r, "/"))]]
+      )
+    end
+  )
+  stray = any?((p) -> p == coverage, paths) or
+    any?((n) -> not member?(n, packages), inside)
+  if stray
+    :whole
+  else
+    distinct(inside)
+  end
+end
+
+@doc """
+beside_attrs: The flake checks that measure the scoped packages: each
+package's `bidama-test-<pkg>` and one per level, `bidama-test-<pkg>-<level>`.
+A package name holds no `-`, so the prefix names one package.
+
+    beside_attrs(%w[bidama-test-hon bidama-test-kakehashi bidama-test-kakehashi-souji bidama-form-hon test-beside], ["kakehashi"]) #=> ["bidama-test-kakehashi", "bidama-test-kakehashi-souji"]
+    beside_attrs(["bidama-test-hon"], []) #=> []
+"""
+def beside_attrs(names, packages)
+  filter(
+    fn(n)
+      any?(
+        (p) -> n == "bidama-test-#{p}" or starts_with?(n, "bidama-test-#{p}-"),
+        packages
+      )
+    end,
+    names
+  )
+end
+
+@doc """
+check_package: The package a `bidama-test-*` check measures, among the scoped
+packages.
+
+    check_package("bidama-test-kakehashi-souji", %w[hon kakehashi]) #=> "kakehashi"
+    check_package("bidama-test-hon", %w[hon kakehashi]) #=> "hon"
+"""
+def check_package(name, packages)
+  first(beside_owner(name, packages))
+end
+
+def beside_owner(name, packages)
+  filter((p) -> beside_attrs([name], [p]) != [], packages)
+end
+
+@doc """
+store_name: The name a store path carries after its hash.
+
+    store_name("/nix/store/7lp5pj0hplwq8k6l07sh62nvlmydkjh8-bidama-test-retsu") #=> "bidama-test-retsu"
+"""
+def store_name(path)
+  drop_chars(last(split(path, "/")), 33)
 end
 
 @doc """
@@ -401,7 +531,7 @@ selects every gate, or a path no gate names, selects every gate: an unknown
 path fails closed. The answer holds the gate ids in table order, and a reason
 that is empty when the paths chose the gates one by one.
 
-    get(selection(["bidamas/retsu/retsu.b"], gate_table), :ids) #=> ["blue-fmt", "locks", "retired", "heni-finds", "ledgers", "census", "reuse", "regen", "consumers", "test-beside", "tests", "conformance"]
+    get(selection(["bidamas/retsu/retsu.b"], gate_table), :ids) #=> ["blue-fmt", "locks", "retired", "heni-finds", "ledgers", "census", "reuse", "distribution", "regen", "consumers", "tests", "conformance"]
     get(selection(["README.md"], gate_table), :ids) #=> []
 """
 def selection(changed, table)
@@ -895,8 +1025,8 @@ def toolchain_step(missing, build)
   end
 end
 
-def build_toolchain(root, dir)
-  system = trim(
+def current_system()
+  trim(
     stdout_of(
       exec_capture(
         "nix",
@@ -908,6 +1038,9 @@ def build_toolchain(root, dir)
       )
     )
   )
+end
+
+def nix_build(refs)
   exec_capture(
     "nix",
     "build",
@@ -916,8 +1049,111 @@ def build_toolchain(root, dir)
     "",
     "--no-link",
     "--print-out-paths",
-    toolchain_ref(root, system, dir)
+    *refs
   )
+end
+
+def build_toolchain(root, dir)
+  nix_build([toolchain_ref(root, current_system, dir)])
+end
+
+@doc """
+beside_runs: The runs directory `nix/test-beside.b` reads, laid out as
+`checks.test-beside` lays it out: one directory per package, and in it the
+output of each of its `bidama-test-*` checks, named for the check.
+
+    beside_runs(fresh_dir("runs"), [], ["hon"]) #=> []
+"""
+def beside_runs(dir, outs, packages)
+  map(
+    fn(o)
+      name = store_name(o)
+      home = path_join(dir, check_package(name, packages))
+      mkdir_p(home)
+      write_file(path_join(home, name), read_file(o))
+      name
+    end,
+    outs
+  )
+end
+
+@doc """
+beside: The coverage gate, measured as CI measures it. A whole run builds
+`checks.<system>.test-beside` itself; a scoped run builds the `bidama-test-*`
+checks of the packages the push changed, in the sandbox, and judges their
+coverage with the program `checks.test-beside` runs, under the project's
+policy narrowed to those packages (`--measured`).
+"""
+def beside(bin, root, paths, whole)
+  m = manifest(root)
+  system = current_system
+  scope = if whole
+    :whole
+  else
+    beside_scope(
+      paths,
+      m["packages"] or [],
+      m["coverage"],
+      flat_map(
+        m["packages"] or [],
+        fn(r)
+          map(
+            path_basename,
+            filter(
+              (d) -> path_exists(path_join(d, "Bluefile")),
+              ls(path_join(root, r))
+            )
+          )
+        end
+      )
+    )
+  end
+  if scope == :whole
+    verdict(nix_build(["#{root}#checks.#{system}.test-beside"]))
+  elsif scope == []
+    [:green, ""]
+  else
+    listed = exec_capture(
+      "nix",
+      "eval",
+      "--json",
+      "#{root}#checks.#{system}",
+      "--apply",
+      "builtins.attrNames"
+    )
+    if status_of(listed) != 0
+      [:blind, stderr_of(listed)]
+    else
+      attrs = beside_attrs(json_read(stdout_of(listed)), scope)
+      built = nix_build(map((a) -> "#{root}#checks.#{system}.#{a}", attrs))
+      if status_of(built) != 0
+        verdict(built)
+      else
+        runs = path_join(temp_dir("prepush-beside"), "runs")
+        policy = if m["coverage"].nil?
+          ""
+        else
+          path_join(root, m["coverage"])
+        end
+        rm_rf(runs)
+        beside_runs(runs, lines_of(stdout_of(built)), scope)
+        judged = verdict(
+          exec_capture(
+            "#{bin}/blue",
+            "run",
+            "--quiet",
+            "#{root}/nix/test-beside.b",
+            "--",
+            runs,
+            policy,
+            "--measured"
+          )
+        )
+        rm_rf(runs)
+        judged
+      end
+    end
+  end
 end
 
 def regen(bin, root, dir)
@@ -1392,16 +1628,22 @@ def main()
       ]
     ],
     "gen-tie" => [["Cargo.gen.lock tied", () -> gen_tie]],
-    "test-beside" => [
+    "distribution" => [
       [
-        "tests beside every bidama definition",
+        "the distribution's ratchets: shapes, names, tiers and ledgers",
         fn()
           verdict(
-            exec_with_env(
-              [%w[BLUE_TEST_BESIDE_CORPUS on]],
-              "#{bin}/blue",
+            exec_capture(
+              "cargo",
               "test",
-              "#{root}/gen/test-beside.b"
+              "-q",
+              "-p",
+              "blue-lang-pkg",
+              "--test",
+              "distribution",
+              "--",
+              "--skip",
+              "every_bidama_passes_its_own_tests"
             )
           )
         end
@@ -1457,7 +1699,13 @@ def main()
       ]
     ]
   }
-  runners = merge(hand, declared)
+  covered = from_entries(
+    map(
+      (g) -> [g[:id], [[g[:label], () -> beside(bin, root, paths, whole)]]],
+      reject((g) -> g[:check].nil?, table)
+    )
+  )
+  runners = merge(merge(hand, declared), covered)
   ids = reject(
     (id) -> member?(id, skip),
     planned(chosen[:ids], {full:, landing:}, table)
@@ -1812,6 +2060,59 @@ test "the Bluefile's push rows are pre-push gates, and no row of another stage i
     "check-merge-driver",
     selection(["gen/merge.b"], pipeline_table)[:ids]
   )
+end
+
+test "a landing that changes a bidama judges the distribution's ratchets before CI does"
+  s = selection(["bidamas/ukai/ukai.b"], gate_table)
+  assert not member?("distribution", planned(s[:ids], plain_push, gate_table))
+  assert member?(
+    "distribution",
+    planned(s[:ids], {full: false, landing: true}, gate_table)
+  )
+  assert member?(
+    "distribution",
+    selection(["crates/blue-lang-check/src/shape.rs"], gate_table)[:ids]
+  )
+  assert not member?(
+    "distribution",
+    selection(["gen/land.b"], gate_table)[:ids]
+  )
+end
+
+test "the Bluefile's coverage declaration is the land's coverage gate, and gate_table holds no copy of it"
+  declared = coverage_gates(locked_manifest)
+  assert map((g) -> g[:id], declared) == ["test-beside"]
+  assert first(declared)[:check] == "test-beside"
+  assert not member?("test-beside", map((g) -> g[:id], gate_table))
+  s = selection(["bidamas/hon/hon.b"], pipeline_table)
+  assert member?(
+    "test-beside",
+    planned(s[:ids], {full: false, landing: true}, pipeline_table)
+  )
+  assert not member?(
+    "test-beside",
+    planned(s[:ids], plain_push, pipeline_table)
+  )
+end
+
+test "a scoped coverage run lays out the outputs of the sandbox checks as checks.test-beside does"
+  dir = fresh_dir("beside-runs")
+  outs = map(
+    fn(n)
+      o = path_join(dir, "#{n}")
+      write_file(o, "{\"covered\": 1}")
+      o
+    end,
+    %w[
+      7lp5pj0hplwq8k6l07sh62nvlmydkjh8-bidama-test-kakehashi
+      0000000000000000000000000000000a-bidama-test-kakehashi-souji
+    ]
+  )
+  runs = path_join(dir, "runs")
+  assert beside_runs(runs, outs, ["kakehashi"]) ==
+    %w[bidama-test-kakehashi bidama-test-kakehashi-souji]
+  assert map(path_basename, ls(path_join(runs, "kakehashi"))) ==
+    %w[bidama-test-kakehashi bidama-test-kakehashi-souji]
 end
 
 test "the host gates hold at 19 and only fall: a gate leaves gate_table when a Bluefile check row with stage push runs it"

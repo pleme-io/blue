@@ -187,6 +187,29 @@ buffer). Consequences, each designed rather than hoped:
 - Escapes to the GC default to COPY (the only sound option); zero-copy
   escapes require the shared pool, declared and capability-gated.
 
+### 7.5 The academic foundations — inventing nothing
+
+Every rule in §7 maps to a published, proven system. This is the merge,
+named, so the design is a composition of known-sound mechanisms:
+
+| §7 rule | Academic source | What it proves |
+|---|---|---|
+| Arena regime, arena-per-call | **Tofte & Talpin, "Region-Based Memory Management"** (Information & Computation 1997; POPL 1997) — regions are stacks of blocks allocated and freed as a whole, with a **type-and-effect system inferring lifetimes statically**; the ML Kit compiler is its industrial form. Crary/Walker/Morrisett 1999 recast it as a calculus of **capabilities** with explicit deallocation | a loan lives exactly as long as its region frame, PROVEN by the type system — our arena frame + ensure-drop is the same mechanism, minus inference (blueshift declares the region instead of inferring it) |
+| Borrowed loan outlives check | **RustBelt** (Jung et al., POPL 2018; lambda-rust in Coq) — the semantic soundness of Rust's borrow discipline; **Polonius** (Matsakis's datalog formulation; the 2026 alpha soundness fix; the arXiv verified-abstract-interpretation implementation) — loan liveness as relations over origins | "a loan never outlives its grantor" is the Rust borrow rule restated; RustBelt proves loans sound when the grantor's allocation is stable, and Polonius's origin-relations are what the IR's lifetime declarations become |
+| OwnedSeamBuf transfer | **Wadler, "Linear types can change the world"** (1990) and **Baker, "Lively Linear Lisp"** (1992/1994) — affine values used exactly once, no GC needed for them | an owned buffer moves exactly once across a regime boundary; the type system forbids double-transfer |
+| The pin discipline | **JNI critical-section rules** (the JNI spec's own soundness argument: a critical region must not call back into the GC or block) — the industry-standard loan-pinning contract | our pin rule is the JNI rule: while a loan is outstanding the grantor is pinned, and the loan-holder must not call back into the grantor's allocator |
+| Non-moving GC makes loans sound without pinning | **std::sync::Arc's allocation stability** (Rust std: the payload does not move while the count > 0) + the ML Kit's **mostly non-moving region GC** — and Elsman 2002, "Typed Regions for Tag-Free GC", which COMBINES regions with partial GC support | today's Arc-backed GC is non-moving: loans are sound with the refcount alone; the pin-count machinery is the migration path to a moving collector, designed now so the soundness story never has a gap |
+| Opaque buffers need no GC scanning | the classic object-graph result: opaque data is a LEAF — a collector that scans only blue pointers never touches seam bytes | the DAG law (no cross-seam cycles) plus the opaque variant = the GC's scan cost is zero for seam buffers |
+
+**The invariant to lock in tests** (the knowledge made executable): for
+every loan, at loan-drop, the runtime asserts the grantor's allocation is
+alive and unmodified at its base (refcount assertion in the GC regime;
+arena frame-liveness check in the Arena regime; static buffers exempt).
+The test: loans that outlive their grantor are REFUSED loudly at drop
+time in a debug build — the soundness theorem asserted on every drop, not
+proven once in a paper. Combined with the fault battery (§8), the
+lifetime law is enforced by tests the same way S1-S6 enforce the layout.
+
 ### 7.5 What blueshift configures (the nexus)
 
 Per zone, in the Bluefile, blueshift sets: the memory regime; the arena

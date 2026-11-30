@@ -14,10 +14,10 @@ Action here is a defect.
 
 ## Standing laws (read once, obey always)
 
-- **Freeze**: blue-core takes only cohesion units / fixes with locks /
-  security / release mechanics until `docs/COHESION.md` §8 exit criteria
-  hold. Everything below marked ❄️ waits on it. Everything else is
-  buildable in family repos and product repos. The rows marked "no
+- **Freeze: LIFTED** (operator, 2026-11-30 ~09:00Z: "just lift the freeze
+  completely and lets get code in") — recorded in `docs/COHESION.md`. All
+  ❄️ marks below are now buildable. The wave/unit discipline (§5, §3 of
+  COHESION.md) remains the quality standard; work lands through it. The rows marked "no
   freeze" (pure additions, family and product repos) proceed (R21,
   amended 2026-11-30). The cohesion track below is the freeze's exit.
 - **Land discipline**: every phase lands via `git land` with the full gate

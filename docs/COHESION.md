@@ -331,3 +331,12 @@ The lenses of [cohesion/LENSES.md](cohesion/LENSES.md) run again at three times:
 - after any two weeks that land more than 150 commits on main.
 
 A confirmed finding of a re-audit becomes a unit of this plan, and the plan stays open until a re-audit is clean.
+
+
+> **❄️→🔥 FREEZE LIFTED (operator, 2026-11-30 ~09:00Z): "just lift the freeze
+> completely and lets get code in."** The cohesion freeze of 2026-11-25 is
+> lifted for ALL work as of this statement. The wave structure (§5) and the
+> unit discipline (§3) remain the quality standard; new work lands through
+> them. The 2026-11-25 session-state note
+> (`nix/docs/knowledge/pleme-io/blue/project_cohesion_freeze_2026_11_25.md`)
+> and ROADMAP's freeze references are updated to this statement.

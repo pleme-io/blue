@@ -37,10 +37,10 @@ Canonical: [`BACKENDS-PLAN.md`](BACKENDS-PLAN.md) (what) +
 |---|---|---|
 | A0 | **Land Phase 1** (blue-lang-ir, 28 gates green on the land branch) | the land run greens; main fast-forwards |
 | A1 | ABI corpus skeleton + `abi/run.b` differential harness over B0/B1 | two-backend matrix green in CI |
-| A2 ❄️ | Phase 2: blue-seam (flat layout, verifier, marshalers) + S1/S2/S6 corpus rows | fault battery red-run |
-| A3 ❄️ | Phase 3: heapless posture (B7 row) | negative-test battery |
-| A4 ❄️ | Phase 4a/4b: Cranelift + LLVM rows; artifact-level S3 in CD | matrix on shipped artifacts |
-| A5 ❄️ | Phases 5–6: capability codegen; the zero-trust showcase (a DEMONSTRATION by then) | composite-equals-monolithic |
+| A2 | Phase 2: blue-seam (flat layout, verifier, marshalers) + S1/S2/S6 corpus rows — spec: docs/BLUE-SEAM.md | fault battery red-run |
+| A3 | Phase 3: heapless posture (B7 row) | negative-test battery |
+| A4 | Phase 4a/4b: Cranelift + LLVM rows; artifact-level S3 in CD | matrix on shipped artifacts |
+| A5 | Phases 5–6: capability codegen; the zero-trust showcase (a DEMONSTRATION by then) | composite-equals-monolithic |
 
 **Next action: A0** — `gh run rerun <land-run> -R pleme-io/blue` until it
 greens (the run was re-armed 17:39Z 2026-11-29; it dies to runner flake,
@@ -58,8 +58,8 @@ Canonical: [`FRONTEND-PLAN.md`](FRONTEND-PLAN.md) +
 | B2 | repo-forge archetype from maku's birth | archetypes render |
 | B3 | **App #2** — scaffolded by the generator, born under both bars, one deploy | the receipt for APPS.md |
 | B4 | Census wave 4: `data_table`, `filter_bar` (kensa console set) | dogu tests |
-| B5 ❄️ | F6 signals/stores; F11 `blue dev` | per FRONTEND-PLAN |
-| B6 ❄️ | F8 hydration; F13 kensa console pilot | per FRONTEND-PLAN |
+| B5 | F6 signals/stores; F11 `blue dev` | per FRONTEND-PLAN |
+| B6 | F8 hydration; F13 kensa console pilot | per FRONTEND-PLAN |
 
 **Next action: B0** — the watcher auto-pushes on birth; then B1 same day.
 

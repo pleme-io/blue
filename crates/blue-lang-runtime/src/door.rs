@@ -822,7 +822,7 @@ impl Sink {
             }
             Mode::Replay(replays) => replays[stream.at()].take(bytes),
         };
-        if out.is_empty() {
+        if out.is_empty() && !flush {
             return Ok(());
         }
         (self.target)(stream, out, flush)
@@ -1074,7 +1074,7 @@ mod tests {
         let mut interp = crate::interpreter_hostless();
         gate(&sink, &mut interp);
         let forms = tatara_lisp::read_spanned(
-            "(write_stdout \"a\") (write_stderr \"b\") (println \"c\" 1) (print 2) (display \"d\") (newline)",
+            "(write_stdout \"a\") (write_stderr \"b\") (println \"c\" 1) (print 2) (display \"d\") (write_stdout \"\") (write_stderr \"\") (newline)",
         )
         .unwrap();
         interp.eval_program(&forms, &mut ()).unwrap();
@@ -1085,6 +1085,8 @@ mod tests {
             ("\"c\" 1\n", false),
             ("2\n", false),
             ("\"d\"", false),
+            ("", true),
+            ("", true),
             ("\n", false),
         ]
         .into_iter()

@@ -362,3 +362,47 @@ fn a_vm_fault_writes_a_spawned_processs_output_once() {
         "{door}"
     );
 }
+
+fn run_into_one_file(
+    file: &Path,
+    receipt: &Path,
+    both: &Path,
+    env: Option<(&str, &str)>,
+) -> String {
+    let out = std::fs::File::create(both).expect("the shared output file");
+    let mut c = blue();
+    if let Some((k, v)) = env {
+        c.env(k, v);
+    }
+    let status = c
+        .arg("run")
+        .arg("--door-receipt")
+        .arg(receipt)
+        .arg(file)
+        .stdout(out.try_clone().expect("a second handle"))
+        .stderr(out)
+        .status()
+        .expect("spawn blue");
+    assert!(status.success());
+    String::from_utf8(std::fs::read(both).expect("the shared output")).expect("utf-8")
+}
+
+#[test]
+fn an_empty_write_flushes_on_every_door_as_on_the_walker() {
+    let d = dir("empty-flush");
+    let file = write(
+        &d,
+        "flush.b",
+        "def main()\n  display(\"a\")\n  write_stdout(\"\")\n  write_stderr(\"b\")\n  :done\nend\n",
+    );
+    let walker = run_into_one_file(
+        &file,
+        &d.join("w"),
+        &d.join("w.out"),
+        Some(("BLUE_DOOR", "walker")),
+    );
+    assert_eq!(walker, "\"a\"b:done\n");
+    let auto = run_into_one_file(&file, &d.join("a"), &d.join("a.out"), None);
+    assert_eq!(door_of(&d.join("a"))["door"], "vm");
+    assert_eq!(auto, walker);
+}

@@ -1609,14 +1609,24 @@ def tunables()
   }
 end
 
+@doc """
+platform_of: the platform UKAI_PLATFORM names: :nixos for "nixos", and :darwin for any other name.
+
+    platform_of("nixos") #=> :nixos
+    platform_of("darwin") #=> :darwin
+"""
+def platform_of(name)
+  if name == "nixos"
+    :nixos
+  else
+    :darwin
+  end
+end
+
 def config()
   tuned = settei::read("ukai", tunables)
   {
-    platform: if getenv("UKAI_PLATFORM", "darwin") == "nixos"
-      :nixos
-    else
-      :darwin
-    end,
+    platform: platform_of(getenv("UKAI_PLATFORM", "darwin")),
     corp_pattern: getenv("UKAI_CORP_PATTERN", "utun"),
     control_host: getenv("UKAI_CONTROL_HOST", "controlplane.tailscale.com"),
     gateway: getenv("UKAI_GATEWAY", ""),
@@ -1701,6 +1711,62 @@ def persist(writes)
   )
 end
 
+@doc """
+restart_plan: the overlay restart a run makes: its one command when `restart` holds, and none otherwise.
+
+    restart_plan(false, :nixos, "systemctl") #=> []
+    restart_plan(true, :nixos, "systemctl") #=> [["systemctl", "restart", "tailscaled.service"]]
+"""
+def restart_plan(restart, platform, systemctl)
+  if restart
+    [restart_argv(platform, systemctl)]
+  else
+    []
+  end
+end
+
+@doc """
+held_after: the hosts this side still holds after a run: on a dry run all it applied, and otherwise those it applied less the ones lost.
+
+    held_after({dry_run: true, applied: ["a", "b"]}, ["a"]) #=> ["a", "b"]
+    held_after({dry_run: false, applied: ["a", "b"]}, ["a"]) #=> ["b"]
+"""
+def held_after(cfg, lost)
+  if cfg[:dry_run]
+    cfg[:applied]
+  else
+    difference(as_set(cfg[:applied]), as_set(lost))
+  end
+end
+
+@doc """
+restarted_at: the time of the last overlay restart: `now` when this run restarts it, and otherwise the time the last state document names.
+
+    restarted_at(true, 1000, nil) #=> 1000
+    restarted_at(false, 1000, nil) #=> nil
+"""
+def restarted_at(restart, now, last)
+  if restart
+    now
+  else
+    as_json(last, "restarted_ms")
+  end
+end
+
+@doc """
+summary: the one line a run writes: the outcome, the state row, how many commands it planned and how many failed, and whether it restarted the overlay.
+
+    contains?(summary({kind: :bypass}, {corp: :full}, [], [], true), "planned=0 failed=0 restarted=overlay") #=> true
+"""
+def summary(o, s, argvs, failed, restart)
+  note = if restart
+    " restarted=overlay"
+  else
+    ""
+  end
+  "#{outcome_label(o)} #{row_key(s)} planned=#{to_s(size(argvs))} failed=#{to_s(size(failed))}#{note}"
+end
+
 def run(cfg)
   now = now_ms
   last = read_state(cfg[:state_path])
@@ -1728,11 +1794,10 @@ def run(cfg)
     as_json(last, "restarted_ms")
   )
   restart = ep[:restart] and cfg2[:restart_on_change] and not cfg2[:dry_run]
-  restarted = if restart
-    act([restart_argv(cfg2[:platform], cfg2[:systemctl])], false)
-  else
-    []
-  end
+  restarted = act(
+    restart_plan(restart, cfg2[:platform], cfg2[:systemctl]),
+    false
+  )
   failed = filter(
     (r) -> r[:status] != 0 and r[:status] != nil,
     append(results, restarted)
@@ -1743,11 +1808,7 @@ def run(cfg)
     3_600_000,
     restart
   )
-  held_now = if cfg2[:dry_run]
-    cfg2[:applied]
-  else
-    difference(as_set(cfg2[:applied]), as_set(s[:lost_hosts]))
-  end
+  held_now = held_after(cfg2, s[:lost_hosts])
   applied = next_applied(held_now, o, failed, cfg2[:dry_run])
   record = {
     checked_ms: now,
@@ -1770,11 +1831,7 @@ def run(cfg)
     epoch: ep[:epoch],
     epoch_pending: ep[:pending],
     epoch_runs: ep[:runs],
-    restarted_ms: if restart
-      now
-    else
-      as_json(last, "restarted_ms")
-    end,
+    restarted_ms: restarted_at(restart, now, last),
     restarts_ms: restarts,
     applied_addr: next_applied_addr(
       cfg2[:applied_addr],
@@ -1806,17 +1863,7 @@ def run(cfg)
       ]
     ]
   )
-  write_stdout(
-    unlines(
-      [
-        "#{outcome_label(o)} #{row_key(s)} planned=#{to_s(size(argvs))} failed=#{to_s(size(failed))}#{if restart
-  " restarted=overlay"
-else
-  ""
-end}"
-      ]
-    )
-  )
+  write_stdout(unlines([summary(o, s, argvs, failed, restart)]))
   record
 end
 
@@ -2692,4 +2739,71 @@ test "a network change restarts the overlay once it settles: a new fingerprint h
   )
   s = assemble(cfg_for(:darwin, []), assoc(obs, :public_ip, ok("203.0.113.7")))
   assert s[:fingerprint] == "full|192.168.60.1|192.0.2.122|203.0.113.7"
+end
+
+test "an unreadable read is unread or refused, each where it is read"
+  assert after_header([]) == []
+  assert ok?(parse_ip_route(unlines(["default via 192.0.2.1"]))) == false
+  assert ip_route_row(["default"]).nil?
+  assert region_ips(nil) == []
+  assert ok?(parse_netcheck(json_stringify({RegionLatency: {}}))) == false
+  assert ok?(parse_backend_state("nope")) == false
+  assert ok?(parse_getent("")) == false
+  assert next_epoch({epoch: "a"}, "b", 1000, 2, 600, nil)[:pending] == "b"
+  assert corp_of(
+    [{dest: "10.0.0.0/8", gateway: "utun4", flags: "US", iface: "utun4"}],
+    "utun"
+  ) == :split
+end
+
+test "the overlay: stopped is down, and an unread status or netcheck is unread"
+  assert overlay_of(bad("tailscale exited 1"), ok(:direct)) == :unread
+  assert overlay_of(ok("Stopped"), ok(:direct)) == :down
+  assert overlay_of(ok("Running"), bad("netcheck exited 1")) == :unread
+  assert overlay_of(ok("Running"), ok(:relay)) == :relay
+end
+
+test "a configured gateway wins over the routing table's, and no default route is an absent gateway"
+  obs = measured(
+    fairu::fixture("ukai", "netstat-full-bypassed.txt"),
+    fairu::fixture("ukai", "netcheck-bypassed.json")
+  )
+  cfg = assoc(
+    assoc(cfg_for(:darwin, []), :gateway, "192.0.2.1"),
+    :gateway_iface,
+    "en9"
+  )
+  s = assemble(cfg, obs)
+  assert s[:gateway] == :present
+  assert s[:gateway_addr] == "192.0.2.1"
+  assert s[:gateway_iface] == "en9"
+  assert get(
+    assemble(cfg_for(:darwin, []), assoc(obs, :routes, ok([]))),
+    :gateway
+  ) == :absent
+end
+
+test "a run's pure parts: the platform, the restart, the held hosts and the line it writes"
+  assert platform_of("nixos") == :nixos
+  assert platform_of("") == :darwin
+  assert restart_plan(false, :darwin, "") == []
+  assert restart_plan(true, :nixos, "systemctl") ==
+    [%w[systemctl restart tailscaled.service]]
+  assert held_after({dry_run: true, applied: %w[a b]}, ["a"]) == %w[a b]
+  assert held_after({dry_run: false, applied: %w[a b]}, ["a"]) == ["b"]
+  last = json_parse(json_stringify({restarted_ms: 7}))
+  assert restarted_at(true, 1000, last) == 1000
+  assert restarted_at(false, 1000, last) == 7
+  s = assemble(
+    cfg_for(:darwin, []),
+    measured(
+      fairu::fixture("ukai", "netstat-full-bypassed.txt"),
+      fairu::fixture("ukai", "netcheck-bypassed.json")
+    )
+  )
+  o = decide(s)
+  line = summary(o, s, [["a"]], [], false)
+  assert line == "#{outcome_label(o)} #{row_key(s)} planned=1 failed=0"
+  assert summary(o, s, [], [], true) ==
+    "#{outcome_label(o)} #{row_key(s)} planned=0 failed=0 restarted=overlay"
 end

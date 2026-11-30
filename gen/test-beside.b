@@ -145,7 +145,7 @@ def recorded()
       "unbranched: toride 4",
       "unbranched: toriyose 189",
       "unbranched: touroku 8",
-      "unbranched: ukai 20",
+      "unbranched: ukai 5",
       "unbranched: utsushi 9"
     ]
   )

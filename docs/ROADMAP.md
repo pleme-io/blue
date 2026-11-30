@@ -142,7 +142,7 @@ outside this register is missing — everything else exists and is reused.
 | G18 | maku's real `source()` dep + lock | B1 | S |
 | G19 | repo-forge blue-app archetypes | B2 | M — no freeze |
 | G20 | app #2 via the generator | B3 | M — no freeze |
-| G21 | census wave 4: data_table, filter_bar | B4 | S — no freeze |
+| G21 | ✅ delivered 2026-11-29: dogu/table/ (data_table, filter_bar), 33/33 | B4 | S — no freeze |
 | G22 | reference-library expansion past wave 4 (counted) | B | L — no freeze |
 | G23 | compile-time CSS resolver + emission | B | L |
 | G24 | ishou TokenSet ingestion into `language()` | B | S |

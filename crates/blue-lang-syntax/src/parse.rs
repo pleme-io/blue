@@ -1854,6 +1854,12 @@ impl Parser {
     #[inline(never)]
     fn applied(&mut self, start: usize, lhs: Spanned) -> Result<Spanned, Fail> {
         if self.at(&TokenKind::LParen) {
+            if lhs.as_symbol() == Some("lambda") && self.text(lhs.span) == "lambda" {
+                return Err(fail(
+                    "a function is written `(x) -> …` or `fn(x) … end`, never `lambda(…)`",
+                    lhs.span,
+                ));
+            }
             let (args, splat) = self.call_args()?;
             let call = self.call_node(self.span_since(start), vec![lhs], args, splat);
             Ok(self.call_spelling(call))

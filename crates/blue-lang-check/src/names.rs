@@ -3046,6 +3046,50 @@ impl Scopes for Walker<'_> {
         }
     }
 
+    fn form(&mut self, whole: &Spanned, name: &str) {
+        let Some(items) = whole.as_list() else {
+            return;
+        };
+        if self.frames.iter().any(|f| f.iter().any(|l| l.name == name)) {
+            return;
+        }
+        if name == "comment" {
+            if self.report_unused {
+                self.diagnostics.push(
+                    Diagnostic::new(Code::B0102, "`comment(…)` is written `# …`", whole.span)
+                        .at_top_level(self.top_level)
+                        .with_help(
+                            "write the note as a `#` line above the code it explains, and `nil` where the call stood as a value",
+                        ),
+                );
+            }
+            return;
+        }
+        let Some(syn) = crate::respell::synonym(name, items.len() - 1) else {
+            return;
+        };
+        self.respellings.push((
+            std::ptr::from_ref(&items[0]) as usize,
+            crate::respell::Respelling {
+                span: whole.span,
+                respell: syn.respell,
+                qualify: false,
+                error_builtin: false,
+            },
+        ));
+        if self.report_unused {
+            self.diagnostics.push(
+                Diagnostic::new(
+                    syn.code,
+                    format!("`{name}` is written `{}`", syn.written),
+                    whole.span,
+                )
+                .at_top_level(self.top_level)
+                .with_help("`blue fmt --write`, `blue run` and `blue check --fix` rewrite it"),
+            );
+        }
+    }
+
     fn head(&mut self, node: &Spanned, name: &str, kind: HeadKind) {
         match kind {
             // A macro head is a reference to the macro: a program's own

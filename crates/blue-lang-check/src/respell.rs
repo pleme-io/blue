@@ -10,6 +10,7 @@ pub enum Respell {
     Raise,
     Chain(&'static crate::chains::ChainRule),
     TextName(usize),
+    If,
 }
 
 pub struct Synonym {
@@ -106,6 +107,13 @@ pub const SYNONYMS: &[Synonym] = &[
         written: "e.message",
     },
     Synonym {
+        name: "when",
+        argc: 2,
+        respell: Respell::If,
+        code: Code::B0036,
+        written: "if c … end",
+    },
+    Synonym {
         name: "throw",
         argc: 1,
         respell: Respell::Raise,
@@ -139,7 +147,9 @@ pub fn name_string(node: &Spanned) -> Option<&str> {
 
 #[must_use]
 pub fn synonym(name: &str, argc: usize) -> Option<&'static Synonym> {
-    SYNONYMS.iter().find(|s| s.name == name && s.argc == argc)
+    SYNONYMS
+        .iter()
+        .find(|s| s.name == name && (s.argc == argc || (s.respell == Respell::If && argc > s.argc)))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -168,6 +178,18 @@ pub fn apply(call: &Spanned, items: &[Spanned], r: &Respelling) -> Spanned {
     let list = |v: Vec<Spanned>| Spanned::new(call.span, SpannedForm::List(v));
     match r.respell {
         Respell::Chain(_) => items[1].clone(),
+        Respell::If => {
+            let body = match &items[2..] {
+                [one] => one.clone(),
+                many => {
+                    let at = many[0].span.merge(many[many.len() - 1].span);
+                    let mut seq = vec![sym(at, "begin")];
+                    seq.extend(many.iter().cloned());
+                    Spanned::new(at, SpannedForm::List(seq))
+                }
+            };
+            list(vec![sym(head.span, "if"), items[1].clone(), body])
+        }
         Respell::TextName(at) => {
             let mut out = items.to_vec();
             if let Some(SpannedForm::Atom(Atom::Str(text))) = out.get(at).map(|a| a.form.clone()) {

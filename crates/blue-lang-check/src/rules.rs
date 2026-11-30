@@ -853,14 +853,16 @@ exhaustive.",
         slug: "builtin-synonym",
         severity: Error,
         fix: Machine,
-        law: "a builtin with two names is called by its readable one: `first` not `car`, `rest` not `cdr` or `next`, `a % b` not `modulo`/`rem`, `boolean?` not `bool?`, `compose` not `comp`, `reduce` not `foldl`, `x != nil` not `some?(x)`, `e.kind`/`e.message` not `error_kind`/`error_message`",
+        law: "a builtin with two names is called by its readable one: `first` not `car`, `rest` not `cdr` or `next`, `a % b` not `modulo`/`rem`, `boolean?` not `bool?`, `compose` not `comp`, `reduce` not `foldl`, `x != nil` not `some?(x)`, `e.kind`/`e.message` not `error_kind`/`error_message`, `if c … end` not `when(c, …)`",
         witness: "car([1])\n",
         explanation: "\
 Each pair computes the same value; blue keeps the name a reader who has
 never seen Lisp understands, so `car`, `cdr`, `next`, `modulo`, `rem`, `bool?`,
 `comp`, `foldl`, `nil?`, `some?`, `error_kind` and `error_message` are read
 and rewritten. `some?` is the one most worth losing: it reads as \"some
-element\", which is `some(f, xs)`, a different word.
+element\", which is `some(f, xs)`, a different word. `when(c, x, …)` is
+an `if` with no `else`, so it is written `if c … end`, the tree that runs
+the same.
 
 The rule follows resolution: a program's own `car` is left alone, and where a
 listed import or a local shadows the readable name, the rewrite writes
@@ -2129,6 +2131,21 @@ hands a function naming `receive` to `spawn` counts too; declare it, or
 `# waive B0101: reason` above it. `blue check --fix` writes the declaration
 after each definition it names; it returns nil and changes nothing a program
 does.",
+    }
+    B0102 {
+        slug: "comment-form",
+        severity: Error,
+        fix: None,
+        law: "a note is a `#` comment, never a call to `comment`",
+        witness: "comment(\"hello\")\n",
+        waivable: true,
+        explanation: "\
+`comment(anything)` evaluates nothing and answers `nil`, so it is a note
+written as code. blue has one spelling for a note, the `#` line, which no
+rule reads and no tree carries. Write the text as a `#` line above the code
+it explains; where the call stood as a value, write `nil`. The rule follows
+resolution, so a program's own `comment` is left alone. No fix is applied,
+because only the author knows where the note belongs.",
     }
 }
 

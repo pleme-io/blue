@@ -836,13 +836,18 @@ written `a == b`.",
         slug: "else-nil",
         severity: Error,
         fix: Machine,
-        law: "an `if` has no `else` whose body is empty or `nil`",
+        law: "an `if`, or a `case` whose arms compare values, has no `else` whose body is empty or `nil`",
         witness: "a = 1\nif a == 1\n  1\nelse\n  nil\nend\n",
         waivable: false,
         explanation: "\
-An `if` whose condition fails is already `nil`, so `else nil` says nothing
-the reader needs. blue reads it and drops it; an `else` holding only a
-comment keeps its line.",
+An `if` whose condition fails is already `nil`, and so is a `case` that no
+arm matches, so `else nil` says nothing the reader needs. blue reads it and
+drops it; an `else` holding only a comment keeps its line.
+
+A `case` with an arm that tests a shape, `when rect?` or `when circle(r)`,
+keeps an author's `else nil`: it is the explicit rest of a union's arms,
+which B0081 counts, so the formatter never erases what makes the case
+exhaustive.",
     }
     B0036 {
         slug: "builtin-synonym",

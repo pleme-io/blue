@@ -2702,6 +2702,8 @@ impl Parser {
         // The `else` keyword's own span, so the synthesized `(else body)` clause
         // sits where the author wrote it rather than back at `case`.
         let mut else_kw: Option<Span> = None;
+        let mut shape_tested = false;
+        let mut else_end = 0;
 
         loop {
             self.skip_newlines();
@@ -2712,6 +2714,7 @@ impl Parser {
             if self.eat_ident("else") {
                 else_kw = Some(maybe_else);
                 otherwise = Some(self.body(&["end"])?);
+                else_end = self.peek_span().start;
                 continue;
             }
             let when = self.peek_span();
@@ -2723,6 +2726,7 @@ impl Parser {
             }
             self.skip_newlines();
             let pattern = self.expr(0)?;
+            shape_tested |= crate::pattern::tests_a_shape(&pattern);
             let body = self.body(&["when", "else", "end"])?;
             // The synthesized comparison takes the arm's `when` span: that word
             // is what put an `equal?` there, and it is where a reader looks when
@@ -2737,6 +2741,14 @@ impl Parser {
 
         if arms.is_empty() && otherwise.is_none() {
             return Err(self.error("a case needs at least one `when` or an `else`".to_string()));
+        }
+        if let (Some(at), Some(body)) = (else_kw, &otherwise) {
+            if matches!(body.form, SpannedForm::Nil)
+                && !shape_tested
+                && !self.comment_within(at.start, else_end)
+            {
+                self.note(Spelling::ElseNil, at, "else nil", "no else");
+            }
         }
 
         // A case with no matching arm and no else is NIL, matching Ruby. Elixir

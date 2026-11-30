@@ -105,6 +105,18 @@ impl Pat<'_> {
     }
 }
 
+/// Whether a `case` arm's pattern tests what shape the subject has, a
+/// predicate such as `rect?` or `geo::circle?` or a record pattern such as
+/// `circle(r)`, rather than comparing it to a value: the arms an `else` beside
+/// them is the explicit rest of (B0081), kept even when its answer is `nil`.
+#[must_use]
+pub fn tests_a_shape(pattern: &Spanned) -> bool {
+    if let Some(name) = pattern.as_symbol() {
+        return name.ends_with('?');
+    }
+    head_of(pattern).is_some_and(|h| h != "list" && h != LOWERED_MAP && crate::is_callable_name(h))
+}
+
 fn head_of(form: &Spanned) -> Option<&str> {
     form.as_list()?.first()?.as_symbol()
 }

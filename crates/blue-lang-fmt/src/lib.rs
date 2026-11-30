@@ -1973,6 +1973,13 @@ impl<'s> Renderer<'s> {
             return Doc::text(s.to_sexp().to_string());
         };
         let clauses = &cond[1..];
+        let shape_tested = clauses.iter().any(|clause| match clause.as_list() {
+            Some([test, _]) => match test.as_list() {
+                Some([_, _, p]) => blue_lang_syntax::pattern::tests_a_shape(p),
+                _ => false,
+            },
+            _ => false,
+        });
 
         let mut doc = Doc::text("case ").concat(self.expr(subject, 0));
 
@@ -2001,11 +2008,13 @@ impl<'s> Renderer<'s> {
                 // A `case` with no author-written else lowers to `(else nil)`
                 // at the `case` keyword's span; printing it back would add an
                 // else nobody wrote. An author's `else nil` is the same tree,
-                // so it is omitted too — unless it holds a comment.
+                // so it is omitted too, unless it holds a comment or it is the
+                // explicit rest of arms that test a shape (B0081).
                 let nil = matches!(body.form, SpannedForm::Nil);
                 let synthesized = nil && self.real(test.span) && test.span == items[0].span;
-                let empty =
-                    nil && (!self.real(test.span) || !self.has_comments(test.span.end, s.span.end));
+                let empty = nil
+                    && (!self.real(test.span)
+                        || (!shape_tested && !self.has_comments(test.span.end, s.span.end)));
                 if synthesized || empty {
                     continue;
                 }

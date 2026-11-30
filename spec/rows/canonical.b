@@ -153,6 +153,18 @@ row(
 )
 
 row(
+  "canon.B0035.case",
+  join_lines(["x = 1", "y = case x", "when 1", "  :a", "else", "  nil", "end"]),
+  diagnoses(["B0035"])
+)
+
+row(
+  "canon.B0035.case.writes",
+  join_lines(["x = 1", "y = case x", "when 1", "  :a", "else", "  nil", "end"]),
+  formats(unlines(["x = 1", "", "y = case x", "when 1", "  :a", "end"]))
+)
+
+row(
   "canon.B0046",
   join_lines(["name = 1", "{name: name}"]),
   diagnoses(["B0046"]),

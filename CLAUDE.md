@@ -391,7 +391,9 @@ a hard goal: every line of a blue program reads in its domain's words, and the m
 inside words. A line a domain reader cannot follow is a missing word; add the word.
 **Fewest forms, most shared words, because that is what an LLM can cache:** a new form must
 reduce the ways to say a thing (never a synonym), prefer a word over new syntax, and keep
-names (canonical is never anonymous). The
+names (canonical is never anonymous). A syntax change is kept only when a fixed task benchmark
+shows it equal or better, and it ships as a mechanical rewrite of every blue program, each
+definition proved equivalent (`def_hash`), so no two spellings coexist. The
 loop (plan, build, test, ancestry, DuckDB analysis, promote) is the `blue-development-cycle` skill.
 
 ### Speed: blue decides, Rust carries

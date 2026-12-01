@@ -125,6 +125,34 @@ when all six hold, the freeze ends.
 **Next action: W0b** — land `cohesion/wave-0b` with `git land`, then the
 held units, then W1. R22 is held for U10's D3 ruling in wave 1.
 
+## Track L — model efficiency (one canonical form per idea, measured)
+
+Canonical: [`HORIZON.md`](HORIZON.md) H9 (the model eval and repair
+diagnostics, built) and [`introduction.md`](introduction.md) (the public
+statement). Blue's syntax is admitted by a fixed task benchmark (equal or
+better first-try pass rate and cache share, cost not worse) and ships as a
+mechanical rewrite of every blue program. Order (no freeze: pure additions,
+except L.M0 and L.P12, which follow the freeze rules for blue-core):
+
+| Step | Work | Gate |
+|---|---|---|
+| L.P1 | canonical grammar export: `blue.lark` and `blue.gbnf` from the spec, every refused spelling dropped (`a && b` refused) | every formatted corpus file parses; a sampled program from the GBNF passes `blue ast` |
+| L.P4 | `def_hash` golden corpus across releases, and a domain-bump rule | a hashing change without a bump is red |
+| L.P2 | the repair census of H9 as a ratchet: rules without a full repair may only fall | a new rule without a repair is red |
+| L.P3 | surface-mechanics share: calls to plumbing builtins in program files, as a ratchet | the ratio may only fall |
+| L.P5 | receipts from local `check` and `test`: codes, counts, durations, version, no source text | no source byte in a receipt |
+| L.U0 | the ranked vocabulary prefix (`blue arika prefix`) and its hash | the same tree gives the same bytes |
+| L.U1 | one canonical chunk per definition, keyed by `def_hash` | a chunk re-parses to its own hash |
+| L.M0 | corpus-wide migrate: every repo with a Bluefile rewritten in one pass, each definition proved equivalent (equal `def_hash`, an equal lowered tree with its okite law, or an equal shape plus a test differential) | a second pass changes nothing; a non-equivalent rewrite is refused |
+| L.P9 | LSP latency ratchet, then incremental sync | p95 completion latency is measured and may only fall |
+| L.P12 | `blue(">= x")` and `edition` in the Bluefile; `blue migrate --edition` | a too-old blue names the version it needs |
+| L.P6 | running untrusted blue: a wall-clock bound, an isolated worker, no network (authority from H13 and H16) | an infinite loop ends at the bound; a network call is refused |
+| L.P8 | the public editor kit: `editors/` for nvim, helix, kakoune and vim generated from one declaration | each editor starts `blue lsp` on a clean machine |
+| L.P7 | install without nix: signed static binaries and a brew tap | waits on the H10 production key |
+| L.E1-E4 | completion tiers in `blue lsp`: words reachable with an import, a "known word" code action, retrieval, model completion validated by `blue check` before it is offered | every offer passes `blue check` |
+
+**Next action: L.P1 and L.P4** (no dependency between them).
+
 ## The engagement (parallel, time-boxed)
 
 Window 4 runs to 08:00Z 2026-11-30; close-out sequence per the
@@ -227,6 +255,11 @@ Folded 2026-11-18 from a sweep of every plan doc.
 | VM re-entry for callbacks | PERFORMANCE 3.3 | BLUE-SPEED row 2, COMPILE-TIME phase 4 |
 | `placement` rendered to Flux | SERVICE-ACCESS A7 | BUILD-STACK S5, SUBSTRATE L1.4 |
 | the self-hosting fixpoint | PURE-BLUE S1 | BLUE-NATIVE N9, N10 |
+| the model eval and its task set | HORIZON H9 | L (the benchmark's development set grows from `eval/`) |
+| the repair census | HORIZON H9 | L.P2 (its ratchet) |
+| release signing and the production key | HORIZON H10 | L.P7 (waits on the key) |
+| `def_hash` stability | HORIZON H3 | L.P4 (golden corpus) |
+| running untrusted blue | L.P6 | HORIZON H13, H16 (the authority it enforces) |
 
 ## Rulings
 

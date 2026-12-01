@@ -310,5 +310,11 @@
     "file": "ukai.b",
     "find": "      carry: if cfg[:carry] == true\n",
     "replace": "      carry: if cfg[:carry] == :yes\n"
+  },
+  {
+    "name": "a run with no default route loses every applied host",
+    "file": "ukai.b",
+    "find": "  lost_hosts = if routes_ok and not is_empty(gw_addr)\n",
+    "replace": "  lost_hosts = if routes_ok\n"
   }
 ]

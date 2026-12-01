@@ -1293,7 +1293,7 @@ def assemble(cfg, obs)
   else
     :present
   end
-  lost_hosts = if routes_ok
+  lost_hosts = if routes_ok and not is_empty(gw_addr)
     lost_of(cfg[:applied], routed, stale_hosts)
   else
     []
@@ -2951,6 +2951,33 @@ test "a configured gateway wins over the routing table's, and no default route i
     assemble(cfg_for(:darwin, []), assoc(obs, :routes, ok([]))),
     :gateway
   ) == :absent
+end
+
+test "a run with no default route loses no host: the routes it applied still stand on the old gateway, so its record keeps them"
+  text = replace(
+    fairu::fixture("ukai", "netstat-full-bypassed.txt"),
+    unlines(
+      ["default            192.168.60.1       UGScg                 en0       "]
+    ),
+    ""
+  )
+  applied = %w[192.200.0.110 5.161.218.233]
+  cfg = cfg_for(:darwin, applied)
+  s = assemble(
+    cfg,
+    measured(text, fairu::fixture("ukai", "netcheck-blocked.json"))
+  )
+  assert s[:gateway] == :absent
+  assert s[:lost_hosts] == []
+  assert held_after(assoc(cfg, :dry_run, false), s[:lost_hosts]) == applied
+  gone = assemble(
+    cfg,
+    measured(
+      fairu::fixture("ukai", "netstat-full-no-bypass.txt"),
+      fairu::fixture("ukai", "netcheck-blocked.json")
+    )
+  )
+  assert gone[:lost_hosts] == applied
 end
 
 test "a run's pure parts: the platform, the restart, the held hosts and the line it writes"

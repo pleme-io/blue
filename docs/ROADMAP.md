@@ -149,6 +149,7 @@ except L.M0 and L.P12, which follow the freeze rules for blue-core):
 | L.P6 | running untrusted blue: a wall-clock bound, an isolated worker, no network (authority from H13 and H16) | an infinite loop ends at the bound; a network call is refused |
 | L.P8 | the public editor kit: `editors/` for nvim, helix, kakoune and vim generated from one declaration | each editor starts `blue lsp` on a clean machine |
 | L.P7 | install without nix: signed static binaries and a brew tap | waits on the H10 production key |
+| L.L0 | the receipt gate: a change to the grammar spec, `okite`, the rule registry or the fmt laws carries a benchmark receipt or a waiver naming a world-fact | a rule change with neither is refused in CI |
 | L.E1-E4 | completion tiers in `blue lsp`: words reachable with an import, a "known word" code action, retrieval, model completion validated by `blue check` before it is offered | every offer passes `blue check` |
 
 **Next action: L.P1 and L.P4** (no dependency between them).

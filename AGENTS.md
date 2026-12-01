@@ -393,7 +393,9 @@ inside words. A line a domain reader cannot follow is a missing word; add the wo
 reduce the ways to say a thing (never a synonym), prefer a word over new syntax, and keep
 names (canonical is never anonymous). A syntax change is kept only when a fixed task benchmark
 shows it equal or better, and it ships as a mechanical rewrite of every blue program, each
-definition proved equivalent (`def_hash`), so no two spellings coexist. The
+definition proved equivalent (`def_hash`), so no two spellings coexist. The objective is the
+lowest cost per passing task with quality held (first-try pass rate, held-out correctness and
+editor accept rate may not fall); a lever that costs quality is refused. The
 loop (plan, build, test, ancestry, DuckDB analysis, promote) is the `blue-development-cycle` skill.
 
 ### Speed: blue decides, Rust carries

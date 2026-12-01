@@ -8,8 +8,8 @@
     {"name": "charlie", "cidr": "192.168.70.0/24"}
   ],
   "nodes": [
-    {"name": "plo", "site": "alfa", "lan": "192.168.50.3", "tailnet": "100.64.0.11", "domains": ["plo.pleme.internal", "plo"]},
-    {"name": "zek", "site": "alfa", "lan": "192.168.50.20", "tailnet": "100.64.0.12", "domains": ["zek.pleme.internal"]}
+    {"name": "plo", "site": "alfa", "lan": "192.168.50.3", "tailnet": "198.51.100.11", "domains": ["plo.pleme.internal", "plo"]},
+    {"name": "zek", "site": "alfa", "lan": "192.168.50.20", "tailnet": "198.51.100.12", "domains": ["zek.pleme.internal"]}
   ],
   "services": [
     {"domains": ["hue.alfa.pleme.internal"], "site": "alfa", "ip": "192.168.50.183", "subnet_routed": true},

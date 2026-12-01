@@ -905,7 +905,7 @@ end
 @doc """
 answer: One entry's decision with the address it is served at, nil when it is withheld or blind.
 
-    get(answer({kind: :node, site: "a", lan: "10.0.0.2", tailnet: "100.64.0.2", domains: ["a"]}, {site: "a", gateway: :up, platform: :darwin}), :address) #=> "10.0.0.2"
+    get(answer({kind: :node, site: "a", lan: "10.0.0.2", tailnet: "198.51.100.2", domains: ["a"]}, {site: "a", gateway: :up, platform: :darwin}), :address) #=> "10.0.0.2"
 """
 def answer(e, run)
   o = decide(entry_state(e, run))
@@ -1547,29 +1547,29 @@ test "sites, nodes and services: a malformed entry is refused alone, by name, an
           name: "ok",
           site: "a",
           lan: "10.1.0.2",
-          tailnet: "100.64.0.2",
+          tailnet: "198.51.100.2",
           domains: ["ok"]
         },
-        {site: "a", lan: "10.1.0.3", tailnet: "100.64.0.3", domains: ["x"]},
+        {site: "a", lan: "10.1.0.3", tailnet: "198.51.100.3", domains: ["x"]},
         {
           name: "n1",
           site: "zz",
           lan: "10.1.0.3",
-          tailnet: "100.64.0.3",
+          tailnet: "198.51.100.3",
           domains: ["x"]
         },
         {
           name: "n2",
           site: "a",
           lan: "10.1.0",
-          tailnet: "100.64.0.3",
+          tailnet: "198.51.100.3",
           domains: ["x"]
         },
         {
           name: "n3",
           site: "a",
           lan: "10.9.0.3",
-          tailnet: "100.64.0.3",
+          tailnet: "198.51.100.3",
           domains: ["x"]
         },
         {name: "n4", site: "a", lan: "10.1.0.3", tailnet: "", domains: ["x"]},
@@ -1577,14 +1577,14 @@ test "sites, nodes and services: a malformed entry is refused alone, by name, an
           name: "n5",
           site: "a",
           lan: "10.1.0.3",
-          tailnet: "100.64.0.3",
+          tailnet: "198.51.100.3",
           domains: []
         },
         {
           name: "n6",
           site: "a",
           lan: "10.1.0.3",
-          tailnet: "100.64.0.3",
+          tailnet: "198.51.100.3",
           domains: ["a/b"]
         }
       ],
@@ -1765,8 +1765,8 @@ test "on Búzios (darwin, measured): Alfa's nodes on the tailnet, Búzios's own 
   assert run[:site] == "bravo"
   assert served(cfg, run) ==
     {
-      "plo" => "100.64.0.11",
-      "zek" => "100.64.0.12",
+      "plo" => "198.51.100.11",
+      "zek" => "198.51.100.12",
       "hue.alfa.pleme.internal" => "192.168.50.183",
       "cid.bravo.pleme.internal" => "192.168.60.138",
       "printer.charlie.pleme.internal" => "withheld:lan_only"
@@ -1779,8 +1779,8 @@ test "on an unknown LAN: no site claims it, so every node is on the tailnet"
   assert run[:site] == :unknown
   assert served(cfg, run) ==
     {
-      "plo" => "100.64.0.11",
-      "zek" => "100.64.0.12",
+      "plo" => "198.51.100.11",
+      "zek" => "198.51.100.12",
       "hue.alfa.pleme.internal" => "192.168.50.183",
       "printer.charlie.pleme.internal" => "withheld:lan_only"
     }
@@ -1842,7 +1842,7 @@ test "on an ambiguous LAN: Alfa and Bristol share a subnet and a gateway; the MA
     0
   )
   assert bristol[:site] == "bristol"
-  assert served(cfg, bristol)["plo"] == "100.64.0.11"
+  assert served(cfg, bristol)["plo"] == "198.51.100.11"
   assert served(cfg, bristol)["hue.alfa.pleme.internal"] ==
     "withheld:shadowed_by_local_lan"
   loose = site_mac(site_mac(cfg, "alfa", nil), "bristol", nil)
@@ -1850,8 +1850,8 @@ test "on an ambiguous LAN: Alfa and Bristol share a subnet and a gateway; the MA
   assert run[:site] == :ambiguous
   assert served(loose, run) ==
     {
-      "plo" => "100.64.0.11",
-      "zek" => "100.64.0.12",
+      "plo" => "198.51.100.11",
+      "zek" => "198.51.100.12",
       "hue.alfa.pleme.internal" => "withheld:shadowed_by_local_lan",
       "cid.bravo.pleme.internal" => "192.168.60.138",
       "printer.charlie.pleme.internal" => "withheld:lan_only"
@@ -1866,7 +1866,7 @@ test "gateway unreachable: held on the LAN until the threshold, then home names 
   down = at(cfg, alfa_commands, ok(false), 2)
   assert down[:gateway] == :down
   assert down[:streak] == 3
-  assert served(cfg, down)["plo"] == "100.64.0.11"
+  assert served(cfg, down)["plo"] == "198.51.100.11"
   assert served(cfg, down)["hue.alfa.pleme.internal"] ==
     "withheld:shadowed_by_local_lan"
   assert served(cfg, down)["cid.bravo.pleme.internal"] == "192.168.60.138"
@@ -1910,8 +1910,10 @@ test "converge writes and reloads only when the text changes, a dry run only say
     converge(assoc(cfg, :reload, ["/no/such/reload"]), away, io),
     :result
   ) == "reload-failed"
-  assert contains?(read_file(cfg[:dnsmasq_conf]), "address=/plo/100.64.0.11") ==
-    true
+  assert contains?(
+    read_file(cfg[:dnsmasq_conf]),
+    "address=/plo/198.51.100.11"
+  ) == true
   assert get(
     converge(assoc(cfg, :dnsmasq_conf, "/dev/null/toride.conf"), run, io),
     :result
@@ -1933,8 +1935,10 @@ test "run: observe, converge and record; the streak survives between runs, and t
   third = run(cfg, io)
   assert third[:gateway] == "down"
   assert third[:result] == "written"
-  assert contains?(read_file(cfg[:dnsmasq_conf]), "address=/plo/100.64.0.11") ==
-    true
+  assert contains?(
+    read_file(cfg[:dnsmasq_conf]),
+    "address=/plo/198.51.100.11"
+  ) == true
   assert read_prior(cfg[:state_path])[:runs] == 3
   assert loud?("a", "b", 1, 30) == true
   assert loud?("a", "a", 30, 30) == true

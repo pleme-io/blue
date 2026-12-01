@@ -148,9 +148,9 @@ def rot_between(a, b)
   ua = normalize(a)
   ub = normalize(b)
   c = dot(ua, ub)
-  if c > 0.999999999999
+  if c > 1.0 - 1.0e-12
     identity_matrix(3)
-  elsif c < -0.999999999999
+  elsif c < -1.0 + 1.0e-12
     rot_axis(perpendicular(ua), pi)
   else
     rot_axis(cross_product(ua, ub), acos(clamp(c, -1, 1)))

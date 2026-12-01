@@ -388,7 +388,10 @@ never copy), the shape (adopt what existing implementations agree on), the idiom
 dependency order. **Blue bends to the pattern:** boilerplate in a blue program means blue is
 missing a word, so add the form, macro or primitive. **The vocabulary carries the meaning**,
 a hard goal: every line of a blue program reads in its domain's words, and the mechanics live
-inside words. A line a domain reader cannot follow is a missing word; add the word. The
+inside words. A line a domain reader cannot follow is a missing word; add the word.
+**Fewest forms, most shared words, because that is what an LLM can cache:** a new form must
+reduce the ways to say a thing (never a synonym), prefer a word over new syntax, and keep
+names (canonical is never anonymous). The
 loop (plan, build, test, ancestry, DuckDB analysis, promote) is the `blue-development-cycle` skill.
 
 ### Speed: blue decides, Rust carries

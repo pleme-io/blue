@@ -127,7 +127,7 @@ Computed from each package's files and its `Bluefile.lock`, never claimed; `gen/
 | [`kiwari`](#kiwari) | 40/96 | 17 | — | — | 3/3 | — |
 | [`kodou`](#kodou) | 35/35 | 13 | — | 23/23 | 3/3 | — |
 | [`koubou`](#koubou) | 118/263 | 73 | — | — | 3/3 | — |
-| [`kousei`](#kousei) | 13/40 | 12 | — | — | 3/3 | — |
+| [`kousei`](#kousei) | 18/40 | 12 | — | — | 3/3 | — |
 | [`koutei`](#koutei) | 30/30 | 10 | — | — | 3/3 | — |
 | [`kueri`](#kueri) | 109/203 | 31 | — | — | 3/3 | — |
 | [`kurasuta`](#kurasuta) | 4/4 | 40 | — | — | 3/3 | — |
@@ -4204,16 +4204,16 @@ kousei (構成) — a system composed entry by entry: each entry checked, config
 | `kousei::judge(schema, entries)` |  |  |  | judge: The declaration judged against `schema`: `accepted` (tuned, not off), `off`, and `refusals`, each refusal scoped to its entry. |
 | `kousei::of_kind(judged, kind)` |  |  |  | of_kind: The accepted entries of one kind. |
 | `kousei::refers(from_kind, key, to_kind)` |  |  |  | refers: A reference rule: each accepted `from_kind` entry names in `key` (one name, or a list of names) an accepted `to_kind` entry. |
-| `kousei::names_in(v)` |  |  |  |  |
-| `kousei::dangling(rules, es)` |  |  |  |  |
+| `kousei::names_in(v)` |  |  |  | names_in: A field's value as a list of names: nothing when absent, the list when it is one, else the one name. |
+| `kousei::dangling(rules, es)` |  |  |  | dangling: For each entry, a refusal per name it refers to that no entry of the rule's target kind in `es` holds. |
 | `kousei::linked(rules, es)` |  |  |  | linked: The entries whose references all reach a standing entry, and a refusal for each reference that does not; an entry that names a refused entry is refused in turn. |
-| `kousei::reserved_marks(es)` |  |  |  |  |
+| `kousei::reserved_marks(es)` |  |  |  | reserved_marks: For each entry, a refusal when its kind is `refers`, the renderers key that holds the reference rules. |
 | `kousei::render(schema, declaration, renderers)` |  |  |  | render: The capability shape in one word: the declaration judged against `schema`, each reference rule in `renderers[:refers]` checked, and each standing entry rendered by `renderers[kind]` as `(entry, judged)` into a list of parts. `judged` holds only the standing entries, so `of_kind` reads siblings. A kind with no renderer renders nothing; every refusal is scoped to its entry. |
 | `kousei::schema_fixture` |  |  |  |  |
 | `kousei::fixture` |  |  |  |  |
 | `kousei::faults(j)` |  |  |  |  |
-| `kousei::store_schema` |  |  |  |  |
-| `kousei::store_renderers` |  |  |  |  |
+| `kousei::store_schema` |  |  |  | store_schema: A schema the render tests use: buckets, writers that name a bucket, and mirrors that name writers. |
+| `kousei::store_renderers` |  |  |  | store_renderers: The render tests' renderers: a bucket lists its writers' ARNs, a mirror counts the standing mirrors, and two reference rules. |
 
 ## koutei
 

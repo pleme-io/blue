@@ -256,5 +256,59 @@
     "file": "ukai.b",
     "find": "  if c[:status] == 2 and contains?(c[:stderr], \"FIB table does not exist\")\n",
     "replace": "  if c[:status] != 0\n"
+  },
+  {
+    "name": "carry on still refuses blocked egress",
+    "file": "ukai.b",
+    "find": "  elsif s[:enforcement] == :egress_blocked and s[:carry] == :on\n",
+    "replace": "  elsif s[:enforcement] == :egress_blocked and s[:carry] == :never\n"
+  },
+  {
+    "name": "carry off carries too",
+    "file": "ukai.b",
+    "find": "  elsif s[:enforcement] == :egress_blocked and s[:carry] == :on\n",
+    "replace": "  elsif s[:enforcement] == :egress_blocked\n"
+  },
+  {
+    "name": "a carry takes back nothing",
+    "file": "ukai.b",
+    "find": "  elsif o[:kind] == :carry and list?(s[:carried_hosts])\n    s[:carried_hosts]\n",
+    "replace": "  elsif o[:kind] == :carry and list?(s[:carried_hosts])\n    []\n"
+  },
+  {
+    "name": "a carry takes back every target, routed or not",
+    "file": "ukai.b",
+    "find": "  sorted(unique(append(filter((h) -> member?(h, routed), targets), held)))\n",
+    "replace": "  sorted(unique(append(targets, held)))\n"
+  },
+  {
+    "name": "a carry is never remembered",
+    "file": "ukai.b",
+    "find": "      site == cfg[:carried]\n",
+    "replace": "      site == \"\"\n"
+  },
+  {
+    "name": "a carry is remembered on every site",
+    "file": "ukai.b",
+    "find": "      site == cfg[:carried]\n",
+    "replace": "      string?(cfg[:carried])\n"
+  },
+  {
+    "name": "a carry is remembered with carry off",
+    "file": "ukai.b",
+    "find": "      cfg[:carry] == true and\n",
+    "replace": "      true and\n"
+  },
+  {
+    "name": "the next run forgets the carry",
+    "file": "ukai.b",
+    "find": "  if o[:kind] == :carry and string?(site)\n    site\n",
+    "replace": "  if o[:kind] == :carry and string?(site)\n    \"\"\n"
+  },
+  {
+    "name": "the carry axis reads off when carry is on",
+    "file": "ukai.b",
+    "find": "      carry: if cfg[:carry] == true\n",
+    "replace": "      carry: if cfg[:carry] == :yes\n"
   }
 ]

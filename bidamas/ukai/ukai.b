@@ -25,7 +25,8 @@ def axes()
     [:targets, %i[resolved unread]],
     [:platform, %i[darwin nixos]],
     [:stale, %i[none present unread]],
-    [:held, %i[none present unread]]
+    [:held, %i[none present unread]],
+    [:carry, %i[off on]]
   ]
 end
 
@@ -56,6 +57,8 @@ def state(axes_map, payload)
         lost_hosts
         orphan_hosts
         peer_hosts
+        carried_hosts
+        site
         fingerprint
         iface_addr
         table
@@ -96,7 +99,7 @@ def blind(what)
 end
 
 @doc """
-decide: noop, bypass, refused or blind, over a total state. A route this host applied through a gateway that is no longer its own is retracted beside any answer but blind, so a move between networks never strands it. A route it applied through its own gateway is a detour, so a noop, which needs no detour, retracts it too. A bypass retracts a peer endpoint that no peer still names.
+decide: noop, bypass, carry, refused or blind, over a total state. A route this host applied through a gateway that is no longer its own is retracted beside any answer but blind, so a move between networks never strands it. A route it applied through its own gateway is a detour, so a noop, which needs no detour, retracts it too. A bypass retracts a peer endpoint that no peer still names. A carry retracts every overlay host routed through the gateway, so the overlay follows the corporate tunnel.
 """
 def decide(s)
   o = decide_kind(s)
@@ -104,6 +107,8 @@ def decide(s)
   held = o[:kind] == :noop and s[:held] == :present
   orphans = if o[:kind] == :bypass and list?(s[:orphan_hosts])
     s[:orphan_hosts]
+  elsif o[:kind] == :carry and list?(s[:carried_hosts])
+    s[:carried_hosts]
   else
     []
   end
@@ -136,9 +141,10 @@ def decide(s)
 end
 
 @doc """
-decide_kind: the answer of `decide` before any retract. It is blind when an axis is unread; otherwise the first axis that settles the case gives noop or refused, and a state that passes every check is a bypass with its route set.
+decide_kind: the answer of `decide` before any retract. It is blind when an axis is unread; otherwise the first axis that settles the case gives noop or refused, blocked egress is a carry when carry is on, and a state that passes every check is a bypass with its route set.
 
     decide_kind({corp: :split}) #=> {kind: :noop, reason: :split_tunnel_leaves_default}
+    decide_kind({corp: :full, enforcement: :egress_blocked, overlay: :none, gateway: :present, targets: :resolved, platform: :darwin, stale: :none, held: :none, carry: :on}) #=> {kind: :carry}
 """
 def decide_kind(s)
   if not is_empty(unread_axes(s))
@@ -153,6 +159,8 @@ def decide_kind(s)
     refused(:no_physical_gateway)
   elsif s[:enforcement] == :routes_rewritten
     refused(:enforcement_rewrites_routes)
+  elsif s[:enforcement] == :egress_blocked and s[:carry] == :on
+    {kind: :carry}
   elsif s[:enforcement] == :egress_blocked
     refused(:enforcement_blocks_egress)
   else
@@ -196,8 +204,8 @@ def outcome_label(o)
   k = o[:kind]
   base = if k == :blind
     "blind:#{join(map((a) -> to_s(a), o[:unread]), ",")}"
-  elsif k == :bypass
-    "bypass"
+  elsif member?(k, %i[bypass carry])
+    to_s(k)
   else
     "#{to_s(k)}:#{to_s(o[:reason])}"
   end
@@ -237,7 +245,7 @@ end
 @doc """
 every_state: every total state over ukai's axes, one for each row of the decision matrix.
 
-    size(every_state) #=> 10800
+    size(every_state) #=> 21600
 """
 def every_state()
   tesuto::axis_states(axes)
@@ -306,18 +314,26 @@ def fill(s)
     assoc(
       assoc(
         assoc(
-          assoc(assoc(s, :gateway_addr, "192.0.2.1"), :gateway_iface, "en0"),
-          :hosts,
-          ["198.51.100.1"]
+          assoc(
+            assoc(assoc(s, :gateway_addr, "192.0.2.1"), :gateway_iface, "en0"),
+            :hosts,
+            ["198.51.100.1"]
+          ),
+          :routed,
+          []
         ),
-        :routed,
-        []
+        :stale_hosts,
+        ["198.51.100.9"]
       ),
-      :stale_hosts,
-      ["198.51.100.9"]
+      :held_hosts,
+      ["198.51.100.8"]
     ),
-    :held_hosts,
-    ["198.51.100.8"]
+    :carried_hosts,
+    if s[:held] == :present
+      ["198.51.100.8"]
+    else
+      []
+    end
   )
 end
 
@@ -1125,6 +1141,66 @@ def infer_enforcement(targets, routed, applied, stale, overlay)
   end
 end
 
+@doc """
+carried_of: the hosts a carry takes back: every overlay target a route sends through the gateway, and every host this side holds there, unique and sorted. A route to a host that is not a target is never one of them.
+
+    carried_of(["a", "b"], ["b", "c", "d"], ["d"]) #=> ["b", "d"]
+    carried_of(["a"], [], []) #=> []
+"""
+def carried_of(targets, routed, held)
+  sorted(unique(append(filter((h) -> member?(h, routed), targets), held)))
+end
+
+@doc """
+site_of: the network a carry is remembered on: the tunnel, the physical gateway and this node's address there. nil when the tunnel or the address could not be read.
+
+    site_of(:full, "192.0.2.1", "192.0.2.122") #=> "full|192.0.2.1|192.0.2.122"
+    site_of(:unread, "192.0.2.1", "192.0.2.122") #=> nil
+"""
+def site_of(corp, gw_addr, iface_addr)
+  if corp == :unread or iface_addr.nil?
+    nil
+  else
+    join([to_s(corp), gw_addr, iface_addr], "|")
+  end
+end
+
+@doc """
+remembered: the enforcement a run reads once a carry holds. With nothing routed through the gateway the overlay targets cannot show blocked egress, so on the site where carry last found it blocked, and only under a full tunnel with carry on, unknown stays egress_blocked; every other reading stands.
+
+    remembered(:unknown, {carry: true, carried: "full|g|a"}, :full, "full|g|a") #=> :egress_blocked
+    remembered(:unknown, {carry: true, carried: "full|g|a"}, :full, "full|g|b") #=> :unknown
+    remembered(:unknown, {carry: false, carried: "full|g|a"}, :full, "full|g|a") #=> :unknown
+"""
+def remembered(enforcement, cfg, corp, site)
+  if enforcement == :unknown and
+      cfg[:carry] == true and
+      corp == :full and
+      string?(site) and
+      site == cfg[:carried]
+    :egress_blocked
+  else
+    enforcement
+  end
+end
+
+@doc """
+next_carried: the site the next run remembers a carry on: this run's site when it carried, the last one while the site holds or could not be read, and none once the node moves.
+
+    next_carried("", {kind: :carry}, "full|g|a") #=> "full|g|a"
+    next_carried("full|g|a", {kind: :carry}, nil) #=> "full|g|a"
+    next_carried("full|g|a", {kind: :noop}, "absent|g|a") #=> ""
+"""
+def next_carried(prev, o, site)
+  if o[:kind] == :carry and string?(site)
+    site
+  elsif site.nil? or site == prev
+    prev
+  else
+    ""
+  end
+end
+
 def overlay_of(status_r, netcheck_r)
   if not ok?(status_r)
     :unread
@@ -1238,17 +1314,31 @@ def assemble(cfg, obs)
     else
       0
     end
+  site = site_of(
+    corp,
+    gw_addr,
+    if cfg[:platform] == :nixos
+      ""
+    else
+      iface_addr
+    end
+  )
   enforcement = if not routes_ok or overlay == :unread or not targets_ok
     :unread
   elsif integer?(cfg[:rewrite_limit]) and strikes >= cfg[:rewrite_limit]
     :routes_rewritten
   else
-    infer_enforcement(
-      hosts,
-      routed,
-      difference(as_set(cfg[:applied]), as_set(lost_hosts)),
-      stale_hosts,
-      overlay
+    remembered(
+      infer_enforcement(
+        hosts,
+        routed,
+        difference(as_set(cfg[:applied]), as_set(lost_hosts)),
+        stale_hosts,
+        overlay
+      ),
+      cfg,
+      corp,
+      site
     )
   end
   state(
@@ -1270,6 +1360,11 @@ def assemble(cfg, obs)
         :none
       else
         :present
+      end,
+      carry: if cfg[:carry] == true
+        :on
+      else
+        :off
       end
     },
     {
@@ -1282,6 +1377,12 @@ def assemble(cfg, obs)
       lost_hosts:,
       orphan_hosts:,
       peer_hosts:,
+      carried_hosts: if routes_ok and targets_ok
+        carried_of(hosts, routed, held_hosts)
+      else
+        []
+      end,
+      site:,
       fingerprint: fingerprint(
         corp,
         gw_addr,
@@ -1592,13 +1693,14 @@ def read_applied(path)
 end
 
 @doc """
-tunables: the settings ukai reads through settei: whether peer endpoints join the bypass; how many losses of its routes inside the window refuse the bypass until the window passes; whether a settled network change restarts the overlay, after how many runs and how long after the last restart, how many restarts in an hour degrade the beat, and the systemctl that does it on nixos (UKAI_PEER_ENDPOINTS, UKAI_REWRITE_LIMIT, UKAI_REWRITE_WINDOW_S, UKAI_RESTART_ON_CHANGE, UKAI_SETTLE_RUNS, UKAI_RESTART_COOLDOWN_S, UKAI_RESTART_ALARM_PER_HOUR, UKAI_SYSTEMCTL).
+tunables: the settings ukai reads through settei: whether peer endpoints join the bypass; whether blocked egress under a full tunnel carries the overlay through the tunnel instead of refusing (UKAI_CARRY, off by default); how many losses of its routes inside the window refuse the bypass until the window passes; whether a settled network change restarts the overlay, after how many runs and how long after the last restart, how many restarts in an hour degrade the beat, and the systemctl that does it on nixos (UKAI_PEER_ENDPOINTS, UKAI_REWRITE_LIMIT, UKAI_REWRITE_WINDOW_S, UKAI_RESTART_ON_CHANGE, UKAI_SETTLE_RUNS, UKAI_RESTART_COOLDOWN_S, UKAI_RESTART_ALARM_PER_HOUR, UKAI_SYSTEMCTL).
 
     tunables["rewrite_limit"] #=> 3
 """
 def tunables()
   {
     "peer_endpoints" => true,
+    "carry" => false,
     "rewrite_limit" => 3,
     "rewrite_window_s" => 900,
     "restart_on_change" => true,
@@ -1638,6 +1740,7 @@ def config()
     table: to_int(getenv("UKAI_TABLE", "5280")),
     priority: to_int(getenv("UKAI_PRIORITY", "5200")),
     peers: tuned["peer_endpoints"],
+    carry: tuned["carry"],
     rewrite_limit: tuned["rewrite_limit"],
     rewrite_window_ms: tuned["rewrite_window_s"] * 1000,
     restart_on_change: tuned["restart_on_change"],
@@ -1778,6 +1881,7 @@ def run(cfg)
       [:applied_addr, applied_addr_of(last)],
       [:peer_applied, strings_of(last, "peers")],
       [:rewrites_ms, rewrites_of(last)],
+      [:carried, get_str(last, "carried", "")],
       [:now, now]
     ]
   )
@@ -1821,6 +1925,7 @@ def run(cfg)
       failed
     ),
     applied:,
+    carried: next_carried(cfg2[:carried], o, s[:site]),
     peers: next_peers(cfg2[:peer_applied], s[:peer_hosts], applied),
     rewrites_ms: next_rewrites(
       cfg2[:rewrites_ms],
@@ -1903,8 +2008,8 @@ end
 
 test "the matrix: every variant of every axis has exactly one row, and decide agrees with each"
   states = tesuto::axis_states(axes)
-  assert size(states) == 4 * 5 * 5 * 3 * 2 * 2 * 3 * 3
-  assert size(states) == 10800
+  assert size(states) == 4 * 5 * 5 * 3 * 2 * 2 * 3 * 3 * 2
+  assert size(states) == 21600
   findings = tesuto::matrix_findings(
     axes,
     verdict,
@@ -1924,15 +2029,15 @@ test "the matrix gate goes red on a missing row, a stray row and a wrong decisio
   stray = concat(
     text,
     unlines(
-      ["full\tpermissive\trelay\tpresent\tresolved\tsolaris\tnone\tnone\tbypass"]
+      ["full\tpermissive\trelay\tpresent\tresolved\tsolaris\tnone\tnone\toff\tbypass"]
     )
   )
   assert first(first(tesuto::matrix_findings(axes, verdict, stray, states))) ==
     :row_without_variant
   flipped = replace(
     text,
-    "full\tpermissive\trelay\tpresent\tresolved\tdarwin\tnone\tnone\tbypass",
-    "full\tpermissive\trelay\tpresent\tresolved\tdarwin\tnone\tnone\tnoop:no_corp_tunnel"
+    "full\tpermissive\trelay\tpresent\tresolved\tdarwin\tnone\tnone\toff\tbypass",
+    "full\tpermissive\trelay\tpresent\tresolved\tdarwin\tnone\tnone\toff\tnoop:no_corp_tunnel"
   )
   assert first(
     first(tesuto::matrix_findings(axes, verdict, flipped, states))
@@ -1953,7 +2058,7 @@ test "the measured live row: full tunnel, permissive, relay, gateway present, da
     filter(
       fn(r)
         first(r) ==
-          "full\tpermissive\trelay\tpresent\tresolved\tdarwin\tnone\tnone"
+          "full\tpermissive\trelay\tpresent\tresolved\tdarwin\tnone\tnone\toff"
       end,
       rows
     )
@@ -1963,7 +2068,7 @@ test "the measured live row: full tunnel, permissive, relay, gateway present, da
     filter(
       fn(r)
         first(r) ==
-          "absent\tunknown\tnone\tpresent\tresolved\tdarwin\tpresent\tnone"
+          "absent\tunknown\tnone\tpresent\tresolved\tdarwin\tpresent\tnone\toff"
       end,
       rows
     )
@@ -1979,7 +2084,7 @@ test "blind is never noop: an unread axis wins over every other answer"
   assert decide(assoc(s, :corp, :absent))[:kind] == :noop
   assert size(
     filter((x) -> decide(fill(x))[:kind] == :blind, tesuto::axis_states(axes))
-  ) == 10800 - 3 * 4 * 4 * 2 * 1 * 2 * 2 * 2
+  ) == 21600 - 3 * 4 * 4 * 2 * 1 * 2 * 2 * 2 * 2
   assert decide(assoc(assoc(s, :corp, :absent), :held, :unread))[:unread] ==
     [:held]
   assert decide(assoc(assoc(s, :corp, :unread), :held, :present))[:retract].nil?
@@ -2092,7 +2197,7 @@ test "end to end over the measured state before the bypass: enforcement unknown,
   )
   s = assemble(cfg_for(:darwin, []), obs)
   assert row_key(s) ==
-    "full\tunknown\tnone\tpresent\tresolved\tdarwin\tnone\tnone"
+    "full\tunknown\tnone\tpresent\tresolved\tdarwin\tnone\tnone\toff"
   o = decide(s)
   assert o[:kind] == :bypass
   assert size(o[:routes][:add]) == 96
@@ -2115,7 +2220,7 @@ test "end to end over the measured state after the bypass: permissive, and only 
   )
   s = assemble(cfg_for(:darwin, []), obs)
   assert row_key(s) ==
-    "full\tpermissive\tdirect\tpresent\tresolved\tdarwin\tnone\tnone"
+    "full\tpermissive\tdirect\tpresent\tresolved\tdarwin\tnone\tnone\toff"
   o = decide(s)
   assert o[:kind] == :bypass
   assert o[:routes][:add] ==
@@ -2330,6 +2435,71 @@ test "nixos is policy routing: a table route and a rule per host"
     ]
 end
 
+test "carry: under a full tunnel that blocks egress, carry on takes back every overlay host routed through the gateway and adds none; carry off still refuses"
+  text = concat(
+    fairu::fixture("ukai", "netstat-full-bypassed.txt"),
+    unlines(["203.0.113.50       192.168.60.1       UGHS                  en0"])
+  )
+  obs = measured(text, fairu::fixture("ukai", "netcheck-blocked.json"))
+  on = assoc(cfg_for(:darwin, []), :carry, true)
+  s = assemble(on, obs)
+  assert row_key(s) ==
+    "full\tegress_blocked\tnone\tpresent\tresolved\tdarwin\tnone\tnone\ton"
+  o = decide(s)
+  assert outcome_label(o) == "carry+retract"
+  argvs = plan(o, on)
+  assert size(argvs) == 91
+  assert filter((a) -> a[2] != "delete", argvs) == []
+  assert not member?(%w[/sbin/route -n delete -host 203.0.113.50], argvs)
+  assert not member?(%w[/sbin/route -n delete -host 192.200.0.102], argvs)
+  assert member?(%w[/sbin/route -n delete -host 192.200.0.110], argvs)
+  assert next_applied([], o, [], false) == []
+  off = assemble(cfg_for(:darwin, []), obs)
+  assert outcome_label(decide(off)) == "refused:enforcement_blocks_egress"
+  assert plan(decide(off), cfg_for(:darwin, [])) == []
+end
+
+test "carry is remembered on its site: with nothing left on the gateway the overlay reaches its relays through the tunnel and stays carried; a new site, no memory or carry off probes with a bypass again"
+  obs = measured(
+    fairu::fixture("ukai", "netstat-full-no-bypass.txt"),
+    fairu::fixture("ukai", "netcheck-carried.json")
+  )
+  site = "full|192.168.60.1|192.0.2.122"
+  on = assoc(assoc(cfg_for(:darwin, []), :carry, true), :carried, site)
+  s = assemble(on, obs)
+  assert s[:site] == site
+  assert row_key(s) ==
+    "full\tegress_blocked\trelay\tpresent\tresolved\tdarwin\tnone\tnone\ton"
+  o = decide(s)
+  assert outcome_label(o) == "carry"
+  assert plan(o, on) == []
+  assert beat(s, o, [], 1000, 30)[:verdict] == "ok"
+  assert next_carried(site, o, s[:site]) == site
+  moved = assemble(assoc(on, :carried, "full|192.168.50.1|192.0.2.122"), obs)
+  assert decide(moved)[:kind] == :bypass
+  assert decide(assemble(assoc(on, :carried, ""), obs))[:kind] == :bypass
+  off = assemble(assoc(on, :carry, false), obs)
+  assert row_key(off) ==
+    "full\tunknown\trelay\tpresent\tresolved\tdarwin\tnone\tnone\toff"
+  assert decide(off)[:kind] == :bypass
+end
+
+test "the carry's parts: the hosts it takes back, the site it is remembered on and the enforcement that memory reads"
+  assert carried_of([], [], []) == []
+  assert carried_of(%w[b a], %w[a b], []) == %w[a b]
+  assert carried_of(%w[a c], %w[a x], ["h"]) == %w[a h]
+  assert carried_of(["a"], ["x"], []) == []
+  assert site_of(:full, "192.0.2.1", "") == "full|192.0.2.1|"
+  assert site_of(:split, "192.0.2.1", "192.0.2.5") ==
+    "split|192.0.2.1|192.0.2.5"
+  assert site_of(:full, "192.0.2.1", nil).nil?
+  on = {carry: true, carried: "full|g|a"}
+  assert remembered(:unknown, on, :full, "full|g|a") == :egress_blocked
+  assert remembered(:permissive, on, :full, "full|g|a") == :permissive
+  assert remembered(:unknown, on, :split, "full|g|a") == :unknown
+  assert remembered(:unknown, on, :full, nil) == :unknown
+end
+
 test "dry-run plans and runs nothing; a real capture keeps status and stdout apart"
   rs = act([%w[/sbin/route -n add -host 192.0.2.9 192.0.2.1]], true)
   assert first(rs)[:stderr] == "dry-run"
@@ -2366,7 +2536,7 @@ test "a move between networks with no corporate tunnel retracts every route this
   cfg = cfg_for(:darwin, moved_applied)
   s = assemble(cfg, obs)
   assert row_key(s) ==
-    "absent\tunknown\tnone\tpresent\tresolved\tdarwin\tpresent\tnone"
+    "absent\tunknown\tnone\tpresent\tresolved\tdarwin\tpresent\tnone\toff"
   o = decide(s)
   assert outcome_label(o) == "noop:no_corp_tunnel+retract"
   assert plan(o, cfg) ==
@@ -2420,7 +2590,7 @@ test "a detour outlives no detour: with no corporate tunnel every route this sid
     measured(text, fairu::fixture("ukai", "netcheck-blocked.json"))
   )
   assert row_key(s) ==
-    "absent\tegress_blocked\tnone\tpresent\tresolved\tdarwin\tnone\tpresent"
+    "absent\tegress_blocked\tnone\tpresent\tresolved\tdarwin\tnone\tpresent\toff"
   o = decide(s)
   assert outcome_label(o) == "noop:no_corp_tunnel+retract"
   assert plan(o, cfg) ==

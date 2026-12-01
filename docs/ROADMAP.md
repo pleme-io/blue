@@ -153,6 +153,9 @@ except L.M0 and L.P12, which follow the freeze rules for blue-core):
 | L.N2 | every prepush check also runs in `blue check` and as an LSP diagnostic with a code action (a `@doc` stub, a test naming a helper, the replacement word) | each code action clears its diagnostic; prepush only confirms |
 | L.N3 | every bidama name and B-code shows its English gloss in completion, hover and diagnostics; `blue explain NAME\|Bxxxx`; a generated glossary | a name with no gloss fails the gate |
 | L.N4 | a timed newcomer task, install to a green `blue test`, per release | time to first green may only fall |
+| L.ML1 | next-word ranking for completion, trained locally on the canonical corpus (an n-gram first; a small model only if it wins offline) | top-1 and top-5 accuracy on held-out packages; accept rate may not fall |
+| L.ML2 | continuous missing-word analysis: repeated shapes clustered into candidate words and forms, each entering only through the admission rule | a known repeated shape is proposed; an existing word is not |
+| L.ML3 | idiom notes in the editor for surprising or rare shapes, information only, never a gate | the canonical corpus has no note |
 | L.L0 | the receipt gate: a change to the grammar spec, `okite`, the rule registry or the fmt laws carries a benchmark receipt or a waiver naming a world-fact | a rule change with neither is refused in CI |
 | L.E1-E4 | completion tiers in `blue lsp`: words reachable with an import, a "known word" code action, retrieval, model completion validated by `blue check` before it is offered | every offer passes `blue check` |
 

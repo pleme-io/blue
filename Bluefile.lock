@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:2f97644617b1ce1338523a99a7fcb0c47ab4aa21451846024cd447abf99a533f",
+  "bluefile_b3": "b3:7c50a5d6c4ff350b75e15c4d6707072323d15a13b2f906ba4a47dd59a6f4a0a5",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -210,6 +210,10 @@
       },
       "release": {
         "file": "gen/release.b",
+        "stage": "push"
+      },
+      "split": {
+        "file": "gen/split.b",
         "stage": "push"
       },
       "test-beside-judge": {
@@ -476,6 +480,24 @@
         "program": "gen/core-models.b",
         "inputs": [
           "bidamas"
+        ]
+      },
+      "split-plan": {
+        "output": "docs/SPLIT.md",
+        "program": "gen/split.b",
+        "inputs": [
+          "bidamas",
+          "abi",
+          "bench",
+          "crates",
+          "eval",
+          "examples",
+          "gen",
+          "kernel",
+          "native",
+          "nix",
+          "rules",
+          "spec"
         ]
       },
       "verbs-table": {

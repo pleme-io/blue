@@ -160,6 +160,23 @@ let
       else { root = "${fetchTree (fetchArgs pin)}/${s.dir}"; })
     lock.manifest.sources;
 
+  # blue's public distribution: the packages of its own `packages(...)` roots
+  # and of every `source(...)` row its root Bluefile pins. A bidama that left
+  # blue for a repository of its own keeps resolving for every consumer
+  # through blue's pin of it (docs/SPLIT.md).
+  distributionOf = { bl, pkgs, fetchTree ? builtins.fetchTree }:
+    let
+      lock = readLock ../.;
+      roots = packagesOf bl ../. lock.manifest.packages (sourcesOf fetchTree lock);
+    in
+    lib.fix (all: lib.listToAttrs (map
+      (p: lib.nameValuePair p.name (bl.mkBidama {
+        inherit (p) name;
+        inherit all;
+        src = if p.source == null then p.root + "/${p.name}" else "${p.root}/${p.name}";
+      }))
+      (roots.own ++ roots.sourced)));
+
   # Merge two attrsets whose names must not meet. A run called `default`, or a
   # check called `bidama-collisions`, is refused rather than laid over.
   disjoint = what: a: b:
@@ -227,7 +244,7 @@ let
           "lib.project: toolchain(\"${toolchainName}\") is not buildable yet: needs ${toolchainEntries.${toolchainName}.rung}"
         else null;
 
-      public = if base == null then bl.mkDistribution { root = ../bidamas; inherit pkgs; } else base;
+      public = if base == null then distributionOf { inherit bl pkgs fetchTree; } else base;
 
       # Each program alone in the store: a derivation that runs it depends on
       # that file and nothing else in the project.
@@ -776,7 +793,7 @@ let
     };
 in
 {
-  inherit projectFor disjoint;
+  inherit projectFor disjoint distributionOf;
 
   # `blue.lib.project { src = ./.; }`: the flake outputs of a blue project,
   # for every system blue itself is built for. The runner is `packages.default`

@@ -566,7 +566,7 @@
       blueSetFor = { pkgs, blue }:
         let
           bl = bidamaLibFor pkgs;
-          distribution = bl.mkDistribution { root = ./bidamas; inherit pkgs; };
+          distribution = engine.distributionOf { inherit bl pkgs; };
           blueApp = args: bl.mkBlueApp ({ inherit blue; bidamas = distribution; } // args);
         in
         {

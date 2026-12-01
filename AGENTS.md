@@ -67,13 +67,14 @@ These commands come from the Bluefile. Run them from the repository root.
 | `blue test gen/purity.b` | `checks.purity-ledger` |
 | `blue test gen/regen_test.b` | `checks.regen-untracked` |
 | `blue test gen/release.b` | `checks.release` |
+| `blue test gen/split.b` | `checks.split` |
 | `blue test gen/test-beside.b` | `checks.test-beside-judge` |
 | `blue test gen/verb-graph.b` | `checks.verb-graph` |
 | `blue test nix/vm-run.b` | `checks.vm-run` |
 | `blue test gen/ci.b` | `checks.workflows` |
 | `blue test kernel/x86_llvm.b` | `checks.x86-isa-llvm` |
 
-Generated files, never edited by hand: the 39 paths `Bluefile.lock` names under `catalog` and each `generated` entry's `output`.
+Generated files, never edited by hand: the 40 paths `Bluefile.lock` names under `catalog` and each `generated` entry's `output`.
 
 ## Writing blue programs
 

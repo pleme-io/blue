@@ -22,6 +22,23 @@ first-try pass rate, correctness on tasks the tuning never saw, and editor
 accept rate may not fall. A change that saves cost and loses quality is
 refused.
 
+### One language, three readers
+
+Blue aims to be one consistent language for anything, easy on the human brain, easy for AI to
+write, and easy for a human to debug even when AI wrote it. What makes AI-written blue
+debuggable:
+
+| Property | Why it helps | State |
+|---|---|---|
+| canonical form | AI output looks like human-written blue; diffs are minimal and meaningful | built |
+| a small domain vocabulary | code reads as intent | built rule, growing |
+| tests beside the code, and mutation testing | behaviour is pinned and the tests can say no | built |
+| tools that explain | `blue context`, `blue arika why` and `uses` answer what, who and why with no model; `blue explain` for names and rule codes | built; `blue explain` planned (L.N3) |
+| a record for each generated change | the request, the words used and the check results behind each change | planned |
+| provenance in the corpus rewrite | each mechanical rewrite carries its equivalence proof | planned (L.M0) |
+
+It will be measured: the time a person needs to find and fix a seeded bug in AI-written blue.
+
 ## 2. Why the idea is plausible: published results
 
 | Link | Result | Source |

@@ -360,7 +360,10 @@ names (canonical is never anonymous). A syntax change is kept only when a fixed 
 shows it equal or better, and it ships as a mechanical rewrite of every blue program, each
 definition proved equivalent (`def_hash`), so no two spellings coexist. The objective is the
 lowest cost per passing task with quality held (first-try pass rate, held-out correctness and
-editor accept rate may not fall); a lever that costs quality is refused. The
+editor accept rate may not fall); a lever that costs quality is refused. Blue is one language for
+anything, written for three readers at once: easy on the human brain, easy for AI to write, and
+easy for a human to debug even when AI wrote it; a change that helps one by hurting another is
+refused. The
 loop (plan, build, test, ancestry, DuckDB analysis, promote) is the `blue-development-cycle` skill.
 
 ### Speed: blue decides, Rust carries

@@ -303,6 +303,109 @@ def of_kind(judged, kind)
   filter((e) -> kind_of(e) == kind, judged[:accepted])
 end
 
+@doc """
+refers: A reference rule: each accepted `from_kind` entry names in `key` (one name, or a list of names) an accepted `to_kind` entry.
+
+    refers(:writers, :bucket, :bucket) #=> {from: :writers, field: :bucket, to: :bucket}
+"""
+def refers(from_kind, key, to_kind)
+  {from: from_kind, field: key, to: to_kind}
+end
+
+def names_in(v)
+  if v.nil?
+    []
+  elsif list?(v)
+    v
+  else
+    [v]
+  end
+end
+
+def dangling(rules, es)
+  map(
+    fn(e)
+      flat_map(
+        filter((r) -> r[:from] == kind_of(e), rules),
+        fn(r)
+          there = map(name_of, filter((x) -> kind_of(x) == r[:to], es))
+          map(
+            (n) -> refuse(:unknown_entry, e, "no #{r[:to]} #{n}"),
+            filter(
+              (n) -> not contains(there, n),
+              names_in(get(value_of(e), r[:field]))
+            )
+          )
+        end
+      )
+    end,
+    es
+  )
+end
+
+@doc """
+linked: The entries whose references all reach a standing entry, and a refusal for each reference that does not; an entry that names a refused entry is refused in turn.
+
+    linked([], []) #=> {standing: [], refusals: []}
+"""
+def linked(rules, es)
+  reduce(
+    fn(acc, _)
+      marks = dangling(rules, acc[:standing])
+      {
+        standing: standing(acc[:standing], marks),
+        refusals: append(acc[:refusals], flat_map(marks, (r) -> r))
+      }
+    end,
+    {standing: es, refusals: []},
+    range(0, size(es))
+  )
+end
+
+def reserved_marks(es)
+  map(
+    fn(e)
+      if kind_of(e) == :refers
+        [refuse(:invalid, e, "refers holds the reference rules, never a kind")]
+      else
+        []
+      end
+    end,
+    es
+  )
+end
+
+@doc """
+render: The capability shape in one word: the declaration judged against `schema`, each reference rule in `renderers[:refers]` checked, and each standing entry rendered by `renderers[kind]` as `(entry, judged)` into a list of parts. `judged` holds only the standing entries, so `of_kind` reads siblings. A kind with no renderer renders nothing; every refusal is scoped to its entry.
+
+    render(schema_fixture, [], {}) #=> {parts: [], refusals: []}
+"""
+def render(schema, declaration, renderers)
+  j = judge(schema, declaration)
+  rules = names_in(renderers[:refers])
+  reserved = reserved_marks(j[:accepted])
+  links = linked(rules, standing(j[:accepted], reserved))
+  view = assoc(j, :accepted, links[:standing])
+  {
+    parts: flat_map(
+      links[:standing],
+      fn(e)
+        r = get(renderers, kind_of(e))
+        if r.nil?
+          []
+        else
+          r(e, view)
+        end
+      end
+    ),
+    refusals: append(
+      j[:refusals],
+      flat_map(reserved, (r) -> r),
+      links[:refusals]
+    )
+  }
+end
+
 def schema_fixture()
   {
     plane: [
@@ -414,4 +517,88 @@ end
 test "zipped joins two lists of marks position by position"
   assert zipped([], []) == []
   assert zipped([[1], []], [[2], [3]]) == [[1, 2], [3]]
+end
+
+def store_schema()
+  {
+    bucket: [field(:locked, flag)],
+    writers: [
+      required(field(:bucket, text)),
+      required(field(:arns, list_of(text)))
+    ],
+    mirror: [required(field(:of, list_of(text)))]
+  }
+end
+
+def store_renderers()
+  {
+    bucket: fn(b, j)
+      mine = filter(
+        (w) -> value_of(w)[:bucket] == name_of(b),
+        of_kind(j, :writers)
+      )
+      append([name_of(b)], flat_map(mine, (w) -> value_of(w)[:arns]))
+    end,
+    mirror: (m, j) -> ["mirror #{name_of(m)} of #{size(of_kind(j, :mirror))}"],
+    refers: [refers(:writers, :bucket, :bucket), refers(:mirror, :of, :writers)]
+  }
+end
+
+test "an empty declaration renders nothing and refuses nothing"
+  assert render(schema_fixture, [], {}) == {parts: [], refusals: []}
+  assert render(store_schema, [], store_renderers) == {parts: [], refusals: []}
+end
+
+test "an identity renderer gives the accepted entries, and a kind with no renderer gives nothing"
+  same = (e, _) -> [e]
+  r = render(schema_fixture, fixture, {plane: same, rule: same})
+  assert r[:parts] == judge(schema_fixture, fixture)[:accepted]
+  assert r[:refusals] == []
+  assert map(name_of, render(schema_fixture, fixture, {rule: same})[:parts]) ==
+    ["segregation"]
+end
+
+test "a renderer reads its standing siblings through the judged view"
+  r = render(
+    store_schema,
+    [
+      entry(:bucket, "evidence", {locked: true}),
+      entry(:bucket, "scratch", {}),
+      entry(:writers, "box", {bucket: "evidence", arns: %w[arn:a arn:b]}),
+      entry(:writers, "ci", {bucket: "evidence", arns: ["arn:c"]}),
+      entry(:mirror, "copy", {of: %w[box ci]})
+    ],
+    store_renderers
+  )
+  assert r[:parts] ==
+    ["evidence", "arn:a", "arn:b", "arn:c", "scratch", "mirror copy of 1"]
+  assert r[:refusals] == []
+end
+
+test "a dangling reference is refused alone, its target's siblings render, and what names it falls in turn"
+  r = render(
+    store_schema,
+    [
+      entry(:bucket, "evidence", {}),
+      entry(:writers, "box", {bucket: "evidence", arns: ["arn:a"]}),
+      entry(:writers, "lost", {bucket: "nowhere", arns: ["arn:x"]}),
+      entry(:mirror, "copy", {of: %w[box lost]}),
+      entry(:mirror, "solo", {of: ["box"]}),
+      entry(:bucket, "gone", {}),
+      entry(:writers, "late", {bucket: "gone", arns: ["arn:g"]}),
+      off(:bucket, "gone")
+    ],
+    store_renderers
+  )
+  assert r[:parts] == ["evidence", "arn:a", "mirror solo of 1"]
+  assert map(kyohi::why, r[:refusals]) ==
+    [
+      "writers lost: no bucket nowhere",
+      "writers late: no bucket gone",
+      "mirror copy: no writers lost"
+    ]
+  assert faults(r) == %i[unknown_entry unknown_entry unknown_entry]
+  bad = render({refers: :open}, [entry(:refers, "x", {})], {})
+  assert faults(bad) == [:invalid]
+  assert bad[:parts] == []
 end

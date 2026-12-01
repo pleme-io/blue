@@ -1,0 +1,44 @@
+[
+  {
+    "name": "render starts with a refusal no entry earned",
+    "file": "kousei.b",
+    "find": "    {standing: es, refusals: []},\n",
+    "replace": "    {standing: es, refusals: [[:invalid, \"seeded\"]]},\n"
+  },
+  {
+    "name": "a kind with no renderer renders its entry",
+    "file": "kousei.b",
+    "find": "        if r.nil?\n          []\n",
+    "replace": "        if r.nil?\n          [e]\n"
+  },
+  {
+    "name": "a list of names is read as one name",
+    "file": "kousei.b",
+    "find": "  elsif list?(v)\n    v\n",
+    "replace": "  elsif list?(v)\n    [v]\n"
+  },
+  {
+    "name": "a renderer sees entries refused for a dangling reference",
+    "file": "kousei.b",
+    "find": "          r(e, view)\n",
+    "replace": "          r(e, j)\n"
+  },
+  {
+    "name": "a dangling entry still renders",
+    "file": "kousei.b",
+    "find": "        standing: standing(acc[:standing], marks),\n",
+    "replace": "        standing: acc[:standing],\n"
+  },
+  {
+    "name": "an entry naming a refused entry stands after one round",
+    "file": "kousei.b",
+    "find": "    {standing: es, refusals: []},\n    range(0, size(es))\n",
+    "replace": "    {standing: es, refusals: []},\n    range(0, 1)\n"
+  },
+  {
+    "name": "a refers kind is refused under another fault",
+    "file": "kousei.b",
+    "find": "        [refuse(:invalid, e, \"refers holds the reference rules, never a kind\")]\n",
+    "replace": "        [refuse(:refused, e, \"refers holds the reference rules, never a kind\")]\n"
+  }
+]

@@ -102,7 +102,6 @@ def recorded()
       "unbranched: fairu 1",
       "unbranched: gamen 18",
       "unbranched: gitto 15",
-      "unbranched: happa 8",
       "unbranched: heni 6",
       "unbranched: hikisuu 5",
       "unbranched: hizuke 1",

@@ -70,7 +70,6 @@ use("gitto")
 use("gurafu")
 use("hadome")
 use("hannou")
-use("happa")
 use("hashiru")
 # waive B0016: zenbu is the facade, and depending on it means depending on heni
 use("heni")
@@ -263,8 +262,6 @@ test "every bidama in the distribution answers through this one import"
   ) == {data: {"hero" => {"id" => "2001"}}}
   assert touroku::visibility_of({}) == "private"
   assert chozou::kiibariu::versioned_key("o", "h", :order, 1) == "o:vh:order:1"
-  assert happa::key("aws_instance.web[3]") == {kind: :keyed, value: "3"}
-  assert happa::ref("aws_vpc", "main", "id") == "${aws_vpc.main.id}"
   assert gurafu::topo(gurafu::graph([%w[b c], %w[a b]], {})) == %w[a b c]
   assert bunsho::render(bunsho::parse("* a")) == unlines(["- a"])
   assert chozou::sutoriimu::api("s", "INFO") == "$JS.API.STREAM.INFO.s"

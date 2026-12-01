@@ -138,7 +138,7 @@ reuse census holds it.
 | views on every placement | `gamen`, `ugoki`, `kyasshu`, `burauza` | a view layer per placement |
 | wire, peers | `ibuki`, runtime `wire` | a new transport |
 | signatures, receipts | `shomei`, tameshi, receipts v2 | a new crypto layer |
-| tests, laws, differentials | `tesuto`, `okite`, `heni`, `happa` | per-feature harnesses |
+| tests, laws, differentials | `tesuto`, `okite`, `heni`, `shiryou/happa` (bidama-shiryou) | per-feature harnesses |
 
 ## 5. States and trust
 

@@ -627,3 +627,16 @@ test "a dangling reference is refused alone, its target's siblings render, and w
   assert faults(bad) == [:invalid]
   assert bad[:parts] == []
 end
+
+test "the reference helpers each answer alone"
+  assert names_in(nil) == []
+  assert names_in(%w[a b]) == %w[a b]
+  rule = refers(:writers, :bucket, :bucket)
+  assert rule == {from: :writers, field: :bucket, to: :bucket}
+  lost = entry(:writers, "lost", {bucket: "nowhere", arns: []})
+  b = entry(:bucket, "evidence", {})
+  assert dangling([rule], [b, lost]) ==
+    [[], [[:unknown_entry, "writers lost: no bucket nowhere"]]]
+  assert linked([rule], [b, lost])[:standing] == [b]
+  assert reserved_marks([b]) == [[]]
+end

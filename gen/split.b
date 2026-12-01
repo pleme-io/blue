@@ -401,6 +401,49 @@ def heni_rows(text, name)
   filter((l) -> heni_row?(l, name), split(text, line_break))
 end
 
+TOOL_SIGNS = [
+  ["git", ["\"git\"", "gitto"]],
+  ["duckdb", %w[duckdb kueri]],
+  ["openssh", ["\"ssh\""]],
+  ["curl", ["\"curl\""]],
+  ["llvmPackages.llvm", ["llvm-mc"]]
+]
+
+@doc """
+tools_for: the `tool(...)` rows of blue's root Bluefile a package's tests need, read from its source: a tool it runs by name, or the bidama that runs it for it (gitto runs git, kueri's end-to-end tests run duckdb).
+
+    tools_for("use(\"gitto\")") #=> ["git"]
+    tools_for("x = 1") #=> []
+"""
+def tools_for(source)
+  map(
+    (t) -> t[0],
+    filter((t) -> any?((sign) -> contains?(source, sign), t[1]), TOOL_SIGNS)
+  )
+end
+
+@doc """
+with_tools: a Bluefile with a `tool` row for each tool, after its `packages` row.
+
+    with_tools(unlines(["packages(\"bidamas\")", "x"]), ["git"]) #=> unlines(["packages(\"bidamas\")", "tool(\"git\")", "x"])
+"""
+def with_tools(text, tools)
+  rows = map((t) -> "tool(\"#{t}\")", tools)
+  join(
+    flat_map(
+      split(text, line_break),
+      fn(l)
+        if l == "packages(\"bidamas\")"
+          concat_lists([l], rows)
+        else
+          [l]
+        end
+      end
+    ),
+    line_break
+  )
+end
+
 @doc """
 heni_check?: the Bluefile row that runs heni, which a bidama with no mutations does not carry.
 
@@ -417,19 +460,38 @@ def heni_row?(line, name)
 end
 
 @doc """
-debt_rows: the test-beside debt rows blue records for one package, as the rows themselves.
+debt_rows: the test-beside debt blue records for one package, as rows: its untaken arms as they stand, and its untested definitions with every definition blue waives for it counted in, since a waiver names one definition no test reaches.
 
     debt_rows("      \"unbranched: a 1\",\n      \"unbranched: ab 2\"", "a") #=> ["unbranched: a 1"]
+    debt_rows("      \"untested: a 2\",\n    waive(\n      \"a::main\",", "a") #=> ["untested: a 3"]
 """
 def debt_rows(text, name)
-  map(
-    (l) -> before_first(after_first(trim(l), "\""), "\""),
-    filter((l) -> debt_row?(l, name), split(text, line_break))
+  ls = map(trim, split(text, line_break))
+  rows = map(
+    (l) -> before_first(after_first(l, "\""), "\""),
+    filter((l) -> debt_row?(l, name), ls)
+  )
+  untested_row = find_first((r) -> starts_with?(r, "untested: "), rows)
+  recorded = if untested_row.nil?
+    0
+  else
+    to_int(last(split(untested_row, " ")))
+  end
+  waived = count(filter((l) -> starts_with?(l, "\"#{name}::"), ls))
+  untested = recorded + waived
+  concat_lists(
+    filter((r) -> starts_with?(r, "unbranched: "), rows),
+    if untested > 0
+      ["untested: #{name} #{to_s(untested)}"]
+    else
+      []
+    end
   )
 end
 
 def debt_row?(line, name)
-  starts_with?(trim(line), "\"unbranched: #{name} ")
+  starts_with?(trim(line), "\"unbranched: #{name} ") or
+    starts_with?(trim(line), "\"untested: #{name} ")
 end
 
 @doc """
@@ -745,6 +807,17 @@ def extract(blue_root, name, dest, forge_bin, scrub)
       "git@github.com:pleme-io/#{repo_of(name)}.git"
     ),
     "remote"
+  )
+  source_text = join(
+    map(
+      read_file,
+      filter((p) -> ends_with?(p, ".b"), walk_dir(path_join(blue_root, pkg)))
+    ),
+    line_break
+  )
+  edit(
+    path_join(dest, "Bluefile"),
+    (t) -> with_tools(t, tools_for(source_text))
   )
   if not has_mutations
     edit(path_join(dest, "Bluefile"), (t) -> without_lines(t, heni_check?))

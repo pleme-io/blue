@@ -19,7 +19,8 @@ A malformed line is refused alone, named in the state, and never takes its
 valid siblings down with it.
 
 Substituters get the same split when TEHAI_SUBSTITUTERS_DECLARED names a
-file of URLs: each one's `nix-cache-info` is read with a short timeout, and
+file of URLs: an http one's `nix-cache-info` is read with a short timeout, an
+ssh-ng one gets the builder probe (its store answers the worker handshake), and
 the live ones are written as an `extra-substituters` line to a fragment
 nix.conf includes, so a peer cache that is down costs no lookup.
 
@@ -740,20 +741,40 @@ end
 
 @doc """
 substituter: A declared substituter: its URL as written (a `?priority=` query
-kept, since nix reads it), its host, and the base its `nix-cache-info` is read
-under, or a refusal naming the line.
+kept, since nix reads it), its host, and how it is probed: an http one by the
+base its `nix-cache-info` is read under, an ssh-ng one as the machine whose
+store must answer the worker handshake; or a refusal naming the line.
 
     get(substituter("http://cid:5001?priority=29"), :base) #=> "http://cid:5001"
 """
 def substituter(line)
   url = trim(line)
-  if (starts_with?(url, "http://") or starts_with?(url, "https://")) == false
-    {line: url, ok: false, why: "not an http:// or https:// URL: #{url}"}
+  if starts_with?(url, "ssh-ng://")
+    m = ssh_substituter_machine(url)
+    {line: url, ok: true, host: m[:host], transport: :ssh, machine: m}
+  elsif (starts_with?(url, "http://") or starts_with?(url, "https://")) == false
+    {
+      line: url,
+      ok: false,
+      why: "not an http://, https:// or ssh-ng:// URL: #{url}"
+    }
   else
     base = before_first(url, "?")
     host = before_first(after_first(base, "://"), "/")
-    {line: url, ok: true, host:, base:}
+    {line: url, ok: true, host:, base:, transport: :http}
   end
+end
+
+@doc """
+ssh_substituter_machine: The machine an ssh-ng substituter is probed as: its
+user and host, its `?ssh-key=` as the key and its `?remote-program=` as the
+far side's program, the same fields a machines-file line gives a builder.
+
+    ssh_substituter_machine("ssh-ng://root@cid?ssh-key=/k&priority=30")[:key] #=> "/k"
+"""
+def ssh_substituter_machine(url)
+  key = query_param(url, "ssh-key")
+  machine("#{url} - #{key or "-"}")
 end
 
 @doc """
@@ -785,14 +806,30 @@ def cache_info_argv(s, timeout_s, curl)
   ]
 end
 
+@doc """
+probe_substituter: [up?, detail] for one substituter: an ssh-ng one by the
+builder probe over `ssh`, an http one by its `nix-cache-info` over `curl`. A
+program that cannot start is a down substituter with the reason, never an
+uncaught error for the run.
+
+    probe_substituter(cache_target, 1, "", "ssh") #=> [false, "curl could not be started: "]
+"""
+def probe_substituter(s, timeout_s, curl, ssh)
+  if s[:transport] == :ssh
+    probe(s[:machine], timeout_s, ssh)
+  else
+    probe_cache_info(s, timeout_s, curl)
+  end
+end
+
 # waive B0083: integration debt recorded 2026-11-13: no test of this file declared kind: :integration reaches it yet
 @doc """
-probe_substituter: [up?, detail] for one substituter. A curl that cannot start
-is a down substituter with the reason, never an uncaught error for the run.
+probe_cache_info: [up?, detail] for an http substituter: up only when its
+`nix-cache-info` answers as a nix cache.
 
-    probe_substituter(cache_target, 1, "") #=> [false, "curl could not be started: "]
+    probe_cache_info(cache_target, 1, "") #=> [false, "curl could not be started: "]
 """
-def probe_substituter(s, timeout_s, curl)
+def probe_cache_info(s, timeout_s, curl)
   cap = exec_capture(*cache_info_argv(s, timeout_s, curl)) rescue nil
   if cap.nil?
     [false, "curl could not be started: #{curl}"]
@@ -824,7 +861,7 @@ fragment and the state. The state record is what it answers.
 
     procedure?(run_substituters) #=> true
 """
-def run_substituters(declared_path, live_path, state_path, timeout_s, curl)
+def run_substituters(declared_path, live_path, state_path, timeout_s, curl, ssh)
   now = now_ms
   declared = parse_substituters(read_or(declared_path, ""))
   good = filter((s) -> s[:ok], declared)
@@ -833,7 +870,9 @@ def run_substituters(declared_path, live_path, state_path, timeout_s, curl)
     filter((s) -> s[:ok] == false, declared)
   )
   checked = map(
-    (s) -> kakehashi::tehai::checked(s, probe_substituter(s, timeout_s, curl)),
+    fn(s)
+      kakehashi::tehai::checked(s, probe_substituter(s, timeout_s, curl, ssh))
+    end,
     good
   )
   states = kakehashi::tehai::states(checked, read_previous(state_path), now)
@@ -844,6 +883,7 @@ def run_substituters(declared_path, live_path, state_path, timeout_s, curl)
     declared: declared_path,
     live: live_path,
     curl:,
+    ssh:,
     machines: states,
     refused:
   }
@@ -972,7 +1012,8 @@ def main()
       c["substituters_live"],
       c["substituters_state"],
       c["timeout_s"],
-      c["curl"]
+      c["curl"],
+      c["ssh"]
     )
   end
   r
@@ -1223,19 +1264,56 @@ end
 test "probe_substituter is up only when the far side answers as a nix cache"
   dir = probe_dir("cache")
   up = fake_curl(dir, "up", "printf 'StoreDir: /nix/store\\nPriority: 30\\n'")
-  assert probe_substituter(cache_target, 1, up) ==
+  assert probe_substituter(cache_target, 1, up, "ssh") ==
     [true, "StoreDir: /nix/store"]
   page = fake_curl(dir, "page", "echo '<html>'")
-  assert first(probe_substituter(cache_target, 1, page)) == false
+  assert first(probe_substituter(cache_target, 1, page, "ssh")) == false
   down = fake_curl(
     dir,
     "down",
     "echo 'curl: (28) Connection timed out after 1001 milliseconds' >&2; exit 28"
   )
-  assert probe_substituter(cache_target, 1, down) ==
+  assert probe_substituter(cache_target, 1, down, "ssh") ==
     [false, "curl: (28) Connection timed out after 1001 milliseconds"]
-  assert probe_substituter(cache_target, 1, "/nonexistent/curl") ==
+  assert probe_substituter(cache_target, 1, "/nonexistent/curl", "ssh") ==
     [false, "curl could not be started: /nonexistent/curl"]
+  rm_rf(dir)
+end
+
+test "an ssh-ng substituter is probed as a builder: its user, host, key and remote program from the URL"
+  url = "ssh-ng://root@cid?ssh-key=/var/root/.ssh/nix_builder_ed25519&remote-program=/run/current-system/sw/bin/nix-daemon&priority=30"
+  s = substituter(url)
+  assert s[:ok] == true
+  assert s[:line] == url
+  assert s[:host] == "cid"
+  assert s[:transport] == :ssh
+  assert s[:machine][:user] == "root"
+  assert s[:machine][:key] == "/var/root/.ssh/nix_builder_ed25519"
+  assert s[:machine][:protocol] == :worker
+  assert remote_command(s[:machine]) ==
+    %w[/run/current-system/sw/bin/nix-daemon --stdio]
+  assert substituter("ssh-ng://cid")[:machine][:key].nil? == true
+  assert substituter("http://cid:5001")[:transport] == :http
+end
+
+test "probe_substituter takes an ssh-ng substituter live only on the worker handshake, never through curl"
+  dir = probe_dir("ssh-sub")
+  s = substituter("ssh-ng://root@cid?ssh-key=/k&priority=30")
+  seen = path_join(dir, "argv")
+  ssh = fake_ssh(
+    dir,
+    "ssh",
+    "echo \"$*\" > #{seen}; head -c 8 > /dev/null; #{worker_reply}"
+  )
+  assert probe_substituter(s, 2, "/nonexistent/curl", ssh) ==
+    [true, "worker protocol 1.38"]
+  argv = read_file(seen)
+  assert includes(argv, "-i /k root@cid nix-daemon --stdio") == true
+  quiet = fake_ssh(dir, "quiet", "exit 0")
+  assert first(probe_substituter(s, 2, "/nonexistent/curl", quiet)) == false
+  checked = [kakehashi::tehai::checked(s, [true, "worker protocol 1.38"])]
+  assert substituters_text(checked) ==
+    unlines(["extra-substituters = ssh-ng://root@cid?ssh-key=/k&priority=30"])
   rm_rf(dir)
 end
 
@@ -1248,7 +1326,8 @@ test "a substituter run end to end: a dead peer is left out and named in the sta
     path_join(dir, "substituters.conf"),
     path_join(dir, "substituters.json"),
     1,
-    "curl"
+    "curl",
+    "ssh"
   )
   assert read_file(path_join(dir, "substituters.conf")) == ""
   assert first(r[:machines])[:up] == false

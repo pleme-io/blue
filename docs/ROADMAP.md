@@ -141,12 +141,12 @@ tests and its acceptance check; edit the ledger, never this table.
 | Step | Work | Status | Depends on |
 |---|---|---|---|
 | S.T0 | the split tool: `blue/gen/split.b` (plan, consumers, declare, extract, retire) generating docs/SPLIT.md, and repo-forge's `bidama-repo` archetype (Bluefile, flake pinning blue by lock, catalog, coverage, heni, CI via substrate's nix-fleet, README) | planned | — |
-| S.P1 | split pilot: henkan, nezame and seimei leave blue end to end with the tool (history kept, repos declared, CI green), blue pins them as `source` rows and stays green, nix's consumer of nezame relocks; the N1 ratchet measured: derivations and wall time rebuilt by one leaf change, before and after | planned | S.T0 |
-| S.R0 | the earlier copies: bidama-chokkan, -fuuin, -hyouji, -houshi, -sendan, -shiryou, -todokede and -rigaku hold copies of blue's bidamas that blue kept editing; each is re-extracted from blue's newer copy by the tool, and the three family repos (houshi, hyouji, sendan) are deprecated, since no two bidamas change together (largest co-change Jaccard 0.14 over 647 commits since 2026-08-01); nix's `source("sendan")` moves to the per-bidama repos | planned | S.P1 |
+| S.P1 | split pilot: henkan, nezame and seimei leave blue end to end with the tool (history kept, repos declared, CI green), blue pins them as `source` rows and stays green, nix's consumer of nezame relocks; the N1 ratchet measured: derivations and wall time rebuilt by one leaf change, before and after | blocked | S.T0 |
+| S.C0 | the earlier copies: bidama-chokkan, -fuuin, -hyouji, -houshi, -sendan, -shiryou, -todokede and -rigaku hold copies of blue's bidamas that blue kept editing; each is re-extracted from blue's newer copy by the tool, and the three family repos (houshi, hyouji, sendan) are deprecated, since no two bidamas change together (largest co-change Jaccard 0.14 over 647 commits since 2026-08-01); nix's `source("sendan")` moves to the per-bidama repos | planned | S.P1 |
 | S.E0 | the compiled-in distribution follows the pins: blue-lang-pkg embeds the packages of blue's pinned `source` rows beside its own, so a Rust host (banken's `shinsatsu`, motenashi) resolves a moved bidama with no BLUE_PATH | planned | S.P1 |
 | S.G0 | one search across the estate: blue's generated views (CATALOG, arika SNAPSHOT, word-shapes, verb tables, REFERENCE, kitei) and arika read every pinned bidama repo, so moving a bidama blue's programs reach changes no answer | planned | S.P1 |
 | S.M0 | the maintenance cycle: formigueiro and tend bump `blue` in every bidama repo on a cadence (`nix flake update blue`, `blue lock .`), each repo's own CI decides, and blue bumps its source pins with `blue lock .`; a corpus-wide rewrite (HANGI M0) runs across the estate | planned | S.P1 |
-| S.B1a | split batch: leaves blue's programs do not reach: keiyu saishikou chokkan gurafu koutei ugoki touroku | planned | S.P1, S.R0 |
+| S.B1a | split batch: leaves blue's programs do not reach: keiyu saishikou chokkan gurafu koutei ugoki touroku | planned | S.P1, S.C0 |
 | S.B1b | split batch: leaves blue's programs do not reach: shinsatsu utsushi shuusei shinchoku angou kurasuta ongaku | planned | S.B1a, S.E0 |
 | S.B1c | split batch: leaves blue's programs do not reach: toride chozou koubou todokede toriyose | planned | S.B1b |
 | S.B1d | split batch: leaves blue's programs reach: fuuin junni umu hannou kitei burauza sabi heni | planned | S.B1c, S.G0 |
@@ -165,7 +165,7 @@ tests and its acceptance check; edit the ledger, never this table.
 | S.Z | blue/bidamas is empty and the gate is on: zenbu (the facade) moves last, and blue's flake check and prepush refuse any `bidamas/` directory and any Bluefile `packages` declaration in the repository | planned | S.B12 |
 | L.U0 | `blue arika prefix`: the ranked vocabulary prefix and its hash | planned | — |
 | L.U1 | canonical chunks: `format(def)` per fact row, keyed by `def_hash` | planned | — |
-| L.U3 | the development task set: grow blue's `eval/` harness (10 tasks, a scorer, a census ratchet) with infrastructure tasks, sized by a power calculation, including a timed newcomer task | planned | H.R0 |
+| L.U3 | the development task set: grow blue's `eval/` harness (10 tasks, a scorer, a census ratchet) with infrastructure tasks, sized by a power calculation, including a timed newcomer task | planned | H.D0 |
 | L.E1 | LSP tier 1: reachable-with-import words, record fields, idiom snippets | planned | L.U0 |
 | L.E2 | code action "this is a known word" | planned | — |
 | L.E3 | LSP tier 2: completion from a known definition's shape (exact, renamed or wrapped) | deferred | H.U4, H.U5, L.E1 |

@@ -386,7 +386,9 @@ rules.
 Before any capability is coded, fix its plan in writing: the reuse map (read from source; move,
 never copy), the shape (adopt what existing implementations agree on), the idioms, and the
 dependency order. **Blue bends to the pattern:** boilerplate in a blue program means blue is
-missing a word, so add the form, macro or primitive. The
+missing a word, so add the form, macro or primitive. **The vocabulary carries the meaning**,
+a hard goal: every line of a blue program reads in its domain's words, and the mechanics live
+inside words. A line a domain reader cannot follow is a missing word; add the word. The
 loop (plan, build, test, ancestry, DuckDB analysis, promote) is the `blue-development-cycle` skill.
 
 ### Speed: blue decides, Rust carries

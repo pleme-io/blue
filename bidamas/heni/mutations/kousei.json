@@ -36,9 +36,9 @@
     "replace": "    {standing: es, refusals: []},\n    range(0, 1)\n"
   },
   {
-    "name": "a refers kind is refused under another fault",
+    "name": "the rules ride inside the renderers map",
     "file": "kousei.b",
-    "find": "        [refuse(:invalid, e, \"refers holds the reference rules, never a kind\")]\n",
-    "replace": "        [refuse(:refused, e, \"refers holds the reference rules, never a kind\")]\n"
+    "find": "  links = linked(names_in(rules), j[:accepted])\n",
+    "replace": "  links = linked(names_in(renderers[:refers]), j[:accepted])\n"
   }
 ]

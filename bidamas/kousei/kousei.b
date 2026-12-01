@@ -373,7 +373,7 @@ def linked(rules, es)
 end
 
 @doc """
-reserved_marks: For each entry, a refusal when its kind is `refers`, the renderers key that holds the reference rules.
+reserved_marks: For each entry, a refusal when its kind is `refers`. `render` no longer calls it, since its rules are their own parameter and `refers` is an ordinary kind; a host that still keeps rules in its renderers map applies it itself.
 
     reserved_marks([entry(:refers, "x", {})]) #=> [[[:invalid, "refers x: refers holds the reference rules, never a kind"]]]
 """
@@ -391,15 +391,14 @@ def reserved_marks(es)
 end
 
 @doc """
-render: The capability shape in one word: the declaration judged against `schema`, each reference rule in `renderers[:refers]` checked, and each standing entry rendered by `renderers[kind]` as `(entry, judged)` into a list of parts. `judged` holds only the standing entries, so `of_kind` reads siblings. A kind with no renderer renders nothing; every refusal is scoped to its entry.
+render: The capability shape in one word: the declaration judged against `schema`, each reference rule in `rules` (one `refers` rule or a list, none when absent) checked, and each standing entry rendered by `renderers[kind]` as `(entry, judged)` into a list of parts. `judged` holds only the standing entries, so `of_kind` reads siblings. A kind with no renderer renders nothing; every refusal is scoped to its entry.
 
     render(schema_fixture, [], {}) #=> {parts: [], refusals: []}
+    render(store_schema, [], {}, store_rules) #=> {parts: [], refusals: []}
 """
-def render(schema, declaration, renderers)
+def render(schema, declaration, renderers, rules?)
   j = judge(schema, declaration)
-  rules = names_in(renderers[:refers])
-  reserved = reserved_marks(j[:accepted])
-  links = linked(rules, standing(j[:accepted], reserved))
+  links = linked(names_in(rules), j[:accepted])
   view = assoc(j, :accepted, links[:standing])
   {
     parts: flat_map(
@@ -413,11 +412,7 @@ def render(schema, declaration, renderers)
         end
       end
     ),
-    refusals: append(
-      j[:refusals],
-      flat_map(reserved, (r) -> r),
-      links[:refusals]
-    )
+    refusals: append(j[:refusals], links[:refusals])
   }
 end
 
@@ -551,9 +546,9 @@ def store_schema()
 end
 
 @doc """
-store_renderers: The render tests' renderers: a bucket lists its writers' ARNs, a mirror counts the standing mirrors, and two reference rules.
+store_renderers: The render tests' renderers: a bucket lists its writers' ARNs and a mirror counts the standing mirrors.
 
-    size(store_renderers[:refers]) #=> 2
+    size(map_entries(store_renderers)) #=> 2
 """
 def store_renderers()
   {
@@ -564,14 +559,23 @@ def store_renderers()
       )
       append([name_of(b)], flat_map(mine, (w) -> value_of(w)[:arns]))
     end,
-    mirror: (m, j) -> ["mirror #{name_of(m)} of #{size(of_kind(j, :mirror))}"],
-    refers: [refers(:writers, :bucket, :bucket), refers(:mirror, :of, :writers)]
+    mirror: (m, j) -> ["mirror #{name_of(m)} of #{size(of_kind(j, :mirror))}"]
   }
+end
+
+@doc """
+store_rules: The render tests' reference rules: writers name a bucket, and mirrors name writers.
+
+    size(store_rules) #=> 2
+"""
+def store_rules()
+  [refers(:writers, :bucket, :bucket), refers(:mirror, :of, :writers)]
 end
 
 test "an empty declaration renders nothing and refuses nothing"
   assert render(schema_fixture, [], {}) == {parts: [], refusals: []}
-  assert render(store_schema, [], store_renderers) == {parts: [], refusals: []}
+  assert render(store_schema, [], store_renderers, store_rules) ==
+    {parts: [], refusals: []}
 end
 
 test "an identity renderer gives the accepted entries, and a kind with no renderer gives nothing"
@@ -593,7 +597,8 @@ test "a renderer reads its standing siblings through the judged view"
       entry(:writers, "ci", {bucket: "evidence", arns: ["arn:c"]}),
       entry(:mirror, "copy", {of: %w[box ci]})
     ],
-    store_renderers
+    store_renderers,
+    store_rules
   )
   assert r[:parts] ==
     ["evidence", "arn:a", "arn:b", "arn:c", "scratch", "mirror copy of 1"]
@@ -613,7 +618,8 @@ test "a dangling reference is refused alone, its target's siblings render, and w
       entry(:writers, "late", {bucket: "gone", arns: ["arn:g"]}),
       off(:bucket, "gone")
     ],
-    store_renderers
+    store_renderers,
+    store_rules
   )
   assert r[:parts] == ["evidence", "arn:a", "mirror solo of 1"]
   assert map(kyohi::why, r[:refusals]) ==
@@ -623,9 +629,16 @@ test "a dangling reference is refused alone, its target's siblings render, and w
       "mirror copy: no writers lost"
     ]
   assert faults(r) == %i[unknown_entry unknown_entry unknown_entry]
-  bad = render({refers: :open}, [entry(:refers, "x", {})], {})
-  assert faults(bad) == [:invalid]
-  assert bad[:parts] == []
+end
+
+test "an entry of kind refers renders like any other kind"
+  r = render(
+    {refers: :open, bucket: :open},
+    [entry(:refers, "x", {to: "evidence"}), entry(:bucket, "evidence", {})],
+    {refers: (e, _) -> ["refers #{name_of(e)}"]},
+    [refers(:refers, :to, :bucket)]
+  )
+  assert r == {parts: ["refers x"], refusals: []}
 end
 
 test "the reference helpers each answer alone"

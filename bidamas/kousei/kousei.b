@@ -312,6 +312,11 @@ def refers(from_kind, key, to_kind)
   {from: from_kind, field: key, to: to_kind}
 end
 
+@doc """
+names_in: A field's value as a list of names: nothing when absent, the list when it is one, else the one name.
+
+    names_in("a") #=> ["a"]
+"""
 def names_in(v)
   if v.nil?
     []
@@ -322,6 +327,11 @@ def names_in(v)
   end
 end
 
+@doc """
+dangling: For each entry, a refusal per name it refers to that no entry of the rule's target kind in `es` holds.
+
+    dangling([], []) #=> []
+"""
 def dangling(rules, es)
   map(
     fn(e)
@@ -362,6 +372,11 @@ def linked(rules, es)
   )
 end
 
+@doc """
+reserved_marks: For each entry, a refusal when its kind is `refers`, the renderers key that holds the reference rules.
+
+    reserved_marks([entry(:refers, "x", {})]) #=> [[[:invalid, "refers x: refers holds the reference rules, never a kind"]]]
+"""
 def reserved_marks(es)
   map(
     fn(e)
@@ -519,6 +534,11 @@ test "zipped joins two lists of marks position by position"
   assert zipped([[1], []], [[2], [3]]) == [[1, 2], [3]]
 end
 
+@doc """
+store_schema: A schema the render tests use: buckets, writers that name a bucket, and mirrors that name writers.
+
+    size(map_entries(store_schema)) #=> 3
+"""
 def store_schema()
   {
     bucket: [field(:locked, flag)],
@@ -530,6 +550,11 @@ def store_schema()
   }
 end
 
+@doc """
+store_renderers: The render tests' renderers: a bucket lists its writers' ARNs, a mirror counts the standing mirrors, and two reference rules.
+
+    size(store_renderers[:refers]) #=> 2
+"""
 def store_renderers()
   {
     bucket: fn(b, j)

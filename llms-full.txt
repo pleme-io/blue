@@ -4044,6 +4044,11 @@ with `packages("bidamas")`, its lock, the stub `flake.nix`, the code and tests
 in `bidamas/NAME/NAME.b`, and `main.b` calling it. `blue new --bidama NAME`
 writes a package alone, inside a distribution's directory.
 
+**A bidama is a leaf:** its own repository, its own lock pinning a released blue and its
+dependencies, its own release cadence, gates and blast radius, like a Terragrunt unit. A
+change rebuilds and re-tests only its dependents, and the dependency graph stays acyclic. A
+new shared bidama starts as a new repository, never as a directory inside blue.
+
 A bidama may be a tree: `use("thing/sub")` loads that level and everything
 below it, and `thing::sub::waka::x` is also `sub::waka::x` and `waka::x`.
 [`docs/NAMESPACES.md`](docs/NAMESPACES.md#a-bidama-is-a-tree), "A bidama is a tree", has the whole

@@ -1657,6 +1657,23 @@ def rewrites_of_key(doc, key)
 end
 
 @doc """
+expected_beat: the beat, ok when the overlay is off by design: under a full tunnel that blocks egress, with carry off, the refusal is the mode the operator chose, so it reads as expected rather than failed. A failed route command, any other answer, or `expected` false leaves the beat as it is.
+
+    expected_beat({verdict: "failed", detail: "overlay none: x"}, {kind: :refused, reason: :enforcement_blocks_egress}, [], true) #=> {verdict: "ok", detail: "expected: overlay none: x"}
+    expected_beat({verdict: "failed", detail: "d"}, {kind: :refused, reason: :enforcement_blocks_egress}, [], false)[:verdict] #=> "failed"
+"""
+def expected_beat(b, o, failed, expected)
+  if expected == true and
+      is_empty(failed) and
+      o[:kind] == :refused and
+      o[:reason] == :enforcement_blocks_egress
+    assoc(assoc(b, :verdict, "ok"), :detail, "expected: #{b[:detail]}")
+  else
+    b
+  end
+end
+
+@doc """
 churn_beat: the beat, degraded when the overlay restarted `limit` or more times in the last hour: the network keeps changing (a dual-WAN that switches, a tunnel that flaps), and every restart drops the overlay for a moment. A beat already failed or degraded stays as it is.
 
     churn_beat({verdict: "ok", detail: "bypass"}, [1, 2, 3, 4], 4)[:verdict] #=> "degraded"
@@ -1693,7 +1710,7 @@ def read_applied(path)
 end
 
 @doc """
-tunables: the settings ukai reads through settei: whether peer endpoints join the bypass; whether blocked egress under a full tunnel carries the overlay through the tunnel instead of refusing (UKAI_CARRY, off by default); how many losses of its routes inside the window refuse the bypass until the window passes; whether a settled network change restarts the overlay, after how many runs and how long after the last restart, how many restarts in an hour degrade the beat, and the systemctl that does it on nixos (UKAI_PEER_ENDPOINTS, UKAI_REWRITE_LIMIT, UKAI_REWRITE_WINDOW_S, UKAI_RESTART_ON_CHANGE, UKAI_SETTLE_RUNS, UKAI_RESTART_COOLDOWN_S, UKAI_RESTART_ALARM_PER_HOUR, UKAI_SYSTEMCTL).
+tunables: the settings ukai reads through settei: whether peer endpoints join the bypass; whether blocked egress under a full tunnel carries the overlay through the tunnel instead of refusing (UKAI_CARRY, off by default); whether that refusal reads as an expected mode in the beat rather than a failure (UKAI_BLOCKED_EGRESS_EXPECTED, on by default); how many losses of its routes inside the window refuse the bypass until the window passes; whether a settled network change restarts the overlay, after how many runs and how long after the last restart, how many restarts in an hour degrade the beat, and the systemctl that does it on nixos (UKAI_PEER_ENDPOINTS, UKAI_REWRITE_LIMIT, UKAI_REWRITE_WINDOW_S, UKAI_RESTART_ON_CHANGE, UKAI_SETTLE_RUNS, UKAI_RESTART_COOLDOWN_S, UKAI_RESTART_ALARM_PER_HOUR, UKAI_SYSTEMCTL).
 
     tunables["rewrite_limit"] #=> 3
 """
@@ -1701,6 +1718,7 @@ def tunables()
   {
     "peer_endpoints" => true,
     "carry" => false,
+    "blocked_egress_expected" => true,
     "rewrite_limit" => 3,
     "rewrite_window_s" => 900,
     "restart_on_change" => true,
@@ -1741,6 +1759,7 @@ def config()
     priority: to_int(getenv("UKAI_PRIORITY", "5200")),
     peers: tuned["peer_endpoints"],
     carry: tuned["carry"],
+    blocked_egress_expected: tuned["blocked_egress_expected"],
     rewrite_limit: tuned["rewrite_limit"],
     rewrite_window_ms: tuned["rewrite_window_s"] * 1000,
     restart_on_change: tuned["restart_on_change"],
@@ -1954,12 +1973,17 @@ def run(cfg)
         path_join(path_dirname(cfg2[:state_path]), "beat.json"),
         json_stringify(
           churn_beat(
-            beat(
-              s,
+            expected_beat(
+              beat(
+                s,
+                o,
+                record[:failed],
+                now,
+                poll_of(as_json(last, "checked_ms"), now)
+              ),
               o,
               record[:failed],
-              now,
-              poll_of(as_json(last, "checked_ms"), now)
+              cfg2[:blocked_egress_expected]
             ),
             restarts,
             cfg2[:restart_alarm]
@@ -2727,6 +2751,23 @@ test "the beat fails when the overlay reaches nothing or is down, names why, and
   assert poll_of(1000, 121_000) == 120
   assert poll_of(1000, 121_001) == 121
   assert poll_of(9000, 1000) == 30
+end
+
+test "blocked egress with carry off is an expected mode: the beat reads ok and says so; a failed command, another refusal or the setting off keeps it failed"
+  corp = {overlay: :none, corp: :full, enforcement: :egress_blocked}
+  o = refused(:enforcement_blocks_egress)
+  b = beat(corp, o, [], 5, 30)
+  assert b[:verdict] == "failed"
+  e = expected_beat(b, o, [], true)
+  assert e[:verdict] == "ok"
+  assert e[:detail] ==
+    "expected: overlay none: refused:enforcement_blocks_egress (corp full, enforcement egress_blocked)"
+  assert expected_beat(b, o, [], false) == b
+  assert expected_beat(b, o, ["route: x"], true) == b
+  assert expected_beat(b, refused(:no_physical_gateway), [], true) == b
+  assert expected_beat(b, noop(:overlay_down), [], true) == b
+  assert tunables["blocked_egress_expected"] == true
+  assert tunables["carry"] == false
 end
 
 test "the state and the beat are written whole, and a path that cannot be written raises unwritable"

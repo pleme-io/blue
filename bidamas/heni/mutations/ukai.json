@@ -316,5 +316,29 @@
     "file": "ukai.b",
     "find": "  lost_hosts = if routes_ok and not is_empty(gw_addr)\n",
     "replace": "  lost_hosts = if routes_ok\n"
+  },
+  {
+    "name": "blocked egress never reads as expected",
+    "file": "ukai.b",
+    "find": "  if expected == true and\n",
+    "replace": "  if expected == :never and\n"
+  },
+  {
+    "name": "a failed route command reads as expected",
+    "file": "ukai.b",
+    "find": "      is_empty(failed) and\n",
+    "replace": "      true and\n"
+  },
+  {
+    "name": "every refusal reads as expected",
+    "file": "ukai.b",
+    "find": "      o[:reason] == :enforcement_blocks_egress\n    assoc(",
+    "replace": "      true\n    assoc("
+  },
+  {
+    "name": "the run ignores the expected setting",
+    "file": "ukai.b",
+    "find": "    \"blocked_egress_expected\" => true,\n",
+    "replace": "    \"blocked_egress_expected\" => false,\n"
   }
 ]

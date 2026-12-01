@@ -26,6 +26,14 @@ it, where you write it, and pays for nothing else. Every blue word (bidama,
 waku, mondou, the blueshift) maps to the concept you already know in
 [the glossary](docs/GLOSSARY.md).
 
+One canonical form per idea also makes blue efficient for language models:
+code written in few forms and shared words is short to send, easy to cache
+and retrieve, and checked by `blue check` before it is used. Blue's syntax
+evolves by measurement: a change is kept only when a fixed task benchmark
+shows it equal or better, and it ships as a mechanical rewrite of every blue
+program, proved equivalent definition by definition, so the corpus never
+holds two spellings of one thing.
+
 A file is a program, a library and its tests at once:
 
 ```blue file=words.b

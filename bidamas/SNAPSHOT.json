@@ -1,4 +1,4 @@
-{"blind":[],"definitions":7183,"format":"arika/1","leaves":7183,"repo":"blue","shape_root":"b3:cf58453d76a0b7a3ad4c348512f9806115527c5306c7486f542b35362f2205ad","shapes":6791,"snapshot_root":"b3:07231e6606494078f29a2dd821cfaca70e6bbd70d3c33db5a8aafc7acacf6984","units":[
+{"blind":[],"definitions":7183,"format":"arika/1","leaves":7183,"repo":"blue","shape_root":"b3:cf58453d76a0b7a3ad4c348512f9806115527c5306c7486f542b35362f2205ad","shapes":6791,"snapshot_root":"b3:99d77fdd2cacd7727510fba63603c4559781303ee80583ec73777edbb85c495b","units":[
 {"leaves":65,"package":"angou","unit_root":"b3:49f77ab265307cd363b0bca70bbb7281e2a64bc6a45356bfda59110e0b5769e0"},
 {"leaves":23,"package":"baito","unit_root":"b3:34127a980490de711ac0f1ef70cd1c7fee562359f02b7cdd8e402e7bce50fd49"},
 {"leaves":101,"package":"bunsho","unit_root":"b3:545128f18e1064aba9c75b49694d8311dac005b5df0bfe4ced5ab583b0408e67"},
@@ -59,7 +59,7 @@
 {"leaves":84,"package":"koubou/kikagaku","unit_root":"b3:2b6cdfbbd863626e720e1999aa8e50b89339493c485360735a5e916104fd6e42"},
 {"leaves":82,"package":"koubou/rittai","unit_root":"b3:5395b3e44ed3492d305106d564373adce9450a4834a71e3f1b3aa5055b948fa0"},
 {"leaves":43,"package":"koubou/zumen","unit_root":"b3:40021be74a309680a1deaf92fd1873d20f59cf47aedfa51ee1f4a1dbfed87daf"},
-{"leaves":40,"package":"kousei","unit_root":"b3:17f6a1ffa669c8fd187d5cc6f8b0c9ee440df10614f720af0286c53b825405e6"},
+{"leaves":40,"package":"kousei","unit_root":"b3:ca2d68e7442ed0aa016de8498b2d9518d1b0043f93f1994e32f4e4a821d3b444"},
 {"leaves":30,"package":"koutei","unit_root":"b3:147674704402f14746522f9086904a2e55b96486ea8800d0f656102af3f947a9"},
 {"leaves":203,"package":"kueri","unit_root":"b3:152a1c0b11c1c358de4607abd1a65dcdde31749d3b040ffde2831ce308223e6d"},
 {"leaves":1,"package":"kurasuta","unit_root":"b3:75b028f37ddac67aa40582f1195cbef0f308c6d8262eb464a79c9cda6344507d"},

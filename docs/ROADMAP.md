@@ -191,6 +191,16 @@ tests and its acceptance check; edit the ledger, never this table.
 | L.ML3 | idiom notes: code whose surprisal under ML1 or whose shape is rare gets an information-level LSP note, never a gate | deferred | L.ML1 |
 | L.ML4 | retrieval ranking for tiers 4-6, learned from accept and reject receipts | deferred | L.ML0, L.Q5 |
 | L.ML5 | the model registry and evaluation harness: version, offline score, benchmark gate, serving switch with an off value | deferred | L.ML0 |
+| L.RT1 | runtime baselines: message-send cost by payload size (deep copy today, shared `Arc` strings), hot-loop cost with and without the reduction check, process spawn cost, as ratchet files | planned | — |
+| L.RT2 | the seam surface: typed per-zone settings `send`, `preempt`, `contain`, `share` with named values, declared per bidama, process or declaration, checked, and shown by `blue shift` | planned | — |
+| L.RT3 | move-on-send: a value proven unique moves to the receiver with no copy (`send: move`), and the sender can no longer reach it | planned | L.RT2 |
+| L.RT4 | frozen shared values: `freeze` makes a value deeply immutable and shares it across processes by reference (`send: frozen`), like BEAM's refc binaries; strings already share | planned | L.RT2 |
+| L.RT5 | per-process arenas (sumika proper): each process allocates in its own region, a process exit frees it in O(1), and nothing outside the process points into it | planned | L.RT3, L.RT4 |
+| L.RT6 | cheap reduction checks in compiled code (a counter decrement and a branch per loop back-edge and call) and their elision for loops the checker proves bounded (`preempt: elided`) | planned | L.RT1 |
+| L.RT7 | starvation and fairness: one process in a tight loop never delays a sibling past its slice; native or unchecked code is the declared seam | planned | L.RT6 |
+| L.RT8 | crash containment: a panic or a typed crash ends only its process, frees its state, and leaves no leaked or poisoned shared state; FFI runs as `contain: port` (another OS process) or `contain: wasm` | planned | L.RT2 |
+| L.RT9 | cheap spawn: the standard library image is frozen once and shared by every process, so a spawn copies nothing but its own globals | planned | L.RT4 |
+| L.RT10 | `contain: wasm` placement for a process: a WASM instance with fuel metering and hard memory isolation, at a copy cost (the Lunatic model, through placement) | planned | L.RT2, L.RT8 |
 <!-- kouteihyou:end -->
 
 **Next action:** the first `planned` step in the table whose dependencies are all `done`.

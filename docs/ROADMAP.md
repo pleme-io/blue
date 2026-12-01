@@ -145,14 +145,19 @@ except L.M0 and L.P12, which follow the freeze rules for blue-core):
 | L.U1 | one canonical chunk per definition, keyed by `def_hash` | a chunk re-parses to its own hash |
 | L.M0 | corpus-wide migrate: every repo with a Bluefile rewritten in one pass, each definition proved equivalent (equal `def_hash`, an equal lowered tree with its okite law, or an equal shape plus a test differential) | a second pass changes nothing; a non-equivalent rewrite is refused |
 | L.P9 | LSP latency ratchet, then incremental sync | p95 completion latency is measured and may only fall |
-| L.P12 | `blue(">= x")` and `edition` in the Bluefile; `blue migrate --edition` | a too-old blue names the version it needs |
+| L.P12 | first: an old blue names the version a Bluefile needs and how to get it; then `blue(">= x")` and `edition` in the Bluefile, `blue` uses or fetches the required version, and `blue migrate --edition` | a too-old blue names the version it needs and the command to get it |
 | L.P6 | running untrusted blue: a wall-clock bound, an isolated worker, no network (authority from H13 and H16) | an infinite loop ends at the bound; a network call is refused |
 | L.P8 | the public editor kit: `editors/` for nvim, helix, kakoune and vim generated from one declaration | each editor starts `blue lsp` on a clean machine |
 | L.P7 | install without nix: signed static binaries and a brew tap | waits on the H10 production key |
+| L.N1 | per-bidama derivations rebuild only their dependents; ratchets on derivations rebuilt per one-bidama change and on regen wall time | a change to a leaf bidama no longer rebuilds `blue-lang-pkg` |
+| L.N2 | every prepush check also runs in `blue check` and as an LSP diagnostic with a code action (a `@doc` stub, a test naming a helper, the replacement word) | each code action clears its diagnostic; prepush only confirms |
+| L.N3 | every bidama name and B-code shows its English gloss in completion, hover and diagnostics; `blue explain NAME\|Bxxxx`; a generated glossary | a name with no gloss fails the gate |
+| L.N4 | a timed newcomer task, install to a green `blue test`, per release | time to first green may only fall |
 | L.L0 | the receipt gate: a change to the grammar spec, `okite`, the rule registry or the fmt laws carries a benchmark receipt or a waiver naming a world-fact | a rule change with neither is refused in CI |
 | L.E1-E4 | completion tiers in `blue lsp`: words reachable with an import, a "known word" code action, retrieval, model completion validated by `blue check` before it is offered | every offer passes `blue check` |
 
-**Next action: L.P1 and L.P4** (no dependency between them).
+**Next action: L.P1 and L.P4** (no dependency between them), then L.N1, L.N2 and L.P12's first
+step: they slow or surprise every other step.
 
 ## The engagement (parallel, time-boxed)
 

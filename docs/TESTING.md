@@ -409,10 +409,14 @@ A check answers one of two questions, and the answer places it:
 The land is the releasing flow, and its pre-merge checks are its ship tier: it
 fits ten minutes of wall time (blackmatter-pleme `ci-tiers.md`). The `budget`
 job of `ci.yml` (`gen/land.b --budget`) measures each land from its run's
-creation to its last ship job and refuses one past the `ci-wall: land` row of
+creation to its last ship job against the `ci-wall: land` row of
 `gen/ci-budget.baseline`, 600 s; the row is a hadome ledger, so it may only fall
-unless a typed receipt raises it. Off: the repository variable
-`BLUE_LAND_BUDGET=off`.
+unless a typed receipt raises it. It prints one line, `ci-wall land <s> budget
+600 enforce <bool> verdict <within|over|blind>`, and appends it to the step
+summary for telemetry. It refuses a land only while `nix/check-tiers.nix`
+declares `budget.enforce = true`; the default is false (operator, 2026-12-01:
+every land lands while the ship tier still takes 35 to 45 min), so today it
+reports. Off: the repository variable `BLUE_LAND_BUDGET=off`.
 
 The assurance tier is `nix/check-tiers.nix`'s `assurance` entry: `checks`
 names its checks, and `enable`, false, is the one switch. While it is off the

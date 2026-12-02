@@ -2131,9 +2131,82 @@ def budget_verdict(wall, rows)
 end
 
 @doc """
+budget_enforce_of: Whether the budget refuses a land, from `nix/check-tiers.nix`'s
+`budget` entry: only `enforce = true` does. Absent or unread, the gate reports.
+
+    budget_enforce_of({"enforce" => true}) #=> true
+    budget_enforce_of({"enforce" => false}) #=> false
+    budget_enforce_of(nil) #=> false
+"""
+def budget_enforce_of(budget)
+  not budget.nil? and budget["enforce"] == true
+end
+
+@doc """
+budget_enforce: `budget_enforce_of` read from the project at root, and why when
+the declaration could not be read (the gate then reports and says so).
+"""
+def budget_enforce(root)
+  file = path_join(root, "nix/check-tiers.nix")
+  read = exec_capture("nix", "eval", "--json", "--file", file, "budget") rescue
+    nil
+  if read.nil? or status_of(read) != 0
+    {
+      enforce: false,
+      blind: "#{file} could not be read, so the budget only reports"
+    }
+  else
+    {enforce: budget_enforce_of(json_read(stdout_of(read))), blind: nil}
+  end
+end
+
+@doc """
+budget_exit: The budget job's exit code: a land within its budget passes, and
+one past it fails only while the declaration enforces the budget; otherwise the
+gate reports and the land goes on.
+
+    budget_exit(nil, true) #=> 0
+    budget_exit("past its budget", false) #=> 0
+    budget_exit("past its budget", true) #=> 1
+"""
+def budget_exit(why, enforce)
+  if not why.nil? and enforce
+    1
+  else
+    0
+  end
+end
+
+@doc """
+budget_line: The record the budget job writes for telemetry: one line,
+`ci-wall land <seconds> budget <seconds> enforce <bool> verdict <within|over|blind>`,
+on stdout and appended to the step summary.
+
+    budget_line(700, 600, false) #=> "ci-wall land 700 budget 600 enforce false verdict over"
+    budget_line(nil, 600, true) #=> "ci-wall land blind budget 600 enforce true verdict blind"
+"""
+def budget_line(wall, limit, enforce)
+  verdict = if wall.nil?
+    "blind"
+  elsif wall > limit
+    "over"
+  else
+    "within"
+  end
+  shown = if wall.nil?
+    "blind"
+  else
+    to_s(wall)
+  end
+  "ci-wall land #{shown} budget #{to_s(limit)} enforce #{to_s(enforce)} verdict #{verdict}"
+end
+
+@doc """
 budget: ci.yml's budget job on a land: measure the ship tier's wall time from
-the run's jobs and refuse the land when it exceeds the budget `budget_file`
-records. Off: the repository variable BLUE_LAND_BUDGET=off skips the job.
+the run's jobs against the budget `budget_file` records, print it and append it
+to the step summary. A land past it fails only while `nix/check-tiers.nix`
+declares `budget.enforce = true`; with false (the default) the gate reports.
+Off: the repository variable BLUE_LAND_BUDGET=off skips the job.
 """
 def budget(id)
   read = net(
@@ -2153,14 +2226,30 @@ def budget(id)
   else
     ship_wall(run["created"], run["jobs"])
   end
-  why = budget_verdict(wall, hadome::parse(read_file(budget_file)))
+  rows = hadome::parse(read_file(budget_file))
+  why = budget_verdict(wall, rows)
+  declared = budget_enforce(".")
+  line = budget_line(
+    wall,
+    hadome::recorded(rows, "ci-wall", "land") or 0,
+    declared[:enforce]
+  )
+  write_stdout(unlines([line]))
+  summary = getenv("GITHUB_STEP_SUMMARY", "")
+  if summary != ""
+    append_file(summary, unlines([line]))
+  end
+  if not declared[:blind].nil?
+    say(declared[:blind])
+  end
   if why.nil?
     say("the ship tier took #{to_s(wall)} s, within its budget")
-    0
-  else
+  elsif declared[:enforce]
     say(why)
-    1
+  else
+    say("report only (nix/check-tiers.nix budget.enforce = false): #{why}")
   end
+  budget_exit(why, declared[:enforce])
 end
 
 @doc """
@@ -4121,6 +4210,17 @@ test "a land past its budget is red, one within it is not, and a wall that could
     0,
     [{"name" => "ci / check / flake-check 3/10", "done" => 601}]
   ) == 601
+end
+
+test "a land past its budget passes while the budget only reports, and fails once it is enforced"
+  over = budget_verdict(2400, hadome::parse("ci-wall: land 600"))
+  assert budget_exit(over, budget_enforce_of({"enforce" => false})) == 0
+  assert budget_exit(over, budget_enforce_of(nil)) == 0
+  assert budget_exit(over, budget_enforce_of({"enforce" => true})) == 1
+  assert budget_exit(nil, budget_enforce_of({"enforce" => true})) == 0
+  assert budget_exit(budget_verdict(nil, []), true) == 1
+  assert budget_line(2400, 600, false) ==
+    "ci-wall land 2400 budget 600 enforce false verdict over"
 end
 
 test "the repository's land budget is the ten minutes of the releasing flow"

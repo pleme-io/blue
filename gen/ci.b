@@ -300,8 +300,9 @@ end
 
 @doc """
 budget_job: On a land, the budget gate: once every ship job before it is green,
-`gen/land.b --budget` measures the ship tier's wall time and refuses the land
-past the budget `gen/ci-budget.baseline` records. A ship job skipped by its own
+`gen/land.b --budget` measures the ship tier's wall time against the budget
+`gen/ci-budget.baseline` records, and refuses a land past it only while
+`nix/check-tiers.nix` declares `budget.enforce = true`. A ship job skipped by its own
 switch does not skip the gate. Off: BLUE_LAND_BUDGET=off.
 
     budget_job(["blue", "check"])["needs"] #=> ["blue", "check"]

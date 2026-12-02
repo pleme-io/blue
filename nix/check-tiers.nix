@@ -4,6 +4,8 @@
     "bench-ratchet"
   ];
 
+  budget.enforce = false;
+
   assurance = {
     enable = false;
     checks = [

@@ -84,7 +84,6 @@ def recorded()
       "untested: settei 4",
       "untested: suugaku 4",
       "untested: todokede 16",
-      "untested: touroku 3",
       "untested: ukai 15",
       "unbranched: angou 5",
       "unbranched: baito 7",
@@ -116,7 +115,6 @@ def recorded()
       "unbranched: mitoshi 3",
       "unbranched: mokuroku 73",
       "unbranched: okite 5",
-      "unbranched: ongaku 3",
       "unbranched: retsu 5",
       "unbranched: sabi 10",
       "unbranched: seikika 46",
@@ -131,7 +129,6 @@ def recorded()
       "unbranched: todokede 20",
       "unbranched: toride 4",
       "unbranched: toriyose 189",
-      "unbranched: touroku 8",
       "unbranched: ukai 5",
     ]
   )

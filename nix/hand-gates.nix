@@ -12,7 +12,6 @@
   programs = [
     "bench-ratchet"
     "blue-fmt"
-    "kurasuta-kinds-fresh"
     "namespace-census"
     "native-bench"
     "script-standard"

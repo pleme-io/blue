@@ -34,6 +34,10 @@ source("bidama-saishikou", "github:pleme-io/bidama-saishikou", "bidamas")
 source("bidama-ugoki", "github:pleme-io/bidama-ugoki", "bidamas")
 source("bidama-shuusei", "github:pleme-io/bidama-shuusei", "bidamas")
 source("bidama-shinchoku", "github:pleme-io/bidama-shinchoku", "bidamas")
+source("bidama-hannou", "github:pleme-io/bidama-hannou", "bidamas")
+source("bidama-kurasuta", "github:pleme-io/bidama-kurasuta", "bidamas")
+source("bidama-ongaku", "github:pleme-io/bidama-ongaku", "bidamas")
+source("bidama-touroku", "github:pleme-io/bidama-touroku", "bidamas")
 catalog("bidamas/CATALOG.md")
 
 # kueri's end-to-end tests run their rendered SQL through the `duckdb` binary,
@@ -234,5 +238,3 @@ check("consumers", "gen/consumers.b", ["gen/consumers.json"], {stage: :ci})
 # prove the scorer can say no.
 check("model-eval", "eval/score_test.b", ["eval"], {stage: :post_merge})
 
-generate("hannou-hooks", "bidamas/hannou/gen/hooks.yaml", "gen/hannou.b", ["bidamas"])
-generate("hannou-hooks-json", "bidamas/hannou/gen/hooks.json", "gen/hannou-json.b", ["bidamas"])

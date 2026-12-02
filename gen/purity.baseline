@@ -2,6 +2,7 @@
 # receipt: capability: main's blue status verb (a8aa579f, ROADMAP G70, no freeze), its clap arm and embedded dispatch in crates/blue-lang-cli/src/main.rs (blue-lang-cli +1036), recorded when wave 0b was rebased onto it; main's own purity-ledger check was red on it (CI run 46327416683)
 # receipt: correctness: U38 (cohesion), a check row's stage is its tier: CHECK_STAGES gains post_merge, its doc and B0092's explanation say what each stage gates, and the bluefile and stage tests lock the post_merge row (check +153, cli +12, pkg +468 bytes)
 # receipt: capability: blue-seam (the Phase 2 marshal seam) and blue-lang-ir (the Phase 1 typed IR) join the workspace, and blue-lang-cli gains the blue seam verb
+# receipt: capability: blue-lang-pkg compiles in the packages of the repositories blue's root Bluefile pins as sources (S.E0), so a bidama that left bidamas/ is still served with no BLUE_PATH
 purity-bytes: crates/blue-lang-appliance 929
 purity-bytes: crates/blue-lang-art 13781
 purity-bytes: crates/blue-lang-bidama 125682
@@ -18,7 +19,7 @@ purity-bytes: crates/blue-lang-kernel 20606
 purity-bytes: crates/blue-lang-kiwari 67967
 purity-bytes: crates/blue-lang-lsp 209756
 purity-bytes: crates/blue-lang-mondou 283987
-purity-bytes: crates/blue-lang-pkg 619266
+purity-bytes: crates/blue-lang-pkg 620232
 purity-bytes: crates/blue-lang-proc 398221
 purity-bytes: crates/blue-lang-runtime 1505967
 purity-bytes: crates/blue-lang-saturate 11573

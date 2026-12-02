@@ -303,7 +303,8 @@
       # crate for core` until the target was stated here.
       devShellTargets = [ "wasm32-unknown-unknown" ];
 
-      devShellHook = "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks && git config alias.land '!.githooks/blue run --quiet gen/land.b --' && git config merge.blue-generated.driver '.githooks/merge-generated %O %A %B %P %Y' || true";
+      crateOverrides.blue-lang-pkg = _: { BLUE_EMBED_SOURCES = (import ./nix/project.nix { inherit lib; }).embedSources; };
+      devShellHook = "export BLUE_EMBED_SOURCES=${(import ./nix/project.nix { inherit lib; }).embedSources}; git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks && git config alias.land '!.githooks/blue run --quiet gen/land.b --' && git config merge.blue-generated.driver '.githooks/merge-generated %O %A %B %P %Y' || true";
 
       # The module trio, deploying blue's configurable BOUNDS as a shikumi
       # YAML at `~/.config/blue/blue.yaml` and pointing `BLUE_CONFIG` at it.

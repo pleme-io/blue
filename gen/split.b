@@ -860,7 +860,7 @@ def names_file(text, name)
 end
 
 @doc """
-without_package: zenbu's Bluefile and source with a package gone: its `needs` and `use` rows, and each one-line assertion that reaches it by name or by a word it imports. An assertion over more lines is refused, naming its line.
+without_package: zenbu's Bluefile and source with a package gone: its `needs` and `use` rows, and each one-line assertion or doc example that reaches it by name or by a word it imports. An assertion over more lines is refused, naming its line.
 
     without_package(unlines(["use(\"a\", [:f])", "use(\"b\")", "test \"t\"", "  assert f(1) == 2", "  assert a::g == 1", "  assert b::h == 3", "end"]), "a") #=> unlines(["use(\"b\")", "test \"t\"", "  assert b::h == 3", "end"])
 """
@@ -891,7 +891,8 @@ def without_package(text, name)
     fn(l)
       starts_with?(l, "use(\"#{name}\"") or
         starts_with?(l, "needs(\"#{name}\"") or
-        starts_with?(trim(l), "assert ") and reaches?(l)
+        (starts_with?(trim(l), "assert ") or contains?(l, "#=>")) and
+          reaches?(l)
     end,
     ls
   )
@@ -1171,4 +1172,12 @@ test "bunsho reads the plan back: a row per bidama, every column", {
   plan_rows_read = last(tables)[:children]
   assert count(plan_rows_read) == 3
   assert not any?((r) -> count(r[:children]) != 7, plan_rows_read)
+end
+
+test "retiring a package from zenbu takes the doc examples that reach it"
+  src = unlines(
+    ["    f(1) #=> 2", "    g(1) #=> 1", "use(\"a\", [:f])", "use(\"b\", [:g])"]
+  )
+  assert without_package(src, "a") ==
+    join(["    g(1) #=> 1", "use(\"b\", [:g])", ""], line_break)
 end

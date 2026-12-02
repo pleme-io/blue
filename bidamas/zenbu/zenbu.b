@@ -68,7 +68,6 @@ use("gamen")
 use("gitto")
 use("gurafu")
 use("hadome")
-use("hannou")
 use("hashiru")
 # waive B0016: zenbu is the facade, and depending on it means depending on heni
 use("heni")
@@ -93,7 +92,6 @@ use("koubou")
 use("koubou/kikagaku", [:manhattan])
 use("kousei")
 use("kueri")
-use("kurasuta")
 use("kuzushi")
 use("kyohi")
 use("maakuappu")
@@ -102,7 +100,6 @@ use("moji", [:empty])
 use("mokuroku", [:md_cell])
 # waive B0016: zenbu is the facade, and depending on it means depending on okite
 use("okite")
-use("ongaku", [:major_triad])
 use("ran", [:take_ints])
 use("retsu", %i[contains size])
 use("ronri", [:every])
@@ -125,7 +122,6 @@ use("tesuto")
 use("todokede")
 use("toride")
 use("toriyose")
-use("touroku")
 use("ukai", [:decide])
 use("umu")
 use("yomi", [:lex])
@@ -157,7 +153,6 @@ test "every bidama in the distribution answers through this one import"
   assert kueri::ident("order") == "\"order\""
   assert toriyose::kyasshu::key(["User", 7]) == "User:7"
   assert kyohi::kind(kyohi::refusal(:late, "why")) == :late
-  assert kurasuta::greeter.spec.replicas == 2
   assert combinations(52, 5) == 2_598_960
   assert eigyou::kyuuji::address({"listen" => {"host" => "h", "port" => 1}}) ==
     "h:1"
@@ -169,7 +164,6 @@ test "every bidama in the distribution answers through this one import"
   assert empty("") == true
   assert md_cell("a|b") == "a\\|b"
   assert isshou::nisshi::format == "nisshi/1"
-  assert major_triad(0) == [0, 4, 7]
   assert isshou::raifusaikuru::hours(2) == 7200
   assert take_ints(42, 100, 5) == take_ints(42, 100, 5)
   assert koubou::rittai::z([1, 2, 3]) == 3
@@ -205,7 +199,6 @@ test "every bidama in the distribution answers through this one import"
     "entry",
     "k"
   ) == 5
-  assert hannou::render([]) == unlines(["hooks: {}"])
   assert todokede::jitaku::to_json([]) == "{\"enable\":true}"
   assert todokede::kinko::interval_s("families", 16) == 2765
   assert todokede::empresa::slug?("acme-org")
@@ -239,7 +232,6 @@ test "every bidama in the distribution answers through this one import"
     toriyose::outou::fixture,
     "{ hero { id } }"
   ) == {data: {"hero" => {"id" => "2001"}}}
-  assert touroku::visibility_of({}) == "private"
   assert chozou::kiibariu::versioned_key("o", "h", :order, 1) == "o:vh:order:1"
   assert gurafu::topo(gurafu::graph([%w[b c], %w[a b]], {})) == %w[a b c]
   assert bunsho::render(bunsho::parse("* a")) == unlines(["- a"])

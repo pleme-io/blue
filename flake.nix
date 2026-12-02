@@ -680,16 +680,6 @@
           # so this is the rest of the tree: specs, generators, fixtures.
           blue-fmt = bl.mkFmtCheck { inherit blue; root = ./.; };
 
-          kurasuta-kinds-fresh =
-            let
-              generated = "${engenho}/engenho-types/blue/kinds.b";
-              fresh = builtins.readFile generated == builtins.readFile ./bidamas/kurasuta/kinds/kinds.b;
-            in
-            pkgs.runCommand "kurasuta-kinds-fresh" { } (if fresh then "touch $out" else ''
-              echo "bidamas/kurasuta/kinds/kinds.b is not engenho-kube-codegen's output at the pinned engenho: copy ${generated} over it" >&2
-              exit 1
-            '');
-
           workflows-lint = pkgs.runCommand "workflows-lint" {
             nativeBuildInputs = [ pkgs.actionlint ];
             src = lib.fileset.toSource { root = ./.; fileset = ./.github; };

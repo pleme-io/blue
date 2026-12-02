@@ -151,7 +151,7 @@ row(
     ]
   ),
   value("[[1, nil, nil], [1, 2, nil], [1, 2, 3]]"),
-  covers("form:def f(a, b?) b end")
+  covers(join_lines(["form:def f(a, b?)", "  b", "end"]))
 )
 
 row(
@@ -240,6 +240,13 @@ row(
   value("8"),
   covers("keyword:fn"),
   covers("builtin:lambda")
+)
+
+row(
+  "fn.arrow",
+  join_lines(["f = (x) -> x * 2", "f(4)"]),
+  value("8"),
+  covers("form:(x) -> x * 2")
 )
 
 row(
@@ -365,8 +372,14 @@ row(
 row(
   "fn.method_call",
   "[1, 2].append([3])",
-  value("[1, 2, 3]"),
-  covers("form:x.f(y)")
+  fails(:parse, "error[B0028]: `[1, 2].append(…)` reads two ways")
+)
+
+row(
+  "fn.field_call",
+  join_lines(["r = {run: (n) -> n + 1}", "(r.run)(2)"]),
+  value("3"),
+  covers("form:(x.f)(y)")
 )
 
 row(

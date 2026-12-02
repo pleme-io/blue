@@ -581,6 +581,57 @@ row(
 )
 
 row(
+  "check.waive.attribute_waives",
+  join_lines(
+    ["@waive B0002, \"the callback shape is fixed\"", "def f(x)", "  1", "end"]
+  ),
+  diagnoses([])
+)
+
+row(
+  "check.waive.attribute_formats_to_itself",
+  join_lines(
+    [
+      "@waive B0002, \"the callback shape is fixed\", \"2999-12-31\"",
+      "def f(x)",
+      "  1",
+      "end"
+    ]
+  ),
+  formats(
+    unlines(
+      [
+        "@waive B0002, \"the callback shape is fixed\", \"2999-12-31\"",
+        "def f(x)",
+        "  1",
+        "end"
+      ]
+    )
+  )
+)
+
+row(
+  "check.waive.attribute_unused",
+  join_lines(
+    ["@waive B0001, \"nothing here is unbound\"", "def f()", "  1", "end"]
+  ),
+  diagnoses(["B0008"])
+)
+
+row(
+  "check.waive.attribute_ended",
+  join_lines(
+    [
+      "@waive B0002, \"the callback shape is fixed\", \"2000-01-01\"",
+      "def f(x)",
+      "  1",
+      "end"
+    ]
+  ),
+  diagnoses(%w[B0007 B0002])
+)
+
+row(
   "check.B0009",
   join_lines(
     [

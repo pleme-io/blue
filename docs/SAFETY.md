@@ -51,15 +51,14 @@ document lands.
   and every bidama build call `check_stage`
   (`crates/blue-lang-runtime/src/pipeline.rs:458`). An error-severity rule
   stops a program before it runs. 53 B-codes exist (`docs/DIAGNOSTICS.md`).
-- **A closed capability set.** `blue_lang_waku::Capability` has fourteen host
-  effects (re-measured 2026-11-07): process, filesystem, environment, clock,
-  network, entropy, comm-flash, comm-scavenger, mpc-threshold, storage-append,
-  audio-out, audio-in, display, kernel-bpf
-  (`crates/blue-lang-waku/src/capability.rs:349-426`, `host_effects` at
-  `:467`). The set has no `Other(String)` arm. One capability implies another:
-  filesystem holds storage-append (`Capability::implied` at `:114`, the row at
-  `:404`). Process implies nothing, though a subprocess can do anything
-  (HORIZON H13).
+- **A closed capability set.** `blue_lang_waku::Capability`'s host rows are
+  its host effects (`crates/blue-lang-waku/src/capability.rs`, the `host`
+  block of `capability_table!`, and `host_effects`). `blue run --help` and
+  every `--allow` refusal print the list from that table, each name in the one
+  spelling every door reads (`Capability::spelling`, snake case:
+  `storage_append`). The set has no `Other(String)` arm. One capability
+  implies another: filesystem holds storage_append (`Capability::implied`).
+  Process implies nothing, though a subprocess can do anything (HORIZON H13).
 - **Pure sessions.** `blue eval`, `repl` and `serve` bind every ungranted host
   name to a refusal (`crates/blue-lang-runtime/src/session.rs:744`).
   `--allow` widens the frame. A process the session spawns gets the same
@@ -204,8 +203,9 @@ document lands.
   `extern "C"` exports, `src/lib.rs:76,84,123`) and `blue-lang-cli`
   (`src/sigint.rs`, the SIGINT handlers of `repl` and `run`, under a module
   `deny`; an inherited ignore stays ignored). No
-  workspace `[lints]` table exists. kiwari and proc deny `unsafe_code` at
-  their crate roots, so 16 of 18 crates accept a new `unsafe` block silently.
+  workspace `[lints]` table exists. How many crates deny `unsafe_code` at
+  their roots is row 9's count; every other crate accepts a new `unsafe`
+  block silently.
 - **Absence.** Another agent writes `docs/ABSENCE.md` (an `Option` bidama and
   a nil checker rule) in parallel. This document points at it and does not
   redesign it.
@@ -246,15 +246,15 @@ tier. ⚠️ marks a partial seal. ❌ marks an open row.
 | 5 | Bounds-checked indexing | ✅ memory: no raw index exists; ⚠️ semantics: `nth` out of range is `nil` | row 1 owns the `nil` | unrepresentable (memory) | n/a |
 | 6 | Integer overflow, numeric conversion | ✅ `+ - * abs floor` raise on overflow; `/` by zero raises; `to_int` of a huge float is `nil` | `to_int` → row 1 | runtime-refused | on, no off |
 | 7 | No implicit coercion | ⚠️ operators refuse mixed types; `4 == 4.0` is true; call types are checked only inside typed definitions (B0003–B0005), where a local binding now takes its type from its value (literal, parameter, declared builtin result, agreeing `if`) | call-site checks from any caller when the argument is a literal | runtime-refused → checked-at-expansion | on |
-| 8 | `unsafe` ⇔ declared capability | ⚠️ sessions pure by default; **`blue run --allow` and shebang `--allow` (landed)**; **a breach is fatal: no `rescue` or `ensure` sees it (landed)**; **the wire's two channels are their own capabilities, `comm_flash` and `comm_scavenger` (landed)**; **the Flash rate is the host's, a typed bound refused as a catchable `:rate_limited` (landed)**; **both channels have an in-process loopback provider (landed)**; **threshold signing is its own capability, `mpc_threshold`, with a seeded provider (landed)**; **an append-only log store is its own capability, `storage_append`, held by `filesystem`, with an in-memory provider (landed)**; **sound out, sound in and a display canvas are three capabilities, `audio_out`, `audio_in` and `display`, each with a pure provider, and a host without the device answers a named refusal (landed)**; **eviction over the Tide (`evict`, `accept`) sits in `comm_scavenger` (landed)**; **`bpf(2)` and perf events are their own capability, `kernel_bpf`, with no pure provider, and off Linux each word answers a named refusal (landed)**; an undeclared run is still ambient; one frame holds the whole interpreter, so a bidama gets every capability the root grants | `docs/HORIZON.md` H11 to H20: one vocabulary, pure by default in rings, a frame per bidama, a check-time escape code, capabilities as values, every placement rendered from `access`, a parity matrix, least privilege as a ratchet, the capability ontology the tests are generated from, kernel admission by construction and the kernel as the enforcer of `access` | checked-at-expansion (entry) + runtime-fatal (bidama, process) | declared: on; undeclared: ambient until phase 3 (`--allow host`) |
-| 9 | Memory safety of the host seam | ⚠️ 5 of 24 crates deny `unsafe_code` at their roots (kernel, kiwari, proc, senses, worker) | workspace `unsafe_code = "deny"`, one `#[allow]` per seam, one seam test | unrepresentable for kiwari and proc → unrepresentable for every crate | on (`#[allow(unsafe_code)]` at a named seam) |
+| 8 | `unsafe` ⇔ declared capability | ⚠️ sessions pure by default; **`blue run --allow` and shebang `--allow` (landed)**; **a breach is fatal: no `rescue` or `ensure` sees it (landed)**; **the wire's two channels are their own capabilities, `comm_flash` and `comm_scavenger` (landed)**; **the Flash rate is the host's, a typed bound refused as a catchable `:rate_limited` (landed)**; **both channels have an in-process loopback provider (landed)**; **threshold signing is its own capability, `mpc_threshold`, with a seeded provider (landed)**; **an append-only log store is its own capability, `storage_append`, held by `filesystem`, with an in-memory provider (landed)**; **sound out, sound in and a display canvas are three capabilities, `audio_out`, `audio_in` and `display`, each with a pure provider, and a host without the device answers a named refusal (landed)**; **eviction over the Tide (`evict`, `accept`) sits in `comm_scavenger` (landed)**; **`bpf(2)` and perf events are their own capability, `kernel_bpf`, with no pure provider, and off Linux each word answers a named refusal (landed)**; **a script is held to its line 1 when it runs as a program (`blue FILE`, `blue run FILE`, an installed app, `./FILE`), met with `--allow` and the Bluefile's `allow`; an undeclared one to none, unless `--allow` or a Bluefile holds it (landed)**; `blue test`, `blue profile` and `blue trace` do not read line 1 yet; a run of a file that is not a script is still ambient; one frame holds the whole interpreter, so a bidama gets every capability the root grants | `docs/HORIZON.md` H11 to H20: one vocabulary, pure by default in rings, a frame per bidama, a check-time escape code, capabilities as values, every placement rendered from `access`, a parity matrix, least privilege as a ratchet, the capability ontology the tests are generated from, kernel admission by construction and the kernel as the enforcer of `access` | checked-at-expansion (entry) + runtime-fatal (bidama, process) | a script: its line 1 (undeclared: none, unless `--allow` or a Bluefile holds it, D3); a file that is not a script: ambient until H12; off: `BLUE_SCRIPTS=ambient` |
+| 9 | Memory safety of the host seam | ⚠️ 6 of 26 crates deny `unsafe_code` at their roots (ios, kernel, kiwari, proc, senses, worker; re-measured 2026-11-25) | workspace `unsafe_code = "deny"`, one `#[allow]` per seam, one seam test | unrepresentable for kiwari and proc → unrepresentable for every crate | on (`#[allow(unsafe_code)]` at a named seam) |
 | 10 | No data races | ✅ share-nothing processes; copy on send; handles refuse to cross | none needed | unrepresentable | n/a |
 | 11 | Panic vs typed refusal | ⚠️ blue faults are catchable; a Rust panic in a native function is not a blue error | one unwind seam at the native-call boundary → `:internal` refusal | open → runtime-refused | on |
 | 12 | Resource bounds | ⚠️ depth bounded; steps unbounded by default; **live bytes bounded per evaluation and per process (landed: `max_alloc_bytes`, `guest_max_alloc_bytes`)**; **a project bounds its own steps, depth and live bytes with `bounds(...)`, met with the operator's, so it narrows and never widens (landed)**; **a server's steps per message with `dispatch_steps`, in `bounds` and at spawn, met (landed)**; no wall-clock bound | `max_wall_ms` bound; on for doors that run code they did not write | runtime-refused | memory: off for `run` and `test` (`max_alloc_bytes: null`; it removes working behaviour), 1 GiB for sessions, live evaluation, rules and Bluefiles (`guest_max_alloc_bytes`; `null` lifts it); a project's `bounds`: none until it declares them (drop the word) |
 | 13 | Supply chain | ⚠️ `Bluefile.lock` holds `bluefile_b3`, version ranges and source NAR hashes; B0019 needs-mismatch | the lock records each resolved bidama's b3; the loader refuses a mismatch | runtime-refused at load | on (`blue lock` rewrites) |
 | 14 | Secrets | ❌ a secret is a plain string; `pg_connect` takes a password in the URL | a secret bidama (named through `naming`): read from a file, opaque, redacted on print, refused on send | open → unrepresentable (print) + checked-at-expansion (literal) | on (`# waive`) |
 | 15 | Injection | ⚠️ `exec_*` has no shell; `pg_query` binds params; `sh_exec` and `pg_execute` take text | rule: `sh_exec` / `pg_execute` with an interpolated argument | checked-at-expansion | on (`# waive`) |
-| 16 | Blue scripting parity | ⚠️ a script gets the check stage's errors; no warnings, no project rules, ambient capabilities | shebang `--allow` (landed); project rules on `run`; default flip | checked-at-expansion | on |
+| 16 | Blue scripting parity | ⚠️ a script gets the check stage's errors; no warnings, no project rules; `blue test`, `blue profile` and `blue trace` do not hold it to its line 1 | shebang `--allow` held by `blue FILE`, `blue run FILE`, an installed app and `./FILE` (landed); default flip (landed, D3); line 1 on `blue test`, `blue profile` and `blue trace`; project rules on `run` | checked-at-expansion | on |
 | 17 | Module privacy: a package cannot rebind a name outside itself | ✅ runtime: definitions keyed `pkg/name`; ✅ check: a bidama definition never changes an importer's bare builtin call (B0012 only for listed flat-era names, inside their window) | `docs/NAMESPACES.md` | unrepresentable (runtime) + checked-at-expansion | on, no off; the flat-era refusal goes off per name when its `legacy_names` window closes |
 | 18 | Session-mistake hard blocks | ✅ B0061 undeclared-option, B0062 argument-kind, B0063 nullary-as-function, B0064 unformatted-producer (`write_program`); ✅ `gen/retired.b`: a retired word ships its `legacy_names` fixer (prepush); ✅ `blue test` scrubs the inherited git environment and writes only under the temporary root; ✅ a Bluefile check under `blue test`, and a generator under `blue run`, reads only its declared inputs, as the nix sandbox gives them | registry witnesses, spec rows `safety.B0061*`–`safety.B0064*`, `crates/blue-lang-cli/tests/hermetic.rs`, `crates/blue-lang-cli/tests/declared_inputs.rs` | checked-at-expansion (codes), runtime-refused (test writes, undeclared inputs) | on; `# waive <code>: reason`; `BLUE_TEST_ENV=inherit`, `BLUE_TEST_WRITES=anywhere`, `BLUE_INPUTS=checkout` |
 | 19 | No silent re-entry of a lazy value (ROADMAP ruling R3) | ⚠️ a `force` that re-enters its own `delay` recurses until the call-depth budget (100,000) refuses it: loud, but not a cycle error naming its path (measured 2026-11-06) | a blackhole state in `force`: re-entry raises `:cycle` with the path of forces | checked-at-runtime (budget) → checked-at-runtime (named cycle) | on, no off |
@@ -334,7 +334,8 @@ name the entry file writes outside the frame stops the program before
 anything runs (`entry_escapes`, `pipeline.rs:229`). Second, every ungranted
 host name is bound to a breach (`blue_lang_runtime::refuse_host_names`), so a
 bidama or a spawned process that reaches it ends where it calls it. Without
-the flag the run is ambient, as before.
+the flag a script is held to its line 1 (D1, D3), and a file that is not a
+script is ambient, as before.
 
 A breach is fatal (2026-10-30). It raises `EvalError::Fatal` (kind
 `capability-breach`, tatara-lisp-eval 0.4.12), and `EvalError::is_catchable`
@@ -630,8 +631,9 @@ The entry file is refused before it runs for a withheld name it writes unless
 its own package is served. A scoped provider may share its capability with
 `allow`.
 
-**The hold `blue run` applies.** Inside a project that declares `allow` or
-`virtualize`, `blue run` holds the program to it with no flag: withheld names
+**The hold `blue run` applies.** Inside a project that declares `allow`,
+`virtualize` or `bounds`, `blue run` holds the program to it with no flag:
+a project with no `allow` sets no ceiling, and withheld names
 breach, provided names reach their provider, and every spawned process gets
 the same hold with its own provider state. `--allow` narrows it further and
 never widens it, and keeps the project's providers: `--allow none` still runs
@@ -895,20 +897,49 @@ say less. Now the shebang states it:
 
 A run is in one of these capability states:
 
-- **ambient**: no `--allow`. Every host capability. Today's default.
-- **declared**: `--allow` names a set. The frame is that set.
+- **ambient**: a file that is not a script, run with no `--allow` and no
+  Bluefile `allow`. Every host capability (H12 makes a plain file pure).
+  `BLUE_SCRIPTS=ambient` stops blue reading line 1, so `blue FILE` and
+  `blue run FILE` run a script this way too. It does not reach the OS exec
+  of `./FILE`, which keeps the `--allow` words its line 1 passes on the
+  command line, and a command-line `--allow` or a Bluefile `allow` still
+  holds the run.
+- **declared**: the meet of the script's line 1, the command line's
+  `--allow` and the Bluefile's `allow`; each one present only narrows the
+  others. A script that declares nothing, run with no `--allow` and held by
+  no Bluefile, has none as its root (D3). Otherwise the `--allow` or the
+  Bluefile alone holds it. The same
+  frame holds on the four doors that run a script as a program: `blue FILE`,
+  `blue run FILE`, an installed blueApp (`blue run --quiet FILE --`) and the
+  OS exec of `./FILE`. `blue test`, `blue profile` and `blue trace` do not
+  read line 1 yet (the Ledger, row 16).
 - **refused-before-run**: the entry file writes a name outside the frame. No
   effect has happened.
 - **breached**: a bidama or a process reaches a name outside the frame.
   Effects before the call have happened; nothing after it runs. The run
   exits 77, or the process exits `[:fatal, message]`.
-- **unknown capability**: `--allow disk`. The CLI refuses the flag and names
-  the legal values.
+- **unknown capability**: `--allow disk`, on the command line or on line 1.
+  Every door that reads it refuses it before any effect and names the legal
+  values.
+- **listed**: line 1 names several capabilities after one `--allow`
+  (`--allow a,b` or `--allow a b`), which is not the one spelling (B0024).
+  `blue FILE`, `blue run FILE`, `blue profile` and `blue trace` format a
+  file before they run it, so they rewrite a writable one in place to one
+  `--allow` per capability; `blue FILE` and `blue run FILE` then hold the run
+  to the rewritten line. A file they cannot rewrite, such as an installed
+  app's in the store, is refused before any effect, naming
+  `blue fmt --write`. `./FILE` hands the words to `blue`
+  on the command line: a comma list is refused as an unknown capability
+  (after the file is rewritten, so its next run reads one spelling), and a
+  space list is refused by the command-line parser with the file left as
+  written. `blue fmt --check` and `blue check` report it, and
+  `blue fmt --write` rewrites it.
 
 Trust: the root (the person or the nix wrapper that starts `blue`) grants
-capabilities. A script narrows them in its own shebang. A bidama cannot
-widen them. A spawned process inherits the frame and cannot widen it
-(`Waku::narrow` has no widening method).
+capabilities. A script narrows them in its own shebang when it runs as a
+program (`blue FILE`, `blue run FILE`, an installed app, `./FILE`). A bidama
+cannot widen them. A spawned process inherits the frame
+and cannot widen it (`Waku::narrow` has no widening method).
 
 ## 7. Diagrams
 
@@ -976,7 +1007,7 @@ The capability lifecycle of one script:
 
 ```mermaid
 stateDiagram-v2
-  [*] --> ambient: no --allow
+  [*] --> ambient: a plain file, no --allow
   [*] --> declared: --allow CAP
   [*] --> unknown: --allow disk
   unknown --> [*]: CLI refuses the flag
@@ -993,7 +1024,15 @@ stateDiagram-v2
 ## 8. Decisions
 
 **D1. Where a script declares its capabilities: the shebang, as `--allow`.**
-One spelling for the CLI and the script; the reader sees it on line 1.
+One spelling for the CLI and the script; the reader sees it on line 1. One
+grammar reads both (`blue_lang_syntax::shebang`): `--allow CAP` or
+`--allow=CAP`, one capability each. Line 1 holds the script on each door
+that runs it as a program (`blue FILE`, `blue run FILE`, an installed app
+and `./FILE`), and a run is held to the meet of line 1, the command line's
+`--allow` and the Bluefile's `allow` (U10, 2026-11-25; before it, `blue FILE`
+and `blue run FILE` read only whether line 1 named `--allow`, so a declared
+script ran with every capability). A refusal names the fix where the
+capability was withheld: line 1, the command line or the Bluefile.
 Rejected: an in-file `capabilities(...)` form (a second declaration path and
 a manifest word inside program code; it can come later as sugar that lowers
 to the same frame). Rejected: an environment variable (invisible in the file,
@@ -1029,8 +1068,8 @@ behaviour.
 
 **D6. Blue's own crates deny `unsafe_code` at the workspace.** One
 `#[allow]` per foreign ABI, one seam test. Rejected: `forbid` (it cannot be
-allowed at a seam). Rejected: a per-crate attribute (it drifts; 17 of 18
-crates lack it today).
+allowed at a seam). Rejected: a per-crate attribute (it drifts; row 9 counts
+the crates that carry it).
 
 **D7. A breach is fatal (operator, 2026-10-30; replaces "a refusal stays
 catchable").** A capability breach is not an error a program handles: no
@@ -1086,12 +1125,14 @@ that makes the state true, and the tier the gate reaches.
 | Exhaustive `case` over a union (row 3) | ✅ built | Refused at check: B0081. `spec/rows/unions.b`, `spec/rows/patterns.b`. |
 | Exhaustive `case` over any other closed set (row 3) | ❌ not built | A rule over a declared closed set. Q5 decides the set. |
 | No null (row 1) | ⏳ in progress | [ABSENCE.md](ABSENCE.md) is the plan. Built: the `umu` bidama, blue's Option (`bidamas/umu`, heni 9 of 9), and `?` on an option (`refusals.option_none_returns_at_once`, `refusals.umu_options` in `spec/rows/refusals.b`). Not built: B0054 and B0055 have no rule. |
-| `unsafe_code` denied in every crate (row 9) | ⏳ in progress | 5 of 24 crates deny it at their roots. A workspace `unsafe_code = "deny"` with one `#[allow]` per seam is missing. |
+| `unsafe_code` denied in every crate (row 9) | ⏳ in progress | Row 9 counts the crates that deny it at their roots. A workspace `unsafe_code = "deny"` with one `#[allow]` per seam is missing. |
 | Native panic seam to an `:internal` refusal (row 11) | ❌ not built | No unwind seam at the native-call boundary. |
 | Wall-clock bound (row 12) | ❌ not built | No `max_wall_ms` bound exists. |
 | A content hash per bidama in `Bluefile.lock` (row 13) | ✅ built, off by default | Runtime-refused at load under `verify(%i[contents])`: the lock records each resolved bidama's content root (`crates/blue-lang-pkg/src/content.rs`) and the loader refuses a mismatch. `crates/blue-lang-cli/tests/verified_load.rs`. |
 | A secret type (row 14) | ❌ not built | No secret bidama exists. A secret is a plain string. |
 | Injection rule for `sh_exec` and `pg_execute` (row 15) | ❌ not built | No check rule names them. |
-| Script parity and the declared default (row 16) | ❌ not built | An undeclared script run is still ambient. |
+| Script parity and the declared default (row 16) | ✅ built | Line 1 holds a script on `blue FILE`, `blue run FILE`, an installed blueApp and `./FILE` alike: `crates/blue-lang-cli/tests/allow.rs` (`a_script_is_held_to_its_line_one_on_every_door_and_ambient_is_the_off_switch`, `a_declared_script_is_never_looser_than_an_undeclared_one`). An undeclared one gets none, unless a command-line `--allow` or a Bluefile holds it (D3): `crates/blue-lang-cli/tests/census_undeclared.rs` (`a_declared_a_held_a_pure_or_a_shebangless_run_reaches_what_it_did`). |
+| Line 1 on `blue test`, `blue profile` and `blue trace` (row 16) | ❌ not built | They do not read line 1. `blue test` holds a test to the command line's `--allow` and the test's own `allow:`; `blue profile` and `blue trace` run the program with no hold (`run_watched` in `crates/blue-lang-cli/src/observe.rs`), so a declared or undeclared script reaches every capability there. The cohesion plan routes them through the one hold: U28 (one door builder) for `profile` and `trace`, U56 (tests and doors share one hold) for `test`. |
+| Project rules on `run` (row 16) | ❌ not built | The check stage that `blue run`, `blue FILE`, `blue test` and every build run does not run project rules; only `blue check` does ([DIAGNOSTICS.md](DIAGNOSTICS.md#project-rules)). |
 | Call-site type checks from untyped callers (row 7) | ❌ not built | Types are checked only inside typed definitions (B0003 to B0005). |
 | A named cycle error for a lazy value (row 19) | ❌ not built | Re-entry runs until the call-depth budget refuses it. No blackhole state exists in `force`. |

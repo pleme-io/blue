@@ -47,6 +47,7 @@ use blue_lang_runtime::observe::{Call, CallObserver, Definitions, Exit};
 use blue_lang_syntax::{Span, Spanned};
 use tatara_lisp_eval::Value;
 
+use crate::def_hash::TreeHash;
 use crate::def_hash::{hash_program, DefKind};
 use crate::reach::{reach_program, Volatility};
 use crate::store::{Bucket, Store};
@@ -100,7 +101,7 @@ impl Default for Policy {
 /// function, else why not.
 #[derive(Clone, Debug, Default)]
 pub struct Plan {
-    targets: Vec<Result<DefHash, Refused>>,
+    targets: Vec<Result<TreeHash, Refused>>,
     /// Each cacheable definition by the span its closure carries (the
     /// `define`, or the `lambda` a value definition binds) and its name.
     by_source: HashMap<Span, (usize, Option<String>), BuildMix>,
@@ -160,7 +161,7 @@ impl Plan {
             .enumerate()
             .map(|(i, d)| (d.top_level, i))
             .collect();
-        let targets: Vec<Result<DefHash, Refused>> = defs
+        let targets: Vec<Result<TreeHash, Refused>> = defs
             .iter()
             .map(|d| {
                 let Some(&h) = index.get(&d.top_level) else {
@@ -196,7 +197,7 @@ impl Plan {
     }
 
     /// The cacheable definition an activation is a call of, and its hash.
-    fn of_call(&self, call: &Call<'_>) -> Option<(usize, DefHash)> {
+    fn of_call(&self, call: &Call<'_>) -> Option<(usize, TreeHash)> {
         let (d, name) = self.by_source.get(&call.source)?;
         if name.as_deref() != call.name.map(|n| &**n) {
             return None;
@@ -209,7 +210,7 @@ impl Plan {
 
     /// The hash a definition is cached under, or why it is not.
     #[must_use]
-    pub fn target(&self, definition: usize) -> Option<&Result<DefHash, Refused>> {
+    pub fn target(&self, definition: usize) -> Option<&Result<TreeHash, Refused>> {
         self.targets.get(definition)
     }
 }
@@ -437,7 +438,7 @@ impl Recall {
 
     /// The key of a call of `hash` with `args`, when every argument has an
     /// encoding.
-    fn key(hash: &DefHash, args: &[Value]) -> Option<Box<[u8]>> {
+    fn key(hash: &TreeHash, args: &[Value]) -> Option<Box<[u8]>> {
         let mut key = Vec::with_capacity(48);
         key.extend_from_slice(hash.bytes());
         key.extend_from_slice(&(args.len() as u64).to_le_bytes());
@@ -450,7 +451,13 @@ impl Recall {
     }
 
     /// A lookup: the in-process table, then the definition's file on disk.
-    fn find(&self, st: &mut State, definition: usize, hash: &DefHash, key: &[u8]) -> Option<Value> {
+    fn find(
+        &self,
+        st: &mut State,
+        definition: usize,
+        hash: &TreeHash,
+        key: &[u8],
+    ) -> Option<Value> {
         let persist = self.store.is_some();
         if let Some(e) = st.table.get_mut(key) {
             if let Some(v) = canon::decode(&e.value) {
@@ -474,7 +481,7 @@ impl Recall {
             let bucket = st
                 .buckets
                 .entry(definition)
-                .or_insert_with(|| store.load(hash));
+                .or_insert_with(|| store.load(&DefHash(hash.0)));
             (
                 bucket.entries.get(blake3::hash(key).as_bytes()).cloned(),
                 std::mem::take(&mut bucket.damaged),
@@ -593,7 +600,7 @@ impl Recall {
             let Some(Ok(hash)) = self.plan.target(d) else {
                 continue;
             };
-            match store.append(hash, &entries) {
+            match store.append(&DefHash(hash.0), &entries) {
                 Ok(n) => out.written += n,
                 Err(e) => {
                     out.error.get_or_insert_with(|| e.to_string());

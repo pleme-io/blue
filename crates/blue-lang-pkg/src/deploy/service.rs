@@ -749,7 +749,15 @@ mod tests {
             .collect::<Vec<_>>()
             .join("\n");
         assert!(
-            e.contains("`audio_out` names the host capability `audio-out`"),
+            e.contains("`audio_out` names the host capability `audio_out`"),
+            "{e}"
+        );
+        assert!(
+            e.contains(&format!("the effects are {}", Effect::listed())),
+            "{e}"
+        );
+        assert!(
+            e.contains("network, filesystem, clock, entropy, environment, process and kernel_bpf"),
             "{e}"
         );
     }

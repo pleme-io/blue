@@ -136,6 +136,12 @@ row(
 )
 
 row(
+  "modules.tree.too_low",
+  join_lines(["use(\"okite\")", "deep::deep_word"]),
+  fixes(unlines(["use(\"okite\")", "okite::rung::deep::deep_word"]))
+)
+
+row(
   "modules.tree.full_path",
   join_lines(["use(\"okite/rung\")", "okite::rung::deep::floor::floor_word"]),
   value(":floor"),

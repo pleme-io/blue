@@ -9,8 +9,11 @@
 //! place stays in the tree, and the check stage refuses it as B0080, naming
 //! the form in the way. `docs/GUARD-RETURN.md`.
 
+use std::cell::OnceCell;
+
 use tatara_lisp::{Span, Spanned, SpannedForm};
 
+use crate::lex::{lex, TokenKind};
 use crate::parse::{cover, list_at, sym_at, ParseError};
 
 pub const RETURN: &str = "return";
@@ -175,30 +178,72 @@ fn lower_seq(stmts: Vec<Spanned>, rest: &[Spanned], at: Span) -> Result<Spanned,
 
 /// The surface a lowered tree was written as, for the formatter. Lowering
 /// keeps every node's source span, so a guard `if` is the one whose branches
-/// hold statements written after its own `end`: those are the rest of the
-/// body, printed once after it, and a branch that holds none of them ended
-/// in a `return`. A tree with no guard comes back unchanged. A `return` that
-/// changes nothing (one ending the body's last statement) is not restored:
-/// the canonical form writes the value.
+/// hold statements written after its own `end`: those are the rest of its
+/// sequence, printed once after it, and a branch that holds none of them
+/// ended in a `return`. A `return` that changes nothing (one ending the
+/// body's last statement) is not restored: the canonical form writes the
+/// value. A bare `return` that is a whole `else` is the exception, since its
+/// value form, `else nil`, is written as no `else`, which is another tree.
 #[must_use]
 pub fn raise(src: &str, forms: Vec<Spanned>) -> Vec<Spanned> {
-    forms.into_iter().map(|f| raise_form(src, f)).collect()
+    let src = Source::new(src);
+    forms.into_iter().map(|f| raise_form(&src, f)).collect()
 }
 
-fn raise_form(src: &str, form: Spanned) -> Spanned {
+struct Source<'s> {
+    text: &'s str,
+    tokens: OnceCell<Vec<(Span, bool)>>,
+}
+
+impl<'s> Source<'s> {
+    fn new(text: &'s str) -> Self {
+        Self {
+            text,
+            tokens: OnceCell::new(),
+        }
+    }
+
+    /// Where the `return` keyword written before `at` starts, or `at` when the
+    /// source holds none there (the value was a branch's last statement).
+    fn keyword_before(&self, at: usize) -> usize {
+        let tokens = self.tokens.get_or_init(|| {
+            lex(self.text)
+                .unwrap_or_default()
+                .into_iter()
+                .map(|t| {
+                    (
+                        t.span,
+                        matches!(&t.kind, TokenKind::Ident(w) if w == RETURN),
+                    )
+                })
+                .collect()
+        });
+        match tokens[..tokens.partition_point(|(span, _)| span.end <= at)].last() {
+            Some(&(span, true)) => span.start,
+            _ => at,
+        }
+    }
+
+    fn returns_at(&self, nil: Span) -> bool {
+        (nil.start < nil.end && self.keyword_before(nil.end) == nil.start)
+            || self.keyword_before(nil.start) < nil.start
+    }
+}
+
+fn raise_form(src: &Source, form: Spanned) -> Spanned {
     let span = form.span;
     let SpannedForm::List(items) = form.form else {
         return form;
     };
     let mut items: Vec<Spanned> = items.into_iter().map(|f| raise_form(src, f)).collect();
-    let guarded = items
-        .last()
-        .is_some_and(|b| statements_of(b).into_iter().any(is_guard));
-    if is_function_definition(&items) && guarded {
-        if let Some(body) = items.pop() {
-            let at = body.span;
-            let stmts = statements(body);
-            items.push(sequence(raise_seq(src, stmts, span.end), at));
+    if is_function_definition(&items) {
+        if let Some(mut body) = items.pop() {
+            if statements_of(&body).into_iter().any(holds_guard) {
+                let at = body.span;
+                body = sequence(raise_seq(src, statements(body), span.end), at);
+            }
+            keep_returned_else(src, &mut body);
+            items.push(body);
         }
     }
     list_at(span, items)
@@ -208,8 +253,37 @@ fn is_guard(form: &Spanned) -> bool {
     branches(form).is_some_and(|bs| bs.into_iter().any(|b| reaches_beyond(b, form.span.end)))
 }
 
+fn holds_guard(form: &Spanned) -> bool {
+    is_guard(form)
+        || branches(form).is_some_and(|bs| {
+            bs.into_iter()
+                .any(|b| statements_of(b).into_iter().any(holds_guard))
+        })
+}
+
+fn within(src: &Source, form: Spanned) -> Spanned {
+    if !holds_guard(&form) {
+        return form;
+    }
+    let end = form.span.end;
+    map_branches(form, &mut |body| {
+        if !statements_of(&body).into_iter().any(holds_guard) {
+            return body;
+        }
+        let at = body.span;
+        sequence(raise_seq(src, statements(body), end), at)
+    })
+}
+
+fn written_statements(form: &Spanned) -> Vec<&Spanned> {
+    match &form.form {
+        SpannedForm::Nil if form.span.start < form.span.end => vec![form],
+        _ => statements_of(form),
+    }
+}
+
 fn reaches_beyond(form: &Spanned, end: usize) -> bool {
-    statements_of(form).into_iter().any(|s| {
+    written_statements(form).into_iter().any(|s| {
         s.span.start >= end
             || branches(s).is_some_and(|bs| bs.into_iter().any(|b| reaches_beyond(b, end)))
     })
@@ -217,7 +291,7 @@ fn reaches_beyond(form: &Spanned, end: usize) -> bool {
 
 /// The statements written after `end`, wherever the lowering put them.
 fn continuation(form: &Spanned, end: usize) -> Option<Vec<Spanned>> {
-    let stmts = statements_of(form);
+    let stmts = written_statements(form);
     if let Some(i) = stmts.iter().position(|s| s.span.start >= end) {
         return Some(stmts[i..].iter().map(|s| (*s).clone()).collect());
     }
@@ -226,14 +300,14 @@ fn continuation(form: &Spanned, end: usize) -> Option<Vec<Spanned>> {
         .find_map(|s| branches(s).and_then(|bs| bs.into_iter().find_map(|b| continuation(b, end))))
 }
 
-fn raise_seq(src: &str, stmts: Vec<Spanned>, limit: usize) -> Vec<Spanned> {
+fn raise_seq(src: &Source, stmts: Vec<Spanned>, limit: usize) -> Vec<Spanned> {
     let mut out = Vec::new();
     for s in stmts {
         if s.span.start >= limit {
             break;
         }
         if !is_guard(&s) {
-            out.push(s);
+            out.push(within(src, s));
             continue;
         }
         let end = s.span.end;
@@ -245,7 +319,7 @@ fn raise_seq(src: &str, stmts: Vec<Spanned>, limit: usize) -> Vec<Spanned> {
     out
 }
 
-fn raise_branch(src: &str, branch: Spanned, end: usize) -> Option<Spanned> {
+fn raise_branch(src: &Source, branch: Spanned, end: usize) -> Option<Spanned> {
     let at = branch.span;
     let returned = !reaches_beyond(&branch, end);
     let mut own = raise_seq(src, statements(branch), end);
@@ -253,39 +327,105 @@ fn raise_branch(src: &str, branch: Spanned, end: usize) -> Option<Spanned> {
         return (!own.is_empty()).then(|| sequence(own, at));
     }
     let last = own.pop();
-    let ret = |value: Option<Spanned>| {
-        let bare = value
-            .as_ref()
-            .filter(|v| matches!(v.form, SpannedForm::Nil))
-            .map(|v| v.span);
-        let value = value.filter(|v| !matches!(v.form, SpannedForm::Nil));
-        let span = match (&value, bare) {
-            (Some(v), _) => Span::new(keyword_before(src, v.span.start), v.span.end),
-            (None, Some(b)) => b,
-            (None, None) => Span::new(at.start, at.start),
-        };
-        let mut node = vec![sym_at(Span::new(span.start, span.start), RETURN)];
-        node.extend(value);
-        list_at(span, node)
-    };
     match last {
-        Some(l) if branches(&l).is_some() => own.push(l),
-        other => own.push(ret(other)),
+        Some(l) if branches(&l).is_some() && src.keyword_before(l.span.start) == l.span.start => {
+            own.push(raise_branches(src, l, end));
+        }
+        other => own.push(returning(src, other, at)),
     }
     Some(sequence(own, at))
 }
 
-/// Where the `return` keyword written before `at` starts, or `at` when the
-/// source holds none there (the value was a branch's last statement).
-fn keyword_before(src: &str, at: usize) -> usize {
-    let head = src.get(..at).unwrap_or_default().trim_end();
-    match head.strip_suffix(RETURN) {
-        Some(rest) if !rest.ends_with(|c: char| c.is_alphanumeric() || c == '_') => rest.len(),
-        _ => at,
+fn returning(src: &Source, value: Option<Spanned>, at: Span) -> Spanned {
+    let bare = value
+        .as_ref()
+        .filter(|v| matches!(v.form, SpannedForm::Nil))
+        .map(|v| v.span);
+    let value = value.filter(|v| !matches!(v.form, SpannedForm::Nil));
+    let span = match (&value, bare) {
+        (Some(v), _) => Span::new(src.keyword_before(v.span.start), v.span.end),
+        (None, Some(b)) => b,
+        (None, None) => Span::new(at.start, at.start),
+    };
+    let mut node = vec![sym_at(Span::new(span.start, span.start), RETURN)];
+    node.extend(value);
+    list_at(span, node)
+}
+
+fn keep_returned_else(src: &Source, form: &mut Spanned) {
+    let SpannedForm::List(items) = &mut form.form else {
+        return;
+    };
+    if let [head, _, _, els] = items.as_mut_slice() {
+        if head.as_symbol() == Some("if")
+            && matches!(els.form, SpannedForm::Nil)
+            && src.returns_at(els.span)
+        {
+            let at = els.span;
+            *els = returning(src, Some(els.clone()), at);
+        }
+    }
+    for item in items.iter_mut() {
+        keep_returned_else(src, item);
     }
 }
 
-fn raise_guard(src: &str, form: Spanned, end: usize) -> Spanned {
+fn raise_branches(src: &Source, form: Spanned, end: usize) -> Spanned {
+    map_branches(form, &mut |body| raised_or_nil(src, body, end))
+}
+
+fn head_of(form: &Spanned) -> Option<&str> {
+    form.as_list()?.first()?.as_symbol()
+}
+
+fn raised_or_nil(src: &Source, body: Spanned, end: usize) -> Spanned {
+    let at = body.span;
+    raise_branch(src, body, end)
+        .unwrap_or_else(|| Spanned::new(Span::new(at.start, at.start), SpannedForm::Nil))
+}
+
+pub(crate) fn map_branches(form: Spanned, f: &mut dyn FnMut(Spanned) -> Spanned) -> Spanned {
+    let span = form.span;
+    let SpannedForm::List(mut items) = form.form else {
+        return form;
+    };
+    match items.first().and_then(Spanned::as_symbol) {
+        Some("if") if (3..=4).contains(&items.len()) => {
+            let tail: Vec<Spanned> = items.split_off(2).into_iter().map(&mut *f).collect();
+            items.extend(tail);
+        }
+        Some("let") if items.len() == 3 && head_of(&items[2]) == Some("cond") => {
+            let cond = items.pop().expect("checked len");
+            let cond_at = cond.span;
+            let SpannedForm::List(clauses) = cond.form else {
+                unreachable!("checked head");
+            };
+            let clauses = clauses
+                .into_iter()
+                .enumerate()
+                .map(|(k, clause)| {
+                    let clause_at = clause.span;
+                    match clause.form {
+                        SpannedForm::List(mut parts) if k > 0 && parts.len() == 2 => {
+                            let body = parts.pop().expect("checked len");
+                            parts.push(f(body));
+                            list_at(clause_at, parts)
+                        }
+                        other => Spanned::new(clause_at, other),
+                    }
+                })
+                .collect();
+            items.push(list_at(cond_at, clauses));
+        }
+        _ => {}
+    }
+    list_at(span, items)
+}
+
+fn raise_guard(src: &Source, form: Spanned, end: usize) -> Spanned {
+    if head_of(&form) == Some("let") {
+        return raise_branches(src, form, end);
+    }
     let span = form.span;
     let SpannedForm::List(mut items) = form.form else {
         return form;
@@ -294,38 +434,10 @@ fn raise_guard(src: &str, form: Spanned, end: usize) -> Spanned {
         Some("if") => {
             let els = (items.len() == 4).then(|| items.pop().expect("checked len"));
             let then = items.pop().expect("an if has a then");
-            let then_at = then.span;
-            items.push(raise_branch(src, then, end).unwrap_or_else(|| {
-                Spanned::new(Span::new(then_at.start, then_at.start), SpannedForm::Nil)
-            }));
+            items.push(raised_or_nil(src, then, end));
             if let Some(e) = els.and_then(|e| raise_branch(src, e, end)) {
                 items.push(e);
             }
-            list_at(span, items)
-        }
-        Some("let") => {
-            let cond = items.pop().expect("a case is (let bind cond)");
-            let cond_at = cond.span;
-            let SpannedForm::List(clauses) = cond.form else {
-                return list_at(span, items);
-            };
-            let mut out = Vec::with_capacity(clauses.len());
-            for (k, clause) in clauses.into_iter().enumerate() {
-                let clause_at = clause.span;
-                let SpannedForm::List(mut parts) = clause.form else {
-                    out.push(clause);
-                    continue;
-                };
-                if k > 0 {
-                    let body = parts.pop().expect("a clause is (test body)");
-                    let body_at = body.span;
-                    parts.push(raise_branch(src, body, end).unwrap_or_else(|| {
-                        Spanned::new(Span::new(body_at.start, body_at.start), SpannedForm::Nil)
-                    }));
-                }
-                out.push(list_at(clause_at, parts));
-            }
-            items.push(list_at(cond_at, out));
             list_at(span, items)
         }
         _ => list_at(span, items),

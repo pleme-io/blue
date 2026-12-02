@@ -271,7 +271,7 @@ def lambdas_in(node)
 end
 
 @doc """
-captured_rebinds: how many names a block defines more than once that a closure in the block reads: the rebinds a closure can see change. A name defined again with no closure holding it is a fresh value under an old name, which no one can observe.
+captured_rebinds: how many names a block defines more than once that a closure in the block reads: the rebinds a closure can see change. A name defined again with no closure holding it is a fresh value under an old name, which no one can observe. B0102 refuses the part of this a closure can observe, a definition after the closure is made, in the check stage, and `checks.namespace-census` holds it at 0; this count is blind to order, so it also holds a definition made before the closure, and it stays the L0 ledger of docs/PURE-BLUE.md until it reads B0102's findings.
 
     captured_rebinds(read_forms("(define a 1) (define a 2)")) #=> 0
     captured_rebinds(read_forms("(define a 1) (define f (lambda () a)) (define a 2)")) #=> 1

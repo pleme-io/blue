@@ -43,17 +43,17 @@ pub const FORMS: &[Form] = &[
     Form {
         example: "\"n = #{n}!\"",
         lowers_to: "(concat (concat \"n = \" n) \"!\")",
-        doc: "Interpolation: any expression inside #{…}, rendered with to_s. A literal that must contain #{ is built with concat(\"#\", \"{\").",
+        doc: "Interpolation: any expression inside `#{…}`, rendered with to_s. A literal `#{` is written `\"#\\u{7b}\"`, as the formatter prints it (B0033).",
     },
     Form {
         example: ":done",
         lowers_to: ":done",
-        doc: "A keyword: a name as a value. It may not end in ? or !.",
+        doc: "A keyword: a name as a value. Like a name, it may end in `?` or `!`: `:pair?`, `:save!`.",
     },
     Form {
         example: "[1, \"a\"]",
         lowers_to: "(list 1 \"a\")",
-        doc: "A list. Indexing is nth(i, xs); blue has no xs[i].",
+        doc: "A list. `xs[i]` reads position i, counting from 0, and is nil past either end; it is the one spelling of `nth(i, xs)` (B0066).",
     },
     Form {
         example: "%w[a b]",
@@ -68,12 +68,17 @@ pub const FORMS: &[Form] = &[
     Form {
         example: "{a: 1, \"k\" => 2}",
         lowers_to: "(hash-map :a 1 \"k\" 2)",
-        doc: "A map. `a:` is the keyword key :a; `=>` takes any key. Read with get(m, k), extend with assoc(m, k, v).",
+        doc: "A map. `a:` is the keyword key :a; `=>` takes any key. Read a keyword key as `m[:k]`, the one spelling of `get(m, :k)` (B0066), and a key held in a variable as `get(m, k)`; extend with `assoc(m, k, v)`.",
+    },
+    Form {
+        example: "xs[0]",
+        lowers_to: "(nth 0 xs)",
+        doc: "A read by brackets: `xs[0]` is position 0, nil past either end, and `m[:k]` is the key :k, nil when absent; the one spelling of `nth(0, xs)` and `get(m, :k)` (B0066). A key held in a variable is read with `get(m, k)`, since `m[k]` reads a position.",
     },
     Form {
         example: "{a:, b:}",
         lowers_to: "(hash-map :a a :b b)",
-        doc: "A map whose values are the variables of the same names: `{a:}` is `{a: a}`. Mix it with `{a:, n: 1}`.",
+        doc: "A map whose values are the variables of the same names: `{a:}` is `{a: a}`, written the short way (B0046). Mix it with `{a:, n: 1}`.",
     },
     Form {
         example: "{**a, b: 1}",
@@ -88,7 +93,7 @@ pub const FORMS: &[Form] = &[
     Form {
         example: "a::b::c(x)",
         lowers_to: "(a/b/c x)",
-        doc: "A qualified name, as deep as the levels of a bidama go: `a::b::c` is `c` in level `a/b`. After `use(\"a/b\")` the same name is also `b::c`; a level below it, `a::b::d::e`, is also `b::d::e` and `d::e`. One symbol in the tree.",
+        doc: "A qualified name, as deep as the levels of a bidama go: `a::b::c` is `c` in level `a/b`. Its full path is its one spelling, whatever the `use` (B0076). One symbol in the tree.",
     },
     Form {
         example: "record point(x, y: Int)",
@@ -123,7 +128,7 @@ pub const FORMS: &[Form] = &[
     Form {
         example: "f(x, y)",
         lowers_to: "(f x y)",
-        doc: "A call. This is the one form the formatter writes, except for a function that takes no parameters: that is called by its bare name, now_ms, never now_ms() (B0023), and passed as a value as fn() now_ms end.",
+        doc: "A call. This is the one form the formatter writes, except for a function that takes no parameters: that is called by its bare name, `now_ms`, never `now_ms()` (B0023), and passed as a value as `() -> now_ms`.",
     },
     Form {
         example: "f(a, *xs)",
@@ -131,19 +136,24 @@ pub const FORMS: &[Form] = &[
         doc: "A splat: the list's elements are the call's last arguments. The one spelling of apply(f, a, xs) with f a name (B0042).",
     },
     Form {
+        example: "(x) -> x * 2",
+        lowers_to: "(lambda (x) (* x 2))",
+        doc: "An anonymous function of one expression, a value: `map((x) -> x * 2, xs)`, and `() -> now_ms` for one that takes nothing. A body over several lines is `fn(x)`, its statements and `end`; a one-line `fn … end` is written as the arrow (B0024).",
+    },
+    Form {
         example: "(a, *rest) -> rest",
         lowers_to: "(lambda (a &rest rest) rest)",
         doc: "A rest parameter: `*name` last in a def, fn or arrow parameter list collects the remaining arguments into a list, the signature-side sibling of the call-side splat. A call passes every fixed parameter and any number more.",
     },
     Form {
-        example: "def f(a, b?) b end",
+        example: "def f(a, b?)\n  b\nend",
         lowers_to: "(define (f a &optional b) b)",
         doc: "An optional parameter: `name?` after the required ones in a def is nil when the call leaves it out. A call passes every required parameter and up to the optional ones; more raises, naming the range. A required or rest parameter cannot follow an optional one.",
     },
     Form {
         example: "cap.status",
         lowers_to: "(blue-field cap :status)",
-        doc: "A field read: a map's keyword or string key, a keyed list such as exec_capture's result or a parsed JSON object, or an error's kind, message, data, cause or trace. A missing field raises naming the fields there are; get(m, :k) reads one that may be absent.",
+        doc: "A field read: a map's keyword or string key, a keyed list such as exec_capture's result or a parsed JSON object, or an error's kind, message, data, cause or trace. A missing field raises naming the fields there are; `m[:k]` reads one that may be absent, nil when it is.",
     },
     Form {
         example: "x == nil",
@@ -151,9 +161,9 @@ pub const FORMS: &[Form] = &[
         doc: "A nil test: x.nil? is true of nil and of nothing else. Read, and written x.nil?, from nil?(x), x == nil and nil == x (B0047).",
     },
     Form {
-        example: "x.f(y)",
-        lowers_to: "(f x y)",
-        doc: "A method-style call: the receiver becomes the first argument. Read, and written f(x, y) (B0028).",
+        example: "(x.f)(y)",
+        lowers_to: "((blue-field x :f) y)",
+        doc: "A call of the function the field f holds: the field is read, then called. x.f(y) reads two ways, the call f(x, y) or this one, so it is refused in every door, naming both (B0028).",
     },
     Form {
         example: "xs |> f(a)",
@@ -173,7 +183,7 @@ pub const FORMS: &[Form] = &[
     Form {
         example: "use(\"retsu\")",
         lowers_to: "(use \"retsu\")",
-        doc: "Import a bidama by name, found on BLUE_PATH. Every definition it makes joins one flat namespace.",
+        doc: "Import a level and every level below it. A definition is reached by its full path, `retsu::first`, or bare where the `use` lists it, `use(\"retsu\", [:first])` (B0012). Where a level is found: docs/NAMESPACES.md.",
     },
     Form {
         example: "raise(:parse, \"bad row\")",

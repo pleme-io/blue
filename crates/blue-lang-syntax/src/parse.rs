@@ -69,6 +69,7 @@ pub struct ParseError {
     pub line: usize,
     /// 1-based column of `span.start`, in characters.
     pub col: usize,
+    pub code: Option<&'static str>,
 }
 
 impl ParseError {
@@ -81,6 +82,14 @@ impl ParseError {
             span,
             line: 0,
             col: 0,
+            code: None,
+        }
+    }
+
+    pub(crate) fn refused(code: &'static str, message: impl Into<String>, span: Span) -> Self {
+        Self {
+            code: Some(code),
+            ..Self::new(message, span)
         }
     }
 
@@ -95,7 +104,14 @@ impl ParseError {
 
 impl std::fmt::Display for ParseError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}:{}: {}", self.line, self.col, self.message)
+        match self.code {
+            Some(code) => write!(
+                f,
+                "{}:{}: error[{code}]: {}",
+                self.line, self.col, self.message
+            ),
+            None => write!(f, "{}:{}: {}", self.line, self.col, self.message),
+        }
     }
 }
 
@@ -141,12 +157,35 @@ pub fn parse_program_tree_with_depth(
     max_depth: usize,
 ) -> Result<Vec<Spanned>, ParseError> {
     parse_program_documented_with_depth(src, max_depth)
-        .map(crate::doc::strip)
-        .map(crate::union::lower)
-        .and_then(|forms| crate::try_op::lower(forms).map_err(|e| e.located(src)))
-        .and_then(|forms| crate::guard::lower(forms).map_err(|e| e.located(src)))
-        .map(crate::try_op::widen)
-        .and_then(|forms| crate::pattern::lower(forms).map_err(|e| e.located(src)))
+        .and_then(|forms| lowered(forms, crate::try_op::widen).map_err(|e| e.located(src)))
+}
+
+pub fn parse_program_written(src: &str) -> Result<Vec<Spanned>, ParseError> {
+    parse_program_documented(src)
+        .and_then(|forms| lower_documented(forms).map_err(|e| e.located(src)))
+}
+
+/// The documented tree of a program every compile door accepts: the parse
+/// [`parse_program_documented`] gives, refused where a lowering pass refuses
+/// it, as [`parse_program_tree`] does.
+pub fn parse_program_checked(src: &str) -> Result<Vec<Spanned>, ParseError> {
+    let forms = parse_program_documented(src)?;
+    lower_documented(forms.clone()).map_err(|e| e.located(src))?;
+    Ok(forms)
+}
+
+pub fn lower_documented(forms: Vec<Spanned>) -> Result<Vec<Spanned>, ParseError> {
+    lowered(forms, |forms| forms)
+}
+
+fn lowered(
+    forms: Vec<Spanned>,
+    spans: fn(Vec<Spanned>) -> Vec<Spanned>,
+) -> Result<Vec<Spanned>, ParseError> {
+    crate::try_op::lower(crate::union::lower(crate::doc::strip(forms)))
+        .and_then(crate::guard::lower)
+        .map(spans)
+        .and_then(crate::pattern::lower)
 }
 
 /// The program as written, before `crate::guard` rewrites a guard `return`
@@ -475,7 +514,7 @@ pub const INFIX: &[Infix] = &[
         op: "!=",
         power: (5, 6),
         callee: "not=",
-        doc: "Exactly not(a == b) (okite D0002).",
+        doc: "The negation of `==`: `a != b` is `not (a == b)`, written this way (B0034; okite D0002).",
     },
     Infix {
         op: "<",
@@ -529,7 +568,7 @@ pub const INFIX: &[Infix] = &[
         op: "%",
         power: (9, 10),
         callee: "mod",
-        doc: "Euclidean remainder: never negative, so (0 - 7) % 3 is 2, not -1. A zero divisor is a runtime error.",
+        doc: "Euclidean remainder: never negative, so `-7 % 3` is 2, not -1. A zero divisor is a runtime error.",
     },
 ];
 
@@ -797,11 +836,11 @@ pub fn keyword_doc(word: &str) -> &'static str {
         "test" => "`test \"what must hold\" … end`: a test block, run by `blue test` and ignored by `blue run`. `test \"n\", {satisfies: [:nist_ac_6], target: f, kind: :integration, allow: [:network], fakes: [:valkey]}` declares the controls it verifies, the definition it targets, its kind, the host capabilities it runs held to and the fakes it stands up (B0068, B0069).",
         "assert" => "`assert expr`: inside a test, fail it unless `expr` is truthy; the failure quotes the expression.",
         "assert_panics" => "`assert_panics expr`: inside a test, pass only when `expr`, run in a child held to a pure frame, ends on a capability breach with no host call made.",
-        "fn" => "`fn(x) x * 2 end`: an anonymous function, a value. Blue has no brace or do blocks.",
+        "fn" => "`fn(x)`, its statements and `end`: an anonymous function whose body spans lines, a value. One expression is written `(x) -> x * 2`, and a one-line `fn … end` is written that way (B0024). Blue has no brace or do blocks.",
         "case" => "`case v when 1 … when 2 … else … end`: compares with `==`; `when point?` takes a value of a record the program declares. A case over a union's arms names every arm or has an `else` (B0081). A `when` destructures: `when rect(w, h)`, `when [x, *rest]`, `when {name:}` bind the names they hold.",
         "return" => "`return x` ends a branch of an `if` or `case` in a def body: the rest of the body becomes the branches that did not return, so it costs nothing at run time. Anywhere else it is refused (B0080).",
-        "do" => "Reserved and refused: blue has no do-blocks. Pass `fn(x) … end` instead.",
-        "end" => "Closes `def`, `defmacro`, `if`, `case`, `fn`, `test` and `quote`.",
+        "do" => "Reserved and refused: blue has no do-blocks. Pass a function instead: `(x) -> x * 2`, or `fn(x)` over several lines.",
+        "end" => "Closes `def`, `defmacro`, `if`, `case`, `begin`, `fn`, `test` and `quote`.",
         "else" => "The branch of `if` or `case` taken when nothing before it matched.",
         "elsif" => "A further condition in an `if` chain; an `else` holding only an `if` is written `elsif` (B0027).",
         "true" => "The boolean true.",
@@ -881,6 +920,19 @@ pub const MAX_EXPR_DEPTH: usize = 256;
 /// overflow is between 300 and 310. The error path is cold; the pointer is
 /// what keeps the bound a bound.
 type Fail = Box<ParseError>;
+
+fn send_refusal(receiver: &str, name: &str) -> String {
+    let x = if receiver.is_empty() || receiver.len() > 24 || receiver.contains('\n') {
+        "x"
+    } else {
+        receiver
+    };
+    format!(
+        "`{x}.{name}(…)` reads two ways, so it is refused: write `{name}({x}, …)` to call \
+         `{name}` with `{x}` first, or `({x}.{name})(…)` to call the function the field \
+         `{name}` holds"
+    )
+}
 
 fn fail(message: impl Into<String>, span: Span) -> Fail {
     Box::new(ParseError::new(message, span))
@@ -1017,10 +1069,66 @@ impl Parser {
                 out.push(self.documentation(module, text, out.is_empty())?);
                 continue;
             }
+            if matches!(self.peek(), TokenKind::Waive) {
+                out.push(self.waived()?);
+                continue;
+            }
             out.push(self.statement()?);
             self.end_of_statement(&[])?;
         }
         Ok(out)
+    }
+
+    /// `@waive CODE, "why"` or `@waive CODE, "why", "YYYY-MM-DD"` over the
+    /// top-level form it waives a rule on ([`crate::doc::WAIVE_HEAD`]).
+    fn waived(&mut self) -> Result<Spanned, Fail> {
+        let span = self.peek_span();
+        self.bump();
+        let shape = "a waiver is `@waive CODE, \"why\"`, or `@waive CODE, \"why\", \"YYYY-MM-DD\"` with the day it ends";
+        let code_span = self.peek_span();
+        let TokenKind::Ident(code) = self.bump() else {
+            return Err(fail(shape, code_span));
+        };
+        let mut items = vec![
+            sym_at(span, crate::doc::WAIVE_HEAD),
+            sym_at(code_span, &code),
+        ];
+        let mut texts = 0;
+        while self.at(&TokenKind::Comma) && texts < 2 {
+            self.bump();
+            let text = self.expr(0)?;
+            if text.as_string().is_none() {
+                return Err(fail(shape, text.span));
+            }
+            items.push(text);
+            texts += 1;
+        }
+        if texts == 0 {
+            return Err(fail(shape, span));
+        }
+        self.end_of_statement(&[])?;
+        self.skip_newlines();
+        let inner = match self.peek().clone() {
+            TokenKind::Eof => {
+                return Err(fail(
+                    "`@waive` waives the form below it, and none follows",
+                    span,
+                ))
+            }
+            TokenKind::Waive => self.waived()?,
+            TokenKind::Doc {
+                module: false,
+                text,
+            } => self.documentation(false, text, false)?,
+            _ => {
+                let form = self.statement()?;
+                self.end_of_statement(&[])?;
+                form
+            }
+        };
+        let whole = Span::new(span.start, inner.span.end);
+        items.push(inner);
+        Ok(list_at(whole, items))
     }
 
     /// `@moduledoc """…"""` as the first form, or `@doc """…"""` over the
@@ -1717,7 +1825,11 @@ impl Parser {
     fn interpolated(span: Span, raw: &str) -> Result<Spanned, Fail> {
         let refuse =
             |message: String| fail(format!("in interpolation `#{{{raw}}}`: {message}"), span);
-        let inner = parse_expr(raw).map_err(|e| refuse(e.message))?;
+        let inner = parse_expr(raw).map_err(|e| {
+            let mut wrapped = refuse(e.message);
+            wrapped.code = e.code;
+            wrapped
+        })?;
         if let Sexp::List(items) = &inner {
             if let (Some(Sexp::Atom(Atom::Symbol(head))), Some(Sexp::Atom(Atom::Symbol(name)))) =
                 (items.first(), items.get(1))
@@ -1831,6 +1943,12 @@ impl Parser {
     #[inline(never)]
     fn applied(&mut self, start: usize, lhs: Spanned) -> Result<Spanned, Fail> {
         if self.at(&TokenKind::LParen) {
+            if lhs.as_symbol() == Some("lambda") && self.text(lhs.span) == "lambda" {
+                return Err(fail(
+                    "a function is written `(x) -> …` or `fn(x) … end`, never `lambda(…)`",
+                    lhs.span,
+                ));
+            }
             let (args, splat) = self.call_args()?;
             let call = self.call_node(self.span_since(start), vec![lhs], args, splat);
             Ok(self.call_spelling(call))
@@ -1908,6 +2026,10 @@ impl Parser {
                 self.lines_literal(span, vec![s], Vec::new())
             }
             TokenKind::Str(s) => Ok(atom_at(span, Atom::Str(s))),
+            TokenKind::Waive => Err(fail(
+                "`@waive` sits at the top level, above the form it waives, never inside a form",
+                span,
+            )),
             TokenKind::Doc { module, .. } => Err(fail(
                 format!(
                     "`{}` sits at the top level, above the definition it documents, never \
@@ -2286,19 +2408,11 @@ impl Parser {
                 ],
             ));
         }
-        self.note(
-            Spelling::CallForm,
+        Err(Box::new(ParseError::refused(
+            "B0028",
+            send_refusal(&self.text(recv.span).to_string(), &name),
             dot.merge(name_span),
-            &format!("x.{name}(…)"),
-            &format!("{name}(x, …)"),
-        );
-        let (args, splat) = self.call_args()?;
-        Ok(self.call_node(
-            self.span_since(start),
-            vec![sym_at(name_span, &name), recv],
-            args,
-            splat,
-        ))
+        )))
     }
 
     fn call_node(
@@ -2679,6 +2793,8 @@ impl Parser {
         // The `else` keyword's own span, so the synthesized `(else body)` clause
         // sits where the author wrote it rather than back at `case`.
         let mut else_kw: Option<Span> = None;
+        let mut shape_tested = false;
+        let mut else_end = 0;
 
         loop {
             self.skip_newlines();
@@ -2689,6 +2805,7 @@ impl Parser {
             if self.eat_ident("else") {
                 else_kw = Some(maybe_else);
                 otherwise = Some(self.body(&["end"])?);
+                else_end = self.peek_span().start;
                 continue;
             }
             let when = self.peek_span();
@@ -2700,6 +2817,7 @@ impl Parser {
             }
             self.skip_newlines();
             let pattern = self.expr(0)?;
+            shape_tested |= crate::pattern::tests_a_shape(&pattern);
             let body = self.body(&["when", "else", "end"])?;
             // The synthesized comparison takes the arm's `when` span: that word
             // is what put an `equal?` there, and it is where a reader looks when
@@ -2714,6 +2832,14 @@ impl Parser {
 
         if arms.is_empty() && otherwise.is_none() {
             return Err(self.error("a case needs at least one `when` or an `else`".to_string()));
+        }
+        if let (Some(at), Some(body)) = (else_kw, &otherwise) {
+            if matches!(body.form, SpannedForm::Nil)
+                && !shape_tested
+                && !self.comment_within(at.start, else_end)
+            {
+                self.note(Spelling::ElseNil, at, "else nil", "no else");
+            }
         }
 
         // A case with no matching arm and no else is NIL, matching Ruby. Elixir
@@ -3791,11 +3917,7 @@ impl Parser {
 #[must_use]
 pub fn one_of(words: &[&str]) -> String {
     let quoted: Vec<String> = words.iter().map(|w| format!("`{w}`")).collect();
-    match quoted.split_last() {
-        None => String::new(),
-        Some((last, [])) => last.clone(),
-        Some((last, rest)) => format!("{} or {last}", rest.join(", ")),
-    }
+    crate::prose::listed(&quoted, "or")
 }
 
 fn let_bound(binder: Spanned, body: Spanned, at: Span) -> Spanned {
@@ -3989,14 +4111,39 @@ mod tests {
     }
 
     #[test]
-    fn method_call_with_args() {
-        assert_eq!(q("user.greet(1, 2)"), "(greet user 1 2)");
+    fn a_send_is_refused_as_b0028_naming_both_readings() {
+        for (src, x, f) in [
+            ("user.greet(1, 2)", "user", "greet"),
+            ("a.b(1).c", "a", "b"),
+            ("xs.map(*fs)", "xs", "map"),
+            ("f(xs).count()", "f(xs)", "count"),
+            ("\"#{r.run(2)}\"", "r", "run"),
+            ("def g(m)\n  m.info(\"hi\")\nend\n", "m", "info"),
+        ] {
+            let e = parse_program(src).expect_err(src);
+            assert_eq!(e.code, Some("B0028"), "{src}: {e}");
+            for reading in [format!("`{f}({x}, …)`"), format!("`({x}.{f})(…)`")] {
+                assert!(e.message.contains(&reading), "{src}: {e}");
+            }
+            assert!(e.to_string().contains("error[B0028]"), "{src}: {e}");
+            assert_eq!(spelling_notes(src).expect_err(src), e, "{src}");
+        }
+        let long = "very_long_receiver_name_here.go(1)";
+        let e = parse_program(long).expect_err(long);
+        assert!(e.message.contains("`go(x, …)`"), "{e}");
+        assert_eq!(parse_program("1.def").expect_err("def").code, None);
+    }
+
+    #[test]
+    fn a_field_call_is_read_then_called() {
+        assert_eq!(q("(user.greet)(1, 2)"), "((blue-field user :greet) 1 2)");
+        assert_eq!(q("user.greet"), "(blue-field user :greet)");
     }
 
     #[test]
     fn chained_fields_read_left_to_right() {
         assert_eq!(q("a.b.c"), "(blue-field (blue-field a :b) :c)");
-        assert_eq!(q("a.b(1).c"), "(blue-field (b a 1) :c)");
+        assert_eq!(q("(a.b)(1).c"), "(blue-field ((blue-field a :b) 1) :c)");
     }
 
     #[test]
@@ -4182,7 +4329,13 @@ mod tests {
     #[test]
     fn unterminated_block_is_an_error_naming_what_was_expected() {
         let e = parse_program("if a\n  1").expect_err("must fail");
-        assert!(e.message.contains("unterminated"), "{}", e.message);
+        assert!(
+            e.message.contains(
+                "unterminated block: expected `elsif`, `else` or `end` before the end of the file"
+            ),
+            "{}",
+            e.message
+        );
     }
 
     #[test]

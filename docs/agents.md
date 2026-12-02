@@ -82,10 +82,17 @@ a file of the same name; `blue ./test` runs the file.
 
 **Safety first is the default posture.** A script states the host
 capabilities it needs in its shebang, `#!/usr/bin/env -S blue --allow
-filesystem`, and a name outside them is refused (`none`, `host`, or
-`process`, `filesystem`, `environment`, `clock`, `network`, `entropy`). A
-script whose shebang names no `--allow`, and that no Bluefile holds, reaches
-no host capability; `BLUE_SCRIPTS=ambient` runs it with the host. Every
+filesystem`, one `--allow` each (`none`, `host`, or a capability in snake
+case; `blue run --help` lists them), and a name outside them is refused
+when the script runs as a program: `blue FILE`, `blue run FILE`, an
+installed app and `./FILE` alike (`blue test`, `blue profile` and
+`blue trace` do not read line 1 yet). A command-line `--allow` or a Bluefile
+`allow` only narrows line 1. A script whose shebang names
+no `--allow` reaches no host capability, unless a command-line `--allow` or
+a Bluefile holds it.
+`BLUE_SCRIPTS=ambient` stops `blue FILE` and `blue run FILE` reading line 1;
+`./FILE` still passes its line 1's `--allow` words, and a command-line
+`--allow` or a Bluefile `allow` still holds the run. Every
 Rust guarantee, the blue gate that matches it and its off switch:
 [`docs/SAFETY.md`](SAFETY.md).
 
@@ -100,7 +107,7 @@ change rebuilds and re-tests only its dependents, and the dependency graph stays
 new shared bidama starts as a new repository, never as a directory inside blue.
 
 A bidama may be a tree: `use("thing/sub")` loads that level and everything
-below it, and `thing::sub::waka::x` is also `sub::waka::x` and `waka::x`.
+below it, each by its full path: `thing::sub::waka::x` (B0076).
 [`docs/NAMESPACES.md`](NAMESPACES.md#a-bidama-is-a-tree), "A bidama is a tree", has the whole
 `use` family and the rules.
 
@@ -228,7 +235,7 @@ expression, and conformance runs the row on every evaluator.
   content, and `4 == 4.0`. `<` takes numbers only; order text with
   `compare(a, b)`.
 - **Argument order is Lisp's.** `map(f, xs)`, `filter(f, xs)`,
-  `reduce(f, init, xs)`, `nth(i, xs)`, `take(n, xs)`, but `join(xs, sep)` and
+  `reduce(f, init, xs)`, `take(n, xs)`, but `join(xs, sep)` and
   `split(s, sep)`. A pipe `xs |> f(a)` is read as `f(xs, a)` and written
   that way (B0028), so `xs |> map(f)` is `map(xs, f)` and fails.
 - **Brevity is the house style.** A lambda that only forwards its parameters to a `def` of the file is that name (`map(describe, vs)`, B0044, machine-fixed); say it in the fewest tokens that parse to the same tree.
@@ -245,7 +252,7 @@ expression, and conformance runs the row on every evaluator.
   `def` takes the same clauses directly. The error reads as a record:
   `e.kind`, `e.message`, `e.data`, `e.cause`, `e.trace`. A catch-all that
   ignores the error is written `rescue _` (B0038). Retry a flaky step with
-  `saishikou::retrying({times: 3, wait_ms: 500}, fn() fetch(url) end)`.
+  `saishikou::retrying({times: 3, wait_ms: 500}, () -> fetch(url))`.
   A failure travels in one of three channels: an absence (a umu option,
   where a lookup still answers nil), a refusal a caller branches on (a kyohi
   result, `kyohi::ok(v)` or `kyohi::refused(r)`, read with `?`) and a fault
@@ -262,17 +269,19 @@ expression, and conformance runs the row on every evaluator.
 - **`x.name` reads a field; it is not a call.** It reads a map's key, a
   keyed list (`exec_capture(...)` gives `cap.status`, `cap.stdout`), a
   parsed JSON object (`doc.spec`) or an error's field, and raises naming the
-  fields there are when it is absent; `get(m, :k)` reads one that may be
+  fields there are when it is absent; `m[:k]` reads one that may be
   absent. Nested JSON that may be missing: `deeta::json_at(doc,
   "spec.items.0.name")`, nil when any step is absent. A call with arguments
-  is written `f(x, y)`. `x.nil?` is the nil test on every value, never a
+  is written `f(x, y)`, and a function held in a field is called
+  `(x.f)(y)`. `x.f(y)` reads two ways, so every door refuses it (B0028) and
+  names both. `x.nil?` is the nil test on every value, never a
   field: a map's `nil?` key is read `m["nil?"]` or `m[:nil?]`.
 - **The entry point is `def main()`.** `blue run FILE` calls it after the
   file's top level; `blue test`, `blue check` and `use` never do, so a file
   is a program and a library at once. No `X_MAIN` variable (B0041).
 - **Each bidama is a namespace.** Reach another bidama's definition
   qualified, `kueri::join(a, b)` after `use("kueri")`, or list it,
-  `use("retsu", [:first, :size])`, then call `first(xs)` bare. Nothing else
+  `use("retsu", %i[first size])`, then call `first(xs)` bare. Nothing else
   is visible: a name another bidama defines, reached bare without a list, is
   an error (B0012), and `blue migrate FILE` adds the lists. When that name is
   also a builtin, the builtin answers; B0012 then fires only for the
@@ -292,7 +301,7 @@ expression, and conformance runs the row on every evaluator.
 - **A function with no parameters is called bare** (B0023, `blue explain
   B0023`): `now_ms`, `argv`, `kueri::count_all`, never `now_ms()`. `blue fmt
   --write` rewrites the old spelling and the check stage refuses it. Pass
-  such a function as a value with `fn() now_ms end`. A local or parameter of
+  such a function as a value with `() -> now_ms`. A local or parameter of
   the same name is its value, never a call. Effects run where the name is
   written: the built-in ones are listed in
   [`docs/REFERENCE.md`](REFERENCE.md), "Called where written bare". Find

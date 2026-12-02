@@ -17,12 +17,14 @@ use blue_lang_waku::Capability;
 /// budget of a request that names none.
 #[derive(clap::Args, Clone, Debug, Default)]
 pub struct SessionArgs {
-    /// Let evaluation reach a host capability: `host` for all of them, `none`
-    /// for none, or one of `process`, `filesystem`, `environment`, `clock`,
-    /// `network`, `entropy`.
-    /// Repeatable. Without it, code that reaches the host is refused as
-    /// volatile.
-    #[arg(long = "allow", value_name = "CAPABILITY")]
+    #[arg(
+        long = "allow",
+        value_name = "CAPABILITY",
+        help = allow_help(
+            "Let evaluation reach these host capabilities",
+            "Without it, code that reaches the host is refused as volatile."
+        )
+    )]
     allow: Vec<String>,
     /// Steps a request may take before it is stopped as exhausted.
     #[arg(long, value_name = "STEPS")]
@@ -41,6 +43,21 @@ impl SessionArgs {
     }
 }
 
+pub fn allow_words() -> String {
+    std::iter::once("host")
+        .chain(std::iter::once("none"))
+        .chain(Capability::HOST_SPELLINGS.iter().copied())
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+pub fn allow_help(lead: &str, tail: &str) -> String {
+    format!(
+        "{lead}: {}. Repeatable; each `--allow` names one. {tail}",
+        allow_words()
+    )
+}
+
 /// The host capabilities `--allow` names: `host` for all, `none` for no
 /// host capability, or one label per flag.
 pub fn granted(allow: &[String]) -> Result<Vec<Capability>, String> {
@@ -57,12 +74,8 @@ pub fn granted(allow: &[String]) -> Result<Vec<Capability>, String> {
             Some(c) => granted.push(c),
             None => {
                 return Err(format!(
-                    "--allow {name}: the host capabilities are host, none, {}",
-                    Capability::host_effects()
-                        .iter()
-                        .map(|c| c.label())
-                        .collect::<Vec<_>>()
-                        .join(", ")
+                    "--allow {name}: the host capabilities are {}",
+                    allow_words()
                 ))
             }
         }

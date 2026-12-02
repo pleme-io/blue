@@ -30,6 +30,8 @@ use crate::Bluefile;
 /// order.
 pub const HOST_LABELS: &[&str] = Capability::HOST_LABELS;
 
+pub const HOST_SPELLINGS: &[&str] = Capability::HOST_SPELLINGS;
+
 /// The host capability a Bluefile label names: the label, or the label in
 /// snake case as a symbol writes it (`:comm_flash`).
 #[must_use]
@@ -110,9 +112,15 @@ pub fn provision_of(
     use tatara_lisp_eval::Value;
     let kinds = Provision::kinds_for(cap);
     if kinds.is_empty() {
+        let provided: Vec<&str> = Capability::host_effects()
+            .into_iter()
+            .filter(|c| !Provision::kinds_for(*c).is_empty())
+            .map(Capability::spelling)
+            .collect();
         return Err(format!(
-            "{} has no pure provider; virtualize clock, entropy, filesystem, comm_flash, comm_scavenger, mpc_threshold, storage_append, audio_out, audio_in or display",
-            cap.label()
+            "{} has no pure provider; virtualize {}",
+            cap.spelling(),
+            blue_lang_syntax::prose::listed(&provided, "or")
         ));
     }
     let legal = || {
@@ -144,14 +152,14 @@ pub fn provision_of(
             return Err(format!(
                 "`using` names a provider, got {}; {} takes {}",
                 other.type_name(),
-                cap.label(),
+                cap.spelling(),
                 legal()
             ))
         }
         None => {
             return Err(format!(
                 "{} needs `using:`, one of {}",
-                cap.label(),
+                cap.spelling(),
                 legal()
             ))
         }
@@ -159,7 +167,7 @@ pub fn provision_of(
     let unknown = || {
         format!(
             "`using: :{using}` is not a {} provider; it takes {}",
-            cap.label(),
+            cap.spelling(),
             legal()
         )
     };
@@ -1115,14 +1123,18 @@ pub fn declared(bf: &Bluefile) -> bool {
 /// The nearest Bluefile above `entry` that is not a bidama's cannot be read
 /// or does not evaluate: the run is refused rather than held to nothing.
 pub fn hold_for(entry: &Path) -> Result<Option<blue_lang_runtime::Hold>, String> {
-    Ok(held_project(entry)?.map(|bf| blue_lang_runtime::Hold {
-        frame: Waku {
+    Ok(held_project(entry)?.map(|bf| {
+        let frame = Waku {
             reach: ceiling_of(&bf).closed(),
             when: When::Anytime,
             place: Where::Process,
-        },
-        provisions: provisions_of(&bf),
-        bounds: bf.project.bounds.map(crate::bounds::Bounds::execution),
+        };
+        blue_lang_runtime::Hold {
+            grantors: vec![(blue_lang_runtime::Grantor::Bluefile, frame.clone())],
+            frame,
+            provisions: provisions_of(&bf),
+            bounds: bf.project.bounds.map(crate::bounds::Bounds::execution),
+        }
     }))
 }
 
@@ -1676,12 +1688,12 @@ mod tests {
             ),
             (
                 ":comm_scavenger, {using: :null_sink}",
-                "`using: :null_sink` is not a comm-scavenger provider; it takes :loopback",
+                "`using: :null_sink` is not a comm_scavenger provider; it takes :loopback",
             ),
             (":mpc_threshold, {using: :seeded}", "seeded needs a `seed`"),
             (
                 ":mpc_threshold, {using: :seeded_prng, seed: \"s\"}",
-                "`using: :seeded_prng` is not a mpc-threshold provider; it takes :seeded",
+                "`using: :seeded_prng` is not a mpc_threshold provider; it takes :seeded",
             ),
             (
                 ":entropy, {using: :seeded, seed: \"s\"}",
@@ -1689,7 +1701,7 @@ mod tests {
             ),
             (
                 ":storage_append, {using: :in_memory_overlay}",
-                "`using: :in_memory_overlay` is not a storage-append provider; it takes :in_memory",
+                "`using: :in_memory_overlay` is not a storage_append provider; it takes :in_memory",
             ),
             (
                 ":filesystem, {using: :in_memory}",
@@ -1701,16 +1713,16 @@ mod tests {
             ),
             (
                 ":audio_out, {using: :monitor}",
-                "`using: :monitor` is not a audio-out provider; it takes :recording_sink",
+                "`using: :monitor` is not a audio_out provider; it takes :recording_sink",
             ),
             (
                 ":audio_in, {using: :recording_sink}",
-                "`using: :recording_sink` is not a audio-in provider; it takes :seeded_noise, :monitor",
+                "`using: :recording_sink` is not a audio_in provider; it takes :seeded_noise, :monitor",
             ),
             (":audio_in, {using: :seeded_noise}", "seeded_noise needs a `seed`"),
             (
                 ":audio_in, {using: :seeded, seed: \"s\"}",
-                "`using: :seeded` is not a audio-in provider; it takes :seeded_noise, :monitor",
+                "`using: :seeded` is not a audio_in provider; it takes :seeded_noise, :monitor",
             ),
             (
                 ":display, {using: :framebuffer, width: 4}",

@@ -1,5 +1,7 @@
 use super::*;
 use crate::uses::NoLoader;
+#[cfg(feature = "sys")]
+use tatara_lisp_eval::ffi::Arity;
 
 fn session() -> Session {
     Session::new(Config::new(Box::new(NoLoader)))
@@ -67,6 +69,14 @@ fn what_the_code_writes_is_captured() {
     assert_eq!(o.out, "hi \"x\"\n");
     assert_eq!(o.result, Ok("7".to_string()));
     assert_eq!(s.eval("1", None, None).out, "");
+}
+
+#[test]
+fn write_stdout_writes_a_keyword_as_its_text_as_blue_run_does() {
+    let mut s = session();
+    let o = s.eval("write_stdout(:ok)\n1", None, None);
+    assert_eq!(o.out, "ok");
+    assert_eq!(o.result, Ok("1".to_string()));
 }
 
 #[test]

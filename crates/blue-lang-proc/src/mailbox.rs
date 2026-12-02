@@ -210,8 +210,7 @@ pub fn copy_data(v: &Value) -> Result<Value, &'static str> {
 /// values, and naming them "foreign" would make one refusal read two ways.
 fn kind_of(v: &Value) -> &'static str {
     match v {
-        Value::Closure(_) | Value::NativeFn(_) => "function",
-        Value::Foreign(any) if any.is::<tatara_lisp_eval::vm::run::CompiledClosure>() => "function",
+        v if crate::function::is(v) => "function",
         Value::Foreign(_) => "host handle",
         other => other.type_name(),
     }

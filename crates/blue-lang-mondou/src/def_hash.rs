@@ -33,7 +33,7 @@ mod tests {
         blue_lang_runtime::pipeline::lower(&checked.program, &checked.names)
     }
 
-    fn hash_of(src: &str, name: &str) -> DefHash {
+    fn hash_of(src: &str, name: &str) -> TreeHash {
         let key = format!("%root/{name}");
         hash_program(&lowered(src))
             .of_key(&key)
@@ -207,7 +207,7 @@ mod tests {
         assert_ne!(documented_hash_of(&a, "f"), documented_hash_of(&b, "f"));
         assert_eq!(documented_hash_of(&a, "h"), documented_hash_of(&b, "h"));
         assert_ne!(documented_hash_of(&a, "g"), documented_hash_of(BASE, "g"));
-        assert_eq!(documented_hash_of(BASE, "g"), hash_of(BASE, "g"));
+        assert_eq!(documented_hash_of(BASE, "g").0, hash_of(BASE, "g").0);
     }
 
     #[test]
@@ -471,7 +471,7 @@ mod tests {
     #[test]
     fn a_shape_is_never_a_def_hash_and_its_size_counts_the_tree() {
         let shape = &shapes_of(BASE)["h"];
-        assert_ne!(shape.hash, hash_of(BASE, "h"), "two domains");
+        assert_ne!(shape.hash.0, hash_of(BASE, "h").0, "two domains");
         assert_eq!(shape.size, 7, "(1 ((- x 1))): 2 + the body list's 5");
         assert_eq!(
             shapes_of("x = 1\n\ndef f()\n  x\nend\n").len(),

@@ -189,7 +189,7 @@ pub fn program(erased: Vec<Spanned>, defined: &[Spanned], table: &Table) -> crat
                 let memory = cache.as_ref().map(|c| {
                     let bucket = plan.hashes().at(top).map_or_else(
                         || DefHash(crate::check_cache::tree_digest(&erased[top])),
-                        |d| d.hash,
+                        |d| DefHash(d.hash.0),
                     );
                     (c, bucket)
                 });

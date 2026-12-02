@@ -27,6 +27,26 @@ row(
 )
 
 row(
+  "processes.functions_by_identity",
+  join_lines(
+    [
+      "me = self",
+      "",
+      "spawn(",
+      "  fn()",
+      "    f = (x) -> x",
+      "    g = (x) -> x",
+      "    send(me, [f == f, f == g, procedure?(f), foreign?(f)])",
+      "  end",
+      ")",
+      "",
+      "receive()"
+    ]
+  ),
+  value("[true, false, true, false]")
+)
+
+row(
   "processes.send.refuses_a_function",
   "send(self, fn(x) x end)",
   fails(:eval, "not data")

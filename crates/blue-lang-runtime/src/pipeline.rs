@@ -311,6 +311,21 @@ pub fn run_framed_planned(
     // name is read off the interpreter that will run it, never off a list.
     // Building it is not a stage; nothing is evaluated until `eval_prepared`.
     let inputs_again = inputs.clone();
+    let witness = (executor == Executor::Auto).then(|| account.sink.clone().unwrap_or_default());
+    if let Some(sink) = &account.sink {
+        sink.pass();
+    }
+    let witnessing;
+    let account = match &witness {
+        Some(sink) => {
+            witnessing = crate::Account {
+                sink: Some(std::sync::Arc::clone(sink)),
+                ..account.clone()
+            };
+            &witnessing
+        }
+        None => account,
+    };
     let (mut interp, mut prepared) = prepared_on(entry, inputs, loader, surface, hold)?;
     hold_to_frame(&mut interp, &mut prepared, hold, account)?;
     if let (Executor::Auto, Some(planner)) = (executor, memo) {
@@ -362,27 +377,29 @@ pub fn run_framed_planned(
     if let Ok(mut slot) = account.door.lock() {
         *slot = Some(door);
     }
-    let value = match evaluate_held(&mut interp, &prepared, hold, account, executor) {
-        Err(RunError::Eval(_)) if chosen == Executor::Auto && executor == Executor::Vm => {
+    let recording = witness.as_ref().filter(|_| executor == Executor::Vm);
+    if let Some(sink) = recording {
+        sink.record();
+        crate::door::gate(sink, &mut interp);
+    }
+    let value = match (
+        evaluate_held(&mut interp, &prepared, hold, account, executor),
+        recording,
+    ) {
+        (Err(RunError::Eval(vm)), Some(sink)) if chosen == Executor::Auto => {
+            sink.replay();
             let (mut again, mut replayed) =
                 prepared_on(entry, inputs_again, loader, surface, hold)?;
             hold_to_frame(&mut again, &mut replayed, hold, account)?;
-            for word in crate::door::OUTPUT {
-                again.register_fn(
-                    *word,
-                    tatara_lisp_eval::Arity::Any,
-                    |_: &[Value], _h: &mut (), _s| Ok(Value::Nil),
-                );
-            }
+            crate::door::gate(sink, &mut again);
+            let walker = evaluate_held(&mut again, &replayed, hold, account, Executor::Walker);
+            let (outcome, why) = crate::door::witnessed(&vm.message, walker, sink);
             if let Ok(mut slot) = account.door.lock() {
-                *slot = Some(crate::door::Door::chosen(
-                    crate::door::Ran::Walker,
-                    "the vm raised, and the run, which reached no host effect, ran again on the walker with its output already written, so the error carries its place and stack",
-                ));
+                *slot = Some(crate::door::Door::chosen(crate::door::Ran::Walker, why));
             }
-            evaluate_held(&mut again, &replayed, hold, account, Executor::Walker)?
+            outcome?
         }
-        outcome => outcome?,
+        (outcome, _) => outcome?,
     };
     Ok(Run {
         value,
@@ -458,15 +475,13 @@ fn hold_to_frame(
         account.places.defer(move || places);
     }
     let Some(hold) = hold else {
-        if account.identify.is_some() {
+        if account.identify.is_some() || account.sink.is_some() {
             crate::attach_node_accounted(interp, None, account);
         }
         return Ok(());
     };
     let withheld = hold.rebind_scoped(&prepared.program, &mut prepared.erased);
-    let escapes = entry_escapes(&prepared.program, &withheld, &|cap| {
-        format!("this run does not allow; pass --allow {cap} to grant it")
-    });
+    let escapes = entry_escapes(&prepared.program, &withheld, &|cap| hold.grant_advice(cap));
     if !escapes.is_empty() {
         return Err(RunError::Types(escapes));
     }
@@ -508,7 +523,7 @@ fn places_of(
 fn entry_escapes(
     program: &crate::uses::ResolvedProgram,
     refused: &[(&'static str, blue_lang_waku::Capability)],
-    grant: &dyn Fn(&str) -> String,
+    grant: &dyn Fn(blue_lang_waku::Capability) -> String,
 ) -> Vec<String> {
     use crate::uses::ResolvedProgram;
     let forms: Vec<tatara_lisp::Spanned> = program
@@ -518,22 +533,18 @@ fn entry_escapes(
         .filter(|(i, _)| program.owner_of(*i) == Some(ResolvedProgram::ENTRY))
         .map(|(_, f)| f.clone())
         .collect();
-    let label = |name: &str| {
-        refused
-            .iter()
-            .find(|(n, _)| *n == name)
-            .map(|(_, c)| c.label())
-    };
-    blue_lang_waku::free_names(&forms, &|name| label(name).is_none())
+    let capability = |name: &str| refused.iter().find(|(n, _)| *n == name).map(|(_, c)| *c);
+    blue_lang_waku::free_names(&forms, &|name| capability(name).is_none())
         .into_iter()
         .filter_map(|name| {
-            let cap = label(&name)?;
+            let cap = capability(&name)?;
             let at = program
                 .file(ResolvedProgram::ENTRY)
                 .and_then(|f| f.path.clone())
                 .map_or_else(|| "<entry>".to_string(), |p| p.display().to_string());
             Some(format!(
-                "{at}: refused: `{name}` reaches the host ({cap}), which {}",
+                "{at}: refused: `{name}` reaches the host ({}), which {}",
+                cap.label(),
                 grant(cap)
             ))
         })
@@ -591,7 +602,10 @@ pub fn compile(
     let (_, prepared) = prepared_on(entry, Inputs::new(), loader, surface, hold)?;
     if let Some(hold) = hold {
         let escapes = entry_escapes(&prepared.program, &hold.withheld_host_names(), &|cap| {
-            format!("this bundle's policy does not allow; declare allow(%i[{cap}]) in the project's Bluefile and run `blue lock`")
+            format!(
+                "this bundle's policy does not allow; declare allow(%i[{}]) in the project's Bluefile and run `blue lock`",
+                cap.spelling()
+            )
         });
         if !escapes.is_empty() {
             return Err(RunError::Types(escapes));
@@ -1228,6 +1242,13 @@ fn check_stage_in(
             .retain(|d| !(d.code == blue_lang_check::Code::B0002 && silenced.contains(&d.span)));
         outcome.diagnostics.extend(found);
     }
+    if let Some(file) = program.file(ResolvedProgram::ENTRY) {
+        outcome
+            .diagnostics
+            .extend(blue_lang_check::rebind::captured(
+                forms, &is_entry, &file.text,
+            ));
+    }
     outcome
         .diagnostics
         .extend(blue_lang_check::contracts::check(
@@ -1839,9 +1860,9 @@ fn declared_capabilities(
                     .at_top_level(i)
                     .with_help(format!(
                         "a test allows host capabilities by their labels, in snake case: {}",
-                        blue_lang_waku::Capability::HOST_LABELS
+                        blue_lang_waku::Capability::HOST_SPELLINGS
                             .iter()
-                            .map(|l| format!(":{}", l.replace('-', "_")))
+                            .map(|l| format!(":{l}"))
                             .collect::<Vec<_>>()
                             .join(", ")
                     )),
@@ -1974,8 +1995,8 @@ pub fn program_names(program: &crate::uses::ResolvedProgram, builtins: &NameTabl
         let at = import.span.start;
         entry.use_at = Some(entry.use_at.map_or(at, |a| a.min(at)));
     }
-    // A moved bidama's old name qualifies what it loaded: `kaaneru::bpf::x` after
-    // `use("kaaneru/bpf")` is `kaaneru::bpf::x` while the bridge stands (B0074).
+    // A moved bidama's old name qualifies what it loaded: `bpf::x` after
+    // `use("bpf")` is `kaaneru::bpf::x` while the bridge stands (B0074).
     for b in program.bridged() {
         if let Some((file, _)) = program.imports().get(b.import) {
             imports
@@ -2763,7 +2784,7 @@ pub fn form_diagnostics_against(text: &str, formatted: &str) -> Vec<blue_lang_ch
     if formatted.trim_end() == text.trim_end() {
         return Vec::new();
     }
-    let help = "`blue fmt --write FILE` writes it; no compile door writes a file (`BLUE_LAYOUT=rewrite` restores formatting in place)";
+    let help = blue_lang_check::evolution::layout_help();
     let mut out: Vec<Diagnostic> = blue_lang_syntax::spelling_notes(text)
         .unwrap_or_default()
         .into_iter()
@@ -2775,14 +2796,29 @@ pub fn form_diagnostics_against(text: &str, formatted: &str) -> Vec<blue_lang_ch
             };
             Diagnostic::new(spelling_code(n.spelling), message, n.span)
                 .at_top_level(0)
-                .with_help(help)
+                .with_help(help.as_str())
         })
         .collect();
     out.extend(
         literal_diagnostics(text)
             .into_iter()
-            .map(|d| d.with_help(help)),
+            .map(|d| d.with_help(help.as_str())),
     );
+    if let Some(fixed) = blue_lang_syntax::shebang::canonical(text) {
+        let written = text.split('\n').next().unwrap_or_default();
+        out.push(
+            Diagnostic::new(
+                Code::B0024,
+                format!(
+                    "line 1 is written `{}`",
+                    fixed.split('\n').next().unwrap_or_default()
+                ),
+                tatara_lisp::Span::new(0, written.len()),
+            )
+            .at_top_level(0)
+            .with_help(help.as_str()),
+        );
+    }
     if out.is_empty() {
         let at = text
             .lines()
@@ -2799,7 +2835,7 @@ pub fn form_diagnostics_against(text: &str, formatted: &str) -> Vec<blue_lang_ch
                 tatara_lisp::Span::new(start, end),
             )
             .at_top_level(0)
-            .with_help(help),
+            .with_help(help.as_str()),
         );
     }
     out.sort_by_key(|d| (d.span.start, d.code));
@@ -2834,14 +2870,22 @@ fn literal_diagnostics(text: &str) -> Vec<blue_lang_check::Diagnostic> {
 }
 
 /// A syntax error in `text` as a [`B0006`](blue_lang_check::Code::B0006)
-/// diagnostic, so a tool reading `--format json` gets a parse failure in the
-/// same shape as every other finding. `None` when `text` parses.
+/// diagnostic, or a spelling the parser refuses as the rule it breaks
+/// (`x.f(y)` is [`B0028`](blue_lang_check::Code::B0028)), so a tool reading
+/// `--format json` gets a parse failure in the same shape as every other
+/// finding. `None` when `text` parses.
 #[must_use]
 pub fn syntax_diagnostic(text: &str) -> Option<blue_lang_check::Diagnostic> {
     let e = blue_lang_syntax::parse_program_tree(text).err()?;
     Some(
-        blue_lang_check::Diagnostic::new(blue_lang_check::Code::B0006, e.message, e.span)
-            .at_top_level(0),
+        blue_lang_check::Diagnostic::new(
+            e.code
+                .and_then(blue_lang_check::Code::parse)
+                .unwrap_or(blue_lang_check::Code::B0006),
+            e.message,
+            e.span,
+        )
+        .at_top_level(0),
     )
 }
 
@@ -3429,6 +3473,31 @@ mod tests {
             .collect();
         assert_eq!(direct, vec![tree]);
     }
+
+    #[test]
+    fn line_one_is_reported_as_blue_writes_it_and_a_comment_on_it_is_already_written() {
+        let line_one = |src: &str| -> Vec<String> {
+            form_diagnostics(src)
+                .into_iter()
+                .filter(|d| d.code == blue_lang_check::Code::B0024 && d.span.start == 0)
+                .map(|d| d.message)
+                .collect()
+        };
+        assert_eq!(
+            line_one("#!/usr/bin/env -S blue --allow filesystem,process\nx = 1\n"),
+            ["line 1 is written `#!/usr/bin/env -S blue --allow filesystem --allow process`"]
+        );
+        assert_eq!(
+            line_one("#!/usr/bin/env blue \nx = 1\n"),
+            ["line 1 is written `#!/usr/bin/env blue`"]
+        );
+        for written in [
+            "#!/usr/bin/env -S blue --allow environment # reads HOME\nx = 1\n",
+            "#!/usr/bin/env -S blue --allow environment\nx = 1\n",
+        ] {
+            assert!(form_diagnostics(written).is_empty(), "{written}");
+        }
+    }
 }
 
 #[cfg(test)]
@@ -3676,6 +3745,31 @@ mod executor_tests {
         )
         .unwrap_or_else(|e| panic!("{e}"))
         .value
+    }
+
+    #[test]
+    fn a_sink_an_earlier_run_left_witnessing_passes_in_the_next_run() {
+        let sink = std::sync::Arc::new(crate::door::Sink::default());
+        sink.record();
+        sink.replay();
+        let account = crate::Account {
+            sink: Some(std::sync::Arc::clone(&sink)),
+            ..crate::Account::default()
+        };
+        let run = run_framed_on(
+            Entry::anonymous("def probe()\n  f = (x) -> x\n  f(1)\nend\n\nprobe"),
+            Inputs::new(),
+            &crate::uses::NoLoader,
+            None,
+            None,
+            &account,
+            Executor::Auto,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+        assert!(matches!(run.value, Value::Int(1)));
+        let ran = account.door.lock().unwrap().as_ref().map(|d| d.ran);
+        assert_eq!(ran, Some(crate::door::Ran::Walker));
+        assert!(!sink.witnessing());
     }
 
     #[test]

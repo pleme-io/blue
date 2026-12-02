@@ -348,3 +348,21 @@ fn eval_once_prints_the_value_or_says_why_not() {
         "only the form at the point runs"
     );
 }
+
+#[test]
+fn a_session_refuses_a_send_as_b0028_naming_both_readings() {
+    let mut s = Server::start(&[]);
+    let r = s.ask(json!({"id": 1, "op": "eval", "code": "x = \"a\"\nx.concat(\"b\")"}));
+    assert_eq!(r["status"], "error", "{r}");
+    assert_eq!(r["error"]["code"], "B0028", "{r}");
+    let message = r["error"]["message"].as_str().unwrap();
+    assert!(message.contains("`concat(x, …)`"), "{r}");
+    assert!(message.contains("`(x.concat)(…)`"), "{r}");
+    let r = s.ask(json!({"id": 2, "op": "eval", "code": "r = {run: (n) -> n + 1}\n(r.run)(2)"}));
+    assert_eq!(r["status"], "ok", "{r}");
+    assert_eq!(r["value"], "3", "{r}");
+    let path = scratch("send.b", "def twice(s)\n  s.concat(s)\nend\n");
+    let r = s.ask(json!({"id": 3, "op": "load", "file": path.to_str().unwrap()}));
+    assert_eq!(r["status"], "error", "{r}");
+    assert_eq!(r["error"]["code"], "B0028", "{r}");
+}

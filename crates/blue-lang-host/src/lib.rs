@@ -220,8 +220,18 @@ pub struct Load<'a, H: Host> {
     extensions: Vec<Extension<'a, H>>,
     frame: Option<(&'a dyn Fn(&str) -> bool, Budget)>,
     posture: Option<Vec<Capability>>,
+    withheld: Withheld,
     canonical: Canonical,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Withheld {
+    #[default]
+    Breach,
+    Catchable,
+}
+
+pub const POSTURE: &str = "this program's posture";
 
 impl<'a, H: Host> Load<'a, H> {
     #[must_use]
@@ -259,6 +269,12 @@ impl<'a, H: Host> Load<'a, H> {
         self
     }
 
+    #[must_use]
+    pub fn catchable(mut self) -> Self {
+        self.withheld = Withheld::Catchable;
+        self
+    }
+
     pub fn load(self, host: &mut H) -> Result<Program<H>, Error> {
         if self.canonical == Canonical::Required {
             let label = self.entry.path.map_or_else(
@@ -269,6 +285,7 @@ impl<'a, H: Host> Load<'a, H> {
         }
         let extensions = self.extensions;
         let refused = refused_by(self.posture.as_deref());
+        let withheld = self.withheld;
         let install = move |interp: &mut Interpreter<H>| {
             H::install(interp);
             for extension in extensions {
@@ -277,11 +294,16 @@ impl<'a, H: Host> Load<'a, H> {
             for capability in refused {
                 for name in capability.names() {
                     interp.register_fn(name, Arity::Any, move |_: &[Value], _: &mut H, span| {
-                        Err(EvalError::native_fn(
-                            name.to_owned(),
-                            format!("this program's posture refuses {}", capability.label()),
-                            span,
-                        ))
+                        Err(match withheld {
+                            Withheld::Breach => {
+                                blue_lang_runtime::breach(name, capability, POSTURE, span)
+                            }
+                            Withheld::Catchable => EvalError::native_fn(
+                                name.to_owned(),
+                                format!("this program's posture refuses {}", capability.label()),
+                                span,
+                            ),
+                        })
                     });
                 }
             }
@@ -381,6 +403,7 @@ impl<H: Host> Program<H> {
             extensions: Vec::new(),
             frame: None,
             posture: None,
+            withheld: Withheld::Breach,
             canonical: Canonical::Required,
         }
     }

@@ -34,22 +34,18 @@ use std::path::Path;
 /// The argument vector clap should parse: `argv` itself, or, when its first
 /// argument is a script, the `run --quiet` form of it.
 pub fn route(argv: Vec<OsString>, cli: &clap::Command) -> Vec<OsString> {
-    let mut at = 1;
-    let mut allow = Vec::new();
-    while let Some(word) = argv.get(at).and_then(|a| a.to_str()) {
-        if word == "--allow" {
-            let Some(cap) = argv.get(at + 1) else {
-                return argv;
-            };
-            allow.extend([OsString::from("--allow"), cap.clone()]);
-            at += 2;
-        } else if word.starts_with("--allow=") {
-            allow.push(argv[at].clone());
-            at += 1;
-        } else {
-            break;
-        }
+    let words: Vec<&str> = argv.iter().skip(1).map_while(|a| a.to_str()).collect();
+    let mut at = 0;
+    while let Some((_, taken)) = blue_lang_syntax::shebang::allow_word(&words[at..]) {
+        at += taken;
     }
+    if words.get(at) == Some(&"--allow") {
+        return argv;
+    }
+    let Some(allow) = argv.get(1..=at).map(<[OsString]>::to_vec) else {
+        return argv;
+    };
+    let at = at + 1;
     let Some(first) = argv.get(at) else {
         return argv;
     };
@@ -79,24 +75,29 @@ fn is_script(path: &Path) -> bool {
     path.is_file() && std::fs::read(path).is_ok_and(|bytes| is_blue_shebang(&bytes))
 }
 
-/// Whether `text` opens with a shebang whose interpreter, or an argument of
-/// it (`/usr/bin/env blue`, `/usr/bin/env -S blue`), is a program named
-/// `blue`.
 pub fn is_blue_shebang(text: &[u8]) -> bool {
-    let Some(rest) = text.strip_prefix(b"#!") else {
-        return false;
-    };
-    let line = rest.split(|b| *b == b'\n').next().unwrap_or_default();
-    String::from_utf8_lossy(line)
-        .split_whitespace()
-        .any(|word| Path::new(word).file_name().is_some_and(|n| n == "blue"))
+    blue_lang_syntax::shebang::is_blue(text)
 }
 
-/// Whether `text` is a script that declares nothing (SAFETY.md D3): its
-/// shebang names `blue` and no `--allow`. Unless a Bluefile holds it, it
-/// runs as `--allow none`; `BLUE_SCRIPTS=ambient` runs it with the host.
-pub fn undeclared(text: &str) -> bool {
-    is_blue_shebang(text.as_bytes()) && !text.lines().next().is_some_and(|l| l.contains("--allow"))
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Declaration {
+    Plain,
+    Undeclared,
+    Allows(Vec<blue_lang_waku::Capability>),
+    Unreadable(String),
+}
+
+pub fn declaration(text: &str) -> Declaration {
+    use blue_lang_syntax::shebang::Declared;
+    match blue_lang_syntax::shebang::declared(text) {
+        Declared::NotAScript => Declaration::Plain,
+        Declared::Undeclared => Declaration::Undeclared,
+        Declared::Allows(names) => match crate::repl::granted(&names) {
+            Ok(caps) => Declaration::Allows(caps),
+            Err(why) => Declaration::Unreadable(why),
+        },
+        Declared::Unreadable(why) => Declaration::Unreadable(why),
+    }
 }
 
 #[cfg(test)]
@@ -153,6 +154,11 @@ mod tests {
     }
 
     #[test]
+    fn an_empty_argument_vector_is_left_to_clap() {
+        assert!(route(Vec::new(), &crate::Cli::command()).is_empty());
+    }
+
+    #[test]
     fn subcommands_flags_and_other_files_are_left_to_clap() {
         for args in [
             &["blue"][..],
@@ -166,21 +172,30 @@ mod tests {
     }
 
     #[test]
-    fn a_shebang_names_blue_as_the_program_or_an_argument() {
-        for yes in [
-            "#!/usr/bin/env blue\n1",
-            "#!/usr/bin/env -S blue\n",
-            "#!/nix/store/x-blue/bin/blue",
+    fn line_one_is_a_typed_declaration_read_by_the_grant_grammar() {
+        use blue_lang_waku::Capability;
+        assert_eq!(declaration("x = 1\n"), Declaration::Plain);
+        assert_eq!(
+            declaration("#!/usr/bin/env blue\n"),
+            Declaration::Undeclared
+        );
+        assert_eq!(
+            declaration("#!/usr/bin/env -S blue --allow none\n"),
+            Declaration::Allows(vec![])
+        );
+        assert_eq!(
+            declaration("#!/usr/bin/env -S blue --allow environment --allow=kernel-bpf\n"),
+            Declaration::Allows(vec![Capability::Environment, Capability::KernelBpf])
+        );
+        for unreadable in [
+            "#!/usr/bin/env -S blue --allow disk\n",
+            "#!/usr/bin/env -S blue --allow filesystem,process\n",
+            "#!/usr/bin/env -S blue --allow network filesystem\n",
         ] {
-            assert!(is_blue_shebang(yes.as_bytes()), "{yes}");
-        }
-        for no in [
-            "#!/usr/bin/env bluez\n",
-            "#!/bin/sh\nblue x.b\n",
-            "# blue\n",
-            "",
-        ] {
-            assert!(!is_blue_shebang(no.as_bytes()), "{no}");
+            assert!(
+                matches!(declaration(unreadable), Declaration::Unreadable(_)),
+                "{unreadable}"
+            );
         }
     }
 }

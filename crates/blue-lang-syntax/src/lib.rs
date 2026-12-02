@@ -12,8 +12,11 @@
 //!
 //! ```
 //! use blue_lang_syntax::parse_expr;
-//! let form = parse_expr("user.greet(1)").unwrap();
+//! let form = parse_expr("greet(user, 1)").unwrap();
 //! assert_eq!(form.to_string(), "(greet user 1)");
+//! let field = parse_expr("(user.greet)(1)").unwrap();
+//! assert_eq!(field.to_string(), "((blue-field user :greet) 1)");
+//! assert_eq!(parse_expr("user.greet(1)").unwrap_err().code, Some("B0028"));
 //! ```
 
 pub mod doc;
@@ -23,9 +26,11 @@ pub mod kigou;
 pub mod lex;
 pub mod parse;
 pub mod pattern;
+pub mod prose;
 pub mod record;
 pub mod render;
 pub mod scope;
+pub mod shebang;
 pub mod spelling;
 pub mod test_form;
 pub mod test_stack;
@@ -40,10 +45,11 @@ pub use lex::{lex, LexError, Span, Token, TokenKind};
 // tatara-lisp directly just to name the node types blue emits.
 pub use parse::{
     comments, constant_text, is_callable_name, is_index_key, is_nested, is_one_segment,
-    is_reserved_word, keyword_doc, parse_expr, parse_program, parse_program_documented,
-    parse_program_documented_with_depth, parse_program_in, parse_program_spanned,
-    parse_program_spanned_with_depth, parse_program_surface, parse_program_tree,
-    parse_program_tree_in, parse_program_tree_with_depth, parse_program_with_depth,
+    is_reserved_word, keyword_doc, lower_documented, parse_expr, parse_program,
+    parse_program_checked, parse_program_documented, parse_program_documented_with_depth,
+    parse_program_in, parse_program_spanned, parse_program_spanned_with_depth,
+    parse_program_surface, parse_program_tree, parse_program_tree_in,
+    parse_program_tree_with_depth, parse_program_with_depth, parse_program_written,
     parses_on_this_thread, qualified, qualify, root_of, spell_level, spelling_notes, Comment,
     Infix, ParseError, BLOCK_KEYWORDS, BUILTIN_QUALIFIER, INFIX, LOWERED_ASSERT,
     LOWERED_ASSERT_PANICS, LOWERED_ATTEMPTED, LOWERED_CAUGHT, LOWERED_CONCAT, LOWERED_ENSURE,

@@ -105,7 +105,7 @@ The run refuses it in the check stage, and `blue lock` refuses the project:
 
 ```console fails
 $ blue run --quiet books/late.b
-books/late.b: refused: `now_ms` reaches the host (clock), which this run does not allow; pass --allow clock to grant it
+books/late.b: refused: `now_ms` reaches the host (clock), which its Bluefile does not allow; add `:clock` to the Bluefile's `allow` to grant it
 $ blue lock books
 blue: [books::main: needs 'clock'] violates ceiling [] (clock is virtualized only for [ledger] and what they use)
 ```

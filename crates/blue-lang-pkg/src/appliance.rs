@@ -279,6 +279,7 @@ pub fn hold_of(policy: Option<&CapabilityRecord>) -> Result<Hold, Refusal> {
         },
         provisions,
         bounds: record.bounds.map(crate::bounds::Bounds::execution),
+        grantors: Vec::new(),
     })
 }
 
@@ -408,7 +409,10 @@ pub fn bundle(
     entry: &Path,
     surface: Option<&blue_lang_syntax::yakugo::Yakugo>,
 ) -> Result<Payload, BundleError> {
-    let text = crate::canonical::read_source(entry, crate::canonical::Policy::from_env())?;
+    let text = crate::canonical::read_source(
+        entry,
+        crate::canonical::Policy::of(blue_lang_check::evolution::CompileDoor::Bundle),
+    )?;
     let dir = entry
         .parent()
         .filter(|d| !d.as_os_str().is_empty())

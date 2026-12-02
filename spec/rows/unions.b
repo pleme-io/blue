@@ -202,3 +202,90 @@ row(
   "union shape = circle(r) | circle(d)",
   fails(:parse, "named twice")
 )
+
+row(
+  "unions.case.else_nil_is_exhaustive",
+  join_lines(
+    [
+      "union shape = circle(r) | rect(w, h)",
+      "",
+      "def radius(s)",
+      "  case s",
+      "  when circle(r)",
+      "    r",
+      "  else",
+      "    nil",
+      "  end",
+      "end"
+    ]
+  ),
+  diagnoses([])
+)
+
+row(
+  "unions.case.else_nil_formats_to_itself",
+  join_lines(
+    [
+      "union shape = circle(r) | rect(w, h)",
+      "",
+      "def radius(s)",
+      "  case s",
+      "  when circle(r)",
+      "    r",
+      "  else",
+      "    nil",
+      "  end",
+      "end"
+    ]
+  ),
+  formats(
+    unlines(
+      [
+        "union shape = circle(r) | rect(w, h)",
+        "",
+        "def radius(s)",
+        "  case s",
+        "  when circle(r)",
+        "    r",
+        "  else",
+        "    nil",
+        "  end",
+        "end"
+      ]
+    )
+  )
+)
+
+row(
+  "unions.case.else_nil_beside_a_predicate_formats_to_itself",
+  join_lines(
+    [
+      "union shape = circle(r) | rect(w, h)",
+      "",
+      "def round?(s)",
+      "  case s",
+      "  when circle?",
+      "    true",
+      "  else",
+      "    nil",
+      "  end",
+      "end"
+    ]
+  ),
+  formats(
+    unlines(
+      [
+        "union shape = circle(r) | rect(w, h)",
+        "",
+        "def round?(s)",
+        "  case s",
+        "  when circle?",
+        "    true",
+        "  else",
+        "    nil",
+        "  end",
+        "end"
+      ]
+    )
+  )
+)

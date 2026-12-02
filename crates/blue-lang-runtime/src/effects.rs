@@ -100,7 +100,10 @@ fn graph_with(
 /// of `hashes`. `erased` as for [`reach::host_reach`]: a call to a definition
 /// that reaches the host is a site, with the first capability it reaches.
 #[must_use]
-pub fn graphs(erased: &[Spanned], hashes: &crate::def_hash::DefHashes) -> Vec<(String, Graph)> {
+pub fn graphs<H>(
+    erased: &[Spanned],
+    hashes: &crate::def_hash::DefHashes<H>,
+) -> Vec<(String, Graph)> {
     let reaches = reach::host_reach(erased, hashes);
     let effectful: BTreeMap<String, Capability> = hashes
         .defs()

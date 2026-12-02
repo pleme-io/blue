@@ -472,6 +472,8 @@ pub trait Scopes {
     /// The head of a special form or a macro call — not a reference to a
     /// binding, but still a name the program writes.
     fn head(&mut self, _node: &Spanned, _name: &str, _kind: HeadKind) {}
+    /// A whole special form or macro call, after its head.
+    fn form(&mut self, _whole: &Spanned, _name: &str) {}
     /// A call whose head is not a name: the function it calls is the value
     /// of an expression.
     fn value_head(&mut self, _whole: &Spanned) {}
@@ -993,11 +995,13 @@ impl Walker<'_> {
         match self.pass.head_kind(head) {
             Some(HeadKind::SpecialForm) => {
                 self.pass.head(&items[0], head, HeadKind::SpecialForm);
+                self.pass.form(form, head);
                 self.walk_special(head, items, opaque);
             }
             Some(HeadKind::Macro) => {
                 // Opaque: a macro's arguments are syntax.
                 self.pass.head(&items[0], head, HeadKind::Macro);
+                self.pass.form(form, head);
                 for i in &items[1..] {
                     self.walk(i, true);
                 }

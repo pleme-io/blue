@@ -94,7 +94,7 @@ pub enum Tier {
     Local,
     /// A definition in the referencing form's own file or bidama.
     Own,
-    /// A definition in any other file or bidama of the program.
+    /// A name the referencing file's `use` forms list.
     Imported,
     /// What the interpreter binds before the program runs.
     Builtin,
@@ -950,34 +950,39 @@ impl NameTable {
                 }
             }
         }
+        self.meant(&fits, n)
+    }
+
+    fn meant(&self, fits: &BTreeSet<&str>, n: &str) -> LevelHit {
         let defining: Vec<&str> = fits
             .iter()
             .copied()
             .filter(|l| self.bidama(l).is_some_and(|s| s.get(n).is_some()))
             .collect();
-        match (defining.as_slice(), fits.len()) {
-            ([one], _) => LevelHit::Level((*one).to_string()),
-            ([], 0) => LevelHit::Miss,
-            ([], 1) => LevelHit::Level(fits.iter().next().copied().unwrap_or(q).to_string()),
-            ([], _) => LevelHit::Ambiguous(fits.iter().map(ToString::to_string).collect()),
-            (many, _) => LevelHit::Ambiguous(many.iter().map(ToString::to_string).collect()),
+        let all: Vec<&str> = fits.iter().copied().collect();
+        match (defining.as_slice(), all.as_slice()) {
+            ([one], _) | ([], [one]) => LevelHit::Level((*one).to_string()),
+            ([], []) => LevelHit::Miss,
+            ([], many) | (many, _) => {
+                LevelHit::Ambiguous(many.iter().map(ToString::to_string).collect())
+            }
         }
     }
 
-    /// How a file could reach a level that `q` names the tail of, when `q`
-    /// starts too low: `sub::deep` for `deep` after `use("caixa")`.
-    fn relative_spellings(&self, q: &str, own: &Namespace, top_level: usize) -> Vec<String> {
+    fn level_below(&self, q: &str, n: &str, own: &Namespace, top_level: usize) -> LevelHit {
         let tail = format!("/{q}");
-        let mut out = BTreeSet::new();
-        for root in self.roots_of(own, top_level) {
-            let below = format!("{root}/");
-            for level in self.levels() {
-                if let (Some(rel), true) = (level.strip_prefix(&below), level.ends_with(&tail)) {
-                    out.insert(blue_lang_syntax::spell_level(rel));
-                }
-            }
-        }
-        out.into_iter().collect()
+        let roots = self.roots_of(own, top_level);
+        let fits: BTreeSet<&str> = self
+            .levels()
+            .into_iter()
+            .filter(|l| {
+                l.ends_with(&tail)
+                    && roots
+                        .iter()
+                        .any(|r| l.strip_prefix(r).is_some_and(|rest| rest.starts_with('/')))
+            })
+            .collect();
+        self.meant(&fits, n)
     }
 
     /// What a level holds, for a miss to name: `None` for a bidama with no
@@ -1101,9 +1106,9 @@ impl NameTable {
         })
     }
 
-    /// What today's runtime binds a non-local `name` to: the program
-    /// definition evaluated last, else the builtin. A qualified name is
-    /// lowered to its bare name first, as the flat runtime would see it.
+    /// What the flat runtime before 2026-09-29 bound a non-local `name` to:
+    /// the program definition evaluated last, else the builtin. A qualified
+    /// name is lowered to its bare name first, as the flat runtime saw it.
     #[must_use]
     pub fn flat_target(&self, name: &str) -> Target {
         let bare = blue_lang_syntax::qualified(name).map_or(name, |(_, n)| n);
@@ -1806,6 +1811,18 @@ fn collect_symbols(form: &Spanned, out: &mut BTreeSet<String>) {
     }
 }
 
+fn write_fix(span: Span, original: String, replacement: String) -> Fix {
+    Fix {
+        message: format!("write `{replacement}`"),
+        edits: vec![Edit {
+            span,
+            original,
+            replacement,
+        }],
+        applicability: Applicability::MachineApplicable,
+    }
+}
+
 impl<'t> Walker<'t> {
     fn new(table: &'t NameTable, unused_for: &'t dyn Fn(usize) -> bool) -> Self {
         Walker {
@@ -2206,7 +2223,7 @@ impl<'t> Walker<'t> {
                 )
                 .at_top_level(self.top_level)
                 .with_help(format!(
-                    "both are {tier:?}-tier definitions, so nothing says which is meant; rename one of them"
+                    "both are {tier:?}-tier definitions, so nothing says which is meant; list it from one `use` and write the other by its full path"
                 ));
                 for ns in &namespaces {
                     if let Some(b) = self
@@ -2241,7 +2258,7 @@ impl<'t> Walker<'t> {
             )
             .at_top_level(self.top_level)
             .with_help(
-                "write the path as a literal at the top of the file: `use(\"thing/sub\")`, `use(%i[thing sub])`, `use(**%i[thing sub])`; a path held in a variable is known only when the program runs, and imports are read before that",
+                "write the path as a literal at the top of the file: `use(\"thing/sub\")`; a path held in a variable is known only when the program runs, and imports are read before that",
             );
             self.diagnostics.push(d);
             return;
@@ -2266,7 +2283,7 @@ impl<'t> Walker<'t> {
             )
             .at_top_level(self.top_level)
             .with_help(format!(
-                "blue qualifies with `::`: `{name}.f(x)` and `{name}/f` are calls on a value named `{name}`; write `{name}::f(x)`"
+                "blue qualifies with `::`: `{name}.f(x)` is read as `f({name}, x)` (B0028) and `{name} / f` is a division, each of a value named `{name}`; write `{name}::f(x)`"
             ));
             self.diagnostics.push(d);
             return;
@@ -2368,8 +2385,12 @@ impl Walker<'_> {
         let pending = std::mem::take(&mut self.missing_uses);
         for m in pending {
             let names = &wanted[&(self.table.file_of(m.top_level), m.owner.clone())];
-            let listed: Vec<String> = names.iter().map(|n| format!(":{n}")).collect();
-            let line = format!("use(\"{}\", [{}])", m.owner, listed.join(", "));
+            let listed: Vec<&str> = names.iter().map(String::as_str).collect();
+            let line = format!(
+                "use(\"{}\", {})",
+                m.owner,
+                blue_lang_syntax::words::render_keywords(&listed)
+            );
             let edit = self.use_insertion(m.top_level, &line);
             let d = &mut self.diagnostics[m.diagnostic];
             d.fixes.push(Fix {
@@ -2587,34 +2608,49 @@ impl Walker<'_> {
                     span,
                 )
                 .at_top_level(self.top_level);
-                let relative = self
-                    .table
-                    .relative_spellings(pkg, &self.own, self.top_level);
-                let d = if relative.is_empty() {
-                    d.with_help(format!(
-                        "add `use(\"{pkg}\")` to the file's imports (and `needs(\"{}\", …)` to its Bluefile, inside a bidama)",
-                        blue_lang_syntax::root_of(pkg)
-                    ))
-                } else {
-                    let spelled: Vec<String> =
-                        relative.iter().map(|r| format!("`{r}::{n}`")).collect();
-                    d.with_help(format!(
-                        "a path starts at the level below an import: write {}",
-                        spelled.join(" or ")
-                    ))
+                let levels = match self.table.level_below(pkg, n, &self.own, self.top_level) {
+                    LevelHit::Level(level) => vec![level],
+                    LevelHit::Ambiguous(levels) => levels,
+                    LevelHit::Miss => Vec::new(),
                 };
-                let d =
-                    if matches!(self.own, Namespace::File(_)) && self.table.bidama(pkg).is_some() {
-                        let line = format!("use(\"{pkg}\")");
+                let full: Vec<String> = levels
+                    .iter()
+                    .map(|l| format!("{}::{n}", blue_lang_syntax::spell_level(l)))
+                    .collect();
+                let line = format!("use(\"{pkg}\")");
+                let add_use =
+                    matches!(self.own, Namespace::File(_)) && self.table.bidama(pkg).is_some();
+                let import = format!(
+                    "add `{line}` to the file's imports (and `needs(\"{}\", …)` to its Bluefile, inside a bidama)",
+                    blue_lang_syntax::root_of(pkg)
+                );
+                let spelled: Vec<String> = full.iter().map(|f| format!("`{f}`")).collect();
+                let spelled = spelled.join(" or ");
+                let d = d.with_help(match (full.is_empty(), add_use) {
+                    (true, _) => import,
+                    (false, false) => {
+                        format!("a qualified name is the full path of its level: write {spelled}")
+                    }
+                    (false, true) => format!(
+                        "{import}; or, for a level below an import, write its full path, {spelled}"
+                    ),
+                });
+                let d = match (add_use, levels.as_slice(), full.as_slice()) {
+                    (true, _, _) => {
                         let edit = self.use_insertion(self.top_level, &line);
                         d.with_fix(Fix {
                             message: format!("add `{line}`"),
                             edits: vec![edit],
                             applicability: Applicability::MachineApplicable,
                         })
-                    } else {
-                        d
-                    };
+                    }
+                    (false, [level], [one])
+                        if self.table.bidama(level).is_some_and(|s| s.get(n).is_some()) =>
+                    {
+                        d.with_fix(write_fix(span, format!("{written}::{n}"), one.clone()))
+                    }
+                    (false, _, _) => d,
+                };
                 self.diagnostics.push(d);
                 return;
             }
@@ -2658,15 +2694,7 @@ impl Walker<'_> {
             span,
         )
         .at_top_level(self.top_level)
-        .with_fix(Fix {
-            message: format!("write `{full}`"),
-            edits: vec![Edit {
-                span,
-                original: format!("{written}::{n}"),
-                replacement: full,
-            }],
-            applicability: Applicability::MachineApplicable,
-        });
+        .with_fix(write_fix(span, format!("{written}::{n}"), full));
         self.diagnostics.push(d);
     }
 
@@ -2703,7 +2731,7 @@ impl Walker<'_> {
         )
         .at_top_level(self.top_level)
         .with_help(format!(
-            "write `{spelled}`; `blue fmt --write` rewrites every such call, and `fn() {spelled} end` is the function itself as a value"
+            "write `{spelled}`; `blue fmt --write` rewrites every such call, and `() -> {spelled}` is the function itself as a value"
         ));
         if whole.span != head.span {
             d = d.with_fix(Fix {
@@ -3043,6 +3071,50 @@ impl Scopes for Walker<'_> {
                 canonically_bare: false,
                 node: std::ptr::from_ref(node) as usize,
             });
+        }
+    }
+
+    fn form(&mut self, whole: &Spanned, name: &str) {
+        let Some(items) = whole.as_list() else {
+            return;
+        };
+        if self.frames.iter().any(|f| f.iter().any(|l| l.name == name)) {
+            return;
+        }
+        if name == "comment" {
+            if self.report_unused {
+                self.diagnostics.push(
+                    Diagnostic::new(Code::B0103, "`comment(…)` is written `# …`", whole.span)
+                        .at_top_level(self.top_level)
+                        .with_help(
+                            "write the note as a `#` line above the code it explains, and `nil` where the call stood as a value",
+                        ),
+                );
+            }
+            return;
+        }
+        let Some(syn) = crate::respell::synonym(name, items.len() - 1) else {
+            return;
+        };
+        self.respellings.push((
+            std::ptr::from_ref(&items[0]) as usize,
+            crate::respell::Respelling {
+                span: whole.span,
+                respell: syn.respell,
+                qualify: false,
+                error_builtin: false,
+            },
+        ));
+        if self.report_unused {
+            self.diagnostics.push(
+                Diagnostic::new(
+                    syn.code,
+                    format!("`{name}` is written `{}`", syn.written),
+                    whole.span,
+                )
+                .at_top_level(self.top_level)
+                .with_help("`blue fmt --write`, `blue run` and `blue check --fix` rewrite it"),
+            );
         }
     }
 

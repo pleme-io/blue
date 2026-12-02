@@ -4,10 +4,7 @@ use tatara_lisp_eval::value::MapKey;
 use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
 fn is_callable(v: &Value) -> bool {
-    matches!(
-        v,
-        Value::Closure(_) | Value::NativeFn(_) | Value::Foreign(_)
-    )
+    blue_lang_proc::function::is(v)
 }
 
 fn items(verb: &'static str, v: &Value, sp: Span) -> Result<Vec<Value>, EvalError> {

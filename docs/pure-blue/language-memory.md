@@ -38,9 +38,15 @@ fleet change.
 
 ### L0 — measure every rebind
 
-- **Change.** A rule `B0101 captured-rebind` with a `ratchet:` (`blue-lang-check/src/rules.rs:83-107`),
-  counted by `blue census`. It flags `set!` on an enclosing binding, a repeated `define` after
-  capture, `set!` in a `while` body, and rebinding inside `delay`. The `Scopes` walker
+- **Change.** A rule `B0102 captured-rebind` with a `ratchet:` (`blue-lang-check/src/rules.rs:83-107`),
+  counted by `blue census`. It refuses, in the same block after a closure that reads a name, a
+  `set!` of the name or a second `define` of it (a parameter counts as the first); a `set!` in a
+  `while` body counts as after every closure that `while` makes. A `set!` of the name from inside
+  a closure or a `let` (a `case` lowers to one), and rebinding inside `delay`, stay with the census
+  (`gen/mutation-census.b`), which counts every `set!` and every `while`. A block's first
+  `define` of a name that a closure made earlier in that block reads is neither refused nor
+  counted: on the walker and the VM the closure then reads the block's own name, and M3 decides
+  whether a flat closure reads that name or the outer one. The `Scopes` walker
   (`blue-lang-syntax/src/scope.rs:448`, `place` :873) already reports `set!` targets.
 - **Where it lives.** The census covers the fleet, and project rules (`rules/*.b`) run only on
   this repo; so either `blue census` learns to load a rule file, or the rule ships built in.
@@ -54,7 +60,7 @@ fleet change.
 - **Collision.** `get` (`docs.rs:358`) and `put` (dispatch verb, `docs.rs:368`) exist, and six
   bidamas define their own `put`. The words are `cell`, `cell_get`, `cell_put`.
 - **Change.** The cell is `Value::Foreign(Arc<Cell>)` registered from `blue-lang-runtime`, so no
-  tatara publish is needed yet (precedent: blue overrides `append`, `stdlib.rs:557`). `B0101`
+  tatara publish is needed yet (precedent: blue overrides `append`, `stdlib.rs:557`). `B0102`
   becomes an error at ratchet 0 (`Rule::active`, `rules.rs:109`), and its fix names `cell`. A
   `blue migrate` rule (`crates/blue-lang-cli/blue/migrate.b`) rewrites
   `while(c, set!(acc, f(acc)))` to recursion or `reduce`, and the sink pattern to a cell. The

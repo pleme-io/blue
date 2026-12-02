@@ -24,7 +24,7 @@ it; `blue explain --list` lists them.
 | B0004 | operand-type-mismatch | error | an operator inside a typed definition receives operands of the type it takes |
 | B0005 | argument-type-mismatch | error | a call to a typed definition passes arguments of the declared parameter types |
 | B0006 | syntax-error | error | a file parses |
-| B0007 | malformed-waiver | error | a waiver names a known, waivable code and gives a reason: `# waive B0002: <reason>` |
+| B0007 | malformed-waiver | error | a waiver names a known, waivable code, gives a reason, and holds until a day not yet past: `@waive B0002, "<reason>"` |
 | B0008 | unused-waiver | error | a waiver suppresses at least one diagnostic |
 | B0009 | ambiguous-name | error | a name resolves to one definition: no two namespaces in the same resolution tier define it |
 | B0010 | qualifier-not-imported | error | a qualified name's level is one the file `use`s or one below it: `retsu::first` needs `use("retsu")` |
@@ -45,15 +45,15 @@ it; `blue explain --list` lists them.
 | B0025 | logical-words | error | logic is written in words: `a and b`, `a or b`, `not x`, never `&&`, `\|\|`, `!` |
 | B0026 | unless | error | a negated condition is written `if not c`, never `unless c` |
 | B0027 | elsif | error | an `else` whose whole body is an `if` is written `elsif` |
-| B0028 | call-form | error | a call is written `f(x, y)`: never `x.f(y)` or `x \|> f(y)` |
+| B0028 | call-form | error | a call is written `f(x, y)`: `x \|> f(y)` is rewritten to it, and `x.f(y)` is refused because it reads two ways |
 | B0029 | keyword-key | error | a map key that is a keyword is written `name: value`, never `:name => value` |
-| B0030 | parameter-list | error | a definition and a lambda write their parameter list, even an empty one: `def f()`, `fn() … end` |
+| B0030 | parameter-list | error | a definition and a lambda write their parameter list, even an empty one: `def f()`, `() -> …`, `fn() … end` |
 | B0031 | operator-spelling | error | an operator or literal is written as itself, never as the call it lowers to or a typographic alias |
 | B0032 | trailing-comma | error | no comma before a closing bracket |
 | B0033 | literal-spelling | error | a literal is written as `blue fmt` writes its value: digits of six or more grouped `1_000_000`, an invisible character escaped `\u{1b}` |
 | B0034 | negated-comparison | error | a negated equality is written with the other operator: `a != b`, never `not (a == b)` |
-| B0035 | else-nil | error | an `if` has no `else` whose body is empty or `nil` |
-| B0036 | builtin-synonym | error | a builtin with two names is called by its readable one: `first` not `car`, `rest` not `cdr` or `next`, `a % b` not `modulo`/`rem`, `boolean?` not `bool?`, `compose` not `comp`, `reduce` not `foldl`, `x != nil` not `some?(x)`, `e.kind`/`e.message` not `error_kind`/`error_message` |
+| B0035 | else-nil | error | an `if`, or a `case` whose arms compare values, has no `else` whose body is empty or `nil` |
+| B0036 | builtin-synonym | error | a builtin with two names is called by its readable one: `first` not `car`, `rest` not `cdr` or `next`, `a % b` not `modulo`/`rem`, `boolean?` not `bool?`, `compose` not `comp`, `reduce` not `foldl`, `x != nil` not `some?(x)`, `e.kind`/`e.message` not `error_kind`/`error_message`, `if c … end` not `when(c, …)` |
 | B0037 | error-spelling | error | an error is raised with `raise` and caught with `rescue` by its snake_case kind: never `throw(error(…))`, `try(…, catch(…))` or `rescue :type-mismatch` |
 | B0038 | swallowed-error | error | a `rescue` that catches every error and does nothing names the error `_` |
 | B0039 | duplicate-test-name | error | the tests of a file have distinct names |
@@ -116,6 +116,8 @@ it; `blue explain --list` lists them.
 | B0099 | undeclared-access | error | the program of a `service(...)` row runs under the `access` that row declares, never the default |
 | B0100 | exclusive-waivers | error | a form never waives both codes of a ratified exclusive relation: one of the two covers nothing |
 | B0101 | undeclared-suspension | error | in a restricted file, a definition that can reach a suspension point is declared with `suspends(f)` |
+| B0102 | captured-rebind | error | a name a closure reads is not defined again after the closure is made |
+| B0103 | comment-form | error | a note is a `#` comment, never a call to `comment` |
 
 The registry is the source of truth: `gen/diagnostics.b` renders this table
 from `blue reference`, which reads `RULES`, into this page, whose prose lives
@@ -450,13 +452,17 @@ findings. A finding is a map:
 
 ```
 def nil_predicate(form)
-  hits = filter(fn(p) call?(last(p), "nil?", 1) end, nodes(form, []))
+  hits = filter((p) -> call?(last(p), "nil?", 1), nodes(form, []))
   map(
     fn(p)
-      arg = nth(1, last(p))
-      {at: first(p), message: "write `x.nil?`", fix: quote
-        unquote(arg).nil?
-      end}
+      arg = last(p)[1]
+      {
+        at: first(p),
+        message: "write `x.nil?`",
+        fix: quote
+          unquote(arg).nil?
+        end
+      }
     end,
     hits
   )
@@ -499,11 +505,11 @@ every run, check and app program.
 
 ## `blue ast --resolved --json`
 
-How every name in a file resolves, under both rules: today's **flat** rule
-(one global environment; the definition evaluated last wins, a builtin only
-when no program form defines the name) and **per-bidama namespaces** (locals,
-then the file's own package, then its explicit imports, then builtins; a
-qualified name exactly). One JSON object on stdout.
+How every name in a file resolves, under both rules: the **flat** rule blue
+ran before 2026-09-29 (one global environment; the definition evaluated last
+wins, a builtin only when no program form defines the name) and the
+**per-bidama namespaces** it runs (locals, then the file's own package, then
+the names its `use` forms list, then builtins; a qualified name exactly). One JSON object on stdout.
 `crates/blue-lang-cli/tests/ast_resolved.rs` pins the exact output and fails
 if a field here is undocumented. A migration is proven on it: a program whose
 `flat` and `ns` trees are equal means the same thing under either rule.

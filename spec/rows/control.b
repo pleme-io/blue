@@ -130,7 +130,12 @@ row(
 
 row(
   "control.when",
-  "[when(true, 1), when(false, 1)]",
+  join_lines(
+    [
+      "# waive B0036: the row covers this name itself",
+      "[when(true, 1), when(false, 1)]"
+    ]
+  ),
   value("[1, nil]"),
   covers("builtin:when")
 )
@@ -146,7 +151,12 @@ row(
 
 row(
   "control.comment",
-  "comment(anything, at, all)",
+  join_lines(
+    [
+      "# waive B0103: the row covers this name itself",
+      "comment(anything, at, all)"
+    ]
+  ),
   value("nil"),
   covers("builtin:comment")
 )
@@ -157,4 +167,44 @@ row(
   value(":b"),
   pending("G1"),
   covers("builtin:cond")
+)
+
+row(
+  "control.when.is_an_if",
+  join_lines(["c = true", "y = when(c, 1, 2)"]),
+  diagnoses(["B0036"])
+)
+
+row(
+  "control.when.formats_as_an_if",
+  join_lines(["c = true", "y = when(c, 1, 2)", "z = when(c, 3)"]),
+  formats(
+    unlines(
+      [
+        "c = true",
+        "",
+        "y = if c",
+        "  1",
+        "  2",
+        "end",
+        "",
+        "z = if c",
+        "  3",
+        "end"
+      ]
+    )
+  )
+)
+
+row(
+  "control.comment.is_a_hash_line",
+  "comment(\"hello\")",
+  diagnoses(["B0103"]),
+  covers("rule:B0103")
+)
+
+row(
+  "control.lambda_call_is_refused",
+  "f = lambda((x), x)",
+  fails(:parse, "never `lambda(…)`")
 )

@@ -344,7 +344,7 @@ struct Folder<'a> {
     calls: Vec<String>,
     memory: Option<(
         &'a crate::check_cache::CheckCache<'static>,
-        &'a crate::def_hash::DefHashes,
+        &'a crate::def_hash::TreeHashes,
     )>,
 }
 
@@ -373,7 +373,7 @@ impl Folder<'_> {
             return None;
         }
         let remembered = self.memory.and_then(|(cache, hashes)| {
-            let bucket = hashes.of_key(key)?.hash;
+            let bucket = crate::def_hash::DefHash(hashes.of_key(key)?.hash.0);
             let text = s.to_sexp().to_string();
             let entry = cache.key(crate::check_cache::Pass::Fold, &[text.as_bytes()]);
             Some((cache, bucket, entry))

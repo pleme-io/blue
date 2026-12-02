@@ -83,8 +83,23 @@ row(
 
 row(
   "canon.B0028.writes",
-  join_lines(["x = \"a\"", "x.concat(\"b\")"]),
+  join_lines(["x = \"a\"", "x |> concat(\"b\")"]),
   formats(unlines(["x = \"a\"", "concat(x, \"b\")"]))
+)
+
+row(
+  "canon.B0028.refused",
+  join_lines(["x = \"a\"", "x.concat(\"b\")"]),
+  fails(
+    :parse,
+    "`x.concat(…)` reads two ways, so it is refused: write `concat(x, …)` to call `concat` with `x` first, or `(x.concat)(…)` to call the function the field `concat` holds"
+  )
+)
+
+row(
+  "canon.B0028.kept",
+  join_lines(["r = {run: (n) -> n + 1}", "(r.run)(2)"]),
+  fixes(unlines(["r = {run: (n) -> n + 1}", "(r.run)(2)"]))
 )
 
 row(
@@ -150,6 +165,18 @@ row(
   "canon.B0035.writes",
   join_lines(["a = true", "if a", "  1", "else", "  nil", "end"]),
   formats(unlines(["a = true", "", "if a", "  1", "end"]))
+)
+
+row(
+  "canon.B0035.case",
+  join_lines(["x = 1", "y = case x", "when 1", "  :a", "else", "  nil", "end"]),
+  diagnoses(["B0035"])
+)
+
+row(
+  "canon.B0035.case.writes",
+  join_lines(["x = 1", "y = case x", "when 1", "  :a", "else", "  nil", "end"]),
+  formats(unlines(["x = 1", "", "y = case x", "when 1", "  :a", "end"]))
 )
 
 row(
@@ -244,7 +271,8 @@ row(
 row(
   "canon.B0066.eval",
   "[{k: 1}[:k], {k: 1}[:z], [1, 2][1], [1, 2][5], [[1, 2]][0][1]]",
-  value("[1, nil, 2, nil, 2]")
+  value("[1, nil, 2, nil, 2]"),
+  covers("form:xs[0]")
 )
 
 row(
@@ -381,6 +409,52 @@ row(
 )
 
 row("canon.B0024.one_line_fn", "f = fn(x) x end", diagnoses(["B0024"]))
+
+row(
+  "canon.B0024.line_one",
+  join_lines(["#!/usr/bin/env -S blue --allow filesystem,process", "x = 1"]),
+  diagnoses(["B0024"])
+)
+
+row(
+  "canon.B0024.line_one_writes",
+  join_lines(["#!/usr/bin/env -S blue --allow filesystem,process", "x = 1"]),
+  formats(
+    unlines(
+      ["#!/usr/bin/env -S blue --allow filesystem --allow process", "x = 1"]
+    )
+  )
+)
+
+row(
+  "canon.B0024.line_one_space_list",
+  join_lines(["#!/usr/bin/env -S blue --allow host process", "x = 1"]),
+  formats(
+    unlines(["#!/usr/bin/env -S blue --allow host --allow process", "x = 1"])
+  )
+)
+
+row(
+  "canon.B0024.line_one_snake_case",
+  join_lines(["#!/usr/bin/env -S blue --allow=kernel-bpf", "x = 1"]),
+  formats(unlines(["#!/usr/bin/env -S blue --allow kernel_bpf", "x = 1"]))
+)
+
+row(
+  "canon.B0024.line_one_keeps_a_comment",
+  join_lines(
+    ["#!/usr/bin/env -S blue --allow clock # reads the time", "x = 1"]
+  ),
+  formats(
+    unlines(["#!/usr/bin/env -S blue --allow clock # reads the time", "x = 1"])
+  )
+)
+
+row(
+  "canon.B0024.line_one_keeps_a_word_it_cannot_spell",
+  join_lines(["#!/usr/bin/env -S blue --allow :", "x = 1"]),
+  formats(unlines(["#!/usr/bin/env -S blue --allow :", "x = 1"]))
+)
 
 row("canon.B0036", "car([1])", diagnoses(["B0036"]), covers("rule:B0036"))
 

@@ -25,7 +25,10 @@ Two corollaries make "nobody has to upgrade" true:
    is what a closure delivers). A file's form is judged by the blue its producer
    pins; a consumer judges a dependency only on meaning. A consumer never fails
    because a dependency is written for another blue.
-2. **A test never writes.** `blue test` and `blue check` read; only an
+2. **A test never writes.** By default `blue test` and `blue check` read and
+   never write: only `BLUE_LAYOUT=rewrite` makes `blue test` format its entry,
+   and `blue check` writes nothing under either value. Besides `blue run`,
+   `blue profile` and `blue trace`, which format their own entry, only an
    explicit write (`blue fmt --write`, `blue check --fix`) changes a file.
 
 ## The switches
@@ -37,7 +40,7 @@ refused before any door runs.
 | variable | values | default | off value restores |
 |---|---|---|---|
 | `BLUE_FORM` | `own`, `none`, `all` | `own`: the entry's form only | `all`: the importer judges every dependency's layout and form rules, as before 2026-10-23 |
-| `BLUE_LAYOUT` | `judge`, `rewrite` | `judge` for `test` and `check`; `rewrite` for `run`, `profile`, `trace` | `rewrite`: a door formats its writable entry in place before compiling it |
+| `BLUE_LAYOUT` | `judge`, `rewrite` | the door's own: `blue run`, `blue profile` and `blue trace` format a writable entry in place and say so, and `blue test` and `blue bundle` refuse it naming `blue fmt --write`; `BLUE_LAYOUT=judge` or `BLUE_LAYOUT=rewrite` overrides either. `blue check` writes nothing under either | `rewrite`: a judging door formats its writable entry in place before compiling it |
 
 The loader compiles a dependency as written under `own` and `none`; no compile
 door writes a dependency under any value. In nix, a bidama's BUILD judges

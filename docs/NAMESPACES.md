@@ -30,7 +30,7 @@ old meaning. A bidama keeps their B0012 refusal only for names it declares
 flat-era:
 
 ```ruby
-legacy_names("0.1.0", [:first, :rest])
+legacy_names("0.1.0", %i[first rest])
 ```
 
 The window is `since <= version < next_minor(since)`, as for every
@@ -185,21 +185,21 @@ bidamas still terminates, as it always has.
 
 Every spelling reads to one list of imports (`scope::use_targets`), so the
 loader, the check stage, capability floors and `blue lock` see one thing. The
-canonical spelling is the first row; every other row is B0077, and its fix
-writes one canonical `use` per level.
+canonical spellings are the first two rows; every other row is B0077, and its
+fix writes one canonical `use` per level.
 
-| Spelling | Means |
-|---|---|
-| `use("thing/sub")` | the path |
-| `use("thing::sub")` | the path, as a reference writes it |
-| `use(%i[thing sub])`, `use([:thing, :sub])` | the path as symbols; one tree, the formatter prints `%i` |
-| `use(%w[thing sub])`, `use(["thing", "sub"])` | the path as strings; one tree, the formatter prints `%w` |
-| `use(*%i[thing sub])` | the path spread as a call's arguments |
-| `use(**%i[thing sub])` | the same, destructured. The reader takes `**` on its own in a call only: `**%i[…]` cannot sit before a second argument, so a list goes with `use(%i[thing sub], [:a])` |
-| `use(path, [:a, :b])` | names listed for bare use, from that level |
-| `use(path, %w[sub other/deep])` | several children, each an import. Strings are paths, symbols are names |
-| `use(path, {sub: [:a], other: []})` | several children, with their lists |
-| `use({s: "thing/sub", o: %i[thing other]})` | a second name for each level. The first argument is a map |
+| Spelling | Means | Written |
+|---|---|---|
+| `use("thing/sub")` | the path | as it is |
+| `use("thing/sub", %i[a b])` | names listed for bare use, from that level; one name is `[:a]` | as it is |
+| `use("thing::sub")` | the path, as a reference writes it | `use("thing/sub")` (B0077) |
+| `use(%i[thing sub])` | the path as symbols | `use("thing/sub")` (B0077) |
+| `use(%w[thing sub])` | the path as strings | `use("thing/sub")` (B0077) |
+| `use(*%i[thing sub])` | the path spread as a call's arguments | `use("thing/sub")` (B0077) |
+| `use(**%i[thing sub])` | the same, destructured. The reader takes `**` on its own in a call only: `**%i[…]` cannot sit before a second argument | `use("thing/sub")` (B0077) |
+| `use(path, %w[sub other/deep])` | several children, each an import. Strings are paths, symbols are names | one `use` per child (B0077) |
+| `use(path, {sub: [:a], other: []})` | several children, with their lists | one `use` per child, with its list (B0077) |
+| `use({s: "thing/sub", o: %i[thing other]})` | a second name for each level. The first argument is a map | one `use` per level, and each reference by its full path (B0077, B0076) |
 
 Rejected, and why:
 

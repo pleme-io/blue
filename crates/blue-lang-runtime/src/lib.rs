@@ -258,6 +258,17 @@ pub fn attach_node_accounted<H: 'static>(
             child
         });
     }
+    if let Some(sink) = &account.sink {
+        let made = std::sync::Arc::clone(&config.child);
+        let sink = std::sync::Arc::clone(sink);
+        config.child = std::sync::Arc::new(move || {
+            let mut child = made();
+            if sink.witnessing() {
+                door::gate(&sink, &mut child);
+            }
+            child
+        });
+    }
     dispatch::install(interp);
     #[cfg(feature = "host")]
     if hold.is_none_or(|h| h.frame.reach.permits("temp_dir")) {
@@ -285,6 +296,7 @@ pub struct Account {
     pub steps: Option<std::sync::Arc<std::sync::atomic::AtomicU64>>,
     pub clock: Option<ClockKind>,
     pub door: std::sync::Arc<std::sync::Mutex<Option<door::Door>>>,
+    pub sink: Option<std::sync::Arc<door::Sink>>,
 }
 
 impl Account {
@@ -331,6 +343,35 @@ pub struct Hold {
     /// the process's ([`Hold::execution_bounds`]), so they only narrow.
     /// `None` runs under the process's bounds alone.
     pub bounds: Option<ExecutionBounds>,
+    pub grantors: Vec<(Grantor, blue_lang_waku::Waku)>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Grantor {
+    Shebang,
+    Undeclared,
+    Flag,
+    Bluefile,
+}
+
+impl Grantor {
+    fn fix(self, cap: blue_lang_waku::Capability) -> String {
+        let cap = cap.spelling();
+        match self {
+            Grantor::Shebang | Grantor::Undeclared => format!("add `--allow {cap}` to line 1"),
+            Grantor::Flag => format!("pass --allow {cap}"),
+            Grantor::Bluefile => format!("add `:{cap}` to the Bluefile's `allow`"),
+        }
+    }
+
+    fn refuses(self) -> &'static str {
+        match self {
+            Grantor::Shebang => "its line 1 does not allow",
+            Grantor::Undeclared => "this script does not declare",
+            Grantor::Flag => "this run does not allow",
+            Grantor::Bluefile => "its Bluefile does not allow",
+        }
+    }
 }
 
 impl From<blue_lang_waku::Waku> for Hold {
@@ -339,6 +380,7 @@ impl From<blue_lang_waku::Waku> for Hold {
             frame,
             provisions: blue_lang_waku::Provisions::default(),
             bounds: None,
+            grantors: Vec::new(),
         }
     }
 }
@@ -352,6 +394,28 @@ pub fn provided_name(word: &str) -> String {
 }
 
 impl Hold {
+    #[must_use]
+    pub fn grant_advice(&self, cap: blue_lang_waku::Capability) -> String {
+        let by: Vec<Grantor> = self
+            .grantors
+            .iter()
+            .filter(|(_, frame)| !frame.reach.grants(cap))
+            .map(|(g, _)| *g)
+            .collect();
+        let by = if by.is_empty() {
+            vec![Grantor::Flag]
+        } else {
+            by
+        };
+        let refuses: Vec<&str> = by.iter().map(|g| g.refuses()).collect();
+        let fixes: Vec<String> = by.iter().map(|g| g.fix(cap)).collect();
+        format!(
+            "{}; {} to grant it",
+            refuses.join(" and "),
+            fixes.join(" and ")
+        )
+    }
+
     /// Every host capability neither the frame grants nor a whole-program
     /// provider stands in for. A scoped provider's capability stays here:
     /// code outside its packages gets the frame's answer.
@@ -954,6 +1018,46 @@ mod tests {
         assert!(matches!(eval(r#"(blake3_hex "")"#), Value::Str(_)));
     }
 
+    #[test]
+    fn a_refusal_names_the_fix_of_each_grantor_that_withholds_the_capability() {
+        use blue_lang_waku::Capability;
+        let frame = |caps: &[Capability]| session::frame_granting(caps);
+        let hold = |grantors: Vec<(Grantor, blue_lang_waku::Waku)>| Hold {
+            grantors,
+            ..Hold::from(frame(&[]))
+        };
+        assert_eq!(
+            hold(vec![]).grant_advice(Capability::StorageAppend),
+            "this run does not allow; pass --allow storage_append to grant it"
+        );
+        assert_eq!(
+            hold(vec![(Grantor::Shebang, frame(&[Capability::Clock]))])
+                .grant_advice(Capability::FileSystem),
+            "its line 1 does not allow; add `--allow filesystem` to line 1 to grant it"
+        );
+        assert_eq!(
+            hold(vec![(Grantor::Undeclared, frame(&[]))]).grant_advice(Capability::Environment),
+            "this script does not declare; add `--allow environment` to line 1 to grant it"
+        );
+        let both = hold(vec![
+            (Grantor::Shebang, frame(&[Capability::FileSystem])),
+            (Grantor::Flag, frame(&[Capability::Clock])),
+            (Grantor::Bluefile, frame(&[Capability::Clock])),
+        ]);
+        assert_eq!(
+            both.grant_advice(Capability::Clock),
+            "its line 1 does not allow; add `--allow clock` to line 1 to grant it"
+        );
+        assert_eq!(
+            both.grant_advice(Capability::KernelBpf),
+            "its line 1 does not allow and this run does not allow and its Bluefile does not allow; add `--allow kernel_bpf` to line 1 and pass --allow kernel_bpf and add `:kernel_bpf` to the Bluefile's `allow` to grant it"
+        );
+        assert_eq!(
+            both.grant_advice(Capability::StorageAppend),
+            "this run does not allow and its Bluefile does not allow; pass --allow storage_append and add `:storage_append` to the Bluefile's `allow` to grant it"
+        );
+    }
+
     #[cfg(feature = "host")]
     mod held {
         use super::super::*;
@@ -969,6 +1073,7 @@ mod tests {
                 frame: session::frame_granting(host),
                 provisions,
                 bounds: None,
+                grantors: Vec::new(),
             };
             let mut interp = interpreter_hostless();
             let io = HostIo::new();
@@ -1040,6 +1145,7 @@ mod tests {
                     p
                 },
                 bounds: None,
+                grantors: Vec::new(),
             };
             assert!(hold.withheld().is_empty());
             assert!(!hold.granted().contains(&Capability::FileSystem));

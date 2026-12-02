@@ -31,8 +31,8 @@ pub enum Verdict {
 pub struct Atom {
     /// The key a run names it by.
     pub key: String,
-    /// Its content hash, the key of every store-backed default.
-    pub hash: crate::def_hash::DefHash,
+    /// Its tree hash, the key of the memo's default (R8).
+    pub hash: crate::def_hash::TreeHash,
     /// The index of its top-level form.
     pub top_level: usize,
     /// Whether it is a function (a value definition gets no call defaults).

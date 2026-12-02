@@ -245,3 +245,288 @@ fn a_shebang_states_the_capabilities_of_its_script() {
         err(&o)
     );
 }
+
+#[cfg(unix)]
+fn every_door(script: &Path, data: &Path, ambient: bool) -> Vec<(&'static str, Output)> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let bin = Path::new(env!("CARGO_BIN_EXE_blue")).parent().unwrap();
+    let path = std::env::join_paths(std::iter::once(bin.to_path_buf()).chain(
+        std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()),
+    ))
+    .unwrap();
+    let held = |mut c: Command| {
+        c.env("PATH", &path)
+            .env_remove("BLUE_PATH")
+            .env_remove("BLUE_CONFIG")
+            .env_remove("BLUE_TIER")
+            .env_remove("BLUE_LANG")
+            .env_remove("BLUE_SCRIPTS");
+        if ambient {
+            c.env("BLUE_SCRIPTS", "ambient");
+        }
+        c
+    };
+    let doors: [(&'static str, &[&str]); 3] = [
+        ("blue FILE", &[]),
+        ("blue run FILE", &["run"]),
+        ("blue run --quiet FILE --", &["run", "--quiet"]),
+    ];
+    let mut out: Vec<(&'static str, Output)> = doors
+        .into_iter()
+        .map(|(door, before)| {
+            let mut c = held(Command::new(env!("CARGO_BIN_EXE_blue")));
+            c.args(before).arg(script);
+            if !before.is_empty() {
+                c.arg("--");
+            }
+            (door, c.arg(data).output().unwrap())
+        })
+        .collect();
+    out.push((
+        "./FILE",
+        support::run_fresh_script(|| {
+            let mut c = held(Command::new(script));
+            c.arg(data);
+            c
+        }),
+    ));
+    out
+}
+
+#[cfg(unix)]
+#[test]
+fn a_script_is_held_to_its_line_one_on_every_door_and_ambient_is_the_off_switch() {
+    let dir = scratch("line-one");
+    let data = dir.join("data");
+    put(&data, "data\n");
+    let script = dir.join("reads.b");
+    put(
+        &script,
+        "#!/usr/bin/env -S blue --allow environment\ndef main()\n  write_stdout(read_file(first(argv)))\nend\n",
+    );
+    for (door, o) in every_door(&script, &data, false) {
+        assert!(!o.status.success(), "{door}: {}", out(&o));
+        assert!(
+            err(&o).contains(
+                "`read_file` reaches the host (filesystem), which its line 1 does not allow; add `--allow filesystem` to line 1 to grant it"
+            ),
+            "{door}: {}",
+            err(&o)
+        );
+        assert!(!out(&o).contains("data"), "{door}: {}", out(&o));
+    }
+    for (door, o) in every_door(&script, &data, true) {
+        if door == "./FILE" {
+            assert!(!o.status.success(), "{door}: {}", out(&o));
+            assert!(
+                err(&o).contains("`read_file` reaches the host"),
+                "{door}: {}",
+                err(&o)
+            );
+        } else {
+            assert!(o.status.success(), "{door}: {}", err(&o));
+            assert!(out(&o).contains("data"), "{door}: {}", out(&o));
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_declared_script_is_never_looser_than_an_undeclared_one() {
+    let dir = scratch("declared-none");
+    let data = dir.join("data");
+    put(&data, "data\n");
+    for shebang in [
+        "#!/usr/bin/env -S blue --allow none",
+        "#!/usr/bin/env -S blue",
+    ] {
+        let script = dir.join("home.b");
+        put(
+            &script,
+            &format!("{shebang}\ndef main()\n  write_stdout(getenv(\"HOME\"))\nend\n"),
+        );
+        for (door, o) in every_door(&script, &data, false) {
+            assert!(!o.status.success(), "{shebang} {door}: {}", out(&o));
+            assert!(
+                err(&o).contains("`getenv` reaches the host (environment)"),
+                "{shebang} {door}: {}",
+                err(&o)
+            );
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_line_one_blue_cannot_read_is_refused_alike_on_every_door() {
+    let dir = scratch("unreadable");
+    let data = dir.join("data");
+    put(&data, "data\n");
+    let script = dir.join("disk.b");
+    put(
+        &script,
+        "#!/usr/bin/env -S blue --allow disk\ndef main()\n  write_stdout(\"ran\")\nend\n",
+    );
+    for (door, o) in every_door(&script, &data, false) {
+        assert!(!o.status.success(), "{door}: {}", out(&o));
+        assert!(!out(&o).contains("ran"), "{door}: {}", out(&o));
+        assert!(
+            err(&o).contains("--allow disk: the host capabilities are host, none, process"),
+            "{door}: {}",
+            err(&o)
+        );
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_line_one_word_blue_cannot_spell_is_refused_on_every_door_and_kept_as_written() {
+    let dir = scratch("unspellable");
+    let data = dir.join("data");
+    put(&data, "data\n");
+    for words in ["--allow :", "--allow=:", "--allow ,", "--allow --quiet"] {
+        let script = dir.join("odd.b");
+        let written =
+            format!("#!/usr/bin/env -S blue {words}\ndef main()\n  write_stdout(\"ran\")\nend\n");
+        put(&script, &written);
+        for (door, o) in every_door(&script, &data, false) {
+            assert!(!o.status.success(), "{words} {door}: {}", out(&o));
+            assert!(!out(&o).contains("ran"), "{words} {door}: {}", out(&o));
+            assert_eq!(
+                std::fs::read_to_string(&script).unwrap(),
+                written,
+                "{words} {door}: {}",
+                err(&o)
+            );
+        }
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn a_comment_on_line_one_ends_its_words_on_every_door_and_stays_as_written() {
+    let dir = scratch("comment");
+    let data = dir.join("data");
+    put(&data, "data\n");
+    let shebang = "#!/usr/bin/env -S blue --allow environment # reads  its argument";
+    let echoes = dir.join("echoes.b");
+    let echoed = format!("{shebang}\ndef main()\n  write_stdout(first(argv))\nend\n");
+    put(&echoes, &echoed);
+    for (door, o) in every_door(&echoes, &data, false) {
+        assert!(o.status.success(), "{door}: {}", err(&o));
+        assert!(
+            out(&o).starts_with(&data.display().to_string()),
+            "{door}: {}",
+            out(&o)
+        );
+    }
+    assert_eq!(std::fs::read_to_string(&echoes).unwrap(), echoed);
+    let reads = dir.join("reads.b");
+    let read = format!("{shebang}\ndef main()\n  write_stdout(read_file(first(argv)))\nend\n");
+    put(&reads, &read);
+    for (door, o) in every_door(&reads, &data, false) {
+        assert!(!o.status.success(), "{door}: {}", out(&o));
+        assert!(
+            err(&o).contains(
+                "`read_file` reaches the host (filesystem), which its line 1 does not allow; add `--allow filesystem` to line 1 to grant it"
+            ),
+            "{door}: {}",
+            err(&o)
+        );
+    }
+    assert_eq!(std::fs::read_to_string(&reads).unwrap(), read);
+    let o = blue()
+        .args(["fmt", "--check"])
+        .arg(&echoes)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}{}", out(&o), err(&o));
+}
+
+#[test]
+fn the_flag_only_narrows_what_line_one_grants_and_each_refusal_names_its_own_fix() {
+    let dir = scratch("meet");
+    let data = dir.join("data");
+    put(&data, "data\n");
+    let script = dir.join("reads.b");
+    put(
+        &script,
+        &format!(
+            "#!/usr/bin/env -S blue --allow filesystem --allow clock\ndef main()\n  write_stdout(read_file({:?}))\nend\n",
+            data.display().to_string()
+        ),
+    );
+    let o = blue()
+        .env_remove("BLUE_SCRIPTS")
+        .args(["--allow", "host"])
+        .arg(&script)
+        .arg(&data)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "{}", err(&o));
+    assert_eq!(out(&o), "data\n");
+    let o = blue()
+        .env_remove("BLUE_SCRIPTS")
+        .args(["--allow", "clock"])
+        .arg(&script)
+        .arg(&data)
+        .output()
+        .unwrap();
+    assert!(!o.status.success(), "{}", out(&o));
+    assert!(
+        err(&o).contains("which this run does not allow; pass --allow filesystem to grant it"),
+        "{}",
+        err(&o)
+    );
+    let held = dir.join("held.b");
+    put(
+        &held,
+        "#!/usr/bin/env -S blue --allow environment\ndef main()\n  write_stdout(read_file(first(argv)))\nend\n",
+    );
+    let o = blue()
+        .env_remove("BLUE_SCRIPTS")
+        .args(["--allow", "host"])
+        .arg(&held)
+        .arg(&data)
+        .output()
+        .unwrap();
+    assert!(!o.status.success(), "{}", out(&o));
+    assert!(
+        err(&o).contains("which its line 1 does not allow; add `--allow filesystem` to line 1"),
+        "{}",
+        err(&o)
+    );
+}
+
+#[test]
+fn every_allow_help_and_refusal_lists_every_host_capability_in_its_one_spelling() {
+    let snake: Vec<String> = blue_lang_waku::Capability::host_effects()
+        .into_iter()
+        .map(|c| c.label().replace('-', "_"))
+        .collect();
+    let listed = format!("host, none, {}", snake.join(", "));
+    for door in [
+        &["run", "--help"][..],
+        &["test", "--help"],
+        &["eval", "--help"],
+    ] {
+        let o = blue().args(door).output().unwrap();
+        let help = out(&o).split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(help.contains(&listed), "{door:?}: {help}");
+    }
+    let dir = scratch("listed");
+    let file = dir.join("x.b");
+    put(&file, "write_stdout(\"ran\")\n");
+    let o = blue()
+        .args(["run", "--allow", "disk"])
+        .arg(&file)
+        .output()
+        .unwrap();
+    assert!(!out(&o).contains("ran"), "{}", out(&o));
+    assert!(
+        err(&o).contains(&format!("--allow disk: the host capabilities are {listed}")),
+        "{}",
+        err(&o)
+    );
+}

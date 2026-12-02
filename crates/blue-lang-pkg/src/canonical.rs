@@ -1,5 +1,5 @@
 //! **blue compiles only canonical source, judged by the blue that owns it,
-//! and no compile door writes a file.**
+//! and only a door whose layout is `rewrite` writes a file: its entry.**
 //!
 //! The operator's rule (2026-09-27): *"I want bluelang to not compile anything
 //! not formatted correctly"*. Refined 2026-10-23 (`docs/COMPOUNDING.md`): a
@@ -10,15 +10,16 @@
 //! | the file | what happens |
 //! |---|---|
 //! | the entry, canonical | compiled as it is |
-//! | the entry, not canonical | **refused**: `blue: <path> is not formatted (<rules>); run blue fmt --write <path>`. Nothing is written |
+//! | the entry, not canonical, under `judge` (`blue test`, `blue bundle`) | **refused**: `blue: <path> is not formatted (<rules>); run blue fmt --write <path>`. Nothing is written |
+//! | the entry, not canonical, under `rewrite` (`blue run`, `blue profile`, `blue trace`) | formatted in place, `blue: formatted <path>`, then compiled; a read-only file is refused |
 //! | the entry, the formatter refuses it | **refused**, naming the line |
 //! | a loaded dependency | compiled as written: its layout is its producer's, held by the producer's own `blue fmt --check` under the blue it pins |
 //!
 //! Two switches ([`blue_lang_check::evolution`]): `BLUE_FORM=all` judges every
 //! dependency's layout too (the importer judges, as before 2026-10-23) and
-//! `BLUE_FORM=none` judges no file's; `BLUE_LAYOUT=rewrite` restores
-//! formatting a writable file in place before compiling it. A store path is
-//! never written under either.
+//! `BLUE_FORM=none` judges no file's; `BLUE_LAYOUT` sets a door's layout
+//! over its own ([`blue_lang_check::evolution::CompileDoor::layout`]). A
+//! store path is never written under either.
 //!
 //! **One place.** The loader calls [`admit_dependency`] for every package file
 //! and the CLI calls [`read_source`] for the entry of every door that
@@ -78,16 +79,38 @@ impl Policy {
         }
     }
 
-    /// The policy of a door that never writes: `blue test`, `blue check`.
+    /// The policy of a door that compiles an entry, read from its row of the
+    /// door table. `blue check` compiles no entry, so it has no policy:
+    ///
+    /// ```
+    /// use blue_lang_check::evolution::{CompileDoor, Door, Layout};
+    /// use blue_lang_pkg::canonical::Policy;
+    /// assert_eq!(Door::Check.layout(), None);
+    /// assert_eq!(Door::Compile(CompileDoor::Bundle).layout(), Some(Layout::Judge));
+    /// let bundle = Policy::of(CompileDoor::Bundle);
+    /// assert_eq!(bundle.layout, Layout::for_door(Layout::Judge));
+    /// ```
+    ///
+    /// ```compile_fail
+    /// use blue_lang_check::evolution::Door;
+    /// use blue_lang_pkg::canonical::Policy;
+    /// let check = Policy::of(Door::Check);
+    /// ```
+    #[must_use]
+    pub fn of(door: blue_lang_check::evolution::CompileDoor) -> Self {
+        Self::for_door(door.layout())
+    }
+
+    /// The policy of a door that never writes: `blue test`, `blue bundle`.
     #[must_use]
     pub fn from_env() -> Self {
-        Self::for_door(blue_lang_check::evolution::Layout::Judge)
+        Self::of(blue_lang_check::evolution::CompileDoor::Test)
     }
 
     /// The policy of `blue run`, which formats its entry in place.
     #[must_use]
     pub fn run() -> Self {
-        Self::for_door(blue_lang_check::evolution::Layout::Rewrite)
+        Self::of(blue_lang_check::evolution::CompileDoor::Run)
     }
 }
 
@@ -121,19 +144,37 @@ pub fn admit_with(
     policy: Policy,
     entry: bool,
 ) -> Result<String, Refusal> {
-    use blue_lang_check::evolution::Layout;
     if !policy.form.judges_layout(entry) {
         return Ok(text);
     }
-    let shown = path.display().to_string();
     let formatted =
         blue_lang_runtime::timings::stage(blue_lang_runtime::timings::Stage::Format, || {
             blue_lang_fmt::format_source_lossless(&text)
-        })
-        .map_err(|e| Refusal::Unformattable {
-            path: shown.clone(),
-            reason: e.to_string(),
-        })?;
+        });
+    admit_formatted(path, text, formatted, policy)
+}
+
+fn admit_formatted(
+    path: &Path,
+    text: String,
+    formatted: Result<String, blue_lang_fmt::FormatError>,
+    policy: Policy,
+) -> Result<String, Refusal> {
+    use blue_lang_check::evolution::Layout;
+    let shown = path.display().to_string();
+    let formatted = match formatted {
+        Ok(formatted) => formatted,
+        Err(e @ blue_lang_fmt::FormatError::ChangedMeaning { .. }) => {
+            kept_as_written(path, &e);
+            return Ok(text);
+        }
+        Err(e) => {
+            return Err(Refusal::Unformattable {
+                path: shown,
+                reason: e.to_string(),
+            })
+        }
+    };
     if formatted.trim_end() == text.trim_end() {
         return Ok(text);
     }
@@ -289,8 +330,16 @@ pub fn read_source_with(path: &Path, policy: Policy) -> Result<String, Refusal> 
             }
             Err(_) => Ok(text),
         },
+        Err(e @ blue_lang_fmt::FormatError::ChangedMeaning { .. }) => {
+            kept_as_written(path, &e);
+            Ok(text)
+        }
         _ => Ok(text),
     }
+}
+
+pub fn kept_as_written(path: &Path, e: &blue_lang_fmt::FormatError) {
+    eprintln!("blue: {} is kept as written: {e}", path.display());
 }
 
 /// Replace `path`'s content with `text`, atomically: a sibling temporary file,
@@ -353,6 +402,22 @@ mod tests {
         let err = read_source_with(&p, Policy::default()).expect_err("refused");
         assert!(err.to_string().contains("run blue fmt --write"), "{err}");
         assert_eq!(std::fs::read_to_string(&p).expect("read"), "x   =   1+2\n");
+    }
+
+    #[test]
+    fn a_rendering_that_changes_meaning_keeps_the_entry_as_written() {
+        let text = "x   =   1+2\n";
+        let (_held, p) = scratch("changed-meaning", text);
+        for policy in [Policy::default(), REWRITE] {
+            let changed = Err(blue_lang_fmt::FormatError::ChangedMeaning {
+                forms: "`x`".to_owned(),
+            });
+            assert_eq!(
+                admit_formatted(&p, text.to_owned(), changed, policy).expect("kept"),
+                text
+            );
+        }
+        assert_eq!(std::fs::read_to_string(&p).expect("read"), text);
     }
 
     #[test]

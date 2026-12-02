@@ -148,14 +148,14 @@ enum Cmd {
         /// mismatch is refused — see `blue_lang_runtime::inputs`.
         #[arg(long = "input", value_name = "NAME=PATH")]
         inputs: Vec<String>,
-        /// Hold the run to these host capabilities: `none`, `host`, or one of
-        /// `process`, `filesystem`, `environment`, `clock`, `network`,
-        /// `entropy`. Repeatable. A host name the file writes outside them
-        /// refuses the program before it runs; one reached through a bidama
-        /// or a process is refused where it is called. Without the flag the
-        /// run has every capability. A script states it in its shebang:
-        /// `#!/usr/bin/env -S blue --allow filesystem`.
-        #[arg(long = "allow", value_name = "CAPABILITY")]
+        #[arg(
+            long = "allow",
+            value_name = "CAPABILITY",
+            help = repl::allow_help(
+                "Hold the run to these host capabilities",
+                "A host name the file writes outside them refuses the program before it runs; one reached through a bidama or a process is refused where it is called. A script's line 1 declares its own (`#!/usr/bin/env -S blue --allow filesystem`), and `--allow` and a Bluefile's `allow` only narrow them. A script that declares none, and that no Bluefile holds, runs with none. A file that is not a script runs with every capability, unless a Bluefile's `allow` holds it."
+            )
+        )]
         allow: Vec<String>,
         /// Write an execution receipt into DIR for the run and for each
         /// process when an incarnation ends: the definition's `def_hash`, the
@@ -294,10 +294,13 @@ enum Cmd {
     /// Check a program against every rule in the registry — unbound names,
     /// unused bindings, types, waivers — and report the typing analysis.
     ///
-    /// Like `run` and `test`, this compiles only canonical source and writes
-    /// nothing: a file that is not canonically formatted is refused, naming
-    /// `blue fmt --write`. Only `--fix` writes. A loaded dependency's form is
-    /// its producer's (`BLUE_FORM`, docs/COMPOUNDING.md).
+    /// Like `test`, and unlike `run`, this writes nothing: a file that is not
+    /// canonically formatted is reported by code, each spelling the formatter
+    /// rewrites where it stands, and when there is none the layout once, as
+    /// B0024 at its first differing line. `blue check --fix` or `blue fmt
+    /// --write` writes them, and only `--fix` writes here (`blue explain
+    /// B0024` names what every door does). A loaded dependency's form is its
+    /// producer's (`BLUE_FORM`, docs/COMPOUNDING.md).
     ///
     /// Exits non-zero when any error-severity diagnostic remains. Test blocks
     /// are checked too. `blue explain CODE` says what a code means.
@@ -346,7 +349,7 @@ enum Cmd {
     /// conjunction: (match PATTERN) (reaches CAP) (annotated) (unannotated)
     /// (calls NAME) (package NAME) (longer-than N)
     /// (kind function|macro|value|record|union) (and …) (or …) (not C). CAP
-    /// is process, filesystem, environment, clock, network or host. A PATTERN
+    /// is `host` or one capability, as `blue run --allow` names it. A PATTERN
     /// is tatara's `match` pattern over the
     /// resolved tree `blue ast` prints, every reference written as what it
     /// resolved to: `(match `(retsu/first ,xs))` is every call to retsu's
@@ -555,12 +558,14 @@ enum Cmd {
         /// afresh. Coverage and facts always run every test.
         #[arg(long)]
         no_cache: bool,
-        /// Hold the tests to these host capabilities, as `blue run --allow`
-        /// holds a program: `none`, `host`, or one label. Repeatable. A host
-        /// name a test reaches outside them is a capability breach, which
-        /// fails that test; no `rescue` sees it. Without the flag the tests
-        /// have every capability.
-        #[arg(long = "allow", value_name = "CAPABILITY")]
+        #[arg(
+            long = "allow",
+            value_name = "CAPABILITY",
+            help = repl::allow_help(
+                "Hold the tests to these host capabilities, as `blue run --allow` holds a program",
+                "A host name a test reaches outside them is a capability breach, which fails that test; no `rescue` sees it. Without the flag the tests have every capability."
+            )
+        )]
         allow: Vec<String>,
         /// Write the run's facts for tameshi to FILE: the assertion tally,
         /// the steps and the frame. `blue-test-evidence.json` beside it
@@ -1695,9 +1700,18 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             for (file, reach) in c.undeclared.iter().filter(|_| findings) {
                 println!("    {file}: {}", reach.join(", "));
             }
-            let loose = n != held;
+            let mut loose = n != held;
             if loose {
                 eprintln!("blue census: {n} undeclared script(s) reach the host, census::UNDECLARED is {held}: declare each: `#!/usr/bin/env -S blue --allow CAP`");
+            }
+            let (n, held) = (c.over_reach.len(), census::OVER_REACH);
+            println!("D1    script-past-line-one     measured {n:>5}  ratchet {held:>5}");
+            for (file, past) in c.over_reach.iter().filter(|_| findings) {
+                println!("    {file}: {}", past.join(", "));
+            }
+            if n != held {
+                loose = true;
+                eprintln!("blue census: {n} script(s) reach past their line 1 or cannot be read, census::OVER_REACH is {held}: add each capability to line 1 as `--allow CAP`, one per capability");
             }
             let undocumented = c.package_mismatches(census::DOCUMENTED);
             for (code, package, n) in &undocumented {
@@ -2407,7 +2421,11 @@ fn check(
         }
     }
     if fix && only.is_empty() {
-        if let Ok(canonical) = blue_lang_pkg::canonical::format_resolved(file, &src) {
+        let formatted = blue_lang_pkg::canonical::format_resolved(file, &src);
+        if let Err(e @ blue_lang_fmt::FormatError::ChangedMeaning { .. }) = &formatted {
+            blue_lang_pkg::canonical::kept_as_written(file, e);
+        }
+        if let Ok(canonical) = formatted {
             if canonical.trim_end() != src.trim_end() {
                 std::fs::write(file, &canonical).map_err(|source| CliError::Write {
                     path: file.display().to_string(),
@@ -2630,33 +2648,64 @@ struct Invoked {
     ran: Result<pipeline::Run, pipeline::RunError>,
 }
 
-/// What a run of `file` is held to: `--allow` narrowed by its project's
-/// hold, or that hold alone. An undeclared script no Bluefile holds runs as
-/// `--allow none` (SAFETY.md D3), unless `BLUE_SCRIPTS=ambient`.
 fn held(
     file: &Path,
     src: &str,
     allow: &[String],
 ) -> Result<Option<blue_lang_runtime::Hold>, CliError> {
+    use blue_lang_runtime::{session::frame_granting, Grantor, Hold};
+    use script::Declaration;
     let project = blue_lang_pkg::capabilities::hold_for(file).map_err(CliError::Pkg)?;
-    let none = ["none".to_string()];
     let ambient = std::env::var_os("BLUE_SCRIPTS").is_some_and(|v| v == "ambient");
-    let allow = match allow {
-        [] if project.is_none() && !ambient && script::undeclared(src) => &none[..],
-        _ => allow,
+    let declaration = if ambient {
+        Declaration::Plain
+    } else {
+        script::declaration(src)
     };
-    if allow.is_empty() {
-        return Ok(project);
+    if let Declaration::Unreadable(why) = &declaration {
+        return Err(CliError::Fmt(format!("{}: line 1: {why}", file.display())));
     }
-    let asked =
-        blue_lang_runtime::session::frame_granting(&repl::granted(allow).map_err(CliError::Fmt)?);
+    let flag = if allow.is_empty() {
+        None
+    } else {
+        Some(frame_granting(
+            &repl::granted(allow).map_err(CliError::Fmt)?,
+        ))
+    };
+    let line_one = match &declaration {
+        Declaration::Allows(caps) => Some(frame_granting(caps)),
+        _ => None,
+    };
+    let mut grantors = Vec::new();
+    if let Some(frame) = &line_one {
+        grantors.push((Grantor::Shebang, frame.clone()));
+    }
+    match flag {
+        Some(frame) if line_one.as_ref() != Some(&frame) => grantors.push((Grantor::Flag, frame)),
+        Some(_) => {}
+        None if project.is_none() && declaration == Declaration::Undeclared => {
+            grantors.push((Grantor::Undeclared, frame_granting(&[])));
+        }
+        None => {}
+    }
+    let Some((_, first)) = grantors.first() else {
+        return Ok(project);
+    };
+    let asked = grantors
+        .iter()
+        .skip(1)
+        .fold(first.clone(), |frame, (_, by)| frame.narrow(by));
     Ok(Some(match project {
-        Some(p) => blue_lang_runtime::Hold {
+        Some(p) => Hold {
             frame: asked.narrow(&p.frame),
             provisions: p.provisions,
             bounds: p.bounds,
+            grantors: grantors.into_iter().chain(p.grantors).collect(),
         },
-        None => blue_lang_runtime::Hold::from(asked),
+        None => Hold {
+            grantors,
+            ..Hold::from(asked)
+        },
     }))
 }
 

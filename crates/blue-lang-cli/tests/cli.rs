@@ -17,16 +17,18 @@ use std::process::{Command, Output};
 /// tests, which is how this finds the just-built `blue` rather than whatever
 /// is on `PATH`.
 ///
-/// Blue's three environment inputs are **cleared**, so a developer who has a
-/// distribution on `BLUE_PATH` or a deployed `~/.config/blue/blue.yaml` does
-/// not get different results from CI. A test that passes only on an unconfigured
-/// machine is the "passes locally" class this repo already paid for once with
-/// `lld`.
+/// Blue's environment inputs are **cleared**, so a developer who has a
+/// distribution on `BLUE_PATH`, a deployed `~/.config/blue/blue.yaml` or a
+/// `BLUE_FORM` or `BLUE_LAYOUT` in the shell does not get different results
+/// from CI. A test that passes only on an unconfigured machine is the "passes
+/// locally" class this repo already paid for once with `lld`.
 fn blue() -> Command {
     let mut c = Command::new(env!("CARGO_BIN_EXE_blue"));
     c.env_remove("BLUE_PATH")
         .env_remove("BLUE_CONFIG")
-        .env_remove("BLUE_TIER");
+        .env_remove("BLUE_TIER")
+        .env_remove("BLUE_FORM")
+        .env_remove("BLUE_LAYOUT");
     c
 }
 
@@ -1361,6 +1363,67 @@ fn run_refuses_a_read_only_messy_file_and_leaves_it_alone() {
     assert_eq!(std::fs::read_to_string(&f).expect("read back"), messy);
 }
 
+#[test]
+fn every_door_does_with_a_messy_entry_what_the_door_table_says() {
+    use blue_lang_check::evolution::{CompileDoor, Door, Layout};
+    let messy = "def f()\n  1\nend\n\nx   =   f\nx\n";
+    for door in Door::ALL {
+        for switch in [None, Some("judge"), Some("rewrite")] {
+            let name = format!("door-{}-{}", door.verb(), switch.unwrap_or("unset"));
+            let f = fresh(&name, messy);
+            let file = f.to_str().expect("utf-8 path");
+            let payload = std::env::temp_dir().join(format!("blue-cli-test-{name}.payload"));
+            let payload = payload.to_str().expect("utf-8 path");
+            let args: Vec<&str> = match door {
+                Door::Compile(CompileDoor::Trace) => vec!["trace", "f", file],
+                Door::Compile(CompileDoor::Bundle) => vec!["bundle", file, "-o", payload],
+                _ => vec![door.verb(), file],
+            };
+            let env: Vec<(&str, &str)> = switch.map(|v| ("BLUE_LAYOUT", v)).into_iter().collect();
+            let o = run_env(&args, &env);
+            let said = format!("{}{}", stdout(&o), stderr(&o));
+            let layout = door
+                .layout()
+                .map(|own| Layout::parse(switch).expect("a layout").unwrap_or(own));
+            let written = std::fs::read_to_string(&f).expect("read back") != messy;
+            assert_eq!(
+                written,
+                layout == Some(Layout::Rewrite),
+                "blue {} with BLUE_LAYOUT={switch:?} against its row {layout:?}: {said}",
+                door.verb()
+            );
+            let told = match layout {
+                Some(Layout::Rewrite) => said.contains("blue: formatted"),
+                Some(Layout::Judge) => said.contains("is not formatted"),
+                None => said.contains("B0024"),
+            };
+            assert!(
+                told,
+                "blue {} with BLUE_LAYOUT={switch:?} did not say what it did: {said}",
+                door.verb()
+            );
+        }
+    }
+}
+
+#[test]
+fn the_door_docs_say_what_the_door_table_says() {
+    let collapse = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+    let doors = collapse(&blue_lang_check::evolution::compile_doors());
+    for doc in ["docs/CANONICAL-FORMS.md", "docs/COMPOUNDING.md"] {
+        let text = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../..")
+                .join(doc),
+        )
+        .expect("the doc is read");
+        assert!(
+            collapse(&text).contains(&doors),
+            "{doc} does not say what the door table says:\n{doors}"
+        );
+    }
+}
+
 /// **A dependency is compiled as written, and never written** (2026-10-23,
 /// R1 and R3 in docs/COMPOUNDING.md): its form is its producer's. `blue
 /// test` and `blue check` through it leave it byte for byte. The importer
@@ -1675,4 +1738,82 @@ fn a_dependencys_form_rules_do_not_fail_its_importer() {
     );
     assert!(!all.status.success(), "the importer judges under all");
     assert!(stderr(&all).contains("B0015"), "{}", stderr(&all));
+}
+
+fn names_both_readings(text: &str, x: &str, f: &str) -> bool {
+    text.contains("error[B0028]")
+        && text.contains(&format!("`{f}({x}, …)`"))
+        && text.contains(&format!("`({x}.{f})(…)`"))
+}
+
+#[test]
+fn a_send_is_refused_in_every_door_naming_both_readings() {
+    let src = "x = \"a\"\nwrite_stdout(x.concat(\"b\"))\n";
+    let entry = fresh("send-entry", src);
+    let path = entry.to_str().unwrap();
+    for door in [
+        vec!["check", path],
+        vec!["run", path],
+        vec!["test", path],
+        vec!["fmt", "--write", path],
+        vec!["check", "--fix", path],
+    ] {
+        let o = run(&door);
+        assert!(!o.status.success(), "{door:?} must refuse");
+        let said = format!("{}{}", stdout(&o), stderr(&o));
+        assert!(
+            names_both_readings(&said, "x", "concat"),
+            "{door:?}: {said}"
+        );
+        assert_eq!(
+            std::fs::read_to_string(&entry).expect("read back"),
+            src,
+            "{door:?} wrote it"
+        );
+    }
+    let o = run(&["eval", "x = \"a\"\nx.concat(\"b\")"]);
+    assert!(!o.status.success(), "eval must refuse: {}", stdout(&o));
+    assert!(
+        names_both_readings(&stderr(&o), "x", "concat"),
+        "{}",
+        stderr(&o)
+    );
+    let o = run(&["eval", "x = \"a\"\n(x.concat)(\"b\")"]);
+    assert!(!o.status.success(), "a string has no field `concat`");
+    let o = run(&[
+        "eval",
+        "r = {run: (n) -> n + 1}\n[(r.run)(2), concat(\"a\", \"b\")]",
+    ]);
+    assert!(o.status.success(), "{}", stderr(&o));
+    assert_eq!(stdout(&o).trim(), "[3, \"ab\"]");
+
+    let root = std::env::temp_dir().join(format!("blue-cli-test-send-dist-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let pkg = root.join("sendpkg");
+    std::fs::create_dir_all(&pkg).expect("mkdir");
+    let dep = "def twice(s)\n  s.concat(s)\nend\n";
+    std::fs::write(pkg.join("sendpkg.b"), dep).expect("write pkg");
+    let user = fresh(
+        "send-user",
+        "use(\"sendpkg\", [:twice])\n\ntest \"twice\"\n  assert twice(\"ab\") == \"abab\"\nend\n\nwrite_stdout(twice(\"ab\"))\n",
+    );
+    let dist = [("BLUE_PATH", root.to_str().unwrap())];
+    for door in ["run", "test", "check"] {
+        let o = run_env(&[door, user.to_str().unwrap()], &dist);
+        assert!(
+            !o.status.success(),
+            "{door} ran the dependency's send: {}",
+            stdout(&o)
+        );
+        assert!(
+            names_both_readings(&stderr(&o), "s", "concat"),
+            "{door}: {}",
+            stderr(&o)
+        );
+        assert_eq!(
+            std::fs::read_to_string(pkg.join("sendpkg.b")).expect("read back"),
+            dep,
+            "{door} wrote the dependency"
+        );
+    }
 }

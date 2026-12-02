@@ -269,8 +269,8 @@ fn canonical_imports(fu: &FileUses, out: &mut Vec<Diagnostic>) {
             });
         } else if written != canonical {
             // Sorting a list changes nothing a program means, so the fix is
-            // machine-applicable. Only a plain path is rendered back: every
-            // other spelling is the author's to keep.
+            // machine-applicable. Only a plain path is rendered back here:
+            // B0077 writes every other spelling as a plain path first.
             let d = at(format!(
                 "the names `use(\"{}\")` lists are not sorted, or repeat",
                 u.package

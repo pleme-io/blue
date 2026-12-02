@@ -156,7 +156,7 @@ project chooses one (a Bluefile `posture` entry, refused when both are chosen;
 |---|---|---|
 | O1: `m.k` reads a field | ✅ built | `a_dot_without_parentheses_reads_a_field`, `chained_fields_read_left_to_right` (`crates/blue-lang-syntax/src/parse.rs`): `user.name` is `(blue-field user :name)`. |
 | O1: `m[:k]` and `xs[i]` | ✅ built | `an_index_is_the_tree_of_get_or_nth` (`parse.rs`): `m[:k]` is `get(m, :k)` and `xs[0]` is `nth(0, xs)`. A spaced index is refused (`a_spaced_index_is_refused_naming_the_touching_one`). |
-| O1: `[*xs, y]` as a value, `a..b`, `in` | ❌ not built | The parser has none of them. `[*xs, x]` exists only as a `case` pattern (`spec/rows/patterns.b`). |
+| O1: `[*xs, y]` as a value, `a..b`, `in` | ❌ not built | The parser reads `[*xs, x]` and the pattern pass refuses it outside a pattern, at every door `blue fmt` included (`the_formatter_refuses_what_every_compile_door_refuses`, `crates/blue-lang-fmt/tests/regressions.rs`); it exists only as a `case` pattern (`spec/rows/patterns.b`). `a..b` and `in` are not parsed. |
 | O2: `?.` and `??` | ❌ not built | No `??` or `?.` in the lexer or in `spec/rows/`. |
 | O3: the collection-slot pipe | ❌ not built | `x \|> f(a)` threads into the first argument (`parse.rs`), and the parser notes it as a non-canonical spelling of a call. |
 | O4: rung-scoped rewrites driven by `blue shift` | ❌ not built | Done when a file's canonical text changes only when its rung does. |

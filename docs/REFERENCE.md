@@ -16,33 +16,35 @@ Semantics that differ from Ruby are in [`bidamas/okite/RULES.md`](../bidamas/oki
 | `42` | `42` | An Int. Six or more digits are grouped by threes, 1_000_000; fewer are not (B0033). |
 | `3.5` | `3.5` | A Float. |
 | `"text"` | `"text"` | A string. Escapes: \n, \t, \r, \f, \b, \v, \a, \e, \0, \", \\, \u{1b}; a character a reader cannot see is always escaped (B0033). |
-| `"n = #{n}!"` | `(concat (concat "n = " n) "!")` | Interpolation: any expression inside #{…}, rendered with to_s. A literal that must contain #{ is built with concat("#", "{"). |
-| `:done` | `:done` | A keyword: a name as a value. It may not end in ? or !. |
-| `[1, "a"]` | `(list 1 "a")` | A list. Indexing is nth(i, xs); blue has no xs[i]. |
+| `"n = #{n}!"` | `(concat (concat "n = " n) "!")` | Interpolation: any expression inside `#{…}`, rendered with to_s. A literal `#{` is written `"#\u{7b}"`, as the formatter prints it (B0033). |
+| `:done` | `:done` | A keyword: a name as a value. Like a name, it may end in `?` or `!`: `:pair?`, `:save!`. |
+| `[1, "a"]` | `(list 1 "a")` | A list. `xs[i]` reads position i, counting from 0, and is nil past either end; it is the one spelling of `nth(i, xs)` (B0066). |
 | `%w[a b]` | `(list "a" "b")` | A list of strings, one per word, separated by spaces. The formatter writes any literal list of two or more such strings this way. Only [ ] delimits it, and a word holds no , " ' # \ [ ]. |
 | `%i[a b]` | `(list :a :b)` | A list of keywords, one per name: [:a, :b], written this way from two names on. |
-| `{a: 1, "k" => 2}` | `(hash-map :a 1 "k" 2)` | A map. `a:` is the keyword key :a; `=>` takes any key. Read with get(m, k), extend with assoc(m, k, v). |
-| `{a:, b:}` | `(hash-map :a a :b b)` | A map whose values are the variables of the same names: `{a:}` is `{a: a}`. Mix it with `{a:, n: 1}`. |
+| `{a: 1, "k" => 2}` | `(hash-map :a 1 "k" 2)` | A map. `a:` is the keyword key :a; `=>` takes any key. Read a keyword key as `m[:k]`, the one spelling of `get(m, :k)` (B0066), and a key held in a variable as `get(m, k)`; extend with `assoc(m, k, v)`. |
+| `xs[0]` | `(nth 0 xs)` | A read by brackets: `xs[0]` is position 0, nil past either end, and `m[:k]` is the key :k, nil when absent; the one spelling of `nth(0, xs)` and `get(m, :k)` (B0066). A key held in a variable is read with `get(m, k)`, since `m[k]` reads a position. |
+| `{a:, b:}` | `(hash-map :a a :b b)` | A map whose values are the variables of the same names: `{a:}` is `{a: a}`, written the short way (B0046). Mix it with `{a:, n: 1}`. |
 | `{**a, b: 1}` | `(blue-merge (blue-splice a) (hash-map :b 1))` | A map that inherits every key of a map, `**a`, and lets a later entry override it. nil spreads as an empty map; anything else that is not a map is a type error. The map sibling of the splat `*xs`. |
 | `f(x, **a, b: 1)` | `(f x (blue-kwargs (blue-splice a) (hash-map :b 1)))` | A call whose last argument is the map built from `**` spreads and entries, `f(x, {**a, b: 1})` without the braces. Entries after a `**` are the call's last argument, so it cannot also carry a splat `*xs`. |
-| `a::b::c(x)` | `(a/b/c x)` | A qualified name, as deep as the levels of a bidama go: `a::b::c` is `c` in level `a/b`. After `use("a/b")` the same name is also `b::c`; a level below it, `a::b::d::e`, is also `b::d::e` and `d::e`. One symbol in the tree. |
+| `a::b::c(x)` | `(a/b/c x)` | A qualified name, as deep as the levels of a bidama go: `a::b::c` is `c` in level `a/b`. Its full path is its one spelling, whatever the `use` (B0076). One symbol in the tree. |
 | `record point(x, y: Int)` | `(blue-record point point? :x (:y Int))` | A named structure, at a file's top level: point(1, 2) and point({x: 1, y: 2}) construct one, refusing a missing or unknown field at check and at run time, point?(v) is its predicate, p.x reads a field, point(**p, x: 3) is an updated copy. A value is a map carrying its name: == includes the name, and it crosses JSON as {"$record": "point(x,y)", ...}. A map whose keys no longer match that name, after assoc or a spread, is a plain map. A field type is Int, Float, Str, Bool, Sym, Nil, Map, List(T) or a record, checked at construction. struct and class are refused, naming this. |
 | `union shape = circle(r: Float) \| rect(w: Float, h: Float)` | `(blue-union shape shape? (blue-record circle circle? (:r Float)) (blue-record rect rect? (:w Float) (:h Float)))` | A closed set of records, at a file's top level: each arm is a record with all a record gives (constructor, predicate, field reads, JSON), and shape?(v) is true for a value of any arm. A case whose `when` arms test a union's records and that has no `else` names every arm, or the check stage refuses it (B0081), naming the arms it misses. An arm may start a line with `\|`. union stays a free name everywhere else. |
 | `x = 5` | `(define x 5)` | A binding, only as a statement. There is no `let`; a binding lasts to the end of its body. |
 | `x = f(y)?` | `(define x (blue-try (f y)))` | `?` after a call takes a result (kyohi's declared `result` union, built by kyohi::ok and kyohi::refused, or the map {ok: true, value: v} / {ok: false, refusal: r}) or an option (umu::some, umu::none): a refusal or a none is returned from the function at once, through a guard `return`; otherwise the expression is the value. It ends a statement of a def body, `x = f(y)?` or `f(y)?`; anywhere else it is a parse error. Any other value raises :usage. |
 | `[a, *rest] = xs` | `(blue-bind (list a (blue-splice rest)) xs)` | A destructuring binding, only as a statement: a list pattern `[a, b]` or a map pattern `{name:}` on the left binds each name it holds. A value that does not fit raises :pattern, naming the pattern; it never binds nil. The same patterns destructure in a `when`. |
 | <code>case s<br>when rect(w, h)<br>&nbsp;&nbsp;w * h<br>when [x, *rest]<br>&nbsp;&nbsp;rest<br>when {name:}<br>&nbsp;&nbsp;name<br>end</code> | `(let ((case-subject s)) (cond ((equal? case-subject (rect w h)) (* w h)) ((equal? case-subject (list x (blue-splice rest))) rest) ((equal? case-subject (hash-map :name name)) name) (else ())))` | A `when` pattern destructures: rect(w, h) matches a record of the program by position, [x, *rest] a list of at least one, {name:} a map or record holding :name. Inside a pattern a name binds, `_` matches anything and a literal compares with ==. A pattern with no name in it compares by value, as before. rect(w, h) covers the arm rect for B0081; rect(w, 1) does not. |
-| `f(x, y)` | `(f x y)` | A call. This is the one form the formatter writes, except for a function that takes no parameters: that is called by its bare name, now_ms, never now_ms() (B0023), and passed as a value as fn() now_ms end. |
+| `f(x, y)` | `(f x y)` | A call. This is the one form the formatter writes, except for a function that takes no parameters: that is called by its bare name, `now_ms`, never `now_ms()` (B0023), and passed as a value as `() -> now_ms`. |
 | `f(a, *xs)` | `(apply f a xs)` | A splat: the list's elements are the call's last arguments. The one spelling of apply(f, a, xs) with f a name (B0042). |
+| `(x) -> x * 2` | `(lambda (x) (* x 2))` | An anonymous function of one expression, a value: `map((x) -> x * 2, xs)`, and `() -> now_ms` for one that takes nothing. A body over several lines is `fn(x)`, its statements and `end`; a one-line `fn … end` is written as the arrow (B0024). |
 | `(a, *rest) -> rest` | `(lambda (a &rest rest) rest)` | A rest parameter: `*name` last in a def, fn or arrow parameter list collects the remaining arguments into a list, the signature-side sibling of the call-side splat. A call passes every fixed parameter and any number more. |
-| `def f(a, b?) b end` | `(define (f a &optional b) b)` | An optional parameter: `name?` after the required ones in a def is nil when the call leaves it out. A call passes every required parameter and up to the optional ones; more raises, naming the range. A required or rest parameter cannot follow an optional one. |
-| `cap.status` | `(blue-field cap :status)` | A field read: a map's keyword or string key, a keyed list such as exec_capture's result or a parsed JSON object, or an error's kind, message, data, cause or trace. A missing field raises naming the fields there are; get(m, :k) reads one that may be absent. |
+| <code>def f(a, b?)<br>&nbsp;&nbsp;b<br>end</code> | `(define (f a &optional b) b)` | An optional parameter: `name?` after the required ones in a def is nil when the call leaves it out. A call passes every required parameter and up to the optional ones; more raises, naming the range. A required or rest parameter cannot follow an optional one. |
+| `cap.status` | `(blue-field cap :status)` | A field read: a map's keyword or string key, a keyed list such as exec_capture's result or a parsed JSON object, or an error's kind, message, data, cause or trace. A missing field raises naming the fields there are; `m[:k]` reads one that may be absent, nil when it is. |
 | `x == nil` | `(blue-field x :nil?)` | A nil test: x.nil? is true of nil and of nothing else. Read, and written x.nil?, from nil?(x), x == nil and nil == x (B0047). |
-| `x.f(y)` | `(f x y)` | A method-style call: the receiver becomes the first argument. Read, and written f(x, y) (B0028). |
+| `(x.f)(y)` | `((blue-field x :f) y)` | A call of the function the field f holds: the field is read, then called. x.f(y) reads two ways, the call f(x, y) or this one, so it is refused in every door, naming both (B0028). |
 | `xs \|> f(a)` | `(f xs a)` | A pipe: the value becomes the FIRST argument. Read, and written f(xs, a) (B0028). map(f, xs) is function-first: xs \|> map(f) is map(xs, f), an error. |
 | `not x` | `(not x)` | Negation; `!x` is read and written `not x` (B0025). |
 | `-x` | `(- 0 x)` | Unary minus. The formatter writes 0 - x as -x. |
-| `use("retsu")` | `(use "retsu")` | Import a bidama by name, found on BLUE_PATH. Every definition it makes joins one flat namespace. |
+| `use("retsu")` | `(use "retsu")` | Import a level and every level below it. A definition is reached by its full path, `retsu::first`, or bare where the `use` lists it, `use("retsu", [:first])` (B0012). Where a level is found: docs/NAMESPACES.md. |
 | `raise(:parse, "bad row")` | `(raise :parse "bad row")` | Raise an error; raise(:k, "m", {data: d, cause: e}) attaches data and the error it wraps, raise(e) raises e again. throw(error(…)) is read as this (B0037). |
 | `risky(x) rescue fallback` | `(try (risky x) (catch (_) fallback))` | The value of risky(x), or fallback when it raises. It binds loosest of all, level with \|>, and the two read left to right: `-2 rescue 0 \|> abs()` is 2: the pipe takes the value of the whole rescue. |
 | <code>begin<br>&nbsp;&nbsp;risky(x)<br>rescue :timeout as e<br>&nbsp;&nbsp;wait(e)<br>end</code> | `(try (risky x) (catch (rescued-error) (cond ((blue-rescues? rescued-error :timeout) (let ((e rescued-error)) (wait e))) (else (blue-reraise rescued-error)))))` | Catch by kind, binding the error; `rescue e` (last) catches every error, an unmatched kind raises again, and `ensure` runs on both paths. A def body takes the same clauses without begin. |
@@ -59,7 +61,7 @@ Higher binding power binds tighter.
 | `or` | 1, 2 | `or` | Logical or: the left value if truthy, otherwise the right; the right is evaluated only when needed. `\|\|` is read as `or` and written `or` (B0025). |
 | `and` | 3, 4 | `and` | Logical and: the right value if the left is truthy, otherwise the left; short-circuits. `&&` is read as `and` and written `and` (B0025). |
 | `==` | 5, 6 | `equal?` | Structural equality over every value (okite D0001): 4 == 4.0, lists and maps by content, nil only equals nil. |
-| `!=` | 5, 6 | `not=` | Exactly not(a == b) (okite D0002). |
+| `!=` | 5, 6 | `not=` | The negation of `==`: `a != b` is `not (a == b)`, written this way (B0034; okite D0002). |
 | `<` | 5, 6 | `<` | Numeric less-than. A string operand is a type error: order text with compare(a, b). |
 | `<=` | 5, 6 | `<=` | Numeric less-than-or-equal. Numbers only, like <. |
 | `>` | 5, 6 | `>` | Numeric greater-than. Numbers only, like <. |
@@ -68,7 +70,7 @@ Higher binding power binds tighter.
 | `-` | 7, 8 | `-` | Numeric subtraction. Written before an operand with nothing on its left, it is unary minus: -n. |
 | `*` | 9, 10 | `*` | Numeric multiplication. |
 | `/` | 9, 10 | `/` | Division that never truncates (okite D0008): 7 / 2 is 3.5, while 6 / 2 stays the Int 3. Integer division is floor(a / b). |
-| `%` | 9, 10 | `mod` | Euclidean remainder: never negative, so (0 - 7) % 3 is 2, not -1. A zero divisor is a runtime error. |
+| `%` | 9, 10 | `mod` | Euclidean remainder: never negative, so `-7 % 3` is 2, not -1. A zero divisor is a runtime error. |
 
 ## Reserved words
 
@@ -85,11 +87,11 @@ Higher binding power binds tighter.
 | `test` | `test "what must hold" … end`: a test block, run by `blue test` and ignored by `blue run`. `test "n", {satisfies: [:nist_ac_6], target: f, kind: :integration, allow: [:network], fakes: [:valkey]}` declares the controls it verifies, the definition it targets, its kind, the host capabilities it runs held to and the fakes it stands up (B0068, B0069). |
 | `assert` | `assert expr`: inside a test, fail it unless `expr` is truthy; the failure quotes the expression. |
 | `assert_panics` | `assert_panics expr`: inside a test, pass only when `expr`, run in a child held to a pure frame, ends on a capability breach with no host call made. |
-| `fn` | `fn(x) x * 2 end`: an anonymous function, a value. Blue has no brace or do blocks. |
+| `fn` | `fn(x)`, its statements and `end`: an anonymous function whose body spans lines, a value. One expression is written `(x) -> x * 2`, and a one-line `fn … end` is written that way (B0024). Blue has no brace or do blocks. |
 | `case` | `case v when 1 … when 2 … else … end`: compares with `==`; `when point?` takes a value of a record the program declares. A case over a union's arms names every arm or has an `else` (B0081). A `when` destructures: `when rect(w, h)`, `when [x, *rest]`, `when {name:}` bind the names they hold. |
 | `return` | `return x` ends a branch of an `if` or `case` in a def body: the rest of the body becomes the branches that did not return, so it costs nothing at run time. Anywhere else it is refused (B0080). |
-| `do` | Reserved and refused: blue has no do-blocks. Pass `fn(x) … end` instead. |
-| `end` | Closes `def`, `defmacro`, `if`, `case`, `fn`, `test` and `quote`. |
+| `do` | Reserved and refused: blue has no do-blocks. Pass a function instead: `(x) -> x * 2`, or `fn(x)` over several lines. |
+| `end` | Closes `def`, `defmacro`, `if`, `case`, `begin`, `fn`, `test` and `quote`. |
 | `else` | The branch of `if` or `case` taken when nothing before it matched. |
 | `elsif` | A further condition in an `if` chain; an `else` holding only an `if` is written `elsif` (B0027). |
 | `rescue` | A clause of `begin` or `def`: `rescue :a, :b as e`, `rescue e` (every error, last). Inline, `x rescue fallback` is fallback when x raises; it binds loosest, level with `\|>`, and the two read left to right. |
@@ -109,16 +111,16 @@ Higher binding power binds tighter.
 
 | name | call | arity | home | meaning |
 |---|---|---|---|---|
-| `comment` | `comment(anything...)` | — | — | Ignores its arguments and is nil. Use # comments instead. |
+| `comment` | `comment(anything...)` | — | — | Ignores its arguments and is nil. Written as a `#` comment (B0103). |
 | `define` | `define(name, value)` | — | — | Bind a name. Written name = value; the formatter prints that form. |
 | `delay` | `delay(expr)` | — | — | A promise that evaluates expr once, on the first force. |
 | `eval` | `eval(form)` | — | — | Evaluate a quoted form. |
-| `lambda` | `fn(x) … end` | — | — | The function form fn lowers to. Write fn. |
+| `lambda` | `(x) -> …` | — | — | The function form an anonymous function lowers to. Written `(x) -> x * 2` for one expression, or `fn(x)`, its statements and `end` over several lines; `lambda(…)` in source is a parse error. |
 | `macroexpand` | `macroexpand(form)` | — | — | The expansion of a quoted macro call, for debugging a defmacro. |
 | `quasiquote` | `quote … end` | — | — | What quote with unquote lowers to inside defmacro. |
 | `set!` | `set!(name, value)` | — | — | Rebind an existing name. A name a forked process inherited is sealed and refuses it. |
 | `try` | `try(expr, catch(e(), handler))` | — | — | The Lisp form begin … rescue lowers to. Written `expr rescue fallback` or a begin … rescue e … end block (B0037). |
-| `when` | `when(c, body...)` | — | — | The body's last value when c is truthy, else nil. An if with no else says the same thing. |
+| `when` | `when(c, body...)` | — | — | The body's last value when c is truthy, else nil. Written `if c … end`, the tree that runs the same (B0036). |
 | `while` | `while(c, body)` | — | — | Evaluate body while c is truthy; nil. Needs set! to make progress, so map, filter and reduce are usually the better word. |
 
 ### Numbers
@@ -146,11 +148,11 @@ Higher binding power binds tighter.
 | `inc` | `inc(x)` | 1 | — | x + 1. |
 | `lcm` | `lcm(xs...)` | 0+ | — | Least common multiple of the arguments. |
 | `log` | `log(x[, base])` | 1..2 | — | Natural logarithm, or log to base: log(8, 2) is 3.0. |
-| `max` | `max(x, more...)` | 1+ | — | The largest argument. Takes numbers, not a list: apply(max, xs). |
-| `min` | `min(x, more...)` | 1+ | — | The smallest argument. Takes numbers, not a list: apply(min, xs). |
+| `max` | `max(x, more...)` | 1+ | — | The largest argument. Takes numbers, not a list: max(*xs). |
+| `min` | `min(x, more...)` | 1+ | — | The smallest argument. Takes numbers, not a list: min(*xs). |
 | `mod` | `mod(a, b)` | 2 | native | Euclidean remainder, never negative; what % lowers to. |
 | `modulo` | `modulo(a, b)` | 2 | — | The same as mod. |
-| `rem` | `rem(a, b)` | 2 | — | The same as mod here: mod(-7, 3), modulo and rem are all 2. |
+| `rem` | `rem(a, b)` | 2 | — | The same as mod here: rem(a, b) is read as a % b and written that way (B0036), so -7 % 3 is 2. |
 | `round` | `round(x)` | 1 | — | The nearest Int, halves away from zero: round(2.5) is 3, round(-2.5) is -3. |
 | `shift_left` | `shift_left(a, n)` | 2 | — | The bits of a moved up n places, 0 to 63. Bits past the top are dropped: this word never raises on overflow. |
 | `shift_right` | `shift_right(a, n)` | 2 | — | The bits of a moved down n places, 0 to 63, the sign copied in from the top. |
@@ -292,10 +294,10 @@ Higher binding power binds tighter.
 | `par_map` | `par_map(f, xs)` | 2 | — | map(f, xs), on the project's schedulers when the work pays: the first call, timed, prices the rest, and the rest runs apart when it saves more than twice what a worker costs to start. f must only compute; it and each element travel as a spawned process's do, the slices are joined in order, so the answer is map's. A callback or element that cannot travel, or a worker that raises, maps on this thread, which raises the error map raises. blue run --timings counts each parallel map. |
 | `partial` | `partial(f, args...)` | 1+ | — | f with its first arguments fixed: partial(f, 1)(2) is f(1, 2). |
 | `pipe` | `pipe(fs...)` | 0+ | — | Left to right: pipe(f, g)(x) is g(f(x)). |
-| `reduce` | `reduce(f, [init, ]xs)` | 2..3 | native | Fold from the left: reduce(fn(acc, x) … end, 0, xs). Without init, the first element is the start. |
+| `reduce` | `reduce(f, [init, ]xs)` | 2..3 | native | Fold from the left: reduce((acc, x) -> …, 0, xs). Without init, the first element is the start. |
 | `remove` | `remove(f, xs)` | 2 | — | The elements f rejects. |
 | `some` | `some(f, xs)` | 2 | — | true when f accepts an element, else nil (not false). |
-| `suspends` | `suspends(f)` | 1 | — | Declares that f may suspend: it reaches receive, sleep_for, sleep_until or net_wait, directly or through what it calls. A restricted file must declare each definition that does (A-colour, B0101); one with no parameters is declared as suspends(fn() f end). Nil; raises unless f is a function. |
+| `suspends` | `suspends(f)` | 1 | — | Declares that f may suspend: it reaches receive, sleep_for, sleep_until or net_wait, directly or through what it calls. A restricted file must declare each definition that does (A-colour, B0101); one with no parameters is declared as suspends(() -> f). Nil; raises unless f is a function. |
 | `tap` | `tap(f, x)` | 2 | — | Call f(x) for its effect and return x. |
 | `visit` | `visit(f, x)` | 2 | — | f(x). |
 | `volatile` | `volatile(f)` | 1 | — | Declares that f must run on every call: neither f nor any definition reaching it is answered from the call memo. Nil; raises unless f is a function. |
@@ -636,16 +638,16 @@ Higher binding power binds tighter.
 | `builtin_names` | `builtin_names` | 0 | — | Every name this reference documents, as strings: what a bare name falls to when no definition or import has it. A catalogue reads it to say which definitions share a builtin's name. |
 | `chain_rules` | `chain_rules` | 0 | — | Every conversion-chain rewrite the check stage, the formatter and the evaluator share, as [id, slug, outer, soundness, cases] rows; a case is [label, kind or nil, lhs, rhs] with lhs and rhs one-parameter lambda forms for eval. okite's laws evaluate both sides. |
 | `cond` | `(cond (test expr) …)` | — | — | Lisp multi-way conditional; its clauses have no blue spelling. In blue, use if … elsif … end. |
-| `defactor` | `defactor(name, initial, behaviour)` | — | — | A single-threaded actor with a mailbox. Its step message is :step!, which blue cannot spell, so from blue it can only be told, never stepped. |
+| `defactor` | `defactor(name, initial, behaviour)` | — | — | Define name as a single-threaded actor with a mailbox, its state starting at initial. behaviour(state, message) gives the next state. name(:tell, m) queues m; name(:step!) handles the oldest message and answers the new state, or the state when the mailbox is empty; name(:state) reads the state. |
 | `defcommand` | `defcommand(bus, name, params, body)` | — | — | Register a command on a tatara-lisp command bus; params is a Lisp list. |
 | `defflow` | `defflow(name, f, g, more...)` | — | — | Define name as a function that pipes its argument through f, then g: defflow(slug, trim, downcase). |
 | `defquery` | `defquery(bus, name, params, body)` | — | — | Register a query on a tatara-lisp command bus; params is a Lisp list. |
 | `defsm` | `defsm(name, :initial, s, :transitions, [[from, event, to], …])` | — | — | Define a state machine. name(:send, event) moves it and returns the state; name(:current) reads it. |
 | `defstrategy` | `defstrategy(name, :variant, f, …, :default, g)` | — | — | Define name(variant, args...) dispatching to the function under that keyword, or :default. |
 | `defvisitor` | `defvisitor(name, :tag, f, …, :default, g)` | — | — | Define name(tagged) dispatching on the first element of a tagged list. |
-| `dolist` | `(dolist (x xs) …)` | — | — | Lisp loop; its binding list has no blue spelling. In blue, map(fn(x) … end, xs). |
-| `doseq` | `(doseq (x xs) …)` | — | — | Same as dolist. In blue, map(fn(x) … end, xs). |
-| `dotimes` | `(dotimes (i n) …)` | — | — | Lisp counted loop. In blue, map(fn(i) … end, range(n)). |
+| `dolist` | `(dolist (x xs) …)` | — | — | Lisp loop; its binding list has no blue spelling. In blue, map((x) -> …, xs). |
+| `doseq` | `(doseq (x xs) …)` | — | — | Same as dolist. In blue, map((x) -> …, xs). |
+| `dotimes` | `(dotimes (i n) …)` | — | — | Lisp counted loop. In blue, map((i) -> …, range(n)). |
 | `let` | `(let ((x 1)) …)` | — | — | Lisp binding form; its binding list has no blue spelling. In blue, write x = 1. |
 | `letrec` | `(letrec ((f …)) …)` | — | — | Lisp recursive binding; its binding list has no blue spelling. In blue, use def. |
 | `match` | `(match v (pattern expr) …)` | — | — | Lisp pattern matching; its patterns have no blue spelling. blue's case destructures in its when patterns instead: rect(w, h), [x, *rest] and {name:} bind the names they hold. |
@@ -655,7 +657,7 @@ Higher binding power binds tighter.
 
 ### Called where written bare
 
-A function that takes no parameters is CALLED where its name is written: `now_ms` is a number, `now_ms()` is the same call in a spelling the check stage refuses in a file (B0023; `blue fmt --write` rewrites it), and `fn() now_ms end` is the function itself as a value. A local or a parameter of the same name is its value, never a call. These 18 built-in names therefore run, with their effects, wherever they are written bare:
+A function that takes no parameters is CALLED where its name is written: `now_ms` is a number, `now_ms()` is the same call in a spelling the check stage refuses in a file (B0023; `blue fmt --write` rewrites it), and `() -> now_ms` is the function itself as a value. A local or a parameter of the same name is its value, never a call. These 18 built-in names therefore run, with their effects, wherever they are written bare:
 
 | name | meaning |
 |---|---|
@@ -731,7 +733,7 @@ Every rule blue holds, from the registry the check stage runs (`blue explain COD
 | `B0004` | operand-type-mismatch | an operator inside a typed definition receives operands of the type it takes | refused |
 | `B0005` | argument-type-mismatch | a call to a typed definition passes arguments of the declared parameter types | refused |
 | `B0006` | syntax-error | a file parses | refused |
-| `B0007` | malformed-waiver | a waiver names a known, waivable code and gives a reason: `# waive B0002: <reason>` | refused |
+| `B0007` | malformed-waiver | a waiver names a known, waivable code, gives a reason, and holds until a day not yet past: `@waive B0002, "<reason>"` | refused |
 | `B0008` | unused-waiver | a waiver suppresses at least one diagnostic | refused |
 | `B0009` | ambiguous-name | a name resolves to one definition: no two namespaces in the same resolution tier define it | refused |
 | `B0010` | qualifier-not-imported | a qualified name's level is one the file `use`s or one below it: `retsu::first` needs `use("retsu")` | autofix |
@@ -752,15 +754,15 @@ Every rule blue holds, from the registry the check stage runs (`blue explain COD
 | `B0025` | logical-words | logic is written in words: `a and b`, `a or b`, `not x`, never `&&`, `\|\|`, `!` | autofix |
 | `B0026` | unless | a negated condition is written `if not c`, never `unless c` | autofix |
 | `B0027` | elsif | an `else` whose whole body is an `if` is written `elsif` | autofix |
-| `B0028` | call-form | a call is written `f(x, y)`: never `x.f(y)` or `x \|> f(y)` | autofix |
+| `B0028` | call-form | a call is written `f(x, y)`: `x \|> f(y)` is rewritten to it, and `x.f(y)` is refused because it reads two ways | autofix |
 | `B0029` | keyword-key | a map key that is a keyword is written `name: value`, never `:name => value` | autofix |
-| `B0030` | parameter-list | a definition and a lambda write their parameter list, even an empty one: `def f()`, `fn() … end` | autofix |
+| `B0030` | parameter-list | a definition and a lambda write their parameter list, even an empty one: `def f()`, `() -> …`, `fn() … end` | autofix |
 | `B0031` | operator-spelling | an operator or literal is written as itself, never as the call it lowers to or a typographic alias | autofix |
 | `B0032` | trailing-comma | no comma before a closing bracket | autofix |
 | `B0033` | literal-spelling | a literal is written as `blue fmt` writes its value: digits of six or more grouped `1_000_000`, an invisible character escaped `\u{1b}` | autofix |
 | `B0034` | negated-comparison | a negated equality is written with the other operator: `a != b`, never `not (a == b)` | autofix |
-| `B0035` | else-nil | an `if` has no `else` whose body is empty or `nil` | autofix |
-| `B0036` | builtin-synonym | a builtin with two names is called by its readable one: `first` not `car`, `rest` not `cdr` or `next`, `a % b` not `modulo`/`rem`, `boolean?` not `bool?`, `compose` not `comp`, `reduce` not `foldl`, `x != nil` not `some?(x)`, `e.kind`/`e.message` not `error_kind`/`error_message` | autofix |
+| `B0035` | else-nil | an `if`, or a `case` whose arms compare values, has no `else` whose body is empty or `nil` | autofix |
+| `B0036` | builtin-synonym | a builtin with two names is called by its readable one: `first` not `car`, `rest` not `cdr` or `next`, `a % b` not `modulo`/`rem`, `boolean?` not `bool?`, `compose` not `comp`, `reduce` not `foldl`, `x != nil` not `some?(x)`, `e.kind`/`e.message` not `error_kind`/`error_message`, `if c … end` not `when(c, …)` | autofix |
 | `B0037` | error-spelling | an error is raised with `raise` and caught with `rescue` by its snake_case kind: never `throw(error(…))`, `try(…, catch(…))` or `rescue :type-mismatch` | autofix |
 | `B0038` | swallowed-error | a `rescue` that catches every error and does nothing names the error `_` | refused |
 | `B0039` | duplicate-test-name | the tests of a file have distinct names | refused |
@@ -823,3 +825,5 @@ Every rule blue holds, from the registry the check stage runs (`blue explain COD
 | `B0099` | undeclared-access | the program of a `service(...)` row runs under the `access` that row declares, never the default | refused |
 | `B0100` | exclusive-waivers | a form never waives both codes of a ratified exclusive relation: one of the two covers nothing | refused |
 | `B0101` | undeclared-suspension | in a restricted file, a definition that can reach a suspension point is declared with `suspends(f)` | autofix |
+| `B0102` | captured-rebind | a name a closure reads is not defined again after the closure is made | suggested |
+| `B0103` | comment-form | a note is a `#` comment, never a call to `comment` | refused |

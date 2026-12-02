@@ -196,9 +196,15 @@ Since 2026-11-11 `blue run` takes the VM as its default door where the
 conformance columns agree (`crates/blue-lang-runtime/src/door.rs`): every
 construct the program uses is agreed, and it reaches no host effect (the
 door's one `Unreplayable` rule). Otherwise it takes the
-tree-walker. A fault on the VM runs the program again on the walker, with its
-output words silenced, so the error carries its place and stack and the output
-is written once. `--door walker` or `BLUE_DOOR=walker` turns the VM door off;
+tree-walker. A fault on the VM runs the program again on the walker as a
+witness: every output word of the run and of its processes writes through one
+sink, which counted the bytes the VM wrote and now holds the walker to them,
+writing only what comes after. When the walker writes those bytes, its outcome
+stands (the same error, now with its place and stack, or the reference's own
+value or error), so `blue run` ends as `--door walker` does; when it writes
+other bytes, the run ends with a `door_divergence` error that names both
+outcomes, and the door receipt says which (ROADMAP R28). `--door walker` or
+`BLUE_DOOR=walker` turns the VM door off;
 `--timings` names the door, and `--door-receipt FILE` writes which door ran
 and why. The conformance runner holds the door's table to the rows pending on
 the VM, in both directions, and routes each such row through the door, which

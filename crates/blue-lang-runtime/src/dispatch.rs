@@ -3,7 +3,6 @@ use std::sync::{Arc, Mutex};
 
 use tatara_lisp_eval::ffi::{Arity, Caller};
 use tatara_lisp_eval::value::MapKey;
-use tatara_lisp_eval::vm::run::CompiledClosure;
 use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
 use crate::errors::raise_kind;
@@ -41,7 +40,7 @@ pub fn kind_of(v: &Value) -> Option<&'static str> {
         Value::Float(_) => Some("float"),
         Value::Bool(_) => Some("bool"),
         Value::Keyword(_) => Some("keyword"),
-        other if procedure(other) => Some("function"),
+        other if blue_lang_proc::function::is(other) => Some("function"),
         _ => None,
     }
 }
@@ -153,14 +152,6 @@ fn required(verb: &str) -> usize {
     }
 }
 
-fn procedure(v: &Value) -> bool {
-    match v {
-        Value::Closure(_) | Value::NativeFn(_) => true,
-        Value::Foreign(any) => any.is::<CompiledClosure>(),
-        _ => false,
-    }
-}
-
 pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
     let inherited = match interp.lookup_global(STATE) {
         Some(Value::Foreign(f)) => f
@@ -195,7 +186,7 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
                     sp,
                 ));
             }
-            if !procedure(&a[2]) {
+            if !blue_lang_proc::function::is(&a[2]) {
                 return Err(usage(
                     format!(
                         "verb_for: the handler is a function, got {}",

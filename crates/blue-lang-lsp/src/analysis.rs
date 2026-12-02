@@ -308,7 +308,12 @@ pub fn diagnostics(engine: &Engine, id: &str) -> Vec<Diagnostic> {
                 severity: Severity::Error,
                 message: e.message.clone(),
                 source: "parse",
-                code: Some(blue_lang_check::Code::B0006.as_str()),
+                code: Some(
+                    e.code
+                        .and_then(blue_lang_check::Code::parse)
+                        .unwrap_or(blue_lang_check::Code::B0006)
+                        .as_str(),
+                ),
                 help: None,
                 fixes: Vec::new(),
             }]

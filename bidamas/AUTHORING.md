@@ -46,7 +46,7 @@ end
 Use `retsu`'s total replacements, which are true of both empties:
 
 ```blue
-use("retsu", [:is_empty, :rest])
+use("retsu", %i[is_empty rest])
 
 # RIGHT
 def walk(xs)
@@ -76,13 +76,12 @@ Function-first for higher-order; **check the order for anything else**, because
 `join` and `split` disagree:
 
 ```
-map(fn(x) x * 2 end, [1,2,3])            => [2, 4, 6]
-filter(fn(x) x > 2 end, [1,2,3,4])       => [3, 4]
-reduce(fn(a, b) a + b end, 0, [1,2,3,4]) => 10
-nth(0, [7,8,9])                          => 7        # INDEX first
-take(2, [1,2,3])                         => [1, 2]   # COUNT first
-join(["a","b"], "-")                     => "a-b"    # LIST first
-split("a-b", "-")                        => ["a","b"] # STRING first
+map((x) -> x * 2, [1, 2, 3])             => [2, 4, 6]
+filter((x) -> x > 2, [1, 2, 3, 4])       => [3, 4]
+reduce((a, b) -> a + b, 0, [1, 2, 3, 4]) => 10
+take(2, [1, 2, 3])                       => [1, 2]     # COUNT first
+join(%w[a b], "-")                       => "a-b"      # LIST first
+split("a-b", "-")                        => ["a", "b"] # STRING first
 ```
 
 ---
@@ -121,12 +120,15 @@ The reachable `compare(a, b)` builtin is total and returns -1/0/1 — that is wh
 ## Lambdas exist; Ruby's brace block does not
 
 ```blue
-fn(x) x * 2 end                    # works
-map(fn(x) x * 2 end, xs)           # works
+(x) -> x * 2                       # works
+map((x) -> x * 2, xs)              # works
 [1,2,3].map { |x| x * 2 }          # PARSE ERROR — "blue has no brace blocks"
 ```
 
-Assignment works (`x = 5`); there is no `let`. Nested lambdas and closures work.
+One expression is the arrow; a body over several lines is `fn(x)`, its
+statements and `end`, and a one-line `fn … end` is written as the arrow
+(B0024). Assignment works (`x = 5`); there is no `let`. Nested lambdas and
+closures work.
 
 ---
 
@@ -169,7 +171,7 @@ the other, or a builtin, for anyone else.
 
 - **Reach another bidama's name one of two ways**, and nothing else:
   qualified, `kueri::join(a, b)`, after `use("kueri")`; or listed,
-  `use("retsu", [:first, :size])`, then bare `first(xs)`. A bidama your file
+  `use("retsu", %i[first size])`, then bare `first(xs)`. A bidama your file
   does not `use` is not visible, even when something else loaded it: a bare
   name another bidama defines, reached only because it was loaded, is B0012,
   and `blue migrate FILE` writes the lists for you.
@@ -231,8 +233,8 @@ catalogue. `blue check --fix` lifts a `#` comment block above a `def` into
   its own, and failed at run time as an unbound name. The formatter writes an
   `if` across lines; put a one-line choice in a small helper function.
 - **One statement per line.** A statement ends at the end of its line, or at
-  the `end`/`else`/`when` that closes its block, so `fn(x) x + 1 end` is one
-  line. Anything else after a statement is a parse error: there is no `;`, and
+  the `end`, `else` or `when` that closes its block. Anything else after a
+  statement is a parse error: there is no `;`, and
   `a = f x` is refused with "a call needs parentheses: write `f(x)`". Until
   2026-09-29 the parser started a second statement there instead, silently.
 - **`raise` raises; `error(kind, msg)` only builds a value.** A check written
@@ -252,13 +254,13 @@ catalogue. `blue check --fix` lifts a `#` comment block above a `def` into
 - **`to_s` keeps a float's point** (D0005): `to_s(1.0)` is `"1.0"`.
 - **`some` is a builtin; `any` and `every` are `ronri`'s.** Reaching them
   through a transitive import works until the import changes.
-- **There is no postfix indexing.** `xs[0]` is a parse error that names the
-  fix: "write `nth(0, xs)` (or `first(xs)`, `last(xs)`)", and so is `f(x)[1]`.
-  Until 2026-09-29 `y = xs[0]` parsed as two statements, `y = xs` and the list
-  `[0]`, and bound `y` to the whole list. Use `nth(i, xs)`, `first` and `last`.
+- **Brackets read a position or a keyword key** (B0066): `xs[0]` and `m[:k]`,
+  nil when absent, and `nth(0, xs)` and `get(m, :k)` are written that way. A
+  key held in a variable is read with `get(m, k)`, since `m[k]` reads a
+  position. An index touches what it indexes: `xs [0]` is a parse error.
 - **A function with no parameters is called bare** (B0023): `now_ms`,
   `argv`, `kueri::count_all`, never `now_ms()`; `blue fmt --write` rewrites
-  the old spelling. Pass such a function as a value with `fn() now_ms end`.
+  the old spelling. Pass such a function as a value with `() -> now_ms`.
   The rule, its edges and the effectful builtins it calls: AGENTS.md's traps
   and `blue explain B0023`.
 - **Interpolation works**, calls included: `"| #{name} | #{to_s(n)} |"`. It
@@ -286,7 +288,7 @@ A structure with named fields is `record point(x, y)` (okite D0016): the
 constructor, predicate and dot come with it, and a call missing a field does
 not compile. A function that returns a record as a list exports accessors (`pkg_name(r)`,
 `conduct_of(p)`), and one that returns a row exports its column names
-(`keishou::metric_names`). Consumers then never write `nth(4, r)` or hard-code
+(`keishou::metric_names`). Consumers then never write `r[4]` or hard-code
 how many columns there are, so adding a field breaks nothing silently.
 
 ## Run the real path once

@@ -35,7 +35,7 @@ Bluefile and a reviewed diff everywhere else.
 
 | Piece | Where | State |
 |---|---|---|
-| Closed capability universe: `Process`, `FileSystem`, `Environment`, `Clock`, `Network`, `Entropy`, each with its fixed word list | `crates/blue-lang-waku/src/capability.rs:70-140`, `:348` | exists |
+| Closed capability universe: the host rows of `capability_table!`, each with its fixed word list | `crates/blue-lang-waku/src/capability.rs` | exists |
 | Engine posture: `Load::posture(allowed)` binds every host effect not allowed as a refusal; `refused_by` derives the set | `crates/blue-lang-host/src/lib.rs` (`b21d99b`), `tests/host.rs` | built 2026-10-27; kensa loads with `posture(&[])` (`kensa@872cc76`) |
 | Bluefile `posture(when:)`; `posture(reach:)` named as a plain to-do | `crates/blue-lang-pkg/src/bluefile.rs:7`, `:76-81` | `when` only |
 | Service lowering: chart, config, DDL, app, image, checks `-fresh`, `-chart`, `-serves`, `-migrations`, `-trio`, `-distroless` | `nix/service.nix`, `nix/project.nix:53` | exists |
@@ -63,7 +63,7 @@ service("kensa", {
 
 | Field | Meaning | Default when `access` is not written |
 |---|---|---|
-| `effects` | host effects the engine and the host may perform. Today a 7-variant `Effect` enum (`crates/blue-lang-pkg/src/deploy/runtime.rs:8`), separate from the 14-variant `Capability` set; HORIZON H11 makes it a projection of `Capability` | `[:network, :clock, :entropy, :environment]` |
+| `effects` | host effects the engine and the host may perform. Today an `Effect` enum (`crates/blue-lang-pkg/src/deploy/runtime.rs`) whose words a refusal lists from `Effect::ALL`, a projection of part of the `Capability` set; HORIZON H11 makes it the whole projection | `[:network, :clock, :entropy, :environment]` |
 | `egress` | peers: a binding the service declares (`:database` from `schema`, `:cache`, a declared queue) or `host:port` | the declared bindings, plus DNS (destination, HORIZON H16). The code renders `[]` today (`Access::default_for`, `runtime.rs:126`) |
 | `reads` | read-only boot inputs: secret mounts, the declaration, config | the service's secret mounts and its config (destination). The code renders `[]` today |
 | `writes` | writable paths | none |
@@ -97,7 +97,7 @@ does not compile until every layer says what it does with it.
 
 | Layer | Renders | Effect refused → | Built |
 |---|---|---|---|
-| Blue engine | `Load::posture(effects)` | the effect's words are bound as refusals; a call raises `this program's posture refuses <effect>` | ✅ A0 |
+| Blue engine | `Load::posture(effects)` | the effect's words are bound as the capability breach `blue run` raises: a call ends with `` `<word>` reaches the host (<effect>), which this program's posture does not grant `` and no `rescue` sees it; `Load::catchable()` keeps the refusal catchable (`this program's posture refuses <effect>`) | ✅ A0 |
 | systemd (NixOS trio, HM user unit) | `ProtectSystem=strict`, `ProtectHome=yes`, `PrivateTmp=yes`, `ReadOnlyPaths=` reads, `ReadWritePaths=` writes, `NoNewPrivileges=yes`, `CapabilityBoundingSet=`, `RestrictAddressFamilies=`, `IPAddressDeny=any` + `IPAddressAllow=` egress, `SystemCallFilter=@system-service` | filesystem: no `ReadWritePaths`; network: `PrivateNetwork=yes`; process: `~@process` minus what the runtime needs | ❌ A3 |
 | launchd (darwin trio) | a sandbox profile (`sandbox-exec`) with `deny default`, file reads and writes and network from the access | the matching `deny` | ❌ A3; typed weaker: launchd has no mount namespace |
 | Helm chart, `:kernel_bpf` | a DaemonSet (`per_node: false`: a Deployment); `hostNetwork` where declared; bpffs at `/sys/fs/bpf` and a read-only tracefs at `/sys/kernel/tracing` as `hostPath` mounts; exactly `BPF`, `PERFMON` and `NET_ADMIN`; the values schema holds the pod and container posture as `const`, so a release cannot widen it | no mount, no capability, no `hostNetwork` | ✅ rendered and gated by `nix/chart-gate.b`, `checks.example-kernel-agent`; no release uses it |

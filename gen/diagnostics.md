@@ -304,13 +304,17 @@ findings. A finding is a map:
 
 ```
 def nil_predicate(form)
-  hits = filter(fn(p) call?(last(p), "nil?", 1) end, nodes(form, []))
+  hits = filter((p) -> call?(last(p), "nil?", 1), nodes(form, []))
   map(
     fn(p)
-      arg = nth(1, last(p))
-      {at: first(p), message: "write `x.nil?`", fix: quote
-        unquote(arg).nil?
-      end}
+      arg = last(p)[1]
+      {
+        at: first(p),
+        message: "write `x.nil?`",
+        fix: quote
+          unquote(arg).nil?
+        end
+      }
     end,
     hits
   )
@@ -353,11 +357,11 @@ every run, check and app program.
 
 ## `blue ast --resolved --json`
 
-How every name in a file resolves, under both rules: today's **flat** rule
-(one global environment; the definition evaluated last wins, a builtin only
-when no program form defines the name) and **per-bidama namespaces** (locals,
-then the file's own package, then its explicit imports, then builtins; a
-qualified name exactly). One JSON object on stdout.
+How every name in a file resolves, under both rules: the **flat** rule blue
+ran before 2026-09-29 (one global environment; the definition evaluated last
+wins, a builtin only when no program form defines the name) and the
+**per-bidama namespaces** it runs (locals, then the file's own package, then
+the names its `use` forms list, then builtins; a qualified name exactly). One JSON object on stdout.
 `crates/blue-lang-cli/tests/ast_resolved.rs` pins the exact output and fails
 if a field here is undocumented. A migration is proven on it: a program whose
 `flat` and `ns` trees are equal means the same thing under either rule.

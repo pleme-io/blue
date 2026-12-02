@@ -16,8 +16,59 @@ row("eq.nil_only_nil", "[nil == false, nil == nil]", value("[false, true]"))
 row(
   "eq.functions_by_identity",
   join_lines(["f = fn(x) x end", "g = fn(x) x end", "[f == f, f == g]"]),
-  value("[true, false]"),
-  pending("G18", "vm")
+  value("[true, false]")
+)
+
+row(
+  "eq.functions_by_identity.local",
+  join_lines(
+    [
+      "def probe()",
+      "  f = (x) -> x",
+      "  g = (x) -> x",
+      "  [f == f, f == g, f != g, [f] == [f], {k: f} == {k: f}]",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  value("[true, false, true, true, true]")
+)
+
+row(
+  "eq.functions_by_identity.distinct_and_member",
+  join_lines(
+    [
+      "def probe()",
+      "  f = (x) -> x",
+      "  g = (x) -> x",
+      "  [length(distinct([f, f, g])), member?(f, [g, f]), member?(f, [g])]",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  value("[2, true, false]")
+)
+
+row(
+  "eq.functions_by_identity.returned",
+  join_lines(
+    [
+      "def make()",
+      "  (x) -> x",
+      "end",
+      "",
+      "def probe()",
+      "  f = make",
+      "  g = make",
+      "  [f == f, f == g, eq?(f, f), eq?(f, g)]",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  value("[true, false, true, false]")
 )
 
 row("eq.equal_p", "equal?([1], [1.0])", value("true"), covers("builtin:equal?"))
@@ -110,8 +161,32 @@ row(
   "pred.procedure",
   "[procedure?(fn(x) x end), procedure?(1)]",
   value("[true, false]"),
-  covers("builtin:procedure?"),
-  pending("G18", "vm")
+  covers("builtin:procedure?")
+)
+
+row(
+  "pred.procedure.local",
+  join_lines(
+    [
+      "def twice(x)",
+      "  x * 2",
+      "end",
+      "",
+      "def probe()",
+      "  f = (x) -> x",
+      "  [",
+      "    procedure?(f),",
+      "    foreign?(f),",
+      "    procedure?(twice),",
+      "    foreign?(twice),",
+      "    procedure?(1)",
+      "  ]",
+      "end",
+      "",
+      "probe"
+    ]
+  ),
+  value("[true, false, true, false, false]")
 )
 
 row(

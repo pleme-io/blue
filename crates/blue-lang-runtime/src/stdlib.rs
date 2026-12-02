@@ -85,7 +85,7 @@ fn trim_with(text: &str, opts: &Value, s: tatara_lisp::Span) -> Result<Value, Ev
     Ok(Value::Str(out.into()))
 }
 
-fn as_str(v: &Value, span: tatara_lisp::Span) -> Result<String, EvalError> {
+pub(crate) fn as_str(v: &Value, span: tatara_lisp::Span) -> Result<String, EvalError> {
     match v {
         Value::Str(s) => Ok(s.to_string()),
         // A symbol is text the author wrote; accepting it makes `upcase(:ok)`
@@ -129,10 +129,22 @@ pub fn blue_equal(a: &Value, b: &Value) -> bool {
                 && x.iter()
                     .all(|(k, v)| y.get(k).is_some_and(|w| blue_equal(v, w)))
         }
-        (Value::Closure(x), Value::Closure(y)) => std::sync::Arc::ptr_eq(x, y),
-        (Value::NativeFn(x), Value::NativeFn(y)) => x.name == y.name,
         (Value::Sexp(x, _), Value::Sexp(y, _)) => x == y,
-        _ => false,
+        _ => blue_lang_proc::function::same(a, b),
+    }
+}
+
+pub(crate) fn blue_identical(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Nil, Value::Nil) => true,
+        (Value::Bool(x), Value::Bool(y)) => x == y,
+        (Value::Int(x), Value::Int(y)) => x == y,
+        (Value::Float(x), Value::Float(y)) => x == y,
+        (Value::Str(x), Value::Str(y))
+        | (Value::Symbol(x), Value::Symbol(y))
+        | (Value::Keyword(x), Value::Keyword(y)) => x == y,
+        (Value::List(x), Value::List(y)) => std::sync::Arc::ptr_eq(x, y) || x.ptr_eq(y),
+        _ => blue_lang_proc::function::same(a, b),
     }
 }
 
@@ -401,7 +413,7 @@ pub fn install_blue_stdlib<H: 'static>(interp: &mut Interpreter<H>) {
             declaration,
             Arity::Exact(1),
             |a: &[Value], _h: &mut H, s| match &a[0] {
-                Value::Closure(_) | Value::NativeFn(_) | Value::Foreign(_) => Ok(Value::Nil),
+                f if blue_lang_proc::function::is(f) => Ok(Value::Nil),
                 other => Err(EvalError::type_mismatch("function", other.type_name(), s)),
             },
         );
@@ -493,6 +505,23 @@ pub fn install_blue_stdlib<H: 'static>(interp: &mut Interpreter<H>) {
     });
     interp.adopt_operator("equal?");
     interp.adopt_operator("not=");
+    interp.register_fn("eq?", Arity::Exact(2), |a: &[Value], _h: &mut H, _s| {
+        Ok(Value::Bool(blue_identical(&a[0], &a[1])))
+    });
+    interp.register_fn(
+        "procedure?",
+        Arity::Exact(1),
+        |a: &[Value], _h: &mut H, _s| Ok(Value::Bool(blue_lang_proc::function::is(&a[0]))),
+    );
+    interp.register_fn(
+        "foreign?",
+        Arity::Exact(1),
+        |a: &[Value], _h: &mut H, _s| {
+            Ok(Value::Bool(
+                matches!(a[0], Value::Foreign(_)) && !blue_lang_proc::function::is(&a[0]),
+            ))
+        },
+    );
     interp.register_fn("member?", Arity::Exact(2), |a: &[Value], _h: &mut H, sp| {
         member(&a[0], &a[1], sp).map(Value::Bool)
     });

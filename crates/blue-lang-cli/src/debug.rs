@@ -31,7 +31,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::ThreadId;
 
 use blue_lang_lsp::frame::{read_message, write_message};
-use blue_lang_runtime::def_hash::{hash_program, DefHashes};
+use blue_lang_runtime::def_hash::{hash_program, TreeHashes};
 use blue_lang_runtime::observe::{Call, CallObserver, Definitions, Exit};
 use blue_lang_runtime::pipeline::Watched;
 use serde_json::{json, Value as Json};
@@ -172,14 +172,14 @@ fn params_of(form: &Spanned) -> Vec<String> {
 struct Pass {
     defs: Arc<Definitions>,
     params: Vec<Vec<String>>,
-    hashes: Option<DefHashes>,
+    hashes: Option<TreeHashes>,
     steps: Vec<Step>,
     held: Option<Vec<Held>>,
     run: record::Rerun,
 }
 
 fn replay_to(cfg: &BlueConfig, loaded: &Loaded, target: Option<usize>) -> Result<Pass, String> {
-    let mut seen: Option<(Arc<Watcher>, Vec<Vec<String>>, Option<DefHashes>)> = None;
+    let mut seen: Option<(Arc<Watcher>, Vec<Vec<String>>, Option<TreeHashes>)> = None;
     let run = record::rerun(
         cfg,
         loaded,
@@ -264,7 +264,7 @@ struct Debugged {
     loaded: Loaded,
     defs: Arc<Definitions>,
     params: Vec<Vec<String>>,
-    hashes: DefHashes,
+    hashes: TreeHashes,
     steps: Vec<Step>,
     at: usize,
     held: Vec<Held>,

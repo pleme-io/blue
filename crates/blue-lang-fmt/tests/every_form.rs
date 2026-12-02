@@ -83,7 +83,7 @@ const FOUND: &[&str] = &[
     "(assert a) + b",
     "(assert a) == b",
     "(assert a) and b",
-    "(assert a).m(1)",
+    "((assert a).m)(1)",
     "f((assert a))",
     "(not a) |> f",
     "(-a) |> f",

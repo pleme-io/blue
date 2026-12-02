@@ -44,7 +44,7 @@ fn run_with(file: &Path, receipt: &Path, env: Option<(&str, &str)>) -> Output {
 
 const AGREED: &str = "def fib(n)\n  if n < 2\n    n\n  else\n    fib(n - 1) + fib(n - 2)\n  end\nend\n\ndef main()\n  [fib(15), count([1, 2, 3]), \"#{fib(5)}\"]\nend\n";
 
-const DISAGREEING: &str = "def main()\n  procedure?(1)\nend\n";
+const DISAGREEING: &str = "def main()\n  g = (x) -> x\n  g(1)\nend\n";
 
 #[test]
 fn a_program_of_agreed_constructs_runs_on_the_vm_with_the_walkers_output() {
@@ -79,10 +79,37 @@ fn a_program_using_a_disagreeing_construct_falls_back_and_names_its_row() {
     let door = door_of(&d.join("r"));
     assert_eq!(door["door"], "walker", "{door}");
     let why = door["why"].as_str().unwrap();
-    assert!(
-        why.contains("pred.procedure") && why.contains("G18"),
-        "{why}"
-    );
+    assert!(why.contains("fn.arity") && why.contains("G19"), "{why}");
+}
+
+const CLOSURES: &str = "def main()\n  f = (x) -> x\n  write_stdout(\n    to_s(\n      [\n        [f] == [f],\n        f == f,\n        {k: f} == {k: f},\n        length(distinct([f, f])),\n        member?(f, [f]),\n        procedure?(f),\n        foreign?(f),\n        eq?(f, f)\n      ]\n    )\n  )\nend\n";
+
+#[test]
+fn a_closure_is_itself_on_every_door() {
+    let d = dir("closures");
+    let file = write(&d, "closures.b", CLOSURES);
+    let mut outs = Vec::new();
+    for (name, env) in [
+        ("auto", None),
+        ("walker", Some(("BLUE_DOOR", "walker"))),
+        ("vm", Some(("BLUE_DOOR", "vm"))),
+    ] {
+        let out = run_with(&file, &d.join(name), env);
+        assert!(
+            out.status.success(),
+            "{name}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        outs.push((name, String::from_utf8_lossy(&out.stdout).into_owned()));
+    }
+    for (name, out) in &outs {
+        assert_eq!(
+            out, "[true, true, true, 1, true, true, false, true]nil\n",
+            "{name}"
+        );
+    }
+    let door = door_of(&d.join("auto"));
+    assert_eq!(door["door"], "vm", "{door}");
 }
 
 #[test]
@@ -251,4 +278,131 @@ fn a_repeating_definition_in_a_used_package_does_not_plan_the_memo() {
     );
     let door = door_of(&d.join("r"));
     assert_eq!(door["door"], "vm", "{door}");
+}
+
+const EVAL_LOCAL: &str = "def main()\n  q = quote\n    1 + 2\n  end\n  write_stdout(\"A \")\n  write_stdout(\"eval=#{eval(q)} \")\n  write_stdout(\"B#{line_break}\")\n  :finished\nend\n";
+
+const OTHER_BYTES: &str = "def main()\n  q = quote\n    1 + 2\n  end\n  r = eval(q) rescue :vm\n  write_stdout(\"#{r}#{line_break}\")\n  eval(q)\nend\n";
+
+const CHILD_THEN_RAISE: &str = "def main()\n  me = self\n\n  spawn(\n    fn()\n      write_stdout(\"child line#{line_break}\")\n      send(me, :done)\n    end\n  )\n\n  receive()\n  write_stdout(\"main got done#{line_break}\")\n  raise(:boom, \"main fails after the child wrote\")\nend\n";
+
+fn the_vm_alone_raises(file: &Path, d: &Path) {
+    let vm = run_with(file, &d.join("vm"), Some(("BLUE_DOOR", "vm")));
+    assert!(
+        !vm.status.success() && String::from_utf8_lossy(&vm.stderr).contains("unbound symbol `q`"),
+        "the fixture needs a raise only the vm makes, and eval of a local no longer raises there: give it another construct the vm misses\n{}",
+        String::from_utf8_lossy(&vm.stderr)
+    );
+}
+
+#[test]
+fn a_vm_raise_the_walker_does_not_make_ends_as_the_walker_ends() {
+    let d = dir("vm-only-raise");
+    let file = write(&d, "eval_local.b", EVAL_LOCAL);
+    the_vm_alone_raises(&file, &d);
+    let auto = run_with(&file, &d.join("auto"), None);
+    let walker = run_with(&file, &d.join("walker"), Some(("BLUE_DOOR", "walker")));
+    assert_eq!(
+        String::from_utf8_lossy(&auto.stdout),
+        "A eval=3 B\n:finished\n",
+        "{}",
+        String::from_utf8_lossy(&auto.stderr)
+    );
+    assert_eq!(auto.stdout, walker.stdout);
+    assert_eq!(auto.stderr, walker.stderr);
+    assert_eq!(auto.status.code(), walker.status.code());
+    let why = door_of(&d.join("auto"))["why"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    assert!(
+        why.contains("ended clean") && why.contains("unbound symbol"),
+        "{why}"
+    );
+}
+
+#[test]
+fn a_vm_raise_after_bytes_the_walker_would_not_write_ends_with_door_divergence() {
+    let d = dir("divergence");
+    let file = write(&d, "other.b", OTHER_BYTES);
+    the_vm_alone_raises(&file, &d);
+    let auto = run_with(&file, &d.join("auto"), None);
+    assert_eq!(auto.status.code(), Some(1));
+    assert_eq!(String::from_utf8_lossy(&auto.stdout), "vm\n");
+    let err = String::from_utf8_lossy(&auto.stderr);
+    assert!(
+        err.contains("door_divergence") && err.contains("--door walker"),
+        "{err}"
+    );
+    let door = door_of(&d.join("auto"));
+    assert!(
+        door["why"].as_str().unwrap().contains("door_divergence"),
+        "{door}"
+    );
+}
+
+#[test]
+fn a_vm_fault_writes_a_spawned_processs_output_once() {
+    let d = dir("child-once");
+    let file = write(&d, "child.b", CHILD_THEN_RAISE);
+    let auto = run_with(&file, &d.join("auto"), None);
+    assert!(!auto.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&auto.stdout),
+        "child line\nmain got done\n"
+    );
+    let err = String::from_utf8_lossy(&auto.stderr);
+    assert!(
+        err.contains("child.b:") && err.contains("main fails after the child wrote"),
+        "{err}"
+    );
+    let door = door_of(&d.join("auto"));
+    assert!(
+        door["why"].as_str().unwrap().contains("the same error"),
+        "{door}"
+    );
+}
+
+fn run_into_one_file(
+    file: &Path,
+    receipt: &Path,
+    both: &Path,
+    env: Option<(&str, &str)>,
+) -> String {
+    let out = std::fs::File::create(both).expect("the shared output file");
+    let mut c = blue();
+    if let Some((k, v)) = env {
+        c.env(k, v);
+    }
+    let status = c
+        .arg("run")
+        .arg("--door-receipt")
+        .arg(receipt)
+        .arg(file)
+        .stdout(out.try_clone().expect("a second handle"))
+        .stderr(out)
+        .status()
+        .expect("spawn blue");
+    assert!(status.success());
+    String::from_utf8(std::fs::read(both).expect("the shared output")).expect("utf-8")
+}
+
+#[test]
+fn an_empty_write_flushes_on_every_door_as_on_the_walker() {
+    let d = dir("empty-flush");
+    let file = write(
+        &d,
+        "flush.b",
+        "def main()\n  display(\"a\")\n  write_stdout(\"\")\n  write_stderr(\"b\")\n  :done\nend\n",
+    );
+    let walker = run_into_one_file(
+        &file,
+        &d.join("w"),
+        &d.join("w.out"),
+        Some(("BLUE_DOOR", "walker")),
+    );
+    assert_eq!(walker, "\"a\"b:done\n");
+    let auto = run_into_one_file(&file, &d.join("a"), &d.join("a.out"), None);
+    assert_eq!(door_of(&d.join("a"))["door"], "vm");
+    assert_eq!(auto, walker);
 }

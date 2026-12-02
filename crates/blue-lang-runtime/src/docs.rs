@@ -237,14 +237,14 @@ macro_rules! names {
 /// Every name the full interpreter binds that a blue identifier can spell.
 pub const NAMES: &[NameDoc] = names! {
     // ── forms ─────────────────────────────────────────────────────────────
-    Form: "when" "when(c, body...)" "The body's last value when c is truthy, else nil. An if with no else says the same thing.";
+    Form: "when" "when(c, body...)" "The body's last value when c is truthy, else nil. Written `if c … end`, the tree that runs the same (B0036).";
     Form: "define" "define(name, value)" "Bind a name. Written name = value; the formatter prints that form.";
     Form: "set!" "set!(name, value)" "Rebind an existing name. A name a forked process inherited is sealed and refuses it.";
-    Form: "lambda" "fn(x) … end" "The function form fn lowers to. Write fn.";
+    Form: "lambda" "(x) -> …" "The function form an anonymous function lowers to. Written `(x) -> x * 2` for one expression, or `fn(x)`, its statements and `end` over several lines; `lambda(…)` in source is a parse error.";
     Form: "quasiquote" "quote … end" "What quote with unquote lowers to inside defmacro.";
     Form: "try" "try(expr, catch(e(), handler))" "The Lisp form begin … rescue lowers to. Written `expr rescue fallback` or a begin … rescue e … end block (B0037).";
     Form: "while" "while(c, body)" "Evaluate body while c is truthy; nil. Needs set! to make progress, so map, filter and reduce are usually the better word.";
-    Form: "comment" "comment(anything...)" "Ignores its arguments and is nil. Use # comments instead.";
+    Form: "comment" "comment(anything...)" "Ignores its arguments and is nil. Written as a `#` comment (B0103).";
     Form: "eval" "eval(form)" "Evaluate a quoted form.";
     Form: "macroexpand" "macroexpand(form)" "The expansion of a quoted macro call, for debugging a defmacro.";
     Form: "delay" "delay(expr)" "A promise that evaluates expr once, on the first force.";
@@ -254,15 +254,15 @@ pub const NAMES: &[NameDoc] = names! {
     Lisp: "cond" "(cond (test expr) …)" "Lisp multi-way conditional; its clauses have no blue spelling. In blue, use if … elsif … end.";
     Lisp: "require" "(require …)" "tatara-lisp's module loader. In blue, use(\"pkg\") imports a bidama.";
     Lisp: "provide" "(provide …)" "tatara-lisp's module export. A bidama exports every def.";
-    Lisp: "dolist" "(dolist (x xs) …)" "Lisp loop; its binding list has no blue spelling. In blue, map(fn(x) … end, xs).";
-    Lisp: "doseq" "(doseq (x xs) …)" "Same as dolist. In blue, map(fn(x) … end, xs).";
-    Lisp: "dotimes" "(dotimes (i n) …)" "Lisp counted loop. In blue, map(fn(i) … end, range(n)).";
+    Lisp: "dolist" "(dolist (x xs) …)" "Lisp loop; its binding list has no blue spelling. In blue, map((x) -> …, xs).";
+    Lisp: "doseq" "(doseq (x xs) …)" "Same as dolist. In blue, map((x) -> …, xs).";
+    Lisp: "dotimes" "(dotimes (i n) …)" "Lisp counted loop. In blue, map((i) -> …, range(n)).";
     Lisp: "match" "(match v (pattern expr) …)" "Lisp pattern matching; its patterns have no blue spelling. blue's case destructures in its when patterns instead: rect(w, h), [x, *rest] and {name:} bind the names they hold.";
     Lisp: "defflow" "defflow(name, f, g, more...)" "Define name as a function that pipes its argument through f, then g: defflow(slug, trim, downcase).";
     Lisp: "defsm" "defsm(name, :initial, s, :transitions, [[from, event, to], …])" "Define a state machine. name(:send, event) moves it and returns the state; name(:current) reads it.";
     Lisp: "defstrategy" "defstrategy(name, :variant, f, …, :default, g)" "Define name(variant, args...) dispatching to the function under that keyword, or :default.";
     Lisp: "defvisitor" "defvisitor(name, :tag, f, …, :default, g)" "Define name(tagged) dispatching on the first element of a tagged list.";
-    Lisp: "defactor" "defactor(name, initial, behaviour)" "A single-threaded actor with a mailbox. Its step message is :step!, which blue cannot spell, so from blue it can only be told, never stepped.";
+    Lisp: "defactor" "defactor(name, initial, behaviour)" "Define name as a single-threaded actor with a mailbox, its state starting at initial. behaviour(state, message) gives the next state. name(:tell, m) queues m; name(:step!) handles the oldest message and answers the new state, or the state when the mailbox is empty; name(:state) reads the state.";
     Lisp: "read_forms" "read_forms(text)" "The tatara-lisp forms in text as data: lists, symbols, keywords and literals, what `blue ast --resolved` prints read back. Text that does not read raises :parse_error.";
     Lisp: "defcommand" "defcommand(bus, name, params, body)" "Register a command on a tatara-lisp command bus; params is a Lisp list.";
     Lisp: "defquery" "defquery(bus, name, params, body)" "Register a query on a tatara-lisp command bus; params is a Lisp list.";
@@ -281,8 +281,8 @@ pub const NAMES: &[NameDoc] = names! {
     Number: "unsigned_less?" "unsigned_less?(a, b)" "Whether a is below b, each read as an unsigned 64-bit value: unsigned_less?(1, -1) is true.";
     Number: "unsigned_div" "unsigned_div(a, b)" "The whole quotient of a and b, each read as an unsigned 64-bit value. A zero divisor raises :zero_division.";
     Number: "unsigned_mod" "unsigned_mod(a, b)" "The remainder of a and b, each read as an unsigned 64-bit value. A zero divisor raises :zero_division.";
-    Number: "min" "min(x, more...)" "The smallest argument. Takes numbers, not a list: apply(min, xs).";
-    Number: "max" "max(x, more...)" "The largest argument. Takes numbers, not a list: apply(max, xs).";
+    Number: "min" "min(x, more...)" "The smallest argument. Takes numbers, not a list: min(*xs).";
+    Number: "max" "max(x, more...)" "The largest argument. Takes numbers, not a list: max(*xs).";
     Number: "inc" "inc(x)" "x + 1.";
     Number: "dec" "dec(x)" "x - 1.";
     Number: "floor" "floor(x)" "The largest Int not above x. floor(a / b) is integer division.";
@@ -291,7 +291,7 @@ pub const NAMES: &[NameDoc] = names! {
     Number: "truncate" "truncate(x)" "The Int part of x, toward zero: truncate(-3.7) is -3.";
     Number: "mod" "mod(a, b)" "Euclidean remainder, never negative; what % lowers to.";
     Number: "modulo" "modulo(a, b)" "The same as mod.";
-    Number: "rem" "rem(a, b)" "The same as mod here: mod(-7, 3), modulo and rem are all 2.";
+    Number: "rem" "rem(a, b)" "The same as mod here: rem(a, b) is read as a % b and written that way (B0036), so -7 % 3 is 2.";
     Number: "gcd" "gcd(xs...)" "Greatest common divisor of the arguments; 0 for none.";
     Number: "lcm" "lcm(xs...)" "Least common multiple of the arguments.";
     Number: "expt" "expt(base, power)" "base raised to power: expt(2, 10) is 1024.";
@@ -394,7 +394,7 @@ pub const NAMES: &[NameDoc] = names! {
     Function: "map" "map(f, xs, more...)" "f applied to each element; with two lists, f(x, y) pairwise. The FUNCTION comes first. nil maps to [].";
     Function: "filter" "filter(f, xs)" "The elements f accepts. The FUNCTION comes first.";
     Function: "remove" "remove(f, xs)" "The elements f rejects.";
-    Function: "reduce" "reduce(f, [init, ]xs)" "Fold from the left: reduce(fn(acc, x) … end, 0, xs). Without init, the first element is the start.";
+    Function: "reduce" "reduce(f, [init, ]xs)" "Fold from the left: reduce((acc, x) -> …, 0, xs). Without init, the first element is the start.";
     Function: "foldl" "foldl(f, init, xs)" "reduce with an init: f(acc, x) from the left.";
     Function: "foldr" "foldr(f, init, xs)" "Fold from the right: f(x, acc).";
     Function: "find" "find(xs, f)" "The first element f accepts, or nil. The COLLECTION comes first; nil is the empty list. find(f, xs) is still answered, because tatara-lisp's state machines and buses call it so.";
@@ -417,7 +417,7 @@ pub const NAMES: &[NameDoc] = names! {
     Function: "def_hash" "def_hash(f)" "The engine's identity of the definition f is bound under, as b3: and 64 hex digits: the hash of its resolved tree and @doc, with each definition it names by that one's hash, so it changes exactly when f or anything f reaches changes, never on a rename. It is the def_hash that run's crash traces and receipts name for f. Nil for a function no definition binds (a lambda, a builtin) and in a door that identifies no program (a session, an appliance); blue run, test, profile and trace identify theirs. Reads no host state; raises unless f is a function.";
     Function: "volatile" "volatile(f)" "Declares that f must run on every call: neither f nor any definition reaching it is answered from the call memo. Nil; raises unless f is a function.";
     Function: "par_map" "par_map(f, xs)" "map(f, xs), on the project's schedulers when the work pays: the first call, timed, prices the rest, and the rest runs apart when it saves more than twice what a worker costs to start. f must only compute; it and each element travel as a spawned process's do, the slices are joined in order, so the answer is map's. A callback or element that cannot travel, or a worker that raises, maps on this thread, which raises the error map raises. blue run --timings counts each parallel map.";
-    Function: "suspends" "suspends(f)" "Declares that f may suspend: it reaches receive, sleep_for, sleep_until or net_wait, directly or through what it calls. A restricted file must declare each definition that does (A-colour, B0101); one with no parameters is declared as suspends(fn() f end). Nil; raises unless f is a function.";
+    Function: "suspends" "suspends(f)" "Declares that f may suspend: it reaches receive, sleep_for, sleep_until or net_wait, directly or through what it calls. A restricted file must declare each definition that does (A-colour, B0101); one with no parameters is declared as suspends(() -> f). Nil; raises unless f is a function.";
     Function: "decorate" "decorate(f, keys-and-values...)" "f with metadata attached; it still calls as f.";
     Function: "visit" "visit(f, x)" "f(x).";
     // ── predicates ────────────────────────────────────────────────────────

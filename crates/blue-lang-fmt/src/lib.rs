@@ -138,6 +138,11 @@ only part of a program a machine cannot reconstruct."
     /// file that has it.
     #[error("refusing to format: the rendering would lose a `@doc` or `@moduledoc` text")]
     LostDocumentation,
+    #[error(
+        "refusing to format: the rendering changes what {forms} means, so nothing is written; \
+a rendering must lower to the tree it prints"
+    )]
+    ChangedMeaning { forms: String },
 }
 
 fn doc_texts(src: &str) -> Vec<String> {
@@ -171,7 +176,7 @@ fn doc_texts(src: &str) -> Vec<String> {
 /// forms, so every comment inside a `def` was refused: 31 of the repository's
 /// 52 files on 2026-09-27.
 pub fn format_source_lossless(src: &str) -> Result<String, FormatError> {
-    let tree = blue_lang_syntax::parse_program_documented(src)?;
+    let tree = blue_lang_syntax::parse_program_checked(src)?;
     format_tree_lossless(src, &tree)
 }
 
@@ -183,12 +188,13 @@ pub fn format_source_lossless(src: &str) -> Result<String, FormatError> {
 /// output that does not carry every doc text of `src` is refused, as a lost
 /// comment is.
 pub fn format_tree_lossless(src: &str, tree: &[Spanned]) -> Result<String, FormatError> {
+    let written = blue_lang_syntax::try_op::narrow(src, tree.to_vec());
     let tree = blue_lang_syntax::guard::raise(
         src,
         blue_lang_syntax::doc::redocument(
             src,
             blue_lang_syntax::union::raise(blue_lang_syntax::try_op::raise(
-                blue_lang_syntax::pattern::raise(tree.to_vec()),
+                blue_lang_syntax::pattern::raise(written.clone()),
             )),
         ),
     );
@@ -203,7 +209,10 @@ pub fn format_tree_lossless(src: &str, tree: &[Spanned]) -> Result<String, Forma
     let mut lost: Vec<usize> = at.iter().map(|a| line_of(src, *a)).collect();
     lost.extend(hidden_comments(src).into_iter().map(|a| line_of(src, a)));
     if lost.is_empty() {
-        return Ok(out);
+        if out != src {
+            keeps_meaning(src, &written, &out)?;
+        }
+        return Ok(blue_lang_syntax::shebang::canonical(&out).unwrap_or(out));
     }
     lost.sort_unstable();
     Err(FormatError::UnplaceableComments {
@@ -214,6 +223,51 @@ pub fn format_tree_lossless(src: &str, tree: &[Spanned]) -> Result<String, Forma
             .collect::<Vec<_>>()
             .join(", "),
     })
+}
+
+pub fn keeps_meaning(src: &str, tree: &[Spanned], out: &str) -> Result<(), FormatError> {
+    let printed = blue_lang_syntax::parse_program_documented(out);
+    let changed = match (
+        blue_lang_syntax::lower_documented(tree.to_vec()),
+        printed.clone().and_then(blue_lang_syntax::lower_documented),
+    ) {
+        (Ok(meant), Ok(written)) => changed_forms(src, &meant, &written),
+        (Err(_), Err(_)) => match printed {
+            Ok(printed) => changed_forms(
+                src,
+                &blue_lang_syntax::doc::strip(tree.to_vec()),
+                &blue_lang_syntax::doc::strip(printed),
+            ),
+            Err(_) => vec!["the program".to_string()],
+        },
+        _ => vec!["the program".to_string()],
+    };
+    if changed.is_empty() {
+        return Ok(());
+    }
+    Err(FormatError::ChangedMeaning {
+        forms: changed.join(", "),
+    })
+}
+
+fn changed_forms(src: &str, meant: &[Spanned], written: &[Spanned]) -> Vec<String> {
+    if meant.len() != written.len() {
+        return vec!["the program".to_string()];
+    }
+    meant
+        .iter()
+        .zip(written)
+        .filter(|(m, w)| m.to_sexp() != w.to_sexp())
+        .map(|(m, _)| {
+            m.as_list()
+                .and_then(blue_lang_syntax::scope::defined_name_node)
+                .and_then(Spanned::as_symbol)
+                .map_or_else(
+                    || format!("the form at line {}", line_of(src, m.span.start)),
+                    |name| format!("`{name}`"),
+                )
+        })
+        .collect()
 }
 
 /// 1-based line number of a byte offset, for error messages.
@@ -841,6 +895,24 @@ impl<'s> Renderer<'s> {
     /// an expression: the two positions are two renderers, not one with a
     /// guess.
     fn stmt(&self, s: &Spanned) -> Doc {
+        if let Some(w) = blue_lang_syntax::doc::waive(s) {
+            let mut head = Doc::text("@waive ")
+                .concat(self.expr(w.code, 0))
+                .concat(Doc::text(", "))
+                .concat(atom(&tatara_lisp::Atom::Str(w.why.to_string())));
+            if let Some(until) = w.until {
+                head = head
+                    .concat(Doc::text(", "))
+                    .concat(atom(&tatara_lisp::Atom::Str(until.to_string())));
+            }
+            let mut doc = head;
+            if self.real(w.attribute) && self.real(w.form.span) {
+                for c in self.take(w.attribute.end, w.form.span.start) {
+                    doc = doc.concat(Doc::hardline()).concat(self.own_line(c));
+                }
+            }
+            return doc.concat(Doc::hardline()).concat(self.stmt(w.form));
+        }
         if let Some((text, def)) = blue_lang_syntax::doc::documented(s) {
             return heredoc("@doc", text)
                 .concat(Doc::hardline())
@@ -1919,6 +1991,13 @@ impl<'s> Renderer<'s> {
             return Doc::text(s.to_sexp().to_string());
         };
         let clauses = &cond[1..];
+        let shape_tested = clauses.iter().any(|clause| match clause.as_list() {
+            Some([test, _]) => match test.as_list() {
+                Some([_, _, p]) => blue_lang_syntax::pattern::tests_a_shape(p),
+                _ => false,
+            },
+            _ => false,
+        });
 
         let mut doc = Doc::text("case ").concat(self.expr(subject, 0));
 
@@ -1947,10 +2026,13 @@ impl<'s> Renderer<'s> {
                 // A `case` with no author-written else lowers to `(else nil)`
                 // at the `case` keyword's span; printing it back would add an
                 // else nobody wrote. An author's `else nil` is the same tree,
-                // so it is omitted too — unless it holds a comment.
-                let synthesized = self.real(test.span) && test.span == items[0].span;
-                let empty = matches!(body.form, SpannedForm::Nil)
-                    && (!self.real(test.span) || !self.has_comments(test.span.end, s.span.end));
+                // so it is omitted too, unless it holds a comment or it is the
+                // explicit rest of arms that test a shape (B0081).
+                let nil = matches!(body.form, SpannedForm::Nil);
+                let synthesized = nil && self.real(test.span) && test.span == items[0].span;
+                let empty = nil
+                    && (!self.real(test.span)
+                        || (!shape_tested && !self.has_comments(test.span.end, s.span.end)));
                 if synthesized || empty {
                     continue;
                 }
@@ -2586,19 +2668,21 @@ mod tests {
     }
 
     #[test]
-    fn a_field_read_keeps_its_dot_and_a_send_converges_on_the_call_form() {
+    fn a_field_read_keeps_its_dot_and_a_send_is_refused_not_rewritten() {
         assert_eq!(f("user.name").trim(), "user.name");
         assert_eq!(f("a.b.c").trim(), "a.b.c");
         assert_eq!(f("f(x).status").trim(), "f(x).status");
         assert_eq!(f("(a + b).total").trim(), "(a + b).total");
-        assert_eq!(f("user.greet(1, 2)").trim(), "greet(user, 1, 2)");
+        assert_eq!(f("(user.greet)(1, 2)").trim(), "(user.greet)(1, 2)");
+        let e = format_source("user.greet(1, 2)").expect_err("a send has no one rendering");
+        assert_eq!(e.code, Some("B0028"), "{e}");
+        let e = format_source_lossless("user.greet(1, 2)").expect_err("nor a lossless one");
+        assert!(e.to_string().contains("error[B0028]"), "{e}");
     }
 
-    /// And the convergence is real: both spellings format to the same text,
-    /// which is what "one way to format" means operationally.
     #[test]
     fn both_spellings_of_one_call_format_identically() {
-        assert_eq!(f("user.greet(1, 2)"), f("greet(user, 1, 2)"));
+        assert_eq!(f("x |> greet(1, 2)"), f("greet(x, 1, 2)"));
         assert_eq!(f("x |> f"), f("f(x)"));
     }
 

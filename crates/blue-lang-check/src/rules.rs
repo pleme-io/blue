@@ -298,7 +298,7 @@ the check: untyped code is not analysed at all.",
         witness: "def f(s: Str) -> Int\n  s + 1\nend\n",
         explanation: "\
 Arithmetic operators take `Int`, comparisons `<` `<=` `>` `>=` take `Int`, and
-`&&` `||` take `Bool`. Inside a typed definition an operand whose type is
+`and` `or` take `Bool`. Inside a typed definition an operand whose type is
 known and different is reported at the operand itself.",
     }
     B0005 {
@@ -330,29 +330,33 @@ takes a record.",
         waivable: false,
         explanation: "\
 The parser could not read the file. The position is where it stopped, which is
-at or after the mistake. Blue has no postfix index (`xs[0]`; use `nth(0, xs)`),
-no command calls (`f x`; write `f(x)`), no blocks (`do |x|`; use `fn(x) … end`)
-and no keyword arguments.",
+at or after the mistake. Blue has no command calls (`f x`; write `f(x)`), no
+blocks (`do |x|`; pass a function, `(x) -> x * 2`) and no keyword arguments
+(`f(a: 1)`; pass a map, `f({a: 1})`).",
     }
     B0007 {
         slug: "malformed-waiver",
         severity: Error,
         fix: None,
-        law: "a waiver names a known, waivable code and gives a reason: `# waive B0002: <reason>`",
+        law: "a waiver names a known, waivable code, gives a reason, and holds until a day not yet past: `@waive B0002, \"<reason>\"`",
         witness: "# waive B0001\ndef f()\n  1\nend\n",
         waivable: false,
         explanation: "\
-A waiver is a comment on its own line directly above a top-level definition:
+A waiver is an `@waive` attribute directly above a top-level definition,
+above its `@doc` when it has one:
 
-    # waive B0002: the parameter is part of a callback's fixed shape
+    @waive B0002, \"the parameter is part of a callback's fixed shape\"
     def on_event(event, ctx)
       ...
 
 It suppresses that one code inside that one definition, and nothing else.
 There is no file-wide or global waiver. A waiver must name a code from the
-registry (`blue explain --list`) and give a reason after the colon; one that
-does not is itself an error, because a waiver nobody can read is a silent
-exception.",
+registry (`blue explain --list`) and give a reason; one that does not is
+itself an error, because a waiver nobody can read is a silent exception. A
+third argument, `\"2027-01-31\"`, is the last day it holds (UTC); a waiver
+whose day has passed, or whose day is not `YYYY-MM-DD`, is this error and
+suppresses nothing. The comment `# waive B0002: reason` is read the same way
+for one window (ROADMAP R26).",
     }
     B0008 {
         slug: "unused-waiver",
@@ -377,14 +381,17 @@ it is an error, not a note.",
         ],
         waivable: false,
         explanation: "\
-Names resolve by tier: locals, then the referencing file's (or bidama's) own
-definitions, then every other imported definition, then builtins. The first
-tier holding the name wins. When two namespaces in that tier both define it —
-two imported bidamas that each define `kagi` — nothing in the program says
-which is meant, and today the one loaded last would silently win.
+A bare name resolves by tier: a local, then the file's (or bidama's) own
+definitions, then the names its `use` forms list, then builtins. The first
+tier holding the name wins. When two namespaces in one tier both hold it —
+two `use` forms that each list `kagi` — nothing in the program says which is
+meant, and load order never picks one. A qualifier that fits two imported
+levels is the same fault.
 
-To comply, rename one of the definitions. (The bidama distribution's
-collision gate already forbids this among its own packages.)",
+To comply, list the name from one `use` and write the other by its full path,
+`use(\"kagi_a\", [:kagi])` and `kagi_b::kagi`, and write a qualifier by its full
+path. Two bidamas may define one name: only a file that reaches both by one
+spelling is ambiguous.",
     }
     B0010 {
         slug: "qualifier-not-imported",
@@ -401,9 +408,13 @@ reaches only what it says it depends on, so no reference can work by the
 accident of some other file having loaded the package.
 
 A bidama may be a tree. `use(\"thing/sub\")` reaches that level and everything
-below it, by full path or by a path relative to the import: `thing::sub::waka::x`,
-`sub::waka::x`, `waka::x`. A path starting lower than the first step below the
-import reaches nothing, and the help writes the one that does.
+below it, each by its full path: `thing::sub::waka::x`. A shorter tail that
+starts no lower than the first step below the import, `sub::waka::x` or
+`waka::x`, is the same name written another way, and B0076 writes the full
+path. A tail that starts lower, `deep::x` for `thing::sub::waka::deep::x`,
+reaches nothing, which is this rule: its help writes the full path, and
+`blue check --fix` writes it when exactly one level the tail fits defines
+the name.
 
 To comply, add the `use` — or, if a builtin was meant, write `blue::first`.
 In a script whose program has loaded the bidama, `blue check --fix` adds
@@ -455,7 +466,7 @@ whose meaning that change moves:
 
 The fix writes `retsu::first` when the file already `use`s retsu. When it does
 not, and the file is a script, `blue check --fix` adds one `use(\"retsu\",
-[:first, :last])` listing every name the file reaches that way. Otherwise
+%i[first last])` listing every name the file reaches that way. Otherwise
 add `use(\"retsu\", [:first])` (and, inside a bidama, `needs(\"retsu\", …)`
 to its Bluefile). `blue migrate` makes every reference in a file explicit at
 once, and proves the program's meaning unchanged.",
@@ -601,9 +612,9 @@ relocks.",
         waivable: false,
         ratchet: 0,
         explanation: "\
-`retsu.first(xs)` is a send to a value named `retsu`, and `retsu/first` is a
-division; neither names retsu's `first`. blue qualifies with `::`:
-`retsu::first(xs)`.",
+`retsu.first(xs)` is read as `first(retsu, xs)` (B0028), a call passing a
+value named `retsu`, and `retsu / first` is a division; neither names retsu's
+`first`. blue qualifies with `::`: `retsu::first(xs)`.",
     }
     B0021 {
         slug: "legacy-name",
@@ -630,7 +641,7 @@ machine-applicable fix, read from the ledger the declaration keeps.
 
 A definition MOVED to another bidama — a twin given one home rather than
 copied — is declared the same way, by the bidama it left:
-`legacy_names(\"0.1.2\", [[\"opt\", \"deeta::get_or\"]])`. `suugaku::kinji::opt`
+`legacy_names(\"0.1.2\", [%w[opt deeta::get_or]])`. `suugaku::kinji::opt`
 then resolves to `deeta::get_or` over the same window and under the same
 severity, and the fix writes the new home qualified, adding the `use` the
 file lacks.",
@@ -674,7 +685,7 @@ pattern binding named `f` is a value; a function with one or more parameters,
 optional ones or a rest parameter is a value when bare and keeps `f(x)`; a
 name inside a macro call's arguments or a quoted template is syntax and is
 left as written. To pass a zero-parameter function itself, write
-`fn() f end`.
+`() -> f`.
 
 Reported for the file being compiled only: an imported package spelled the
 older way means the same program, and its own build is where it is held to
@@ -695,11 +706,19 @@ where precedence needs them, and a call whose one argument is a literal kept
 on its line. There is no option, so a file that differs from it is not yet
 blue source.
 
-`blue run`, `blue test` and `blue check` rewrite a writable file to the
-layout before compiling it and say so; a read-only file is refused, naming
-the rule. `blue fmt --write` applies it. The more specific spelling rules
-(B0025 to B0035, B0042, B0046, B0047) are reported instead when one of them explains the
-difference.",
+A script's line 1 has one spelling too: each capability gets its own
+`--allow`, in snake case, the grammar `blue` reads on its command line:
+`--allow filesystem --allow process`, never `--allow filesystem,process`.
+A word from `#` on is a comment, as `env -S` reads it, and is kept as
+written.
+
+`blue run`, `blue profile` and `blue trace` format a writable entry in place
+and say so, and `blue test` and `blue bundle` refuse it naming `blue fmt
+--write`; `BLUE_LAYOUT=judge` or `BLUE_LAYOUT=rewrite` overrides either.
+`blue check` reports it and writes nothing, and `blue check --fix` writes it.
+A read-only file is never written: a door that would format it refuses it,
+naming the rule. The more specific spelling rules (B0025 to B0035, B0042,
+B0046, B0047) are reported instead when one of them explains the difference.",
     }
     B0025 {
         slug: "logical-words",
@@ -715,9 +734,9 @@ a name. Both spellings build the same tree, `(and ready (not failed))`, so
 blue reads `&&`, `||`, `!` (and `∧`, `∨`, `¬`) and writes the words.
 
 `and` and `or` bind as `&&` and `||` did; `not` binds tightly, as `!` did, so
-`not ready and done` is `(not ready) and done`. A negation that is an
-operand of a comparison or arithmetic is written in parentheses,
-`(not a) == b`, so it can never be read the other way.",
+`not ready and done` negates `ready` alone, never `ready and done`. A
+negation that is an operand of a comparison or arithmetic is written in
+parentheses, `(not a) == b`, so it can never be read the other way.",
     }
     B0026 {
         slug: "unless",
@@ -748,14 +767,20 @@ since `elsif` would leave the comment no line.",
         slug: "call-form",
         severity: Error,
         fix: Machine,
-        law: "a call is written `f(x, y)`: never `x.f(y)` or `x |> f(y)`",
+        law: "a call is written `f(x, y)`: `x |> f(y)` is rewritten to it, and `x.f(y)` is refused because it reads two ways",
         witness: "xs = [1]\nxs |> count\n",
         waivable: false,
         explanation: "\
-`x.f(y)`, `x |> f(y)` and `f(x, y)` are one tree, `(f x y)`. blue writes the
-call form: the function is named first, as a reader looks for it, and a
-recursive call reads forwards. `x.name` without parentheses is not a call:
-it reads the field `name` of a record.",
+`x |> f(y)` and `f(x, y)` are one tree, `(f x y)`. blue writes the call
+form: the function is named first, as a reader looks for it, and a
+recursive call reads forwards.
+
+`x.name` reads the field `name`, so `x.f(y)` reads two ways: the call
+`f(x, y)`, or a call of the function the field `f` holds, `(x.f)(y)`. The
+parser refuses it in every door (check, run, a session, a dependency) and
+names both. Only the author knows which one was meant, so no fix is
+applied: write `f(x, y)` or `(x.f)(y)`. Once the refusal has held, `x.f(y)`
+will mean `(x.f)(y)` (ROADMAP R27).",
     }
     B0029 {
         slug: "keyword-key",
@@ -773,7 +798,7 @@ string, a number, or an expression.",
         slug: "parameter-list",
         severity: Error,
         fix: Machine,
-        law: "a definition and a lambda write their parameter list, even an empty one: `def f()`, `fn() … end`",
+        law: "a definition and a lambda write their parameter list, even an empty one: `def f()`, `() -> …`, `fn() … end`",
         witness: "def f\n  1\nend\n\nf\n",
         waivable: false,
         explanation: "\
@@ -836,26 +861,33 @@ written `a == b`.",
         slug: "else-nil",
         severity: Error,
         fix: Machine,
-        law: "an `if` has no `else` whose body is empty or `nil`",
+        law: "an `if`, or a `case` whose arms compare values, has no `else` whose body is empty or `nil`",
         witness: "a = 1\nif a == 1\n  1\nelse\n  nil\nend\n",
         waivable: false,
         explanation: "\
-An `if` whose condition fails is already `nil`, so `else nil` says nothing
-the reader needs. blue reads it and drops it; an `else` holding only a
-comment keeps its line.",
+An `if` whose condition fails is already `nil`, and so is a `case` that no
+arm matches, so `else nil` says nothing the reader needs. blue reads it and
+drops it; an `else` holding only a comment keeps its line.
+
+A `case` with an arm that tests a shape, `when rect?` or `when circle(r)`,
+keeps an author's `else nil`: it is the explicit rest of a union's arms,
+which B0081 counts, so the formatter never erases what makes the case
+exhaustive.",
     }
     B0036 {
         slug: "builtin-synonym",
         severity: Error,
         fix: Machine,
-        law: "a builtin with two names is called by its readable one: `first` not `car`, `rest` not `cdr` or `next`, `a % b` not `modulo`/`rem`, `boolean?` not `bool?`, `compose` not `comp`, `reduce` not `foldl`, `x != nil` not `some?(x)`, `e.kind`/`e.message` not `error_kind`/`error_message`",
+        law: "a builtin with two names is called by its readable one: `first` not `car`, `rest` not `cdr` or `next`, `a % b` not `modulo`/`rem`, `boolean?` not `bool?`, `compose` not `comp`, `reduce` not `foldl`, `x != nil` not `some?(x)`, `e.kind`/`e.message` not `error_kind`/`error_message`, `if c … end` not `when(c, …)`",
         witness: "car([1])\n",
         explanation: "\
 Each pair computes the same value; blue keeps the name a reader who has
 never seen Lisp understands, so `car`, `cdr`, `next`, `modulo`, `rem`, `bool?`,
 `comp`, `foldl`, `nil?`, `some?`, `error_kind` and `error_message` are read
 and rewritten. `some?` is the one most worth losing: it reads as \"some
-element\", which is `some(f, xs)`, a different word.
+element\", which is `some(f, xs)`, a different word. `when(c, x, …)` is
+an `if` with no `else`, so it is written `if c … end`, the tree that runs
+the same.
 
 The rule follows resolution: a program's own `car` is left alone, and where a
 listed import or a local shadows the readable name, the rewrite writes
@@ -1064,7 +1096,7 @@ holds a `nil?` key is not nil, and the key is read `m[\"nil?\"]` or
 A parameter whose type names a fragment receives a fragment ref:
 `toriyose::danpen::fragment(:user_card, …)` declares the type `UserCard`, and
 `def user_card(user: UserCard)` reads `user` through it. Only the fields the
-fragment lists can be read, by `user.name` or `get(user, :name)`; a nested
+fragment lists can be read, by `user.name` or `user[:name]`; a nested
 selection gives a ref to that selection.
 
 A field that comes in through a spread (`\"...user_card\"`) belongs to the child
@@ -1285,7 +1317,7 @@ that drifts the day the code changes.
         witness: "def prepared(opts)\n  opts[:vars]\nend\n\nprepared({variables: 1})\n",
         waivable: true,
         explanation: "\
-A record parameter's keys are the keys its function reads: `get(opts, :k)`,
+A record parameter's keys are the keys its function reads: `opts[:k]`,
 `opts.k`, and the keys of every function it passes `opts` to. A call that
 passes a map literal with a key outside that set passes a value nobody reads.
 The function then sees nil for the key it does read, and fails far from the
@@ -1293,7 +1325,7 @@ call. outou's `prepared` read `opts[:vars]` while every caller passed
 `variables:`, and four of thirteen tests failed for that one silent reason
 (5f25221).
 
-A `checked(opts, [:a, :b])` call declares the set, as moji's `checked` does at
+A `checked(opts, %i[a b])` call declares the set, as moji's `checked` does at
 run time; then a read of any other key is reported too. A parameter that
 escapes (returned, stored in a value, passed to a function the checker cannot
 resolve) has an open set and is not reported.
@@ -1319,8 +1351,8 @@ tests its kind first (`string?(x)`, `map?(x)` and the other predicates).
 
 A literal passed where another kind is taken is a type error the runtime
 would raise later, far from the call. Inside a typed definition the same holds
-for a parameter or a local binding whose type is inferred (B0003). danpen's `schema_of` called
-`get(schema, :kind)` on SDL text, a string, and the error came at run time.
+for a parameter or a local binding whose type is inferred (B0003). danpen's `schema_of` read
+`schema[:kind]` of SDL text, a string, and the error came at run time.
 
 A builtin that takes the collection first and a function second
 (`find(xs, f)`, `flat_map(xs, f)`, `group_by(xs, f)`: every signature whose
@@ -1574,53 +1606,47 @@ resolves every name against them, and `blue lock` joins their capabilities. A
 path held in a variable is known only once the program runs, which is too late
 for all three, so there is one rule: every argument of `use` is a literal.
 
-These all spell one path, and all are literal:
+A `use` is written one way, a literal path with `/` and then the names it
+lists:
 
     use(\"thing/sub\")
-    use(\"thing::sub\")
-    use(%i[thing sub])
-    use([:thing, :sub])
-    use(%w[thing sub])
-    use(*%i[thing sub])
-    use(**%i[thing sub])
+    use(\"thing/sub\", %i[a b])
 
-After the path, `[:a, :b]` lists names, `%w[sub other]` imports several
-children and `{sub: [:a], other: []}` imports them with their lists.
-`use({s: \"thing/sub\"})` gives a level a second name. Each spelling is kept
-as written: no fix rewrites one into another.",
+The reader takes other literal spellings of the same imports (a path as
+`\"thing::sub\"`, as symbols or spread, several children in one `use`, a
+second name for a level). This rule passes each, since each is a literal, and
+B0077 writes it the one way: `blue check --fix`.",
     }
     B0074 {
         slug: "moved-package",
         severity: Error,
         fix: Machine,
         law: "a bidama that moved into another bidama's tree is used by its new path; the old name is a bridge that closes at the root's next minor version",
-        witness: "use(\"bpf\", [:compile])\n\ncompile\n",
-        imports: [("kaaneru/bpf", "def compile()\n  1\nend\n")],
+        witness: "use(\"kid\", [:x])\n\nx\n",
+        imports: [("tree/kid", "def x()\n  1\nend\n")],
         waivable: false,
         ratchet: 0,
         explanation: "\
-A bidama can move into another's tree: the flat bidama `bpf` becomes the
-level `kaaneru/bpf`. The root it moved into declares the move in its
-Bluefile, the package twin of `legacy_names`:
+A bidama can move into another's tree: the flat bidama `kid` becomes the
+level `tree/kid`. The root it moved into declares the move in its Bluefile,
+the package twin of `legacy_names`:
 
-    legacy_packages(\"0.2.0\", [[\"bpf\", \"kaaneru/bpf\"]])
+    legacy_packages(\"0.2.0\", [%w[kid tree/kid]])
 
 While the bridge is open, from `since` to the root's next minor version,
-`use(\"kaaneru/bpf\")`, `use(\"kaaneru/bpf\", [:compile])` and `use(\"kaaneru/bpf/asm\")` load the new
-path, and `kaaneru::bpf::compile` reaches `kaaneru::bpf::compile`, so no consumer
-breaks in the release that moves it. Each such `use`, and each qualifier
-written through the old name, is this rule. Its severity is derived, as
-B0021's is: an ERROR inside the distribution the root ships in, a WARNING for
-any other caller while the window is open, and an ERROR once it has closed.
-The ledger stays in the root's Bluefile, so a closed bridge still names the
-move and still carries the fix; a dependency still on the old name compiles
-as written, because form is its producer's to judge.
+`use(\"kid\")`, `use(\"kid\", [:x])` and `use(\"kid/sub\")` load the new path,
+and `kid::x` reaches `tree::kid::x`, so no consumer breaks in the release that
+moves it. Each such `use`, and each qualifier written through the old name, is
+this rule. Its severity is derived, as B0021's is: an ERROR inside the
+distribution the root ships in, a WARNING for any other caller while the
+window is open, and an ERROR once it has closed. The ledger stays in the
+root's Bluefile, so a closed bridge still names the move and still carries the
+fix; a dependency still on the old name compiles as written, because form is
+its producer's to judge.
 
-`blue check --fix FILE` writes `use(\"kaaneru/bpf\")` (a path written as a
-string literal; any other spelling is the author's to rewrite) and
-`kaaneru::bpf::compile`. A bidama whose Bluefile still `needs(\"bpf\", …)`
-is told so at the `use`, and the same command writes the root's row,
-`needs(\"kaaneru\", \"^0.2\")`, and relocks.",
+`blue check --fix FILE` writes `use(\"tree/kid\")` and `tree::kid::x`. A bidama
+whose Bluefile still `needs(\"kid\", …)` is told so at the `use`, and the same
+command writes the root's row, `needs(\"tree\", \"^0.2\")`, and relocks.",
     }
     B0076 {
         slug: "non-canonical-reference",
@@ -2124,6 +2150,58 @@ hands a function naming `receive` to `spawn` counts too; declare it, or
 `# waive B0101: reason` above it. `blue check --fix` writes the declaration
 after each definition it names; it returns nil and changes nothing a program
 does.",
+    }
+    B0102 {
+        slug: "captured-rebind",
+        severity: Error,
+        fix: Suggested,
+        law: "a name a closure reads is not defined again after the closure is made",
+        witness: "def probe()\n  x = 1\n  f = () -> x\n  x = 2\n  [f(), x]\nend\n",
+        waivable: true,
+        ratchet: 0,
+        fixes: "test \"t\"\n  x = 1\n  f = () -> x\n  x = 2\n  assert f() == 2\nend\n",
+        explanation: "\
+A closure on the walker and the VM reads a name when it runs, so a name
+defined again after the closure is made changes what the closure sees. Flat
+closures, the memory model of docs/PURE-BLUE.md (L1, M3), keep the value the
+name had when the closure was made. The two meanings agree only when no
+closure reads a name that changes, so a value that changes lives in a cell:
+`x = cell(1)` makes it, `cell_get(x)` reads it, `cell_put(x, 2)` changes it,
+and every closure reads the cell when it runs.
+
+A name defined again with no closure reading it, or only after the last
+closure that reads it, is a new value under an old name that no one can
+observe; it is not refused. A parameter counts as the name's first
+definition, a nested `def` as a definition, and `set!` as a later one; a
+`set!` in a `while` body counts as after every closure that `while` makes,
+since its next pass runs after them. A block or closure that defines the name
+itself holds its own from that definition on: a read before it, or in a
+branch that does not reach it, reads the outer name and counts. A closure
+made inside the value of a later definition counts as made before it, even
+when it runs only there (a test passed straight to `filter`); give that value
+a new name, or hold the name in a cell. `blue check --fix` rewrites the name
+into a cell when each definition is `x = …` in the body that owns it (a
+destructured `[a, x] = …` or `{x:} = …` is not), no `set!` writes it, no code
+reads the name before its first one, and every read is surely the outer name
+or surely a block's own; elsewhere the finding says how to move it by hand.
+The walker and the VM agree on what such a program means, so a program that
+observes a shared frame on purpose (a test that a process carries its frames
+across a move) takes `# waive B0102: reason` above the definition.",
+    }
+    B0103 {
+        slug: "comment-form",
+        severity: Error,
+        fix: None,
+        law: "a note is a `#` comment, never a call to `comment`",
+        witness: "comment(\"hello\")\n",
+        waivable: true,
+        explanation: "\
+`comment(anything)` evaluates nothing and answers `nil`, so it is a note
+written as code. blue has one spelling for a note, the `#` line, which no
+rule reads and no tree carries. Write the text as a `#` line above the code
+it explains; where the call stood as a value, write `nil`. The rule follows
+resolution, so a program's own `comment` is left alone. No fix is applied,
+because only the author knows where the note belongs.",
     }
 }
 

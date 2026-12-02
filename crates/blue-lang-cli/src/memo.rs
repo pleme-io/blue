@@ -163,7 +163,7 @@ pub(crate) const COSTLY: std::time::Duration = std::time::Duration::from_millis(
 
 struct Flushing {
     recall: Arc<Recall>,
-    settles: Option<(Vec<u8>, Vec<blue_lang_runtime::def_hash::DefHash>)>,
+    settles: Option<(Vec<u8>, Vec<blue_lang_runtime::def_hash::TreeHash>)>,
 }
 
 impl CallObserver for Flushing {
@@ -227,7 +227,11 @@ pub(crate) fn costly(
                 return None;
             };
             hashes.push(*hash);
-            let stored = opened.load(hash).entries.values().any(|s| s.cost >= COSTLY);
+            let stored = opened
+                .load(&blue_lang_runtime::def_hash::DefHash(hash.0))
+                .entries
+                .values()
+                .any(|s| s.cost >= COSTLY);
             answered |= stored;
             let held: &[&str] = match (stored, slow) {
                 (true, _) => &["pure", "stored_costly"],
@@ -288,12 +292,12 @@ pub(crate) fn note_slow(file: &std::path::Path, took: std::time::Duration) -> bo
 
 /// How many results the store holds for `hash` that cost [`COSTLY`] or more:
 /// what R8 answers from on the next run.
-pub(crate) fn costly_results(hash: &blue_lang_runtime::def_hash::DefHash) -> usize {
+pub(crate) fn costly_results(hash: &blue_lang_runtime::def_hash::TreeHash) -> usize {
     if !store_holds_anything() {
         return 0;
     }
     store().map_or(0, |s| {
-        s.load(hash)
+        s.load(&blue_lang_runtime::def_hash::DefHash(hash.0))
             .entries
             .values()
             .filter(|e| e.cost >= COSTLY)

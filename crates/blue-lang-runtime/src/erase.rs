@@ -417,7 +417,7 @@ mod tests {
     /// this now also says erasure moved no position on the untouched path.
     #[test]
     fn erasure_leaves_untyped_code_untouched() {
-        for src in ["1 + 2", "def f(x)\n  x\nend", "[1, 2, 3]", "a.b(c)"] {
+        for src in ["1 + 2", "def f(x)\n  x\nend", "[1, 2, 3]", "(a.b)(c)"] {
             let forms = tree(src);
             assert_eq!(
                 erase_types(&forms),

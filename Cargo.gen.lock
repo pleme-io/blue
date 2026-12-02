@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "d7af65cb862e89d8bfec27e180d6263b7c4341925b7951402ad8de06a389d78b",
+  "cargo_lock_sha256": "cb1ea5ae7393ce9160c77aead2d4daedd5b6a45f69a83b452ee9307a263ba3ee",
   "manifest_sha256": {
     "Cargo.toml": "066a2c9f99cf70b7d2b6bd08d82be384f6e89187b4cb31ce5453cc83937f6cc6",
     "crates/blue-lang-appliance/Cargo.toml": "72da422691d14356450606a218eed12ed6a26ed3a23c64116dc3ef8546937526",
@@ -21,7 +21,7 @@
     "crates/blue-lang-mondou/Cargo.toml": "062c1b9d28347c5f36a7e3c93b71f3e25b329773d224803ab52c7ba0f212bf5a",
     "crates/blue-lang-pkg/Cargo.toml": "4748e901a3daea02d320297a956284dcb4aeee913c1c3df074d0722fda893d3c",
     "crates/blue-lang-proc/Cargo.toml": "84d0fc0f2223461e180e38eb73bfd8a1e3e474b12d0eb8d9814198520ae9c48b",
-    "crates/blue-lang-runtime/Cargo.toml": "39a17bbba6c1e849e9d8ce84079c5e3967782ead482db1f9a11c6f948738af99",
+    "crates/blue-lang-runtime/Cargo.toml": "1e620eb73f2907e890430698a291beaacc42b2b889b1455d8aeef98f102f62c8",
     "crates/blue-lang-saturate/Cargo.toml": "881f2bda6b530c1859af275845cc59d954a81b840a0c7f4240141a5456d00e07",
     "crates/blue-lang-senses/Cargo.toml": "b8a88a1d21769a74b0210bd6ad3aa3e91cbdb59f7f7f531c569bb20a040eb7f0",
     "crates/blue-lang-syntax/Cargo.toml": "9d405348af1d3f57fffd0a73ddf0776a933ce98bfbcaa60c53a1db55db4e75cd",
@@ -1106,6 +1106,22 @@
           {
             "name": "generic_array",
             "package_key": "generic-array-0.14.7",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
+      },
+      "block-buffer-0.12.1": {
+        "runtime_dependencies": [
+          {
+            "name": "hybrid_array",
+            "package_key": "hybrid-array-0.4.15",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -2225,11 +2241,10 @@
           },
           {
             "name": "ed25519_dalek",
-            "package_key": "ed25519-dalek-2.2.0",
+            "package_key": "ed25519-dalek-3.0.0",
             "kind": "normal",
             "features": [
               "fast",
-              "std",
               "zeroize"
             ],
             "uses_default_features": false,
@@ -2410,7 +2425,7 @@
           },
           {
             "name": "x25519_dalek",
-            "package_key": "x25519-dalek-2.0.1",
+            "package_key": "x25519-dalek-3.0.0",
             "kind": "normal",
             "features": [
               "precomputed-tables",
@@ -3231,6 +3246,22 @@
           "std"
         ]
       },
+      "crypto-common-0.2.2": {
+        "runtime_dependencies": [
+          {
+            "name": "hybrid_array",
+            "package_key": "hybrid-array-0.4.15",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
+      },
       "der-0.7.10": {
         "runtime_dependencies": [
           {
@@ -3346,6 +3377,35 @@
           "subtle"
         ]
       },
+      "digest-0.11.3": {
+        "runtime_dependencies": [
+          {
+            "name": "block_buffer",
+            "package_key": "block-buffer-0.12.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "common",
+            "package_key": "crypto-common-0.2.2",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "block-api",
+          "default"
+        ]
+      },
       "displaydoc-0.2.7": {
         "runtime_dependencies": [
           {
@@ -3424,6 +3484,22 @@
           "std"
         ]
       },
+      "ed25519-3.0.0": {
+        "runtime_dependencies": [
+          {
+            "name": "signature",
+            "package_key": "signature-3.0.0",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
+      },
       "ed25519-dalek-2.2.0": {
         "runtime_dependencies": [
           {
@@ -3485,6 +3561,67 @@
           "default",
           "fast",
           "std",
+          "zeroize"
+        ]
+      },
+      "ed25519-dalek-3.0.0": {
+        "runtime_dependencies": [
+          {
+            "name": "curve25519_dalek",
+            "package_key": "curve25519-dalek-5.1.0",
+            "kind": "normal",
+            "features": [
+              "digest"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "ed25519",
+            "package_key": "ed25519-3.0.0",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "sha2",
+            "package_key": "sha2-0.11.3",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "subtle",
+            "package_key": "subtle-2.6.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "zeroize",
+            "package_key": "zeroize-1.9.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "fast",
           "zeroize"
         ]
       },
@@ -10212,6 +10349,42 @@
           "std"
         ]
       },
+      "sha2-0.11.3": {
+        "runtime_dependencies": [
+          {
+            "name": "cfg_if",
+            "package_key": "cfg-if-1.0.5",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "cpufeatures",
+            "package_key": "cpufeatures-0.3.0",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": "cfg(any(target_arch = \"aarch64\", target_arch = \"x86_64\", target_arch = \"x86\"))",
+            "tree": "target"
+          },
+          {
+            "name": "digest",
+            "package_key": "digest-0.11.3",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
+      },
       "shikumi-0.1.1084": {
         "runtime_dependencies": [
           {
@@ -10412,6 +10585,11 @@
           "std"
         ]
       },
+      "signature-3.0.0": {
+        "runtime_dependencies": [],
+        "build_dependencies": [],
+        "features": []
+      },
       "simd-adler32-0.3.10": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -10538,6 +10716,7 @@
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": [
+          "const-generics",
           "default",
           "i128",
           "std"
@@ -12731,11 +12910,11 @@
         "build_dependencies": [],
         "features": []
       },
-      "x25519-dalek-2.0.1": {
+      "x25519-dalek-3.0.0": {
         "runtime_dependencies": [
           {
             "name": "curve25519_dalek",
-            "package_key": "curve25519-dalek-4.1.3",
+            "package_key": "curve25519-dalek-5.1.0",
             "kind": "normal",
             "features": [],
             "uses_default_features": false,
@@ -12745,7 +12924,7 @@
           },
           {
             "name": "rand_core",
-            "package_key": "rand_core-0.6.4",
+            "package_key": "rand_core-0.10.1",
             "kind": "normal",
             "features": [],
             "uses_default_features": false,
@@ -12757,9 +12936,7 @@
             "name": "zeroize",
             "package_key": "zeroize-1.9.1",
             "kind": "normal",
-            "features": [
-              "zeroize_derive"
-            ],
+            "features": [],
             "uses_default_features": false,
             "optional": true,
             "target": null,
@@ -13675,6 +13852,52 @@
             "build_dependencies": [],
             "features": []
           },
+          "cpufeatures-0.3.0": {
+            "runtime_dependencies": [
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_os = \"android\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_vendor = \"apple\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"loongarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
           "curve25519-dalek-4.1.3": {
             "runtime_dependencies": [
               {
@@ -13746,6 +13969,71 @@
               "digest",
               "precomputed-tables",
               "rand_core",
+              "zeroize"
+            ]
+          },
+          "curve25519-dalek-5.1.0": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "digest",
+                "package_key": "digest-0.11.3",
+                "kind": "normal",
+                "features": [
+                  "block-api"
+                ],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "subtle",
+                "package_key": "subtle-2.6.1",
+                "kind": "normal",
+                "features": [
+                  "const-generics"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "zeroize",
+                "package_key": "zeroize-1.9.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [
+              {
+                "name": "rustc_version",
+                "package_key": "rustc_version-0.4.1",
+                "kind": "build",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              }
+            ],
+            "features": [
+              "digest",
+              "precomputed-tables",
               "zeroize"
             ]
           },
@@ -14798,6 +15086,52 @@
             "build_dependencies": [],
             "features": []
           },
+          "cpufeatures-0.3.0": {
+            "runtime_dependencies": [
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_os = \"android\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_vendor = \"apple\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"loongarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
           "curve25519-dalek-4.1.3": {
             "runtime_dependencies": [
               {
@@ -14869,6 +15203,71 @@
               "digest",
               "precomputed-tables",
               "rand_core",
+              "zeroize"
+            ]
+          },
+          "curve25519-dalek-5.1.0": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "digest",
+                "package_key": "digest-0.11.3",
+                "kind": "normal",
+                "features": [
+                  "block-api"
+                ],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "subtle",
+                "package_key": "subtle-2.6.1",
+                "kind": "normal",
+                "features": [
+                  "const-generics"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "zeroize",
+                "package_key": "zeroize-1.9.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [
+              {
+                "name": "rustc_version",
+                "package_key": "rustc_version-0.4.1",
+                "kind": "build",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              }
+            ],
+            "features": [
+              "digest",
+              "precomputed-tables",
               "zeroize"
             ]
           },
@@ -15992,6 +16391,52 @@
             "build_dependencies": [],
             "features": []
           },
+          "cpufeatures-0.3.0": {
+            "runtime_dependencies": [
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_os = \"android\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"aarch64\", target_vendor = \"apple\"))",
+                "tree": "target"
+              },
+              {
+                "name": "libc",
+                "package_key": "libc-0.2.191",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": false,
+                "target": "cfg(all(target_arch = \"loongarch64\", target_os = \"linux\"))",
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [],
+            "features": []
+          },
           "curve25519-dalek-4.1.3": {
             "runtime_dependencies": [
               {
@@ -16063,6 +16508,71 @@
               "digest",
               "precomputed-tables",
               "rand_core",
+              "zeroize"
+            ]
+          },
+          "curve25519-dalek-5.1.0": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "digest",
+                "package_key": "digest-0.11.3",
+                "kind": "normal",
+                "features": [
+                  "block-api"
+                ],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "subtle",
+                "package_key": "subtle-2.6.1",
+                "kind": "normal",
+                "features": [
+                  "const-generics"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "zeroize",
+                "package_key": "zeroize-1.9.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [
+              {
+                "name": "rustc_version",
+                "package_key": "rustc_version-0.4.1",
+                "kind": "build",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              }
+            ],
+            "features": [
+              "digest",
+              "precomputed-tables",
               "zeroize"
             ]
           },
@@ -17308,6 +17818,91 @@
               "zeroize"
             ]
           },
+          "curve25519-dalek-5.1.0": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "cpufeatures",
+                "package_key": "cpufeatures-0.3.0",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(target_arch = \"x86_64\")",
+                "tree": "target"
+              },
+              {
+                "name": "curve25519_dalek_derive",
+                "package_key": "curve25519-dalek-derive-0.1.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))",
+                "tree": "host"
+              },
+              {
+                "name": "digest",
+                "package_key": "digest-0.11.3",
+                "kind": "normal",
+                "features": [
+                  "block-api"
+                ],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "subtle",
+                "package_key": "subtle-2.6.1",
+                "kind": "normal",
+                "features": [
+                  "const-generics"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "zeroize",
+                "package_key": "zeroize-1.9.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [
+              {
+                "name": "rustc_version",
+                "package_key": "rustc_version-0.4.1",
+                "kind": "build",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              }
+            ],
+            "features": [
+              "digest",
+              "precomputed-tables",
+              "zeroize"
+            ]
+          },
           "curve25519-dalek-derive-0.1.1": {
             "runtime_dependencies": [
               {
@@ -18516,6 +19111,91 @@
               "digest",
               "precomputed-tables",
               "rand_core",
+              "zeroize"
+            ]
+          },
+          "curve25519-dalek-5.1.0": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "cpufeatures",
+                "package_key": "cpufeatures-0.3.0",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(target_arch = \"x86_64\")",
+                "tree": "target"
+              },
+              {
+                "name": "curve25519_dalek_derive",
+                "package_key": "curve25519-dalek-derive-0.1.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))",
+                "tree": "host"
+              },
+              {
+                "name": "digest",
+                "package_key": "digest-0.11.3",
+                "kind": "normal",
+                "features": [
+                  "block-api"
+                ],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "subtle",
+                "package_key": "subtle-2.6.1",
+                "kind": "normal",
+                "features": [
+                  "const-generics"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "zeroize",
+                "package_key": "zeroize-1.9.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [
+              {
+                "name": "rustc_version",
+                "package_key": "rustc_version-0.4.1",
+                "kind": "build",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              }
+            ],
+            "features": [
+              "digest",
+              "precomputed-tables",
               "zeroize"
             ]
           },
@@ -19801,6 +20481,91 @@
               "zeroize"
             ]
           },
+          "curve25519-dalek-5.1.0": {
+            "runtime_dependencies": [
+              {
+                "name": "cfg_if",
+                "package_key": "cfg-if-1.0.5",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "cpufeatures",
+                "package_key": "cpufeatures-0.3.0",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(target_arch = \"x86_64\")",
+                "tree": "target"
+              },
+              {
+                "name": "curve25519_dalek_derive",
+                "package_key": "curve25519-dalek-derive-0.1.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))",
+                "tree": "host"
+              },
+              {
+                "name": "digest",
+                "package_key": "digest-0.11.3",
+                "kind": "normal",
+                "features": [
+                  "block-api"
+                ],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "subtle",
+                "package_key": "subtle-2.6.1",
+                "kind": "normal",
+                "features": [
+                  "const-generics"
+                ],
+                "uses_default_features": false,
+                "optional": false,
+                "target": null,
+                "tree": "target"
+              },
+              {
+                "name": "zeroize",
+                "package_key": "zeroize-1.9.1",
+                "kind": "normal",
+                "features": [],
+                "uses_default_features": false,
+                "optional": true,
+                "target": null,
+                "tree": "target"
+              }
+            ],
+            "build_dependencies": [
+              {
+                "name": "rustc_version",
+                "package_key": "rustc_version-0.4.1",
+                "kind": "build",
+                "features": [],
+                "uses_default_features": true,
+                "optional": false,
+                "target": null,
+                "tree": "host"
+              }
+            ],
+            "features": [
+              "digest",
+              "precomputed-tables",
+              "zeroize"
+            ]
+          },
           "curve25519-dalek-derive-0.1.1": {
             "runtime_dependencies": [
               {
@@ -20620,6 +21385,9 @@
     "block-buffer-0.10.4": {
       "edition": "2018"
     },
+    "block-buffer-0.12.1": {
+      "edition": "2024"
+    },
     "blue-lang-appliance-0.0.192": {
       "edition": "2021",
       "binaries": [
@@ -20938,8 +21706,15 @@
     "crypto-common-0.1.7": {
       "edition": "2018"
     },
+    "crypto-common-0.2.2": {
+      "edition": "2024"
+    },
     "curve25519-dalek-4.1.3": {
       "edition": "2021",
+      "build_script": "build.rs"
+    },
+    "curve25519-dalek-5.1.0": {
+      "edition": "2024",
       "build_script": "build.rs"
     },
     "curve25519-dalek-derive-0.1.1": {
@@ -20955,6 +21730,9 @@
     },
     "digest-0.10.7": {
       "edition": "2018"
+    },
+    "digest-0.11.3": {
+      "edition": "2024"
     },
     "displaydoc-0.2.7": {
       "edition": "2021",
@@ -20974,8 +21752,14 @@
     "ed25519-2.2.3": {
       "edition": "2021"
     },
+    "ed25519-3.0.0": {
+      "edition": "2024"
+    },
     "ed25519-dalek-2.2.0": {
       "edition": "2021"
+    },
+    "ed25519-dalek-3.0.0": {
+      "edition": "2024"
     },
     "egg-0.9.5": {
       "edition": "2018"
@@ -21630,6 +22414,9 @@
     "sha2-0.10.9": {
       "edition": "2018"
     },
+    "sha2-0.11.3": {
+      "edition": "2024"
+    },
     "shikumi-0.1.1084": {
       "edition": "2024"
     },
@@ -21641,6 +22428,9 @@
     },
     "signature-2.2.0": {
       "edition": "2021"
+    },
+    "signature-3.0.0": {
+      "edition": "2024"
     },
     "simd-adler32-0.3.10": {
       "edition": "2018"
@@ -21902,8 +22692,8 @@
     "writeable-0.6.4": {
       "edition": "2021"
     },
-    "x25519-dalek-2.0.1": {
-      "edition": "2021"
+    "x25519-dalek-3.0.0": {
+      "edition": "2024"
     },
     "yaml-rust2-0.13.0": {
       "edition": "2021"

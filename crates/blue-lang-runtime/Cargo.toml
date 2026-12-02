@@ -27,12 +27,12 @@ thiserror = { workspace = true }
 # `pure` turns off BLAKE3's C and assembly SIMD builds: without it, `build.rs`
 # compiled NEON C intrinsics on aarch64 and linked assembly on x86_64. `cc`
 # stays in the tree as blake3's unconditional build-dependency; with `pure` it
-# builds nothing. `ed25519-dalek` is pure Rust over `curve25519-dalek`; `std`,
-# `fast` and `zeroize` are its defaults, stated. No `rand_core`: the seed is the
+# builds nothing. `ed25519-dalek` is pure Rust over `curve25519-dalek`; `fast`
+# and `zeroize` are its defaults, stated. No `rand_core`: the seed is the
 # caller's, so nothing here reaches for an entropy source.
 blake3 = { version = "1", default-features = false, features = ["std", "pure"] }
-ed25519-dalek = { version = "2", default-features = false, features = ["std", "fast", "zeroize"] }
-x25519-dalek = { version = "2", default-features = false, features = ["static_secrets", "precomputed-tables", "zeroize"] }
+ed25519-dalek = { version = "3", default-features = false, features = ["fast", "zeroize"] }
+x25519-dalek = { version = "3", default-features = false, features = ["static_secrets", "precomputed-tables", "zeroize"] }
 chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
 bao = { version = "0.13", default-features = false }
 sha2 = { version = "0.10", default-features = false, features = ["std"] }

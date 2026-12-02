@@ -1,5 +1,7 @@
 use super::*;
 use crate::uses::NoLoader;
+#[cfg(feature = "sys")]
+use tatara_lisp_eval::ffi::Arity;
 
 fn session() -> Session {
     Session::new(Config::new(Box::new(NoLoader)))

@@ -111,7 +111,6 @@ with L4.4 (a cache is worth only the identities that hold), then L4.5 and L4.6.
 | Item | Tier |
 |---|---|
 | L2 | live (2c3ea8b0, `release-ref-mode: tag`): v0.0.193 is tagged at cafef4c8, a commit beside main that main does not contain; main's `[workspace.package].version` stays 0.0.192 and gained no release commit; crates.io serves 0.0.193. `gen/land.b` reads the workflow (`releases_beside_main?`) and turns `release_hold` off, so no land waits on a release run |
-<<<<<<< HEAD
 | L4.1 | built 2026-11-30, not yet run on a land: `held_elsewhere` and `land_args` in `gen/proof.b`; the proof step of `ci.yml` passes the ref and `BLUE_LAND_SKIP_HELD`. Locks: a land skips exactly the held tests and main skips none (red when the skip reaches main or the off switch is ignored); each held test is still defined where its row says and its holder is still declared (red when the holder text changes). `cargo test -p blue-lang-pkg --test distribution -- --skip every_bidama_passes_its_own_tests` on cid: 14 passed, 1 filtered out, 46.8 s, where CI spent 3672 s on the 15. The first land measures the cut on a runner |
 | L4.2 | built 2026-11-30, not yet run on a land: `pleme-io/actions/flake-check-plan` (`run.b`, 13 tests: each heavy check gets a shard of its own, every check is dealt once and no shard is empty, the deal does not depend on order; three mutants each turn a test red), substrate `cargo-ci.yml` `flake-check-plan: weighted`, `gen/ci.b` renders it with 10 shards. Lands in that order: actions, substrate, blue |
 | L4.3 to L4.7 | DESIGN (6.3) |

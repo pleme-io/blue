@@ -137,6 +137,23 @@ def in_tree(tree, args)
   )
 end
 
+@doc """
+pinned: The lock a generated file regenerates from, as a run: the merged tree's
+own lock when it is fresh against the merged Bluefile (`blue bluefile
+--confirm`, offline), else `blue lock` of it. A fresh lock is kept as it is, so
+the merge reaches no network and moves no pin. BLUE_MERGE_RELOCK=always locks
+every time.
+"""
+def pinned(tree, dir)
+  confirmed = in_tree(tree, ["bluefile", "--confirm", "#{dir}/Bluefile"])
+  if getenv("BLUE_MERGE_RELOCK", "stale") == "always" or
+      status_of(confirmed) != 0
+    in_tree(tree, ["lock", dir])
+  else
+    confirmed
+  end
+end
+
 def regenerate(tree, path)
   is_lock = path_basename(path) == "Bluefile.lock"
   dir = if is_lock and path_dirname(path) != ""
@@ -144,7 +161,7 @@ def regenerate(tree, path)
   else
     "."
   end
-  locked = in_tree(tree, ["lock", dir])
+  locked = pinned(tree, dir)
   if is_lock or status_of(locked) != 0
     locked
   elsif member?(
@@ -396,4 +413,75 @@ test "BLUE_MERGE_PICK=off and a driver with no label both merge a cherry-pick as
   assert contains?(stderr_of(picked_last), "merged as text")
   assert contains?(read_file(path_join(dir, "made.txt")), "<<<<<<<")
   rm_rf(dir)
+end
+
+def fake_nix(dir, name, lines)
+  bin = path_join(dir, name)
+  mkdir_p(bin)
+  write_file(path_join(bin, "nix"), unlines(cons("#!/bin/sh", lines)))
+  exec_check("chmod", "+x", path_join(bin, "nix"))
+  "#{bin}:#{getenv("PATH")}"
+end
+
+def sourced_branches()
+  dir = two_branches(true)
+  outside = path_dirname(dir)
+  mkdir_p(path_join(outside, "dep"))
+  rev = join(map((_) -> "a", range(0, 40)), "")
+  hash = "sha256-#{join(map((_) -> "A", range(0, 43)), "")}="
+  pin = json_stringify(
+    {hash:, locked: {rev:, narHash: hash}, storePath: path_join(outside, "dep")}
+  )
+  pinning = fake_nix(outside, "pinning", ["printf '%s' '#{pin}'"])
+  offline = fake_nix(
+    outside,
+    "offline",
+    ["touch '#{path_join(outside, "prefetched")}'", "exit 7"]
+  )
+  must(dir, %w[checkout -q main])
+  write_file(
+    path_join(dir, "Bluefile"),
+    unlines(
+      [
+        read_file(path_join(dir, "Bluefile")),
+        "source(\"dep\", \"github:o/dep\", \".\")"
+      ]
+    )
+  )
+  locked = exec_with_env([["PATH", pinning]], self_exe, "lock", dir)
+  if status_of(locked) != 0
+    raise(:fixture, "blue lock failed in #{dir}: #{stderr_of(locked)}")
+  end
+  must(dir, %w[add -A])
+  must(dir, %w[commit -q -m pinned])
+  map(
+    (b) -> must(dir, ["checkout", "-q", b]) and must(dir, %w[rebase -q main]),
+    %w[one two]
+  )
+  [dir, offline]
+end
+
+test "a merge regenerates from a fresh lock as it is and reaches no network"
+  needs_blue(self_exe)
+  made = sourced_branches
+  dir = first(made)
+  must(dir, %w[checkout -q one])
+  merged = exec_with_env(
+    [["PATH", last(made)]],
+    "git",
+    "-C",
+    dir,
+    "-c",
+    "user.name=t",
+    "-c",
+    "user.email=t@t",
+    "merge",
+    "-q",
+    "--no-edit",
+    "two"
+  )
+  assert status_of(merged) == 0
+  assert read_file(path_join(dir, "made.txt")) == unlines(%w[ant base bee])
+  assert not path_exists(path_join(path_dirname(dir), "prefetched"))
+  rm_rf(path_dirname(dir))
 end

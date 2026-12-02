@@ -19,8 +19,8 @@
 # carries the crate versions, and the release job bumps those.
 package("blue-repository", "1.0.0", :public)
 
-registry(:sui, {outputs: ["default"]})
-registry(:flakehub, {tag: :rolling})
+registry(:sui, {outputs: ["default"], tag: :semver, runner: "pleme-public-build"})
+registry(:flakehub, {tag: :semver})
 
 packages("bidamas")
 source("bidama-henkan", "github:pleme-io/bidama-henkan", "bidamas")

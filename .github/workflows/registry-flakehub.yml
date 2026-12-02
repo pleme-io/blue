@@ -3,13 +3,13 @@ jobs:
     uses: "pleme-io/substrate/.github/workflows/reusable-flakehub.yml@main"
     with:
       directory: "."
-      rolling: true
+      rolling: false
       visibility: "public"
 name: "registry-flakehub"
 "on":
   push:
-    branches:
-      - "main"
+    tags:
+      - "v*"
   workflow_dispatch: {}
 permissions:
   contents: "read"

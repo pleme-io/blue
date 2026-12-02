@@ -1,5 +1,5 @@
 @moduledoc """
-kernel-matrix: The workflow that boots each kernel a Bluefile's `vm_check` names, on a hosted runner with KVM. It runs on a schedule, by hand, on a `kernel-matrix/**` branch and after a push to main that touches the kernel, so a land waits on none of it.
+kernel-matrix: The workflow that boots each kernel a Bluefile's `vm_check` names, on plo's pool, where the nix daemon boots the machine with KVM. It runs on a schedule, by hand, on a `kernel-matrix/**` branch and after a push to main that touches the kernel, so a land waits on none of it, and only while the repository variable BLUE_KERNEL_MATRIX is on.
 
     blue run gen/kernel-matrix.b
 """
@@ -50,6 +50,8 @@ end
 workflow: The whole workflow for these packages.
 
     workflow(["vm-k-a"])["jobs"]["machine"]["strategy"]["matrix"]["kernel"] #=> ["vm-k-a"]
+    workflow(["vm-k-a"])["jobs"]["machine"]["runs-on"] #=> "pleme-public-build"
+    workflow(["vm-k-a"])["jobs"]["machine"]["if"] #=> "${{ vars.BLUE_KERNEL_MATRIX == 'on' }}"
 """
 def workflow(kernels)
   {
@@ -70,12 +72,17 @@ def workflow(kernels)
     "permissions" => {"contents" => "read"},
     "jobs" => {
       "machine" => {
-        "runs-on" => "ubuntu-latest",
+        "if" => "${{ vars.BLUE_KERNEL_MATRIX == 'on' }}",
+        "runs-on" => "pleme-public-build",
         "timeout-minutes" => 340,
         "strategy" => {"fail-fast" => false, "matrix" => {"kernel" => kernels}},
         "steps" => [
           {"uses" => "actions/checkout@v4"},
-          {"name" => "open /dev/kvm", "run" => "sudo chmod 666 /dev/kvm"},
+          {
+            "name" => "open /dev/kvm",
+            "if" => "runner.environment == 'github-hosted'",
+            "run" => "sudo chmod 666 /dev/kvm"
+          },
           {
             "id" => "build",
             "uses" => "pleme-io/actions/nix-build@main",

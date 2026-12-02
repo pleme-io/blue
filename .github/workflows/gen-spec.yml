@@ -49,5 +49,8 @@ on:
 
 jobs:
   gen-spec:
+    if: ${{ github.event_name != 'push' || vars.BLUE_GEN_SPEC_AUTOHEAL == 'on' }}
     uses: pleme-io/substrate/.github/workflows/reusable-gen-spec.yml@main
     secrets: inherit
+    with:
+      runner: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'pleme-public-build' }}

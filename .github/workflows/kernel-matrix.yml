@@ -1,9 +1,11 @@
 jobs:
   machine:
-    runs-on: "ubuntu-latest"
+    if: "${{ vars.BLUE_KERNEL_MATRIX == 'on' }}"
+    runs-on: "pleme-public-build"
     steps:
       - uses: "actions/checkout@v4"
-      - name: "open /dev/kvm"
+      - if: "runner.environment == 'github-hosted'"
+        name: "open /dev/kvm"
         run: "sudo chmod 666 /dev/kvm"
       - id: "build"
         uses: "pleme-io/actions/nix-build@main"

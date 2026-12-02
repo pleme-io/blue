@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:dfb81fbcc323583c66bc5a8cc56bdc5c1a35168ebb4482539aa84597ce341703",
+  "bluefile_b3": "b3:5e7beed635175a629e68a75798b33a310363fdfaef6f46104d2c6bdc1718d7e6",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -876,13 +876,15 @@
     "registries": {
       "flakehub": {
         "output": ".github/workflows/registry-flakehub.yml",
-        "tag": "rolling"
+        "tag": "semver"
       },
       "sui": {
         "output": ".github/workflows/registry-sui.yml",
         "outputs": [
           "default"
-        ]
+        ],
+        "runner": "pleme-public-build",
+        "tag": "semver"
       }
     },
     "receipts": {
@@ -1311,9 +1313,9 @@
     },
     "bidama-touroku": {
       "url": "github:pleme-io/bidama-touroku",
-      "rev": "261d6192e39ecb48717dedb5a27b3f0a6f2285d4",
-      "narHash": "sha256-35yVfagpjXcjIdk3IpUzqeAWIM9VcLrHqpXPkc0xSFQ=",
-      "storePath": "/nix/store/1513qsmwmzki0pw30ndwscqpab3fbbak-source"
+      "rev": "95c1044a75504357366ec3c89761a92c552367e2",
+      "narHash": "sha256-OatI9NayV36OFZaz4CCZy1AmnngZtAMBEBRUlra7fz8=",
+      "storePath": "/nix/store/xw8j560g5xvzrhnpg5m11i1vmiiizihp-source"
     },
     "bidama-ugoki": {
       "url": "github:pleme-io/bidama-ugoki",

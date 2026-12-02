@@ -1,7 +1,7 @@
 jobs:
   publish:
     if: "${{ vars.SUI_MODE == 'on' }}"
-    runs-on: "${{ vars.PRIVATE_BUILDER_RUNNER || 'pleme-private' }}"
+    runs-on: "pleme-public-build"
     steps:
       - uses: "actions/checkout@v4"
       - id: "build"
@@ -19,8 +19,8 @@ jobs:
 name: "registry-sui"
 "on":
   push:
-    branches:
-      - "main"
+    tags:
+      - "v*"
   workflow_dispatch: {}
 permissions:
   contents: "read"

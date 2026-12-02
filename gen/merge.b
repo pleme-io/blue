@@ -415,26 +415,25 @@ test "BLUE_MERGE_PICK=off and a driver with no label both merge a cherry-pick as
   rm_rf(dir)
 end
 
-def fake_nix(dir, name, lines)
-  bin = path_join(dir, name)
-  mkdir_p(bin)
-  write_file(path_join(bin, "nix"), unlines(cons("#!/bin/sh", lines)))
-  exec_check("chmod", "+x", path_join(bin, "nix"))
-  "#{bin}:#{getenv("PATH")}"
-end
-
-def sourced_branches()
+test "a merge regenerates from a fresh lock as it is and reaches no network"
+  needs_blue(self_exe)
   dir = two_branches(true)
   outside = path_dirname(dir)
+  fake_nix = fn(name, lines)
+    bin = path_join(outside, name)
+    mkdir_p(bin)
+    write_file(path_join(bin, "nix"), unlines(cons("#!/bin/sh", lines)))
+    exec_check("chmod", "+x", path_join(bin, "nix"))
+    "#{bin}:#{getenv("PATH")}"
+  end
   mkdir_p(path_join(outside, "dep"))
   rev = join(map((_) -> "a", range(0, 40)), "")
   hash = "sha256-#{join(map((_) -> "A", range(0, 43)), "")}="
   pin = json_stringify(
     {hash:, locked: {rev:, narHash: hash}, storePath: path_join(outside, "dep")}
   )
-  pinning = fake_nix(outside, "pinning", ["printf '%s' '#{pin}'"])
+  pinning = fake_nix("pinning", ["printf '%s' '#{pin}'"])
   offline = fake_nix(
-    outside,
     "offline",
     ["touch '#{path_join(outside, "prefetched")}'", "exit 7"]
   )
@@ -449,25 +448,16 @@ def sourced_branches()
     )
   )
   locked = exec_with_env([["PATH", pinning]], self_exe, "lock", dir)
-  if status_of(locked) != 0
-    raise(:fixture, "blue lock failed in #{dir}: #{stderr_of(locked)}")
-  end
+  assert status_of(locked) == 0
   must(dir, %w[add -A])
   must(dir, %w[commit -q -m pinned])
   map(
     (b) -> must(dir, ["checkout", "-q", b]) and must(dir, %w[rebase -q main]),
     %w[one two]
   )
-  [dir, offline]
-end
-
-test "a merge regenerates from a fresh lock as it is and reaches no network"
-  needs_blue(self_exe)
-  made = sourced_branches
-  dir = first(made)
   must(dir, %w[checkout -q one])
   merged = exec_with_env(
-    [["PATH", last(made)]],
+    [["PATH", offline]],
     "git",
     "-C",
     dir,
@@ -482,6 +472,6 @@ test "a merge regenerates from a fresh lock as it is and reaches no network"
   )
   assert status_of(merged) == 0
   assert read_file(path_join(dir, "made.txt")) == unlines(%w[ant base bee])
-  assert not path_exists(path_join(path_dirname(dir), "prefetched"))
-  rm_rf(path_dirname(dir))
+  assert not path_exists(path_join(outside, "prefetched"))
+  rm_rf(outside)
 end

@@ -39,6 +39,37 @@ jobs:
           name: "blue-closure"
           path: "${{ runner.temp }}/blue-closure"
           retention-days: 1
+  budget:
+    if: "${{ !cancelled() && !failure() && needs.blue.outputs.held != 'false' && github.event_name == 'push' && startsWith(github.ref_name, 'land/') && vars.BLUE_LAND_BUDGET != 'off' }}"
+    needs:
+      - "blue"
+      - "check"
+      - "consumers"
+      - "first-gates"
+    permissions:
+      actions: "read"
+      contents: "read"
+    runs-on: "ubuntu-latest"
+    steps:
+      - uses: "actions/checkout@v4"
+      - uses: "pleme-io/actions/nix-setup@main"
+        with:
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+      - continue-on-error: true
+        uses: "actions/download-artifact@v4"
+        with:
+          name: "blue-closure"
+          path: "${{ runner.temp }}/blue-closure"
+      - continue-on-error: true
+        run: "nix copy --from \"file://$RUNNER_TEMP/blue-closure\" --no-check-sigs \"$(cat \"$RUNNER_TEMP/blue-closure/out-path\")\""
+      - id: "blue"
+        uses: "pleme-io/actions/nix-build@main"
+        with:
+          flake-ref: ".#default"
+          github-token: "${{ secrets.GITHUB_TOKEN }}"
+      - env:
+          GH_TOKEN: "${{ github.token }}"
+        run: "${{ steps.blue.outputs.out-path }}/bin/blue run --quiet gen/land.b -- --budget \"$GITHUB_RUN_ID\""
   check:
     if: "${{ needs.blue.outputs.held != 'false' }}"
     needs: "blue"

@@ -23,4 +23,5 @@ blake3 = { version = "1", default-features = false, features = ["std", "pure"] }
 tameshi = { version = "0.1.12", default-features = false, features = ["merkle"] }
 
 [dev-dependencies]
+blue-lang-pkg = { path = "../blue-lang-pkg" }
 blue-lang-runtime = { path = "../blue-lang-runtime", features = ["sys"] }

@@ -69,7 +69,8 @@ pub fn files(root: &Path) -> Vec<PathBuf> {
 }
 
 /// A load path over every distribution `files` live in (each `bidamas/`
-/// ancestor), `root/bidamas` first: it is the one every project builds on.
+/// ancestor), `root/bidamas` first: it is the one every project builds on,
+/// then each package root `root`'s Bluefile pins as a `source`.
 #[must_use]
 pub fn load_path(root: &Path, files: &[PathBuf]) -> LoadPath {
     let mut roots: Vec<PathBuf> = files
@@ -83,6 +84,11 @@ pub fn load_path(root: &Path, files: &[PathBuf]) -> LoadPath {
     roots.sort();
     roots.dedup();
     roots.sort_by_key(|r| r != &root.join("bidamas"));
+    for r in crate::load_path::project_roots(&root.join(crate::MANIFEST_FILE)) {
+        if !roots.contains(&r) {
+            roots.push(r);
+        }
+    }
     LoadPath::over(roots)
 }
 

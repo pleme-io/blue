@@ -29,7 +29,7 @@ fn agreement() -> Program<()> {
     let text =
         std::fs::read_to_string(root().join("crates/blue-lang-yaml-diff/tests/json_agree.b"))
             .expect("json_agree.b");
-    let loader = LoadPath::new([root().join("bidamas")]);
+    let loader = LoadPath::for_dir(&root());
     Program::<()>::builder(Entry::anonymous(Box::leak(text.into_boxed_str())))
         .loader(Box::leak(Box::new(loader)))
         .canonical(Canonical::Required)
@@ -41,7 +41,10 @@ fn agreement() -> Program<()> {
 fn read_agrees_with_json_parse_on_every_fixture() {
     let mut program = agreement();
     let mut files = Vec::new();
-    json_fixtures(&root().join("bidamas/deeta/fixtures"), &mut files);
+    let deeta = LoadPath::for_dir(&root())
+        .resolve("deeta")
+        .expect("deeta resolves through blue's Bluefile.lock");
+    json_fixtures(&deeta.join("fixtures"), &mut files);
     files.sort();
     let mut same = 0;
     let mut differs = Vec::new();

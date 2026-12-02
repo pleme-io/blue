@@ -20,12 +20,11 @@
 use std::path::PathBuf;
 
 fn bidama(name: &str) -> String {
-    let p = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("..")
-        .join("bidamas")
-        .join(name)
-        .join(format!("{name}.b"));
+    let p = blue_lang_pkg::load_path::distribution(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
+    )
+    .join(name)
+    .join(format!("{name}.b"));
     std::fs::read_to_string(&p)
         .unwrap_or_else(|e| panic!("bidama {name} unreadable at {}: {e}", p.display()))
 }
@@ -43,10 +42,9 @@ fn eval_with(name: &str, expr: &str) -> String {
     // dependencies and not in normal ones, which is the right shape: the
     // library must not depend on the packaging crate (it compiles to wasm with
     // no filesystem), while its tests legitimately need the real loader.
-    let lp = blue_lang_pkg::load_path::LoadPath::new([PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("..")
-        .join("bidamas")]);
+    let lp = blue_lang_pkg::load_path::LoadPath::new([blue_lang_pkg::load_path::distribution(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
+    )]);
     match blue_lang_runtime::pipeline::run_with_loader(
         &src,
         blue_lang_runtime::inputs::Inputs::new(),
@@ -153,10 +151,9 @@ fn retsu_recursion() {
 /// parsing would be invisible until someone tried to resolve the package.
 #[test]
 fn every_bidama_has_a_parseable_bluefile() {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("..")
-        .join("bidamas");
+    let root = blue_lang_pkg::load_path::distribution(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
+    );
     let mut seen = 0usize;
     for e in std::fs::read_dir(&root)
         .unwrap_or_else(|err| panic!("bidamas/ unreadable: {err}"))

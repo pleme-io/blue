@@ -1268,7 +1268,7 @@ fn every_bidama_lock_is_confirmed_fresh() {
     assert!(o.status.success(), "stale bidama locks:\n{}", stderr(&o));
     let fresh = stdout(&o).matches("\"status\":\"fresh\"").count();
     assert_eq!(fresh, manifests.len());
-    assert!(fresh >= 21, "only {fresh} bidama locks were confirmed");
+    assert!(fresh >= 4, "only {fresh} bidama locks were confirmed");
 }
 
 // ---------------------------------------------------------------------------

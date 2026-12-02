@@ -15,7 +15,9 @@ const REVISION: &str = "9ffd1b0af33ab1d18f1a1903d5f351af8ede16ea";
 const CHECKER: &str = "flakehub:DeterminateSystems/flake-checker/0.1.*";
 
 fn bidamas() -> LoadPath {
-    LoadPath::new([PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../bidamas")])
+    LoadPath::new([blue_lang_pkg::load_path::distribution(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
+    )])
 }
 
 struct Recorded {

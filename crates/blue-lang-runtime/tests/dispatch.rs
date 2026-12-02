@@ -33,21 +33,23 @@ end
 verb_for(\"other\", \"read\", read)
 ";
 
-const JISHO: &str = include_str!("../../../bidamas/jisho/jisho.b");
-const RETSU: &str = include_str!("../../../bidamas/retsu/retsu.b");
-const KAZU: &str = include_str!("../../../bidamas/kazu/kazu.b");
+fn pinned(name: &str) -> String {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = blue_lang_pkg::load_path::LoadPath::for_dir(&root)
+        .resolve(name)
+        .unwrap_or_else(|| panic!("{name} resolves through blue's Bluefile.lock"));
+    std::fs::read_to_string(dir.join(format!("{name}.b"))).expect("the pinned package's source")
+}
 
 impl Loader for Mem {
     fn load(&self, name: &str) -> Result<Vec<(String, String)>, String> {
         let src = match name {
-            "fz" => FZ,
-            "other" => OTHER,
-            "jisho" => JISHO,
-            "retsu" => RETSU,
-            "kazu" => KAZU,
+            "fz" => FZ.to_string(),
+            "other" => OTHER.to_string(),
+            "jisho" | "retsu" | "kazu" => pinned(name),
             _ => return Err(format!("no bidama named \"{name}\"")),
         };
-        Ok(vec![(format!("{name}.b"), src.to_string())])
+        Ok(vec![(format!("{name}.b"), src)])
     }
 }
 

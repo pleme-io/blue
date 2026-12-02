@@ -10,7 +10,10 @@ fn root() -> PathBuf {
 }
 
 fn fixtures() -> PathBuf {
-    root().join("bidamas/toriyose/danpen/fixtures")
+    LoadPath::for_dir(&root())
+        .resolve("toriyose")
+        .expect("toriyose resolves through blue's Bluefile.lock")
+        .join("danpen/fixtures")
 }
 
 fn graphql_files(dir: &Path) -> Vec<PathBuf> {
@@ -32,7 +35,7 @@ impl Blue {
         let text =
             std::fs::read_to_string(root().join("crates/blue-lang-danpen-diff/tests/agree.b"))
                 .unwrap();
-        let loader = LoadPath::new([root().join("bidamas")]);
+        let loader = LoadPath::for_dir(&root());
         let program = Program::<()>::builder(Entry::anonymous(Box::leak(text.into_boxed_str())))
             .loader(Box::leak(Box::new(loader)))
             .canonical(Canonical::Required)

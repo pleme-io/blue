@@ -669,7 +669,11 @@ fn main() {
         let (rows, _) = rows::load(&repo.join("spec/rows"));
         let row = rows.iter().find(|r| &r.id == id).expect("a known row");
         let scratch = std::env::temp_dir().join(format!("blue-conformance-{}", std::process::id()));
-        let roots = vec![repo.join("spec/bidamas"), repo.join("bidamas")];
+        let roots: Vec<_> = std::iter::once(repo.join("spec/bidamas"))
+            .chain(blue_lang_pkg::load_path::project_roots(
+                &repo.join("Bluefile"),
+            ))
+            .collect();
         let mut env = Env::new(roots, None, scratch.clone());
         let o = observe_in_process(&mut env, row, ev, 0);
         let _ = std::fs::remove_dir_all(&scratch);
@@ -701,7 +705,11 @@ fn main() {
         .cloned();
     let probe = std::env::var_os("BLUE_CONFORMANCE_PROBE").is_some();
     let scratch = std::env::temp_dir().join(format!("blue-conformance-{}", std::process::id()));
-    let roots = vec![repo.join("spec/bidamas"), repo.join("bidamas")];
+    let roots: Vec<_> = std::iter::once(repo.join("spec/bidamas"))
+        .chain(blue_lang_pkg::load_path::project_roots(
+            &repo.join("Bluefile"),
+        ))
+        .collect();
     let mut env = Env::new(roots, blue_bin(&repo), scratch.clone());
     env.component = eval::Placement::from_env().ok();
     env.native = eval::native_driver(&repo);

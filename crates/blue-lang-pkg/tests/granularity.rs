@@ -56,10 +56,7 @@ const FINE_SHALLOW: &str = "retsu";
 const FINE_DEEP: &str = "junjo";
 
 fn dist() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("..")
-        .join("bidamas")
+    blue_lang_pkg::load_path::distribution(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."))
 }
 
 /// Every package directory in the distribution.

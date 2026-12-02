@@ -15,15 +15,7 @@ use(
 use("retsu", %i[find_first reject size])
 
 def graph_home()
-  here = find_first(
-    (r) -> path_exists(path_join(r, "mokuroku/graph")),
-    blue_path_roots(getenv("BLUE_PATH", ""))
-  )
-  if here.nil?
-    "bidamas/mokuroku/graph"
-  else
-    path_join(here, "mokuroku/graph")
-  end
+  mokuroku::graph_home(getenv("BLUE_PATH", ""))
 end
 
 def fixture(name)

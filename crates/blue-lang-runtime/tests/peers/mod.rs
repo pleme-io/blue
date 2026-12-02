@@ -185,10 +185,9 @@ pub fn postgres() -> Option<Peer> {
 }
 
 pub fn run_bidamas(src: &str) -> Result<tatara_lisp_eval::Value, String> {
-    let lp = blue_lang_pkg::load_path::LoadPath::new([PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("..")
-        .join("bidamas")]);
+    let lp = blue_lang_pkg::load_path::LoadPath::new([blue_lang_pkg::load_path::distribution(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."),
+    )]);
     blue_lang_runtime::pipeline::run_with_loader(src, blue_lang_runtime::inputs::Inputs::new(), &lp)
         .map(|r| r.value)
         .map_err(|e| e.to_string())

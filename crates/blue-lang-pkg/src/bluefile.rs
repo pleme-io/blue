@@ -2778,10 +2778,9 @@ mod tests {
     /// impossible — this pins both ends against real files.
     #[test]
     fn every_bluefile_in_the_distribution_stays_inside_the_frame() {
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../bidamas")
-            .canonicalize()
-            .expect("the distribution is in the repo");
+        let root = crate::load_path::distribution(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+        );
         let mut checked = 0usize;
         for entry in std::fs::read_dir(&root).expect("read bidamas") {
             let manifest = entry.expect("entry").path().join("Bluefile");

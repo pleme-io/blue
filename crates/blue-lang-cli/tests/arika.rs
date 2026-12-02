@@ -12,7 +12,7 @@ fn blue() -> Command {
     c.env_remove("BLUE_CONFIG")
         .env_remove("BLUE_TIER")
         .env_remove("BLUE_DIST")
-        .env("BLUE_PATH", repo().join("bidamas"));
+        .env("BLUE_PATH", blue_lang_pkg::load_path::blue_path_of(&repo()));
     c
 }
 

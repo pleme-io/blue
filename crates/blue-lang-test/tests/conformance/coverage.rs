@@ -77,7 +77,10 @@ pub fn registry(repo: &Path) -> BTreeMap<&'static str, BTreeSet<String>> {
 /// ledger (`checks.generated-okite-rules-fresh`), so reading it is reading the
 /// ledger.
 fn okite_ids(repo: &Path) -> BTreeSet<String> {
-    let card = repo.join("bidamas/okite/RULES.md");
+    let card = blue_lang_pkg::load_path::LoadPath::for_dir(repo)
+        .resolve("okite")
+        .expect("okite resolves through blue's Bluefile.lock")
+        .join("RULES.md");
     let text = std::fs::read_to_string(&card)
         .unwrap_or_else(|e| panic!("{} is okite's card: {e}", card.display()));
     text.lines()

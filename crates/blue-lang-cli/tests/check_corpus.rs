@@ -97,7 +97,7 @@ fn distribution_definitions_that_share_a_builtins_name_stay_in_their_bidama() {
     use blue_lang_check::names::{ScopeKind, Target};
     use blue_lang_check::Namespace;
     let root = root();
-    let loader = blue_lang_pkg::load_path::LoadPath::new([root.join("bidamas")]);
+    let loader = blue_lang_pkg::load_path::LoadPath::for_dir(&root);
     let src = "use(\"zenbu\")\n";
     let checked =
         check_entry(Entry::anonymous(src), &loader, None, Checking::Program).expect("check");

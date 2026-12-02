@@ -21,7 +21,7 @@ use("retsu", %i[concat_lists first is_empty last size])
 use("shisutemu", %i[status_of stderr_of stdout_of])
 
 def graph_dir_default()
-  "bidamas/mokuroku/graph"
+  mokuroku::graph_home(getenv("BLUE_PATH", ""))
 end
 
 def baseline_name()

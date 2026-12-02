@@ -374,7 +374,9 @@ mod tests {
 
     #[test]
     fn every_bidama_of_the_distribution_derives() {
-        let dist = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../bidamas");
+        let dist = crate::load_path::distribution(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+        );
         let lp = crate::load_path::LoadPath::new([dist.clone()]);
         let mut refused = Vec::new();
         for entry in std::fs::read_dir(&dist).unwrap().filter_map(Result::ok) {

@@ -298,6 +298,21 @@ impl Sources {
                 s.ledger = Some(a.join("kyohi").join("kyohi.b"));
             }
         }
+        if s.graph.is_none() {
+            let roots: Vec<PathBuf> = ["BLUE_PATH", "BLUE_EMBED_SOURCES"]
+                .iter()
+                .filter_map(std::env::var_os)
+                .flat_map(|v| std::env::split_paths(&v).collect::<Vec<_>>())
+                .collect();
+            s.graph = roots
+                .iter()
+                .map(|r| r.join("mokuroku").join("graph"))
+                .find(|g| g.is_dir());
+            s.ledger = roots
+                .iter()
+                .map(|r| r.join("kyohi").join("kyohi.b"))
+                .find(|k| k.is_file());
+        }
         s
     }
 
@@ -487,8 +502,13 @@ mod tests {
 
     #[test]
     fn a_shared_shape_renders_from_its_one_row() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../bidamas/retsu/retsu.b");
-        let text = std::fs::read_to_string(&root).expect("retsu");
+        let blue = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let pinned = blue_lang_pkg::load_path::LoadPath::for_dir(&blue)
+            .resolve("retsu")
+            .expect("retsu resolves through blue's Bluefile.lock")
+            .join("retsu.b");
+        let text = std::fs::read_to_string(&pinned).expect("retsu");
+        let root = blue.join("bidamas/retsu/retsu.b");
         let v = of_file(&text, Some(&root), Some("retsu"), "at").expect("at");
         let c = v.contract.clone().expect("at has a contract row");
         assert_eq!(c.get("verb").map(String::as_str), Some("at"));

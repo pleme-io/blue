@@ -689,6 +689,55 @@ pub fn project_roots(entry: &Path) -> Vec<PathBuf> {
     project_roots_by(entry, &locked_source_roots)
 }
 
+#[must_use]
+pub fn blue_path_of(dir: &Path) -> std::ffi::OsString {
+    std::env::join_paths(project_roots(&dir.join(crate::MANIFEST_FILE))).unwrap_or_default()
+}
+
+#[cfg(any(test, feature = "fixture"))]
+#[must_use]
+pub fn distribution(repo: &Path) -> PathBuf {
+    let roots = project_roots(&repo.join(crate::MANIFEST_FILE));
+    let key = blake3::hash(format!("{roots:?}").as_bytes()).to_hex();
+    let at = std::env::temp_dir().join(format!("blue-distribution-{}", &key[..16]));
+    if at.is_dir() {
+        return at;
+    }
+    let building = at.with_extension(format!("building-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&building);
+    std::fs::create_dir_all(&building).expect("a directory for the distribution");
+    for root in &roots {
+        for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
+            let to = building.join(entry.file_name());
+            if !to.exists() {
+                copy_tree(&entry.path(), &to);
+            }
+        }
+    }
+    if std::fs::rename(&building, &at).is_err() {
+        let _ = std::fs::remove_dir_all(&building);
+    }
+    at
+}
+
+#[cfg(any(test, feature = "fixture"))]
+fn copy_tree(from: &Path, to: &Path) {
+    if from.is_dir() {
+        std::fs::create_dir_all(to).expect("a directory of the distribution");
+        for entry in std::fs::read_dir(from).into_iter().flatten().flatten() {
+            copy_tree(&entry.path(), &to.join(entry.file_name()));
+        }
+    } else {
+        std::fs::copy(from, to).expect("a file of the distribution");
+        let mut perms = std::fs::metadata(to)
+            .expect("the copied file")
+            .permissions();
+        #[allow(clippy::permissions_set_readonly_false)]
+        perms.set_readonly(false);
+        let _ = std::fs::set_permissions(to, perms);
+    }
+}
+
 fn project_roots_by(
     entry: &Path,
     sources: &dyn Fn(&Path, &crate::Bluefile) -> Vec<PathBuf>,
@@ -995,10 +1044,7 @@ mod tests {
 
     /// The real distribution in this repo — not a fixture.
     fn dist() -> PathBuf {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("..")
-            .join("..")
-            .join("bidamas")
+        super::distribution(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."))
     }
 
     #[test]

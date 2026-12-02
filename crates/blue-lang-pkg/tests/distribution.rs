@@ -39,10 +39,7 @@ use blue_lang_runtime::uses::{Entry, Loader};
 use std::path::PathBuf;
 
 fn dist() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("..")
-        .join("bidamas")
+    blue_lang_pkg::load_path::distribution(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."))
 }
 
 /// The floor `bidamas/floor.nix` declares, the one number flake.nix and

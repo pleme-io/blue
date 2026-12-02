@@ -2,11 +2,13 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn bidama(rel: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../bidamas")
-        .join(rel)
-        .canonicalize()
-        .expect("the bidama is in the checkout")
+    let (package, file) = rel.split_once('/').expect("a package and a file");
+    blue_lang_pkg::load_path::LoadPath::for_dir(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+    )
+    .resolve(package)
+    .unwrap_or_else(|| panic!("{package} resolves through blue's Bluefile.lock"))
+    .join(file)
 }
 
 fn left(tmp: &Path) -> Vec<String> {
@@ -35,7 +37,12 @@ fn tested_leaves_nothing(rel: &str) {
         .current_dir(file.parent().unwrap())
         .args(["test", "--no-cache"])
         .arg(&file)
-        .env("BLUE_PATH", bidama(""))
+        .env(
+            "BLUE_PATH",
+            blue_lang_pkg::load_path::blue_path_of(
+                &Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+            ),
+        )
         .env("TMPDIR", &tmp)
         .env_remove("GEN_ROOT")
         .env_remove("BLUE_INPUTS")

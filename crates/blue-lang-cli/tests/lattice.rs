@@ -374,7 +374,9 @@ fn a_root_that_imports_tesuto_only_for_raises_no_longer_inherits_its_disk_and_en
         &dir.join("main.b"),
         "use(\"tesuto\", [:raises?])\n\ndef main()\n  write_stdout(\"#{raises?(:boom, fn() raise(:boom, \"x\") end)}\")\nend\n",
     );
-    let bidamas = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../bidamas");
+    let bidamas = blue_lang_pkg::load_path::blue_path_of(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+    );
     let locked = |dir: &Path| {
         blue()
             .env("BLUE_PATH", &bidamas)

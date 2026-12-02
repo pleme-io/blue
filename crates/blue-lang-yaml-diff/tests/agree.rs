@@ -11,7 +11,10 @@ fn root() -> PathBuf {
 }
 
 fn fixtures() -> PathBuf {
-    root().join("bidamas/deeta/fixtures")
+    LoadPath::for_dir(&root())
+        .resolve("deeta")
+        .expect("deeta resolves through blue's Bluefile.lock")
+        .join("fixtures")
 }
 
 #[derive(Debug, Clone)]
@@ -285,7 +288,7 @@ impl Blue {
     fn load() -> Self {
         let text = std::fs::read_to_string(root().join("crates/blue-lang-yaml-diff/tests/agree.b"))
             .unwrap();
-        let loader = LoadPath::new([root().join("bidamas")]);
+        let loader = LoadPath::for_dir(&root());
         let program = Program::<()>::builder(Entry::anonymous(Box::leak(text.into_boxed_str())))
             .loader(Box::leak(Box::new(loader)))
             .canonical(Canonical::Required)

@@ -8,11 +8,20 @@ fn repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
+fn pinned(package: &str) -> String {
+    blue_lang_pkg::load_path::LoadPath::for_dir(&repo())
+        .resolve(package)
+        .unwrap_or_else(|| panic!("{package} resolves through blue's Bluefile.lock"))
+        .join(format!("{package}.b"))
+        .to_string_lossy()
+        .into_owned()
+}
+
 fn doc(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_blue"))
         .env_remove("BLUE_CONFIG")
         .env_remove("BLUE_TIER")
-        .env("BLUE_PATH", repo().join("bidamas"))
+        .env("BLUE_PATH", blue_lang_pkg::load_path::blue_path_of(&repo()))
         .current_dir(repo())
         .arg("doc")
         .args(args)
@@ -101,7 +110,7 @@ fn every_example_of_the_doc_program_holds() {
     let o = Command::new(env!("CARGO_BIN_EXE_blue"))
         .env_remove("BLUE_CONFIG")
         .env_remove("BLUE_TIER")
-        .env("BLUE_PATH", repo().join("bidamas"))
+        .env("BLUE_PATH", blue_lang_pkg::load_path::blue_path_of(&repo()))
         .env("BLUE_TEST_CACHE", "off")
         .current_dir(repo())
         .args(["test", "crates/blue-lang-cli/blue/doc.b"])
@@ -184,7 +193,7 @@ fn a_bare_name_answers_every_owner_and_file_gives_the_tier() {
     assert!(names.contains(&"retsu::first".to_string()), "{names:?}");
     assert!(names.contains(&"first".to_string()), "{names:?}");
 
-    let o = doc(&["first", "--file", "bidamas/moji/moji.b", "--json"]);
+    let o = doc(&["first", "--file", &pinned("moji"), "--json"]);
     let found = json_lines(&o);
     let retsu = found
         .iter()
@@ -229,7 +238,7 @@ fn a_package_name_lists_the_package() {
 
 #[test]
 fn the_derived_view_names_the_host_capabilities_a_definition_reaches() {
-    let o = doc(&["read", "--file", "bidamas/settei/settei.b", "--derived"]);
+    let o = doc(&["read", "--file", &pinned("settei"), "--derived"]);
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     let v = &json_lines(&o)[0];
     assert!(
@@ -245,7 +254,7 @@ fn the_derived_view_names_the_host_capabilities_a_definition_reaches() {
         "{v}"
     );
 
-    let o = doc(&["size", "--file", "bidamas/retsu/retsu.b", "--derived"]);
+    let o = doc(&["size", "--file", &pinned("retsu"), "--derived"]);
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     let v = &json_lines(&o)[0];
     assert_eq!(v["reach"], serde_json::json!([]), "{v}");

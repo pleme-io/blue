@@ -10,10 +10,7 @@ use blue_lang_pkg::solve::Registry;
 use std::path::PathBuf;
 
 fn dist() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("..")
-        .join("bidamas")
+    blue_lang_pkg::load_path::distribution(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."))
 }
 
 #[test]

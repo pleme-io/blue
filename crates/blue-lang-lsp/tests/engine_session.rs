@@ -11,15 +11,21 @@ use blue_lang_lsp::{Response, Server};
 use blue_lang_pkg::load_path::LoadPath;
 use serde_json::{json, Value};
 
-fn bidamas() -> PathBuf {
+fn repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../bidamas")
+        .join("../..")
         .canonicalize()
-        .expect("bidamas/")
+        .expect("the checkout")
+}
+
+fn package(name: &str) -> PathBuf {
+    LoadPath::for_dir(&repo())
+        .resolve(name)
+        .unwrap_or_else(|| panic!("{name} resolves through blue's Bluefile.lock"))
 }
 
 fn server() -> Server {
-    Server::with_loader(Box::new(LoadPath::new([bidamas()])))
+    Server::with_loader(Box::new(LoadPath::for_dir(&repo())))
 }
 
 fn uri_of(path: &std::path::Path) -> String {
@@ -27,7 +33,7 @@ fn uri_of(path: &std::path::Path) -> String {
 }
 
 fn junjo() -> (String, String) {
-    let path = bidamas().join("junjo/junjo.b");
+    let path = package("junjo").join("junjo.b");
     let text = std::fs::read_to_string(&path).expect("junjo.b");
     (uri_of(&path), text)
 }
@@ -160,7 +166,7 @@ impl blue_lang_runtime::uses::Loader for Counting {
 fn each_bidama_loads_once_per_session() {
     let loads = std::rc::Rc::default();
     let mut s = Server::with_loader(Box::new(Counting {
-        inner: LoadPath::new([bidamas()]),
+        inner: LoadPath::for_dir(&repo()),
         loads: std::rc::Rc::clone(&loads),
     }));
     let (uri, text) = junjo();
@@ -375,7 +381,7 @@ fn definition_reaches_into_a_bidama_and_to_locals() {
     let r = request(&mut s, "textDocument/definition", at(&uri, &text, call));
     assert!(r["error"].is_null(), "{r}");
     let to = &r["result"][0];
-    let retsu = bidamas().join("retsu/retsu.b");
+    let retsu = package("retsu").join("retsu.b");
     assert_eq!(to["uri"], json!(uri_of(&retsu)));
     let source = std::fs::read_to_string(&retsu).expect("retsu.b");
     let def = source.find("def first(").expect("retsu defines first") + 4;
@@ -515,7 +521,7 @@ fn rename_edits_every_use_and_refuses_a_capture() {
 #[test]
 fn rename_reaches_every_open_document() {
     let mut s = server();
-    let retsu = bidamas().join("retsu/retsu.b");
+    let retsu = package("retsu").join("retsu.b");
     let retsu_uri = uri_of(&retsu);
     let retsu_text = std::fs::read_to_string(&retsu).expect("retsu.b");
     open(&mut s, &retsu_uri, &retsu_text);

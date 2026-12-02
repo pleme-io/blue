@@ -1,6 +1,6 @@
 # waive B0085: rendering debt recorded 2026-11-13: no test of this generator declared kind: :rendering feeds its output to the output's reader yet
 use("junjo", [:sort])
-use("retsu", %i[first size])
+use("retsu", %i[concat_lists first flat_map size])
 use("sabi")
 use("shisutemu", %i[blue_exe status_of stderr_of stdout_of])
 
@@ -97,12 +97,30 @@ def rendered(rows)
   )
 end
 
+def roots_of(gen_root, blue_path)
+  own = path_join(gen_root, "bidamas")
+  concat_lists(
+    [own],
+    filter((r) -> r != "" and r != own, split(blue_path, ":"))
+  )
+end
+
 def main()
-  root = path_join(getenv("GEN_ROOT", "."), "bidamas")
+  roots = roots_of(getenv("GEN_ROOT", "."), getenv("BLUE_PATH", ""))
   write_file(
     getenv("GEN_OUT", "crates/blue-lang-runtime/src/word_shapes/tables.rs"),
-    rendered(rows_of(facts_under(root), foundation_of(locks_under(root))))
+    rendered(
+      rows_of(
+        flat_map(roots, facts_under),
+        foundation_of(flat_map(roots, locks_under))
+      )
+    )
   )
+end
+
+test "the roots are the checkout's bidamas, then each BLUE_PATH root, once"
+  assert roots_of("/r", "") == ["/r/bidamas"]
+  assert roots_of("/r", "/a::/r/bidamas:/b") == %w[/r/bidamas /a /b]
 end
 
 def fact(scope, name, shape)
@@ -150,8 +168,8 @@ test "the foundation is what the locks declare, and only that"
 end
 
 test "the distribution's foundation holds ronri, which shuugou and junjo use"
-  root = path_join(getenv("GEN_ROOT", "."), "bidamas")
-  found = foundation_of(locks_under(root))
+  roots = roots_of(getenv("GEN_ROOT", "."), getenv("BLUE_PATH", ""))
+  found = foundation_of(flat_map(roots, locks_under))
   assert member?("ronri", found)
   assert member?("kazu", found)
   assert not member?("shisutemu", found)

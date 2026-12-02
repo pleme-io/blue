@@ -210,7 +210,7 @@ mod tests {
         assert!(COMPILED.is_empty());
         assert!(!generated.contains("include_str!"), "{generated}");
         let root = Path::new(LIVE.expect("live"));
-        assert!(root.join("retsu").join("Bluefile").is_file());
+        assert!(root.join("heni").join("Bluefile").is_file());
         let retsu = Standard
             .load("retsu/retsu")
             .or_else(|_| Standard.load("retsu"));
@@ -245,7 +245,9 @@ mod tests {
 
     #[test]
     fn every_row_labels_its_files_under_its_level() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../bidamas");
+        let root = crate::load_path::distribution(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+        );
         let rows = crate::embed_rows::rows(&root);
         assert!(rows.iter().any(|(level, _, _)| level == "retsu"));
         for (level, bluefile, files) in &rows {
@@ -302,9 +304,10 @@ mod tests {
     #[test]
     fn each_package_carries_its_own_bluefile() {
         let dir = |pkg: &str| {
-            std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../bidamas")
-                .join(pkg)
+            crate::load_path::distribution(
+                &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
+            )
+            .join(pkg)
         };
         for pkg in ["kazu", "shuugou"] {
             let disk =

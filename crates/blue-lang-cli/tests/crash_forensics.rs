@@ -110,10 +110,12 @@ fn crash(name: &str) -> Crash {
 /// Where `is_file?` is called inside `read_or`, in the shisutemu the binary
 /// carries: 1-based line and column.
 fn read_or_call_site() -> (u64, u64) {
-    let src = std::fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../bidamas/shisutemu/shisutemu.b"),
+    let dir = blue_lang_pkg::load_path::LoadPath::for_dir(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
     )
-    .expect("shisutemu source");
+    .resolve("shisutemu")
+    .expect("shisutemu resolves through blue's Bluefile.lock");
+    let src = std::fs::read_to_string(dir.join("shisutemu.b")).expect("shisutemu source");
     let def = src.find("def read_or(").expect("read_or");
     let at = def + src[def..].find("is_file?(path)").expect("the call");
     let line = src[..at].matches('\n').count() + 1;

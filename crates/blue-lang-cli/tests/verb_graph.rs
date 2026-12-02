@@ -11,7 +11,7 @@ fn blue(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_blue"))
         .env_remove("BLUE_CONFIG")
         .env_remove("BLUE_TIER")
-        .env("BLUE_PATH", repo().join("bidamas"))
+        .env("BLUE_PATH", blue_lang_pkg::load_path::blue_path_of(&repo()))
         .current_dir(repo())
         .arg("verbs")
         .args(args)
@@ -51,7 +51,13 @@ fn lines(text: &str) -> BTreeSet<String> {
 }
 
 fn fixture(name: &str) -> String {
-    format!("bidamas/mokuroku/graph/fixtures/{name}")
+    blue_lang_pkg::load_path::LoadPath::for_dir(&repo())
+        .resolve("mokuroku")
+        .expect("mokuroku resolves through blue's Bluefile.lock")
+        .join("graph/fixtures")
+        .join(name)
+        .to_string_lossy()
+        .into_owned()
 }
 
 fn sql_findings(dir: &str) -> BTreeSet<String> {

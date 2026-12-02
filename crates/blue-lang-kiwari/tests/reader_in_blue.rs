@@ -131,7 +131,7 @@ fn blue_line(v: &Value) -> String {
 #[test]
 fn yomi_lex_agrees_with_the_rust_lexer_over_every_blue_file() {
     let program_text = "use(\"yomi\", [:lex])\n\ndef lines(src)\n  lex(src)\nend\n";
-    let loader = LoadPath::new([root().join("bidamas")]);
+    let loader = LoadPath::for_dir(&root());
     let mut program = Program::<()>::builder(Entry::anonymous(program_text))
         .loader(Box::leak(Box::new(loader)))
         .canonical(Canonical::Required)
@@ -242,7 +242,7 @@ fn blue_node(v: &Value) -> String {
 
 fn reader() -> Program<()> {
     let program_text = "use(\"yomi\", [:parse])\n\ndef forms(src)\n  parse(src)\nend\n";
-    let loader = LoadPath::new([root().join("bidamas")]);
+    let loader = LoadPath::for_dir(&root());
     Program::<()>::builder(Entry::anonymous(program_text))
         .loader(Box::leak(Box::new(loader)))
         .canonical(Canonical::Required)

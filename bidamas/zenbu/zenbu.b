@@ -58,7 +58,6 @@ use("angou", [:is_prime])
 use("baito")
 use("bunsho")
 use("burauza")
-use("chokkan")
 use("chozou")
 use("deeta", [:get_str])
 use("eigyou")
@@ -108,17 +107,14 @@ use("ran", [:take_ints])
 use("retsu", %i[contains size])
 use("ronri", [:every])
 use("sabi")
-use("saishikou")
 use("seikika", [:root])
 use("settei")
-use("shinchoku")
 use("shinsatsu")
 use("shinsuu", [:to_hex])
 use("shisutemu", [:age_s])
 use("shomei", [:hash_message])
 # waive B0016: zenbu is the facade, and depending on it means depending on shuugou
 use("shuugou")
-use("shuusei")
 use("suugaku")
 use("suugaku/gyouretsu", [:dot])
 use("suugaku/kumiawase", [:combinations])
@@ -130,7 +126,6 @@ use("todokede")
 use("toride")
 use("toriyose")
 use("touroku")
-use("ugoki")
 use("ukai", [:decide])
 use("umu")
 use("yomi", [:lex])
@@ -184,7 +179,6 @@ test "every bidama in the distribution answers through this one import"
   assert every((v) -> v > 0, [1, 2, 3]) == true
   assert box_around([[1, 2], [3, 0]]) == [[1, 3], [0, 2]]
   assert sabi::valid_ident?("OPERATOR_ALIASES") == true
-  assert saishikou::retrying({times: 1}, () -> 1) == 1
   assert root("a") != root(:a)
   assert gaisou::pair_key("B0002", "B0001") == "B0001|B0002"
   assert umu::value_or(umu::from_nil(nil), 7) == 7
@@ -212,11 +206,9 @@ test "every bidama in the distribution answers through this one import"
     "k"
   ) == 5
   assert hannou::render([]) == unlines(["hooks: {}"])
-  assert chokkan::margin([["a", 0.75], ["b", 0.25]]) == 0.5
   assert todokede::jitaku::to_json([]) == "{\"enable\":true}"
   assert todokede::kinko::interval_s("families", 16) == 2765
   assert todokede::empresa::slug?("acme-org")
-  assert blue::get(shinchoku::agents_allowed(29, 14, 4000, 0), :allowed) == 0
   assert blue::get(kakehashi::kijun::fleet_repo(1), :standard) == "fleet-repo"
   assert kakehashi::nikkusu::kind(
     blue::get(kakehashi::nikkusu::read("{ }"), :root)
@@ -235,13 +227,11 @@ test "every bidama in the distribution answers through this one import"
   assert junni::analyze("The Words", {}) == ["words"]
   assert mitoshi::rogu::level_of("warn") == :warn
   assert eigyou::tsuushin::join("http://a.com/b/c", "../d") == "http://a.com/d"
-  assert shuusei::put({}, "a.b", 1) == {"a" => {"b" => 1}}
   assert gamen::contrast("#000000", "#ffffff") > 20
   assert mitoshi::keisoku::read(mitoshi::keisoku::counter("probe", {}), {}) ==
     []
   assert tesuto::raises?(:probe, () -> raise(:probe, "m")) == true
   assert mitoshi::tsuiseki::span("probe", (_s) -> 1, {sink: (_r) -> nil}) == 1
-  assert ugoki::sample(ugoki::tween(0, 10, {seconds: 2}), 1) == 5
   assert burauza::seam_names != []
   assert eigyou::heddaa::encode_int(1337, 5, 0) == [31, 154, 10]
   assert eigyou::tajuu::error_code(:cancel) == 8

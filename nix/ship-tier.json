@@ -1,0 +1,4 @@
+{
+  "ship": {"runner": "pleme-public-build"},
+  "suite": {"on": "tag"}
+}

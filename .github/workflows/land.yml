@@ -14,12 +14,52 @@ concurrency:
 
 jobs:
   ci:
-    if: ${{ !startsWith(github.ref_name, 'land/prose-') && !startsWith(github.ref_name, 'land/dry-prose-') }}
+    if: ${{ vars.BLUE_LAND_SUITE == 'on' && !startsWith(github.ref_name, 'land/prose-') && !startsWith(github.ref_name, 'land/dry-prose-') }}
     permissions:
       contents: read
       actions: write
     uses: ./.github/workflows/ci.yml
     secrets: inherit
+
+  ship:
+    if: ${{ vars.BLUE_LAND_SUITE != 'on' && !startsWith(github.ref_name, 'land/prose-') && !startsWith(github.ref_name, 'land/dry-prose-') }}
+    runs-on: pleme-public-build
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      held: ${{ steps.turn.outputs.held }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: blue
+        uses: pleme-io/actions/nix-build@main
+        with:
+          flake-ref: ".#default"
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: take the land turn before the suite runs
+        id: turn
+        if: ${{ !startsWith(github.ref_name, 'land/dry-') && vars.BLUE_LAND_TURN != 'off' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BLUE_LAND_BATCH: ${{ vars.BLUE_LAND_BATCH }}
+        run: |
+          held="$(${{ steps.blue.outputs.out-path }}/bin/blue run --quiet gen/land.b -- --turn "$GITHUB_RUN_ID" "$GITHUB_REF_NAME" "$GITHUB_SHA")"
+          echo "held=$held" >> "$GITHUB_OUTPUT"
+      - name: name the first gates this change reaches
+        id: gates
+        if: ${{ steps.turn.outputs.held != 'false' }}
+        env:
+          BLUE: ${{ steps.blue.outputs.out-path }}/bin/blue
+        run: |
+          echo "checks=$("$BLUE" run --quiet gen/prepush.b -- --first-gates x86_64-linux)" >> "$GITHUB_OUTPUT"
+          dirname "$BLUE" >> "$GITHUB_PATH"
+      - uses: pleme-io/actions/nix-flake-check@main
+        if: ${{ steps.turn.outputs.held != 'false' }}
+        with:
+          only: ${{ steps.gates.outputs.checks }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
   prose:
     if: ${{ startsWith(github.ref_name, 'land/prose-') || startsWith(github.ref_name, 'land/dry-prose-') }}
@@ -66,8 +106,8 @@ jobs:
     uses: pleme-io/substrate/.github/workflows/runner-resolve.yml@main
 
   fast-forward:
-    needs: [resolve, ci, prose]
-    if: ${{ !cancelled() && needs.resolve.result == 'success' && (needs.ci.result == 'success' || needs.prose.result == 'success') }}
+    needs: [resolve, ci, ship, prose]
+    if: ${{ !cancelled() && needs.resolve.result == 'success' && (needs.ci.result == 'success' || needs.ship.result == 'success' || needs.prose.result == 'success') }}
     runs-on: ${{ needs.resolve.outputs.runner }}
     permissions:
       contents: write
@@ -79,7 +119,7 @@ jobs:
           echo "::error::batching is off (the repository variable BLUE_LAND_BATCH=off); git land --watch lands the leader of this batch alone"
           exit 1
       - name: refuse a land that does not hold the turn
-        if: ${{ needs.ci.outputs.held == 'false' || needs.prose.outputs.held == 'false' }}
+        if: ${{ needs.ci.outputs.held == 'false' || needs.ship.outputs.held == 'false' || needs.prose.outputs.held == 'false' }}
         run: |
           echo "::error::this run did not hold the land turn (see the turn step of ci / blue or prose); git land --watch lands it again"
           exit 1
@@ -116,4 +156,9 @@ jobs:
         if: ${{ !startsWith(github.ref_name, 'land/dry-') && steps.token.outputs.source != 'app' }}
         env:
           GH_TOKEN: ${{ steps.token.outputs.token || secrets.GITHUB_TOKEN }}
-        run: for w in auto-release.yml post-merge.yml registry-flakehub.yml registry-sui.yml; do gh workflow run "$w" --ref main; done
+        run: for w in registry-flakehub.yml registry-sui.yml; do gh workflow run "$w" --ref main; done
+      - name: start a release on this land
+        if: ${{ !startsWith(github.ref_name, 'land/dry-') && vars.BLUE_LAND_DISPATCH_RELEASE == 'on' }}
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token || secrets.GITHUB_TOKEN }}
+        run: gh workflow run auto-release.yml --ref main

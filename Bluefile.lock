@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:d0573710c5dccea36270e97a984c9137dab85f618edfab2268796e718a0bcd69",
+  "bluefile_b3": "b3:dfb81fbcc323583c66bc5a8cc56bdc5c1a35168ebb4482539aa84597ce341703",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -584,7 +584,8 @@
         "output": ".github/workflows/ci.yml",
         "program": "gen/ci.b",
         "inputs": [
-          "Bluefile.lock"
+          "Bluefile.lock",
+          "nix/ship-tier.json"
         ]
       },
       "claude": {

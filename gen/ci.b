@@ -41,6 +41,52 @@ def held()
 end
 
 @doc """
+quick: The ship tier and suite placement of the quick world, as
+`nix/ship-tier.json` declares them: every trusted job on plo's pool, the heavy
+suite on a version tag.
+
+    quick["ship"]["runner"] #=> "pleme-public-build"
+    quick["suite"]["on"] #=> "tag"
+"""
+def quick()
+  {"ship" => {"runner" => "pleme-public-build"}, "suite" => {"on" => "tag"}}
+end
+
+@doc """
+runs_on: The runner a job asks for: a pull request, which a fork can open, on
+GitHub's runner; every trusted run on the ship pool the tiers name, which never
+overflows to GitHub's.
+
+    runs_on(quick) #=> "${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'pleme-public-build' }}"
+"""
+def runs_on(tiers)
+  "${{ github.event_name == 'pull_request' && 'ubuntu-latest' || '#{tiers["ship"]["runner"]}' }}"
+end
+
+@doc """
+suite_push: The pushes that run the heavy suite, by the tiers' `suite.on`: a
+version tag; `main` or `land` also every push to main, as before the quick world.
+
+    suite_push(quick) #=> {"tags" => ["v*"]}
+    suite_push({"suite" => {"on" => "land"}}) #=> {"branches" => ["main"], "tags" => ["v*"]}
+"""
+def suite_push(tiers)
+  if tiers["suite"]["on"] == "tag"
+    {"tags" => ["v*"]}
+  else
+    {"branches" => ["main"], "tags" => ["v*"]}
+  end
+end
+
+@doc """
+tiers: The ship tier and suite placement `nix/ship-tier.json` declares, beside
+`nix/check-tiers.nix`, which carries them too.
+"""
+def tiers()
+  json_read(read_file(path_join(getenv("GEN_ROOT", "."), "nix/ship-tier.json")))
+end
+
+@doc """
 whole_suite: The `cargo test` arguments of the whole suite, as `gen/proof.b
 --test-args` answers for an unproven commit: what CI runs whenever the proof
 step cannot say which crates are left.
@@ -110,11 +156,11 @@ end
 blue_job: The first job: build blue, take the land turn on a land, read the
 suite proof, and export the closure for the jobs that build it again.
 
-    blue_job["outputs"]["held"] #=> "${{ steps.turn.outputs.held }}"
+    blue_job(quick)["outputs"]["held"] #=> "${{ steps.turn.outputs.held }}"
 """
-def blue_job()
+def blue_job(tiers)
   {
-    "runs-on" => "ubuntu-latest",
+    "runs-on" => runs_on(tiers),
     "permissions" => {"contents" => "read", "actions" => "read"},
     "outputs" => {
       "proven" => "${{ steps.proof.outputs.proven }}",
@@ -192,11 +238,11 @@ name as before. It grants
 calls, asks for it, and GitHub refuses to start a run whose caller grants
 less.
 
-    check_job["uses"] #=> "pleme-io/substrate/.github/workflows/cargo-ci.yml@main"
-    check_job["with"]["flake-check-plan"] #=> "${{ vars.BLUE_FLAKE_CHECK_PLAN || 'weighted' }}"
-    check_job["permissions"]["actions"] #=> "read"
+    check_job(quick)["uses"] #=> "pleme-io/substrate/.github/workflows/cargo-ci.yml@main"
+    check_job(quick)["with"]["flake-check-plan"] #=> "${{ vars.BLUE_FLAKE_CHECK_PLAN || 'weighted' }}"
+    check_job(quick)["permissions"]["actions"] #=> "read"
 """
-def check_job()
+def check_job(tiers)
   {
     "needs" => "blue",
     "if" => "${{ #{held} }}",
@@ -204,8 +250,8 @@ def check_job()
     "permissions" => {"contents" => "read", "actions" => "read"},
     "with" => {
       "test-args" => "${{ needs.blue.outputs.test-args || '#{whole_suite}' }}",
-      "runner" => "${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.BLUE_LAND_RUNNER || '' }}",
-      "test-runner" => "ubuntu-latest",
+      "runner" => runs_on(tiers),
+      "test-runner" => runs_on(tiers),
       "cargo-test" => "${{ needs.blue.outputs.proven != 'true' || needs.blue.outputs.test-args != '' }}",
       "closure-artifact" => "blue-closure",
       "flake-check-shards" => "${{ fromJSON(vars.BLUE_FLAKE_CHECK_SHARDS || '10') }}",
@@ -219,13 +265,13 @@ end
 first_gates_job: On a land, the gates `gen/prepush.b --first-gates` names, so
 a red one stops the run minutes in.
 
-    first_gates_job["if"] #=> on_land("BLUE_LAND_FIRST_GATES")
+    first_gates_job(quick)["if"] #=> on_land("BLUE_LAND_FIRST_GATES")
 """
-def first_gates_job()
+def first_gates_job(tiers)
   {
     "needs" => "blue",
     "if" => on_land("BLUE_LAND_FIRST_GATES"),
-    "runs-on" => "ubuntu-latest",
+    "runs-on" => runs_on(tiers),
     "steps" => append(
       from_closure,
       [
@@ -255,13 +301,13 @@ end
 consumers_job: Every consumer of blue checked at this blue (`gen/consumers.b
 sweep`).
 
-    contains?(last(consumers_job["steps"])["run"], "gen/consumers.b sweep --clone") #=> true
+    contains?(last(consumers_job(quick)["steps"])["run"], "gen/consumers.b sweep --clone") #=> true
 """
-def consumers_job()
+def consumers_job(tiers)
   {
     "needs" => "blue",
     "if" => "${{ #{held} }}",
-    "runs-on" => "ubuntu-latest",
+    "runs-on" => runs_on(tiers),
     "steps" => append(
       from_closure,
       [
@@ -277,14 +323,14 @@ end
 stop_on_red_job: On a land, a watcher that cancels the run at the first red
 job (`gen/land.b --stop-on-red`).
 
-    stop_on_red_job["permissions"]["actions"] #=> "write"
+    stop_on_red_job(quick)["permissions"]["actions"] #=> "write"
 """
-def stop_on_red_job()
+def stop_on_red_job(tiers)
   {
     "needs" => "blue",
     "if" => on_land("BLUE_LAND_STOP_ON_RED"),
     "continue-on-error" => true,
-    "runs-on" => "ubuntu-latest",
+    "runs-on" => runs_on(tiers),
     "permissions" => {"contents" => "read", "actions" => "write"},
     "steps" => append(
       from_closure,
@@ -305,13 +351,13 @@ budget_job: On a land, the budget gate: once every ship job before it is green,
 `nix/check-tiers.nix` declares `budget.enforce = true`. A ship job skipped by its own
 switch does not skip the gate. Off: BLUE_LAND_BUDGET=off.
 
-    budget_job(["blue", "check"])["needs"] #=> ["blue", "check"]
+    budget_job(["blue", "check"], quick)["needs"] #=> ["blue", "check"]
 """
-def budget_job(ship)
+def budget_job(ship, tiers)
   {
     "needs" => ship,
     "if" => "${{ !cancelled() && !failure() && #{held} && github.event_name == 'push' && startsWith(github.ref_name, 'land/') && vars.BLUE_LAND_BUDGET != 'off' }}",
-    "runs-on" => "ubuntu-latest",
+    "runs-on" => runs_on(tiers),
     "permissions" => {"contents" => "read", "actions" => "read"},
     "steps" => append(
       from_closure,
@@ -329,43 +375,45 @@ end
 jobs_of: The jobs, from the lock's manifest: the consumer sweep runs only when
 the Bluefile declares the `consumers` check that holds its program.
 
-    map(first, map_entries(jobs_of({"checks" => {"consumers" => {}}}))) #=> ["blue", "budget", "check", "consumers", "first-gates", "stop-on-red"]
-    map(first, map_entries(jobs_of({"checks" => {}}))) #=> ["blue", "budget", "check", "first-gates", "stop-on-red"]
+    map(first, map_entries(jobs_of({"checks" => {"consumers" => {}}}, quick))) #=> ["blue", "budget", "check", "consumers", "first-gates", "stop-on-red"]
+    map(first, map_entries(jobs_of({"checks" => {}}, quick))) #=> ["blue", "budget", "check", "first-gates", "stop-on-red"]
 """
-def jobs_of(manifest)
+def jobs_of(manifest, tiers)
   base = {
-    "blue" => blue_job,
-    "check" => check_job,
-    "first-gates" => first_gates_job,
-    "stop-on-red" => stop_on_red_job
+    "blue" => blue_job(tiers),
+    "check" => check_job(tiers),
+    "first-gates" => first_gates_job(tiers),
+    "stop-on-red" => stop_on_red_job(tiers)
   }
   suite = if (manifest["checks"] or {})["consumers"].nil?
     base
   else
-    assoc(base, "consumers", consumers_job)
+    assoc(base, "consumers", consumers_job(tiers))
   end
   assoc(
     suite,
     "budget",
     budget_job(
-      reject((n) -> n == "stop-on-red", map(first, map_entries(suite)))
+      reject((n) -> n == "stop-on-red", map(first, map_entries(suite))),
+      tiers
     )
   )
 end
 
 @doc """
-workflow: The whole workflow: on a push to main, a pull request, by hand, and
-as the reusable flow land.yml calls, whose `held` output says whether the
-land holds its turn.
+workflow: The whole workflow: on the pushes the tiers send the heavy suite to
+(suite_push), a pull request, by hand, and as the reusable flow land.yml calls,
+whose `held` output says whether the land holds its turn.
 
-    workflow({})["name"] #=> "ci"
-    workflow({})["on"]["workflow_call"]["outputs"]["held"]["value"] #=> "${{ jobs.blue.outputs.held }}"
+    workflow({}, quick)["name"] #=> "ci"
+    workflow({}, quick)["on"]["push"] #=> {"tags" => ["v*"]}
+    workflow({}, quick)["on"]["workflow_call"]["outputs"]["held"]["value"] #=> "${{ jobs.blue.outputs.held }}"
 """
-def workflow(manifest)
+def workflow(manifest, tiers)
   {
     "name" => "ci",
     "on" => {
-      "push" => {"branches" => ["main"]},
+      "push" => suite_push(tiers),
       "pull_request" => {"branches" => ["main"]},
       "workflow_dispatch" => {},
       "workflow_call" => {
@@ -378,7 +426,7 @@ def workflow(manifest)
       }
     },
     "permissions" => {"contents" => "read"},
-    "jobs" => jobs_of(manifest)
+    "jobs" => jobs_of(manifest, tiers)
   }
 end
 
@@ -449,19 +497,19 @@ end
 def main()
   write_file(
     getenv("GEN_OUT", ".github/workflows/ci.yml"),
-    yaml(workflow(manifest))
+    yaml(workflow(manifest, tiers))
   )
 end
 
 test "the rendered workflow reads back as the workflow it renders", {
   kind: :rendering
 }
-  w = workflow({"checks" => {"consumers" => {}}})
+  w = workflow({"checks" => {"consumers" => {}}}, quick)
   assert parse(yaml(w), :yaml) == w
 end
 
 test "every job after the first waits on blue and on the land turn"
-  jobs = jobs_of({"checks" => {"consumers" => {}}})
+  jobs = jobs_of({"checks" => {"consumers" => {}}}, quick)
   later = filter((e) -> first(e) != "blue", map_entries(jobs))
   assert count(later) == 5
   assert every?(
@@ -472,7 +520,7 @@ test "every job after the first waits on blue and on the land turn"
 end
 
 test "the budget gate waits on every ship job and on no watcher, and judges the run it sits in"
-  jobs = jobs_of({"checks" => {"consumers" => {}}})
+  jobs = jobs_of({"checks" => {"consumers" => {}}}, quick)
   gate = jobs["budget"]
   assert gate["needs"] == %w[blue check consumers first-gates]
   assert contains?(gate["if"], "vars.BLUE_LAND_BUDGET != 'off'")
@@ -481,23 +529,23 @@ test "the budget gate waits on every ship job and on no watcher, and judges the 
     last(gate["steps"])["run"],
     "gen/land.b -- --budget \"$GITHUB_RUN_ID\""
   )
-  assert jobs_of({})["budget"]["needs"] == %w[blue check first-gates]
+  assert jobs_of({}, quick)["budget"]["needs"] == %w[blue check first-gates]
 end
 
 test "a project with no consumers check renders no sweep"
-  assert jobs_of({})["consumers"].nil?
+  assert jobs_of({}, quick)["consumers"].nil?
 end
 
 test "a proven commit still runs cargo test over the crates its proof leaves out, and a silent proof step runs the whole suite"
-  args = blue_job["outputs"]["test-args"]
+  args = blue_job(quick)["outputs"]["test-args"]
   assert args == "${{ steps.proof.outputs.test-args }}"
-  step = retsu::find_first((s) -> s["id"] == "proof", blue_job["steps"])
+  step = retsu::find_first((s) -> s["id"] == "proof", blue_job(quick)["steps"])
   assert contains?(
     step["run"],
     "gen/proof.b -- --test-args \"$proven\" \"$GITHUB_REF_NAME\""
   )
   assert step["env"]["BLUE_LAND_SKIP_HELD"] == "${{ vars.BLUE_LAND_SKIP_HELD }}"
-  with = check_job["with"]
+  with = check_job(quick)["with"]
   assert with["test-args"] ==
     "${{ needs.blue.outputs.test-args || '--workspace --no-fail-fast' }}"
   assert with["cargo-test"] ==
@@ -515,7 +563,7 @@ test "a proof step whose crate list fails on a proven commit still runs the whol
     )
   )
   exec_capture("chmod", "+x", fake)
-  step = retsu::find_first((s) -> s["id"] == "proof", blue_job["steps"])
+  step = retsu::find_first((s) -> s["id"] == "proof", blue_job(quick)["steps"])
   out = path_join(dir, "outputs")
   ran = exec_capture(
     "env",
@@ -588,4 +636,24 @@ test "a workflow written by hand outside the list is refused, and a rendered one
   assert unrendered(files, outputs, []) == [".github/workflows/new.yml"]
   assert stale_hand(files, outputs, [".github/workflows/ci.yml"]) ==
     [".github/workflows/ci.yml"]
+end
+
+test "every job of the suite runs on the ship pool, and only a pull request on GitHub's"
+  jobs = jobs_of({"checks" => {"consumers" => {}}}, quick)
+  pool = runs_on(quick)
+  placed = map(
+    fn(e)
+      j = last(e)
+      if j["runs-on"].nil?
+        [j["with"]["runner"], j["with"]["test-runner"]]
+      else
+        [j["runs-on"]]
+      end
+    end,
+    map_entries(jobs)
+  )
+  assert every?((rs) -> every?((r) -> r == pool, rs), placed)
+  assert contains?(pool, "'pleme-public-build'")
+  assert not contains?(pool, "vars.")
+  assert suite_push({"suite" => {"on" => "tag"}})["branches"].nil?
 end

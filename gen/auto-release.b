@@ -1,5 +1,5 @@
 @moduledoc """
-auto-release: blue's release workflow, rendered from blue (docs/TESTING.md T7). A push to main, a tick every 15 minutes and a hand dispatch each call substrate's `rust-auto-release.yml`, which bumps the shared workspace version, tags it and publishes each crate. The tick resumes a crates.io bootstrap across the registry's rate-limit refill and is a no-op once every crate is published. blue is a workspace with one `[workspace.package].version`, so the reusable is `rust-auto-release.yml`: `cargo-auto-release.yml` releases a single crate and stops at a workspace root.
+auto-release: blue's release workflow, rendered from blue (docs/TESTING.md T7). A tick every 6 hours and a hand dispatch each call substrate's `rust-auto-release.yml`, which bumps the shared workspace version, tags it and publishes each crate. A tag is a version, and versions come on this cadence, never on each push to main (the quick world, operator 2026-12-02): the reusable tags only when a source path changed since the last tag, and the tick resumes a crates.io bootstrap across the registry's rate-limit refill. blue is a workspace with one `[workspace.package].version`, so the reusable is `rust-auto-release.yml`: `cargo-auto-release.yml` releases a single crate and stops at a workspace root.
 
     blue run gen/auto-release.b
 """
@@ -28,14 +28,14 @@ end
 workflow: The release workflow as data.
 
     workflow["name"] #=> "auto-release"
-    workflow["on"]["schedule"] #=> [{"cron" => "*/15 * * * *"}]
+    workflow["on"]["schedule"] #=> [{"cron" => "0 */6 * * *"}]
+    workflow["on"]["push"] #=> nil
 """
 def workflow()
   {
     "name" => "auto-release",
     "on" => {
-      "push" => {"branches" => ["main"]},
-      "schedule" => [{"cron" => "*/15 * * * *"}],
+      "schedule" => [{"cron" => "0 */6 * * *"}],
       "workflow_dispatch" => {
         "inputs" => {
           "bump-type" => {

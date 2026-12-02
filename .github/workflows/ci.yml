@@ -7,7 +7,7 @@ jobs:
     permissions:
       actions: "read"
       contents: "read"
-    runs-on: "ubuntu-latest"
+    runs-on: "${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'pleme-public-build' }}"
     steps:
       - uses: "actions/checkout@v4"
       - id: "blue"
@@ -49,7 +49,7 @@ jobs:
     permissions:
       actions: "read"
       contents: "read"
-    runs-on: "ubuntu-latest"
+    runs-on: "${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'pleme-public-build' }}"
     steps:
       - uses: "actions/checkout@v4"
       - uses: "pleme-io/actions/nix-setup@main"
@@ -83,13 +83,13 @@ jobs:
       closure-artifact: "blue-closure"
       flake-check-plan: "${{ vars.BLUE_FLAKE_CHECK_PLAN || 'weighted' }}"
       flake-check-shards: "${{ fromJSON(vars.BLUE_FLAKE_CHECK_SHARDS || '10') }}"
-      runner: "${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.BLUE_LAND_RUNNER || '' }}"
+      runner: "${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'pleme-public-build' }}"
       test-args: "${{ needs.blue.outputs.test-args || '--workspace --no-fail-fast' }}"
-      test-runner: "ubuntu-latest"
+      test-runner: "${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'pleme-public-build' }}"
   consumers:
     if: "${{ needs.blue.outputs.held != 'false' }}"
     needs: "blue"
-    runs-on: "ubuntu-latest"
+    runs-on: "${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'pleme-public-build' }}"
     steps:
       - uses: "actions/checkout@v4"
       - uses: "pleme-io/actions/nix-setup@main"
@@ -111,7 +111,7 @@ jobs:
   first-gates:
     if: "${{ needs.blue.outputs.held != 'false' && github.event_name == 'push' && startsWith(github.ref_name, 'land/') && vars.BLUE_LAND_FIRST_GATES != 'off' }}"
     needs: "blue"
-    runs-on: "ubuntu-latest"
+    runs-on: "${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'pleme-public-build' }}"
     steps:
       - uses: "actions/checkout@v4"
       - uses: "pleme-io/actions/nix-setup@main"
@@ -144,7 +144,7 @@ jobs:
     permissions:
       actions: "write"
       contents: "read"
-    runs-on: "ubuntu-latest"
+    runs-on: "${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'pleme-public-build' }}"
     steps:
       - uses: "actions/checkout@v4"
       - uses: "pleme-io/actions/nix-setup@main"
@@ -171,8 +171,8 @@ name: "ci"
     branches:
       - "main"
   push:
-    branches:
-      - "main"
+    tags:
+      - "v*"
   workflow_call:
     outputs:
       held:

@@ -1,4 +1,6 @@
 {
+  inherit (builtins.fromJSON (builtins.readFile ./ship-tier.json)) ship suite;
+
   postMerge = [
     "hello-virt32-qemu"
     "bench-ratchet"

@@ -2,8 +2,8 @@ name: post-merge
 
 on:
   push:
-    branches:
-      - main
+    tags:
+      - "v*"
   schedule:
     - cron: "41 4 * * *"
   workflow_dispatch: {}
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   tier:
-    runs-on: ubuntu-latest
+    runs-on: pleme-public-build
     outputs:
       checks: ${{ steps.names.outputs.checks }}
     steps:
@@ -32,7 +32,7 @@ jobs:
   checks:
     needs: tier
     if: needs.tier.outputs.checks != ''
-    runs-on: ubuntu-latest
+    runs-on: pleme-public-build
     steps:
       - uses: actions/checkout@v4
       - uses: pleme-io/actions/nix-flake-check@main

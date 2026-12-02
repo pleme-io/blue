@@ -154,7 +154,7 @@ generate("contracts-table", "docs/verbs/contracts.tsv", "gen/verbs/contracts.b",
 generate("kernel-matrix", ".github/workflows/kernel-matrix.yml", "gen/kernel-matrix.b", ["Bluefile.lock"])
 # blue's CI workflow, rendered (docs/TESTING.md T5); the workflows check refuses
 # a workflow no generate row renders, beside the hand-written ones it holds.
-generate("ci", ".github/workflows/ci.yml", "gen/ci.b", ["Bluefile.lock"])
+generate("ci", ".github/workflows/ci.yml", "gen/ci.b", ["Bluefile.lock", "nix/ship-tier.json"])
 generate("auto-release", ".github/workflows/auto-release.yml", "gen/auto-release.b")
 check("workflows", "gen/ci.b", [".github/workflows", "Bluefile.lock", "gen/proof.b"], {stage: :push})
 generate("node-nix", "nix/node-fixture/configuration.nix", "nix/node-fixture/node.b")

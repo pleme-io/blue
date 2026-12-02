@@ -5484,7 +5484,7 @@ end
 test "land.yml starts every workflow a push to main starts, since its fast-forward pushes with a token that starts none, as post-merge started no run on any land after 110d3b86 (run 43017445507) until 43072181560 was dispatched by hand"
   dir = path_join(getenv("GEN_ROOT", cwd), ".github/workflows")
   started = dispatched_of(read_file(path_join(dir, "land.yml")))
-  assert member?("post-merge.yml", started)
+  assert not member?("post-merge.yml", started)
   names = map(
     (p) -> retsu::last(split(p, "/")),
     filter((p) -> ends_with?(p, ".yml"), walk_dir(dir))
@@ -5500,7 +5500,22 @@ test "land.yml starts every workflow a push to main starts, since its fast-forwa
   )
   assert missed == []
   assert member?("post-merge.yml", names)
-  assert main_push_of(read_file(path_join(dir, "post-merge.yml"))) == :all
+  assert main_push_of(read_file(path_join(dir, "post-merge.yml"))) != :all
+  assert main_push_of(read_file(path_join(dir, "auto-release.yml"))) != :all
+end
+
+test "a quick-world run reads by its ship job: a skipped ci is neither red nor a suite that never ran, and a red ship is the run's red"
+  green = json_parse("[{\"name\":\"ci\",\"conclusion\":\"skipped\",\"refused\":false},{\"name\":\"ship\",\"conclusion\":\"success\",\"refused\":false},{\"name\":\"prose\",\"conclusion\":\"skipped\",\"refused\":false},{\"name\":\"fast-forward\",\"conclusion\":\"failure\",\"refused\":false}]")
+  assert first_red(green).nil?
+  assert not refused_turn?(green)
+  assert moved_main?(green)
+  red = json_parse("[{\"name\":\"ci\",\"conclusion\":\"skipped\",\"refused\":false},{\"name\":\"ship\",\"conclusion\":\"failure\",\"refused\":false},{\"name\":\"fast-forward\",\"conclusion\":\"skipped\",\"refused\":false}]")
+  assert first_red(red) == "ship"
+  assert end_reason("7", red, 2, false, false) ==
+    "run 7 is red at ship; fix it and land again"
+  land = source(".github/workflows/land.yml")
+  assert contains?(land, "needs.ship.outputs.held == 'false'")
+  assert contains?(land, "needs.ship.result == 'success'")
 end
 
 test "land.yml refuses a batch at a step of its own while BLUE_LAND_BATCH is off, before the turn, and both turns read the variable"

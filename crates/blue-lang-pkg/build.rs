@@ -21,19 +21,33 @@ fn main() {
     println!("cargo:rerun-if-changed=src/levels.rs");
     let dest =
         PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR")).join("embedded.rs");
+    println!("cargo:rerun-if-env-changed=BLUE_EMBED_SOURCES");
+    let sources = pinned_sources();
     let mut out = String::from("pub const COMPILED: &[Package] = &[\n");
     let mut live = None;
     if std::env::var_os("CARGO_FEATURE_EMBEDDED").is_some() {
-        live = embed(&mut out);
+        live = embed(&mut out, &sources);
     }
     out.push_str("];\n");
     writeln!(out, "pub const LIVE: Option<&str> = {live:?};").unwrap();
+    let live_sources: Vec<String> = if live.is_some() { sources } else { Vec::new() };
+    writeln!(out, "pub const LIVE_SOURCES: &[&str] = &{live_sources:?};").unwrap();
     std::fs::write(dest, out).expect("write embedded.rs");
 }
 
-/// One table row per package of the checkout's `bidamas/`, or, for a dev
-/// build, none and the path the rows are read from when it runs.
-fn embed(out: &mut String) -> Option<String> {
+fn pinned_sources() -> Vec<String> {
+    std::env::var("BLUE_EMBED_SOURCES")
+        .unwrap_or_default()
+        .split(':')
+        .filter(|r| !r.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+/// One table row per package of the checkout's `bidamas/` and of each pinned
+/// source root, or, for a dev build, none and the path the rows are read
+/// from when it runs.
+fn embed(out: &mut String, sources: &[String]) -> Option<String> {
     let manifest = PathBuf::from(
         std::env::var_os("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"),
     );
@@ -54,7 +68,12 @@ fn embed(out: &mut String) -> Option<String> {
         return Some(root.display().to_string());
     }
     println!("cargo:rerun-if-changed={}", root.display());
-    for (level, bluefile, level_files) in embed_rows::rows(&root) {
+    let mut rows: Vec<_> = std::iter::once(root)
+        .chain(sources.iter().map(PathBuf::from))
+        .flat_map(|r| embed_rows::rows(&r))
+        .collect();
+    rows.sort_by(|a, b| a.0.cmp(&b.0));
+    for (level, bluefile, level_files) in rows {
         println!("cargo:rerun-if-changed={}", bluefile.display());
         writeln!(
             out,

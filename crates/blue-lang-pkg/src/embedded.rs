@@ -27,7 +27,14 @@ pub type Package = (
 include!(concat!(env!("OUT_DIR"), "/embedded.rs"));
 
 static PACKAGES: std::sync::LazyLock<Vec<Package>> = std::sync::LazyLock::new(|| match LIVE {
-    Some(root) => read_live(Path::new(root)),
+    Some(root) => {
+        let mut all: Vec<Package> = std::iter::once(root)
+            .chain(LIVE_SOURCES.iter().copied())
+            .flat_map(|r| read_live(Path::new(r)))
+            .collect();
+        all.sort_by_key(|p| p.0);
+        all
+    }
     None => COMPILED.to_vec(),
 });
 
@@ -176,6 +183,24 @@ impl Loader for Standard {
 #[cfg(all(test, feature = "embedded"))]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg(debug_assertions)]
+    fn every_package_of_a_pinned_source_is_served_beside_the_checkouts() {
+        for root in LIVE_SOURCES {
+            let names: Vec<String> = std::fs::read_dir(root)
+                .expect("a pinned source root")
+                .filter_map(Result::ok)
+                .filter(|e| e.path().join("Bluefile").is_file())
+                .filter_map(|e| e.file_name().into_string().ok())
+                .collect();
+            assert!(!names.is_empty(), "{root} holds no package");
+            for name in names {
+                assert!(Standard.has(&name), "{name} from {root} is not served");
+                assert!(Standard.bluefile(&name).is_some(), "{name} has no Bluefile");
+            }
+        }
+    }
 
     #[test]
     #[cfg(debug_assertions)]

@@ -807,6 +807,9 @@ in
 {
   inherit projectFor disjoint distributionOf;
 
+  embedSources = lib.concatStringsSep ":" (map (f: f.root)
+    (lib.filter (f: f ? root) (lib.attrValues (sourcesOf builtins.fetchTree (readLock ../.)))));
+
   # `blue.lib.project { src = ./.; }`: the flake outputs of a blue project,
   # for every system blue itself is built for. The runner is `packages.default`
   # and `apps.default`, and `packages.<project name>`.

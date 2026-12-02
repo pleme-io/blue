@@ -150,8 +150,7 @@ fn a_deep_fine_grained_consumer_gets_the_whole_chain_and_stops() {
 
     // Properness: the rest of the distribution must NOT come along.
     for stranger in [
-        "moji", "ongaku", "angou", "hizuke", "koubou", "suugaku", "shinsuu", "moji",
-        "ran", FACADE,
+        "moji", "ongaku", "angou", "hizuke", "koubou", "suugaku", "shinsuu", "moji", "ran", FACADE,
     ] {
         assert!(
             !got.contains(stranger),

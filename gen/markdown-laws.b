@@ -308,6 +308,51 @@ def anchors_in(text)
   map((h) -> h[:anchor], extract(parse(text), :heading))
 end
 
+@doc """
+reaches_in?: Whether a repository path reaches a file: under `at`, or, for a `bidamas/` path, under one of `roots`, the package roots the load path reads, where a bidama pinned as a source lives; a pinned bidama's heni mutations sit beside its package root, at `heni/mutations/`, where blue's gen/split.b extract puts them.
+
+    reaches_in?("/nonexistent", "bidamas/kazu/kazu.b", []) #=> false
+"""
+def reaches_in?(at, path, roots)
+  rest = drop_chars(path, 8)
+  path_exists(path_join(at, path)) or
+    starts_with?(path, "bidamas/") and
+      any?(
+        fn(r)
+          path_exists(path_join(r, rest)) or
+            starts_with?(rest, "heni/mutations/") and
+              path_exists(path_join(path_dirname(r), rest))
+        end,
+        roots
+      )
+end
+
+def reaches?(at, path)
+  reaches_in?(
+    at,
+    path,
+    filter((r) -> r != "", split(getenv("BLUE_PATH", ""), ":"))
+  )
+end
+
+test "a bidamas path reaches a file through a package root, as the load path finds a pinned bidama"
+  root = path_join(getenv("TMPDIR", "/tmp"), "markdown-laws-pinned")
+  mkdir_p(path_join(root, "kazu"))
+  write_file(path_join(root, "kazu/notes.txt"), "")
+  assert reaches_in?("/nonexistent", "bidamas/kazu/notes.txt", [root])
+  assert not reaches_in?("/nonexistent", "bidamas/kazu/gone.txt", [root])
+  assert not reaches_in?("/nonexistent", "gen/kazu/notes.txt", [root])
+  repo = path_join(getenv("TMPDIR", "/tmp"), "markdown-laws-pinned-repo")
+  mkdir_p(path_join(repo, "bidamas"))
+  mkdir_p(path_join(repo, "heni/mutations"))
+  write_file(path_join(repo, "heni/mutations/kazu.json"), "{}")
+  assert reaches_in?(
+    "/nonexistent",
+    "bidamas/heni/mutations/kazu.json",
+    [path_join(repo, "bidamas")]
+  )
+end
+
 def link_failure(at, inputs, page, link)
   target = link[:target]
   file = before_first(target, "#")
@@ -324,7 +369,7 @@ def link_failure(at, inputs, page, link)
     nil
   elsif not member?(top, inputs)
     "#{where}: `#{target}` leads into `#{top}`, which this check does not read; list `#{top}` in the inputs of check(\"markdown-laws\", …)"
-  elsif not path_exists(path)
+  elsif not reaches?(at, rel)
     "#{where}: `#{target}` reaches no file"
   elsif anchor != "" and
       ends_with?(path, ".md") and
@@ -646,7 +691,7 @@ def evidence_failures(at, inputs, pages)
         [
           "#{where}: `#{path}` leads into `#{top}`, which this check does not read; list `#{top}` in the inputs of check(\"markdown-laws\", …)"
         ]
-      elsif not path_exists(path_join(at, path))
+      elsif not reaches?(at, path)
         ["#{where}: `#{path}` is cited by a ✅ or ⏳ row and reaches no file"]
       else
         []

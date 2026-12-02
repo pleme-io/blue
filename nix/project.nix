@@ -293,6 +293,7 @@ let
       refusedSources = lib.filterAttrs (_: f: f ? refused) fetched;
 
       common = { inherit blue bidamas tools; };
+      sourceRoots = map (f: "${f.root}") (lib.filter (f: f ? root) (lib.attrValues fetched));
 
       runner = bl.mkBlueWithBidamas { inherit blue bidamas tools name; bin = name; };
 
@@ -329,6 +330,7 @@ let
         (g: spec: lib.nameValuePair "generated-${g}" (bl.mkGenerated (common // {
           name = "generated-${g}";
           program = programFile spec.program;
+          inherit sourceRoots;
         } // lib.optionalAttrs ((spec.inputs or [ ]) != [ ]) {
           root = inputsRoot "generated-${g}" spec.inputs;
         })))
@@ -671,7 +673,7 @@ let
             '';
       };
 
-      testCheck = cn: c: extra: bl.mkTestCheck (common // { name = cn; file = programFile c.file; }
+      testCheck = cn: c: extra: bl.mkTestCheck (common // { name = cn; file = programFile c.file; inherit sourceRoots; }
         // lib.optionalAttrs ((c.inputs or [ ]) != [ ]) { root = inputsRoot "check-${cn}" c.inputs; }
         // extra);
 

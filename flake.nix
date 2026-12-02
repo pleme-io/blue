@@ -846,7 +846,7 @@
           # Every rule being ratcheted in (`blue_lang_check::RULES`'
           # `ratchet`) measures EXACTLY its row's count over the repository:
           # a new violation, or progress the row has not recorded, is red.
-          namespace-census = pkgs.runCommand "namespace-census" { } ''
+          namespace-census = pkgs.runCommand "namespace-census" { pins = (import ./nix/project.nix { inherit lib; }).embedSources; } ''
             ${blue}/bin/blue census ${./.} > $out
           '';
 

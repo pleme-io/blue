@@ -103,12 +103,13 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
   resolve:
+    if: ${{ vars.BLUE_LAND_RESOLVE == 'on' }}
     uses: pleme-io/substrate/.github/workflows/runner-resolve.yml@main
 
   fast-forward:
     needs: [resolve, ci, ship, prose]
-    if: ${{ !cancelled() && needs.resolve.result == 'success' && (needs.ci.result == 'success' || needs.ship.result == 'success' || needs.prose.result == 'success') }}
-    runs-on: ${{ needs.resolve.outputs.runner }}
+    if: ${{ !cancelled() && (needs.resolve.result == 'success' || needs.resolve.result == 'skipped') && (needs.ci.result == 'success' || needs.ship.result == 'success' || needs.prose.result == 'success') }}
+    runs-on: ${{ needs.resolve.outputs.runner || 'pleme-public-build' }}
     permissions:
       contents: write
       actions: write

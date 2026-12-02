@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:4290926990b1d6427a293cacbee5ed95606e714f5b3c2d8707cb6494f3b7faee",
+  "bluefile_b3": "b3:fed5591682d3ce49299e760d00af5ef9bef4e49e22285aa26e9d8b1646eae6d5",
   "manifest": {
     "schema": 1,
     "name": "zenbu",
@@ -36,7 +36,6 @@
       "kakehashi": "^0.1.0",
       "kansuu": "^0.1.0",
       "kazu": "^0.1.0",
-      "keiyu": "^0.1.0",
       "khipu": "^0.1.0",
       "kikaigo": "^0.1.0",
       "kitei": "^0.1.0",
@@ -44,7 +43,6 @@
       "kodou": "^0.1.0",
       "koubou": "^0.1.0",
       "kousei": "^0.1.0",
-      "koutei": "^0.1.0",
       "kueri": "^0.1.0",
       "kurasuta": "^0.1.0",
       "kuzushi": "^0.1.0",
@@ -78,7 +76,6 @@
       "ugoki": "^0.1.0",
       "ukai": "^0.1.0",
       "umu": "^0.1.0",
-      "utsushi": "^0.1.0",
       "yomi": "^0.1.0"
     },
     "when": "anytime",

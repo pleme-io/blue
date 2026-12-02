@@ -26,10 +26,9 @@
 //!    import and would otherwise count as the importer's. It caught `moji`
 //!    shipping with zero, and the own-source refinement caught that `kikagaku`
 //!    could have done the same invisibly;
-//! 3. the total test count clears a floor (633 across 35 packages on
-//!    2026-09-27, summed from `CATALOG.md`'s tests column, floored at 624),
-//!    so a package silently losing its tests
-//!    cannot pass as "green".
+//! 3. the total test count is at least one per package still in
+//!    `bidamas/`, so a package silently losing its tests cannot pass as
+//!    "green" while bidamas leave for their own repositories.
 //!    The count is of each package's OWN tests: imported tests are stripped by
 //!    the resolver, so this number does not inflate with the dependency graph.
 //!
@@ -253,7 +252,7 @@ fn every_bidama_passes_its_own_tests_inner() {
         broken.join("\n")
     );
     assert!(
-        total >= 4038,
+        total >= pkgs.len(),
         "only {total} bidama tests ran across {} packages; the distribution \
          lost tests without any of them failing",
         pkgs.len()

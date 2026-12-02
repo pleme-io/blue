@@ -1,13 +1,26 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:992dd5f609de9db840d904f76e8c345562a6f083db186eb75b7ae6c288d2d75e",
+  "bluefile_b3": "b3:749e3fa19afd82374917fba604bac589eb907ea9451d0fae503c7ce6df37a7a1",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
     "version": "1.0.0",
     "needs": {},
     "when": "anytime",
-    "sources": {},
+    "sources": {
+      "bidama-henkan": {
+        "url": "github:pleme-io/bidama-henkan",
+        "dir": "bidamas"
+      },
+      "bidama-nezame": {
+        "url": "github:pleme-io/bidama-nezame",
+        "dir": "bidamas"
+      },
+      "bidama-seimei": {
+        "url": "github:pleme-io/bidama-seimei",
+        "dir": "bidamas"
+      }
+    },
     "packages": [
       "bidamas"
     ],
@@ -621,5 +634,24 @@
       }
     }
   },
-  "sources": {}
+  "sources": {
+    "bidama-henkan": {
+      "url": "github:pleme-io/bidama-henkan",
+      "rev": "c1f5d956e90e8fad8166d5dbccd11584302b2b68",
+      "narHash": "sha256-/ErerM+F5+we/47xEWhL9SbhJYS3ugPbuvXVBCDRHTg=",
+      "storePath": "/nix/store/4j19qqibmdn28gbq5n9wsdl7rmijaran-source"
+    },
+    "bidama-nezame": {
+      "url": "github:pleme-io/bidama-nezame",
+      "rev": "4ff389993855fa1992c10adb6f38ff8920b6ba23",
+      "narHash": "sha256-4uyN6usdZ0+z/1TGXlf9t1LC29Gc74eSGhbS1F5M0Jc=",
+      "storePath": "/nix/store/mpa7759c6ifhzgkbl3ymrjijvg06d11j-source"
+    },
+    "bidama-seimei": {
+      "url": "github:pleme-io/bidama-seimei",
+      "rev": "b88d2bb7ebd1cf90452dbae421c2d81fa84ac6cb",
+      "narHash": "sha256-VT/vt12SBarMP0gyCsTDgNAdC/wYlPguQvhCaNAFkWc=",
+      "storePath": "/nix/store/np3vxmzc9k2zymx0szcmn94bf1q2739i-source"
+    }
+  }
 }

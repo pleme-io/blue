@@ -73,7 +73,6 @@ use("hannou")
 use("hashiru")
 # waive B0016: zenbu is the facade, and depending on it means depending on heni
 use("heni")
-use("henkan")
 use("hikisuu")
 use("hizuke", [:is_leap])
 use("hon")
@@ -104,7 +103,6 @@ use("maakuappu")
 use("mitoshi")
 use("moji", [:empty])
 use("mokuroku", [:md_cell])
-use("nezame", [:expired])
 # waive B0016: zenbu is the facade, and depending on it means depending on okite
 use("okite")
 use("ongaku", [:major_triad])
@@ -114,7 +112,6 @@ use("ronri", [:every])
 use("sabi")
 use("saishikou")
 use("seikika", [:root])
-use("seimei", [:life_step])
 use("settei")
 use("shinchoku")
 use("shinsatsu")
@@ -186,7 +183,6 @@ test "every bidama in the distribution answers through this one import"
   assert take_ints(42, 100, 5) == take_ints(42, 100, 5)
   assert koubou::rittai::z([1, 2, 3]) == 3
   assert mitoshi::rogu::levels == %i[debug info warn error]
-  assert expired(%w[a b], 1) == ["a"]
   assert switch_of("R4") == "BLUE_FOLD=off"
   assert size([1, 2, 3]) == 3
   assert every((v) -> v > 0, [1, 2, 3]) == true
@@ -196,7 +192,6 @@ test "every bidama in the distribution answers through this one import"
   assert root("a") != root(:a)
   assert gaisou::pair_key("B0002", "B0001") == "B0001|B0002"
   assert umu::value_or(umu::from_nil(nil), 7) == 7
-  assert life_step([[0, 0], [0, 0]]) == [[0, 0], [0, 0]]
   assert to_hex(255) == "ff"
   assert age_s(3_600_000) == "1h0m"
   assert hash_message("") ==
@@ -267,7 +262,6 @@ test "every bidama in the distribution answers through this one import"
   assert chozou::sutoriimu::api("s", "INFO") == "$JS.API.STREAM.INFO.s"
   assert ibuki::classify({state: :merge}) == :strand
   assert kodou::be32(258) == [0, 0, 1, 2]
-  assert henkan::language("ir", [["ret", 1]])[:name] == "ir"
   assert kuzushi::head_is?(read_forms("(f 1)")[0], "f")
   assert kikaigo::imm8?(127) and not kikaigo::imm8?(128)
   assert hashiru::PROGRAMS[1][1] == 42

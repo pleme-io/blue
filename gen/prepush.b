@@ -9,6 +9,8 @@ use(
   %i[blue_exe duration_text show_step status_of stderr_of stdout_of]
 )
 
+use("shuugou", [:difference])
+
 use("tesuto", %i[fresh_dir needs_blue])
 
 @doc """
@@ -510,17 +512,6 @@ def off_tier(root)
 end
 
 @doc """
-on_tier: The gates whose checks a land builds: a gate whose check sits in a
-tier that is off is left out, since `checks` no longer holds it.
-
-    on_tier(["docs", "docs-receipt"], ["docs-receipt"]) #=> ["docs"]
-    on_tier(["docs"], []) #=> ["docs"]
-"""
-def on_tier(chosen, off)
-  reject((g) -> member?(g, off), chosen)
-end
-
-@doc """
 tier_output: The flake output that holds a check: `assurance` while its tier is
 off, else `checks`.
 
@@ -574,7 +565,10 @@ def answer_scope(words)
     end
     write_stdout(
       join(
-        map((g) -> ".#checks.#{words[1]}.#{g}", on_tier(chosen, off_tier("."))),
+        map(
+          (g) -> ".#checks.#{words[1]}.#{g}",
+          difference(chosen, off_tier("."))
+        ),
         " "
       )
     )
@@ -2202,10 +2196,10 @@ test "a land builds no gate whose check sits in the assurance tier while it is o
   gates = first_gates(locked_manifest)
   assert member?("docs-receipt", gates)
   off = off_tier_of({"enable" => false, "checks" => ["docs-receipt"]})
-  assert not member?("docs-receipt", on_tier(gates, off))
-  assert count(on_tier(gates, off)) == count(gates) - 1
+  assert not member?("docs-receipt", difference(gates, off))
+  assert count(difference(gates, off)) == count(gates) - 1
   on = off_tier_of({"enable" => true, "checks" => ["docs-receipt"]})
-  assert on_tier(gates, on) == gates
+  assert difference(gates, on) == gates
   assert tier_output("test-beside", ["test-beside"]) == "assurance"
   assert tier_output("test-beside", on) == "checks"
 end

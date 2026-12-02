@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:ba66d27b3886071f5ebec4919c5ab67c443a24a9608a2dae18f0d189710bcccf",
+  "bluefile_b3": "b3:4290926990b1d6427a293cacbee5ed95606e714f5b3c2d8707cb6494f3b7faee",
   "manifest": {
     "schema": 1,
     "name": "zenbu",
@@ -24,7 +24,6 @@
       "hannou": "^0.1.0",
       "hashiru": "^0.1.0",
       "heni": "^0.1.0",
-      "henkan": "^0.1.0",
       "hikisuu": "^0.1.0",
       "hizuke": "^0.1.0",
       "hon": "^0.1.0",
@@ -54,7 +53,6 @@
       "mitoshi": "^0.1.0",
       "moji": "^0.1.0",
       "mokuroku": "^0.1.0",
-      "nezame": "^0.1.0",
       "okite": "^0.1.0",
       "ongaku": "^0.1.0",
       "ran": "^0.1.0",
@@ -63,7 +61,6 @@
       "sabi": "^0.1.0",
       "saishikou": "^0.1.0",
       "seikika": "^0.1.0",
-      "seimei": "^0.1.0",
       "settei": "^0.1.0",
       "shinchoku": "^0.1.0",
       "shinsatsu": "^0.1.0",

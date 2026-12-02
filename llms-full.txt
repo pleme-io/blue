@@ -257,7 +257,7 @@ rendered:
 <details>
 <summary>Every bidama, with the purpose its <code>@moduledoc</code> states</summary>
 
-78 packages, 6949 definitions, 2453 tests.
+75 packages, 6881 definitions, 2403 tests.
 
 - [angou](bidamas/CATALOG.md#angou) (暗号) — number theory and the classical ciphers built on it.
 - [baito](bidamas/CATALOG.md#baito) (バイト) — bytes as data: integers at a declared width and order, and record layouts that say where each field sits.
@@ -277,7 +277,6 @@ rendered:
 - [hannou](bidamas/CATALOG.md#hannou) (反応) — a turn's reactions, declared once and rendered as the `hooks` table of guardrail's config: a `mark` reaction on UserPromptSubmit records the turn start, a `sound` reaction on Stop plays a file when the turn ran long enough.
 - [hashiru](bidamas/CATALOG.md#hashiru) (走る) — blue code that runs: kuzushi's A-normal form compiled to x86-64 instructions (kikaigo) inside a static executable (erufu), with no other language in the path (docs/PURE-BLUE.md B3).
 - [heni](bidamas/CATALOG.md#heni) (変異) — mutation testing for a blue package: each mutation changes one literal in a fresh copy of the package, runs its tests, and must make them fail.
-- [henkan](bidamas/CATALOG.md#henkan) (変換) — a nanopass library: a compiler written as many small passes, each a rewrite between two declared languages.
 - [hikisuu](bidamas/CATALOG.md#hikisuu) (引数) — command-line arguments: one declared spec is parsed into a record, rendered as help, and answered as shell completion.
 - [hizuke](bidamas/CATALOG.md#hizuke) (日付) — the proleptic Gregorian calendar, as arithmetic.
 - [hon](bidamas/CATALOG.md#hon) (本) — a project's book: its pages, each of one Diátaxis kind, rendered into the files a reader or an agent opens.
@@ -307,7 +306,6 @@ rendered:
 - [mitoshi](bidamas/CATALOG.md#mitoshi) (見通し, a clear view ahead) — what a running program shows of itself.
 - [moji](bidamas/CATALOG.md#moji) (文字) — strings.
 - [mokuroku](bidamas/CATALOG.md#mokuroku) (目録): the catalogue of what every bidama on a BLUE_PATH provides.
-- [nezame](bidamas/CATALOG.md#nezame) (寝覚め) — waking up: how a machine came back, read after the fact.
 - [okite](bidamas/CATALOG.md#okite) (掟) — blue's decisions, each enforced by laws written in blue.
 - [ongaku](bidamas/CATALOG.md#ongaku) (音楽) — twelve-tone music theory, as arithmetic on semitones.
 - [ran](bidamas/CATALOG.md#ran) (乱) — deterministic pseudo-randomness.
@@ -316,7 +314,6 @@ rendered:
 - [sabi](bidamas/CATALOG.md#sabi) (錆): Rust source from blue data.
 - [saishikou](bidamas/CATALOG.md#saishikou) (再試行) — retrying a step that can fail for a moment.
 - [seikika](bidamas/CATALOG.md#seikika) (正規化) — canonicalization: one byte form for every blue value, and the root that names it.
-- [seimei](bidamas/CATALOG.md#seimei) (生命) — cellular automata: elementary rules, and Life.
 - [settei](bidamas/CATALOG.md#settei) (設定) — configuration, blue's shikumi: a program's core model of knobs grouped by concern, settled from the defaults, then ~/.config/<app>/<app>.yaml (or <APP>_CONFIG), then <APP>_<GROUP>__<KEY> in the environment, then flags, each value read by its knob's type and a bad one refused for its key alone.
 - [shinchoku](bidamas/CATALOG.md#shinchoku) (進捗) — progress: operational probes that judge by progress over a window, never by one reading.
 - [shinsatsu](bidamas/CATALOG.md#shinsatsu) (診察) — the credential doctor: a provider, the failure classes its credential helper can show, and for each class a diagnosis, the remediation steps and a verify step.

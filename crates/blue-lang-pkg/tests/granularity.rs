@@ -150,7 +150,7 @@ fn a_deep_fine_grained_consumer_gets_the_whole_chain_and_stops() {
 
     // Properness: the rest of the distribution must NOT come along.
     for stranger in [
-        "moji", "ongaku", "seimei", "angou", "hizuke", "koubou", "suugaku", "shinsuu", "moji",
+        "moji", "ongaku", "angou", "hizuke", "koubou", "suugaku", "shinsuu", "moji",
         "ran", FACADE,
     ] {
         assert!(
@@ -210,7 +210,7 @@ fn the_two_granularities_are_measurably_different() {
     let only_via_facade: BTreeSet<String> = facade.difference(&fine).cloned().collect();
     // Named, not counted. Each of these is a package a `needs("retsu")`
     // consumer must NOT be paying for.
-    for withheld in ["moji", "suugaku", "ongaku", "seimei", "hizuke", "angou"] {
+    for withheld in ["moji", "suugaku", "ongaku", "hizuke", "angou"] {
         assert!(
             only_via_facade.contains(withheld),
             "{withheld} must arrive with the facade and NOT with {FINE_SHALLOW}; \

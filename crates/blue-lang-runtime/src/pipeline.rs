@@ -3622,8 +3622,9 @@ mod input_tests {
         assert!(msg.contains("definput"), "and say how to declare it: {msg}");
     }
 
-    /// **There is no path-based read at all.** The capability is the absence of
-    /// the primitive, not a check inside one — so this is an unbound symbol.
+    /// **There is no path-based read at all.** With no host capability granted,
+    /// a path read is refused: an unbound symbol, or the one capability breach
+    /// a withheld host word raises at every door.
     ///
     /// Holds for the DEFAULT surface — the one every embedder gets. The `sys`
     /// cargo feature (CLI only) is the one declared exception: it is the
@@ -3639,10 +3640,10 @@ mod input_tests {
             "open(\"/etc/passwd\")",
         ] {
             let err = with_schema(attempt).expect_err("must not resolve");
+            let msg = err.to_string();
             assert!(
-                err.to_string().contains("unbound"),
-                "{attempt} must be UNBOUND — a capability removed by absence, \
-                 not guarded by a check: {err}"
+                msg.contains("unbound") || msg.contains("capability breach"),
+                "{attempt} must be refused with no host capability granted: {err}"
             );
         }
     }

@@ -440,6 +440,12 @@
       engine = import ./nix/project.nix { inherit lib; };
       systems = lib.attrNames base.packages;
       pkgsFor = system: nixpkgs.legacyPackages.${system};
+      rustTestsFor = system: import ./nix/rust-tests.nix {
+        inherit lib substrate;
+        pkgs = pkgsFor system;
+        root = ./.;
+        embedSources = (import ./nix/project.nix { inherit lib; }).embedSources;
+      };
       blueFor = system: base.packages.${system}.default;
       # substrate's image builders (mkPackageImage, mkDistrolessImage,
       # hardenedBases) for a Linux system: what a Bluefile `image(...)` lowers
@@ -655,6 +661,7 @@
               tree-sitter-blue = treeSitterBlueFor (pkgsFor system);
               blue-appliance = applianceFor system;
               blue-component = componentFor system;
+              rust-tests = (rustTestsFor system).all;
             }))
       ) base.packages;
 
@@ -674,7 +681,7 @@
             assert lib.assertMsg (unledgered == [ ]) "flake.nix declares the gates ${lib.concatStringsSep ", " unledgered} outside the Bluefile: declare each as a check row, or record it under its class in nix/hand-gates.nix, a ledger that only shrinks";
             hand;
         in
-        engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" existing repository.${system}.checks) repository.${system}.postMergeChecks) (builtins.removeAttrs repository.${system}.assuranceChecks (lib.attrNames repository.${system}.checks))) native.${system}.checks) (outsideBluefile ({
+        engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" existing repository.${system}.checks) repository.${system}.postMergeChecks) (builtins.removeAttrs repository.${system}.assuranceChecks (lib.attrNames repository.${system}.checks))) native.${system}.checks) (outsideBluefile ((rustTestsFor system).checks // {
           # Every .b file in the repository is in the one layout; each file
           # that is not is named. `mkBidama` holds each package the same way,
           # so this is the rest of the tree: specs, generators, fixtures.

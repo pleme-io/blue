@@ -47,9 +47,31 @@ suite on a version tag.
 
     quick["ship"]["runner"] #=> "pleme-public-build"
     quick["suite"]["on"] #=> "tag"
+    quick["rust"]["tests"] #=> "nix"
 """
 def quick()
-  {"ship" => {"runner" => "pleme-public-build"}, "suite" => {"on" => "tag"}}
+  {
+    "ship" => {"runner" => "pleme-public-build"},
+    "suite" => {"on" => "tag"},
+    "rust" => {"tests" => "nix"}
+  }
+end
+
+@doc """
+cargo_test_input: Whether the check job runs `cargo test`: never while the
+tiers build Rust's tests as nix checks (`rust.tests` is "nix", one
+`rust-test-<crate>` check per member, cached in the store), and as the proof
+decides while they say "cargo".
+
+    cargo_test_input(quick) #=> "false"
+    cargo_test_input({"rust" => {"tests" => "cargo"}}) #=> "${{ needs.blue.outputs.proven != 'true' || needs.blue.outputs.test-args != '' }}"
+"""
+def cargo_test_input(tiers)
+  if (tiers["rust"] or {})["tests"] == "cargo"
+    "${{ needs.blue.outputs.proven != 'true' || needs.blue.outputs.test-args != '' }}"
+  else
+    "false"
+  end
 end
 
 @doc """
@@ -252,7 +274,7 @@ def check_job(tiers)
       "test-args" => "${{ needs.blue.outputs.test-args || '#{whole_suite}' }}",
       "runner" => runs_on(tiers),
       "test-runner" => runs_on(tiers),
-      "cargo-test" => "${{ needs.blue.outputs.proven != 'true' || needs.blue.outputs.test-args != '' }}",
+      "cargo-test" => cargo_test_input(tiers),
       "closure-artifact" => "blue-closure",
       "flake-check-shards" => "${{ fromJSON(vars.BLUE_FLAKE_CHECK_SHARDS || '10') }}",
       "flake-check-plan" => "${{ vars.BLUE_FLAKE_CHECK_PLAN || 'weighted' }}"
@@ -545,11 +567,12 @@ test "a proven commit still runs cargo test over the crates its proof leaves out
     "gen/proof.b -- --test-args \"$proven\" \"$GITHUB_REF_NAME\""
   )
   assert step["env"]["BLUE_LAND_SKIP_HELD"] == "${{ vars.BLUE_LAND_SKIP_HELD }}"
-  with = check_job(quick)["with"]
-  assert with["test-args"] ==
+  cargo = check_job(assoc(quick, "rust", {"tests" => "cargo"}))["with"]
+  assert cargo["test-args"] ==
     "${{ needs.blue.outputs.test-args || '--workspace --no-fail-fast' }}"
-  assert with["cargo-test"] ==
+  assert cargo["cargo-test"] ==
     "${{ needs.blue.outputs.proven != 'true' || needs.blue.outputs.test-args != '' }}"
+  assert check_job(quick)["with"]["cargo-test"] == "false"
 end
 
 test "a proof step whose crate list fails on a proven commit still runs the whole suite, never none"

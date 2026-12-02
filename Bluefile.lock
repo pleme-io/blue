@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:5e7beed635175a629e68a75798b33a310363fdfaef6f46104d2c6bdc1718d7e6",
+  "bluefile_b3": "b3:c920553e2d68dc8811a9e03823a2439f795b916383568f6b96334164a5993c06",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -485,6 +485,7 @@
           "gen/proof.b",
           "flake.nix",
           "nix/project.nix",
+          "nix/ship-tier.json",
           "crates/blue-lang-pkg/tests",
           "crates/blue-lang-kiwari/tests"
         ],

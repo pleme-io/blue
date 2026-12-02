@@ -27,13 +27,39 @@ end
 suite_words: The command a proof stands for: the whole workspace suite but the
 unproven crates, the run the operator makes before every land.
 
-    first(suite_words) #=> "env"
+    first(suite_words_for("cargo")) #=> "env"
 """
 def suite_words()
-  append(
-    %w[env CARGO_BUILD_JOBS=8 nix develop -c cargo test --workspace],
-    flat_map(unproven, (c) -> ["--exclude", c])
-  )
+  suite_words_for(rust_tests)
+end
+
+@doc """
+rust_tests: How the tiers build Rust's tests (`nix/ship-tier.json`,
+`rust.tests`): "nix", each member a `rust-test-<crate>` check cached in the
+store, or "cargo", the workspace suite in the dev shell.
+"""
+def rust_tests()
+  path = path_join(getenv("GEN_ROOT", "."), "nix/ship-tier.json")
+  json_read(read_file(path))["rust"]["tests"]
+end
+
+@doc """
+suite_words_for: The suite a proof stands for, by how the tiers build Rust's
+tests: every `rust-test-<crate>` check through nix, or the workspace suite but
+the unproven crates under cargo.
+
+    suite_words_for("nix") #=> ["nix", "build", "--no-link", ".#rust-tests"]
+    first(suite_words_for("cargo")) #=> "env"
+"""
+def suite_words_for(mode)
+  if mode == "cargo"
+    append(
+      %w[env CARGO_BUILD_JOBS=8 nix develop -c cargo test --workspace],
+      flat_map(unproven, (c) -> ["--exclude", c])
+    )
+  else
+    ["nix", "build", "--no-link", ".#rust-tests"]
+  end
 end
 
 @doc """
@@ -120,11 +146,24 @@ end
 
 @doc """
 suite_command: The command a proof stands for, as one line of text.
-
-    suite_command #=> "CARGO_BUILD_JOBS=8 nix develop -c cargo test --workspace --exclude blue-lang-wasm"
 """
 def suite_command()
-  join(drop(1, suite_words), " ")
+  command_of(suite_words)
+end
+
+@doc """
+command_of: A suite's words as one line, without the `env` that only carries
+its variables.
+
+    command_of(suite_words_for("cargo")) #=> "CARGO_BUILD_JOBS=8 nix develop -c cargo test --workspace --exclude blue-lang-wasm"
+    command_of(suite_words_for("nix")) #=> "nix build --no-link .#rust-tests"
+"""
+def command_of(words)
+  if first(words) == "env"
+    join(drop(1, words), " ")
+  else
+    join(words, " ")
+  end
 end
 
 @doc """
@@ -243,7 +282,11 @@ def run_suite()
     say("the suite is red; no proof is written")
     exit_with(1)
   end
-  built = exec_capture(*append(suite_words, ["--no-run"]))
+  built = if rust_tests == "cargo"
+    exec_capture(*append(suite_words, ["--no-run"]))
+  else
+    exec_capture("true")
+  end
   rustc = trim(
     stdout_of(exec_capture("nix", "develop", "-c", "rustc", "--version"))
   )
@@ -358,10 +401,12 @@ end
 test "a note whose command is not the suite it stands for proves nothing"
   note = json_stringify(note_for("t", "f", "c", 165, "rustc 1.0", "now"))
   assert proof_gap(note, "t", "f", "c").nil?
-  other = replace(
-    note,
-    "--exclude blue-lang-wasm",
-    "--exclude blue-lang-wasm --exclude blue-lang-test"
+  other = json_stringify(
+    assoc(
+      note_for("t", "f", "c", 165, "rustc 1.0", "now"),
+      :command,
+      "#{suite_command} --exclude blue-lang-test"
+    )
   )
   assert other != note
   assert contains?(
@@ -378,7 +423,7 @@ test "a proven commit runs only the crates its proof does not cover, and an unpr
   assert test_args("true") == "-p blue-lang-wasm --no-fail-fast"
   assert test_args("false") == "--workspace --no-fail-fast"
   assert test_args("") == "--workspace --no-fail-fast"
-  assert suite_command ==
+  assert command_of(suite_words_for("cargo")) ==
     "CARGO_BUILD_JOBS=8 nix develop -c cargo test --workspace --exclude blue-lang-wasm"
 end
 

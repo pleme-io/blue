@@ -3,6 +3,7 @@ use("fairu", [:write_tree])
 use("mokuroku", %i[catalog_of registered_only render_markdown])
 use("retsu", %i[concat_lists first flat_map is_empty last])
 use("shisutemu", %i[blue_exe status_of stdout_of])
+use("tesuto")
 
 # regen: rewrite every file blue generates for this repository, in place.
 #
@@ -47,7 +48,55 @@ end
 
 def roots_path(packages, dir, inherited)
   own = map((p) -> path_join(dir, p), packages or [])
-  join(filter((r) -> r != nil and r != "", append(own, [inherited])), ":")
+  join(
+    filter(
+      (r) -> r != nil and r != "",
+      concat_lists(
+        append(own, [inherited]),
+        source_roots(read_file("Bluefile.lock"))
+      )
+    ),
+    ":"
+  )
+end
+
+@doc """
+source_roots: the package root of each source a Bluefile.lock pins, in its store path, so a generator reads a bidama that left bidamas/ through blue's pin of it; a pin not on this machine is fetched by its revision (nix flake prefetch), and one that cannot be is refused.
+
+    source_roots("{\"manifest\": {\"sources\": {}}, \"sources\": {}}") #=> []
+"""
+def source_roots(lock_text)
+  lock = json_parse(lock_text)
+  declared = json_get(json_get(lock, :manifest), :sources)
+  pins = json_get(lock, :sources)
+  if count(pins) == 0
+    []
+  else
+    map(
+      fn(p)
+        root = path_join(
+          json_get(p[1], :storePath),
+          json_get(json_get(declared, p[0]), :dir)
+        )
+        if not is_dir?(root)
+          exec_capture(
+            "nix",
+            "flake",
+            "prefetch",
+            "#{json_get(p[1], :url)}/#{json_get(p[1], :rev)}"
+          )
+        end
+        if not is_dir?(root)
+          raise(
+            :unpinned,
+            "#{p[0]} is pinned at #{root}, which this machine does not hold and nix flake prefetch could not fetch; run blue lock ."
+          )
+        end
+        root
+      end,
+      pins
+    )
+  end
 end
 
 # Run one generator with $GEN_OUT set to the output the lock names, so the
@@ -222,3 +271,32 @@ else
 end
 
 write_file("/dev/stderr", unlines(["regen: rewrote #{join(written, ", ")}"]))
+
+test "a generator's BLUE_PATH holds every pinned source's package root"
+  dir = temp_dir("regen-sources")
+  mkdir_p(path_join(dir, "store/bidamas"))
+  lock = json_stringify(
+    {
+      manifest: {
+        sources: {"bidama-a" => {url: "github:o/bidama-a", dir: "bidamas"}}
+      },
+      sources: {"bidama-a" => {storePath: path_join(dir, "store")}}
+    }
+  )
+  assert source_roots(lock) == [path_join(dir, "store/bidamas")]
+  gone = json_stringify(
+    {
+      manifest: {
+        sources: {"bidama-a" => {url: "github:o/bidama-a", dir: "bidamas"}}
+      },
+      sources: {
+        "bidama-a" => {
+          storePath: path_join(dir, "missing"),
+          url: "path:#{path_join(dir, "nowhere")}",
+          rev: "0"
+        }
+      }
+    }
+  )
+  assert tesuto::raises?(:unpinned, () -> source_roots(gone))
+end

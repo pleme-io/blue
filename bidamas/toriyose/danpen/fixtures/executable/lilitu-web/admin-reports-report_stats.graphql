@@ -1,7 +1,0 @@
-query ReportStats {
-    reportStats {
-      pending
-      resolved
-      total
-    }
-  }

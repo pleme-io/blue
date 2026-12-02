@@ -125,17 +125,17 @@ Higher binding power binds tighter.
 
 | name | call | arity | home | meaning |
 |---|---|---|---|---|
-| `abs` | `abs(x)` | 1 | — | Absolute value, keeping Int or Float. Also defined by `kazu` (`kazu::abs`): a file that lists it gets that one. |
+| `abs` | `abs(x)` | 1 | — | Absolute value, keeping Int or Float. |
 | `acos` | `acos(x)` | 1 | — | Arccosine; refuses x outside [-1, 1] rather than returning NaN. |
 | `asin` | `asin(x)` | 1 | — | Arcsine; refuses x outside [-1, 1] rather than returning NaN. |
 | `atan` | `atan(x)` | 1 | — | Arctangent in radians. |
 | `atan2` | `atan2(y, x)` | 2 | — | The angle of the point (x, y); y comes first. |
-| `bit_and` | `bit_and(a, b)` | 2 | — | The bits set in both Ints, over all 64 bits in two's complement. Also defined by `shinsuu` (`shinsuu::bit_and`): a file that lists it gets that one. |
-| `bit_not` | `bit_not(a)` | 1 | — | Every bit of the Int flipped: bit_not(0) is -1. Also defined by `shinsuu` (`shinsuu::bit_not`): a file that lists it gets that one. |
-| `bit_or` | `bit_or(a, b)` | 2 | — | The bits set in either Int, over all 64 bits in two's complement. Also defined by `shinsuu` (`shinsuu::bit_or`): a file that lists it gets that one. |
-| `bit_xor` | `bit_xor(a, b)` | 2 | — | The bits set in exactly one Int, over all 64 bits in two's complement. Also defined by `shinsuu` (`shinsuu::bit_xor`): a file that lists it gets that one. |
+| `bit_and` | `bit_and(a, b)` | 2 | — | The bits set in both Ints, over all 64 bits in two's complement. |
+| `bit_not` | `bit_not(a)` | 1 | — | Every bit of the Int flipped: bit_not(0) is -1. |
+| `bit_or` | `bit_or(a, b)` | 2 | — | The bits set in either Int, over all 64 bits in two's complement. |
+| `bit_xor` | `bit_xor(a, b)` | 2 | — | The bits set in exactly one Int, over all 64 bits in two's complement. |
 | `ceiling` | `ceiling(x)` | 1 | — | The smallest Int not below x. |
-| `compare` | `compare(a, b)` | 2 | — | -1, 0 or 1. Total over two numbers or two strings, which < is not; mixing them raises. Also defined by `hashiru` (`hashiru::compare`): a file that lists it gets that one. |
+| `compare` | `compare(a, b)` | 2 | — | -1, 0 or 1. Total over two numbers or two strings, which < is not; mixing them raises. |
 | `cos` | `cos(x)` | 1 | — | Cosine of x radians. |
 | `dec` | `dec(x)` | 1 | — | x - 1. |
 | `exp` | `exp(x)` | 1 | — | e to the x, a Float. |
@@ -146,14 +146,14 @@ Higher binding power binds tighter.
 | `inc` | `inc(x)` | 1 | — | x + 1. |
 | `lcm` | `lcm(xs...)` | 0+ | — | Least common multiple of the arguments. |
 | `log` | `log(x[, base])` | 1..2 | — | Natural logarithm, or log to base: log(8, 2) is 3.0. |
-| `max` | `max(x, more...)` | 1+ | — | The largest argument. Takes numbers, not a list: apply(max, xs). Also defined by `kazu` (`kazu::max`): a file that lists it gets that one. |
-| `min` | `min(x, more...)` | 1+ | — | The smallest argument. Takes numbers, not a list: apply(min, xs). Also defined by `kazu` (`kazu::min`): a file that lists it gets that one. |
+| `max` | `max(x, more...)` | 1+ | — | The largest argument. Takes numbers, not a list: apply(max, xs). |
+| `min` | `min(x, more...)` | 1+ | — | The smallest argument. Takes numbers, not a list: apply(min, xs). |
 | `mod` | `mod(a, b)` | 2 | native | Euclidean remainder, never negative; what % lowers to. |
 | `modulo` | `modulo(a, b)` | 2 | — | The same as mod. |
 | `rem` | `rem(a, b)` | 2 | — | The same as mod here: mod(-7, 3), modulo and rem are all 2. |
 | `round` | `round(x)` | 1 | — | The nearest Int, halves away from zero: round(2.5) is 3, round(-2.5) is -3. |
-| `shift_left` | `shift_left(a, n)` | 2 | — | The bits of a moved up n places, 0 to 63. Bits past the top are dropped: this word never raises on overflow. Also defined by `shinsuu` (`shinsuu::shift_left`): a file that lists it gets that one. |
-| `shift_right` | `shift_right(a, n)` | 2 | — | The bits of a moved down n places, 0 to 63, the sign copied in from the top. Also defined by `shinsuu` (`shinsuu::shift_right`): a file that lists it gets that one. |
+| `shift_left` | `shift_left(a, n)` | 2 | — | The bits of a moved up n places, 0 to 63. Bits past the top are dropped: this word never raises on overflow. |
+| `shift_right` | `shift_right(a, n)` | 2 | — | The bits of a moved down n places, 0 to 63, the sign copied in from the top. |
 | `shift_right_logical` | `shift_right_logical(a, n)` | 2 | — | The bits of a moved down n places, 0 to 63, zeros moved in from the top. |
 | `sin` | `sin(x)` | 1 | — | Sine of x radians. |
 | `sqrt` | `sqrt(x)` | 1 | — | Square root, always a Float: sqrt(16) is 4.0, and 4.0 == 4. |
@@ -161,7 +161,7 @@ Higher binding power binds tighter.
 | `to_float` | `to_float(x)` | 1 | — | A Float from a number or a numeric string. |
 | `to_int` | `to_int(x)` | 1 | — | An Int from a string or a number, truncating a Float; nil for text that is not an integer ("3.7" too). |
 | `to_int!` | `to_int!(x)` | 1 | — | Like to_int, but raises instead of returning nil. |
-| `truncate` | `truncate(x)` | 1 | — | The Int part of x, toward zero: truncate(-3.7) is -3. Also defined by `moji` (`moji::truncate`): a file that lists it gets that one. |
+| `truncate` | `truncate(x)` | 1 | — | The Int part of x, toward zero: truncate(-3.7) is -3. |
 | `unsigned_div` | `unsigned_div(a, b)` | 2 | — | The whole quotient of a and b, each read as an unsigned 64-bit value. A zero divisor raises :zero_division. |
 | `unsigned_less?` | `unsigned_less?(a, b)` | 2 | — | Whether a is below b, each read as an unsigned 64-bit value: unsigned_less?(1, -1) is true. |
 | `unsigned_mod` | `unsigned_mod(a, b)` | 2 | — | The remainder of a and b, each read as an unsigned 64-bit value. A zero divisor raises :zero_division. |
@@ -192,7 +192,7 @@ Higher binding power binds tighter.
 | `text_index` | `text_index(s, sub, from)` | 3 | — | The character index of the first sub in s starting at or after from, or -1. One linear pass; moji's char_index wraps it. |
 | `text_last_index` | `text_last_index(s, sub, from)` | 3 | — | The character index of the last sub in s starting at or before from, or -1. One linear pass. |
 | `to_s` | `to_s(x)` | 1 | native | Text for any value (okite D0005, D0006): nil is "", 1.0 is "1.0", a list or map its blue literal, a keyword its name. |
-| `trim` | `trim(s[, opts])` | 1..2 | — | The string without leading and trailing whitespace. opts: side: :both (default), :start or :end; chars: the characters to cut instead of whitespace. An unknown option raises :bad_option. Also defined by `moji` (`moji::trim`): a file that lists it gets that one. |
+| `trim` | `trim(s[, opts])` | 1..2 | — | The string without leading and trailing whitespace. opts: side: :both (default), :start or :end; chars: the characters to cut instead of whitespace. An unknown option raises :bad_option. |
 | `unlines` | `unlines(xs)` | 1 | — | The elements' text, each followed by a newline: text that ends in a line break (B0065). |
 | `upcase` | `upcase(s)` | 1 | — | The string in upper case. Raises on nil. |
 
@@ -208,30 +208,30 @@ Higher binding power binds tighter.
 | `count` | `count(x)` | 1 | — | The number of elements; 0 for nil. |
 | `distinct` | `distinct(xs)` | 1 | — | The elements with repeats removed, first occurrence kept, compared with ==. |
 | `drop` | `drop(n, xs)` | 2 | native | All but the first n. The COUNT comes first. |
-| `first` | `first(xs)` | 1 | native | The first element; raises on []. retsu's first answers nil. Also defined by `retsu` (`retsu::first`): a file that lists it gets that one. |
+| `first` | `first(xs)` | 1 | native | The first element; raises on []. retsu's first answers nil. |
 | `flatten` | `flatten(xs)` | 1 | — | Every nested list spliced in, to any depth. |
 | `fourth` | `fourth(xs)` | 1 | — | The fourth element; raises when there is none. |
-| `frequencies` | `frequencies(xs)` | 1 | — | A map from each element to how many times it occurs. Also defined by `shuugou` (`shuugou::frequencies`): a file that lists it gets that one. |
-| `interleave` | `interleave(xs, ys)` | 2 | — | [x1, y1, x2, y2, …], as long as the shorter list allows. Also defined by `retsu` (`retsu::interleave`): a file that lists it gets that one. |
+| `frequencies` | `frequencies(xs)` | 1 | — | A map from each element to how many times it occurs. |
+| `interleave` | `interleave(xs, ys)` | 2 | — | [x1, y1, x2, y2, …], as long as the shorter list allows. |
 | `intersperse` | `intersperse(sep, xs)` | 2 | — | xs with sep between each pair. The SEPARATOR comes first. |
-| `iterate` | `iterate(f, x, n)` | 3 | — | [x, f(x), f(f(x)), …], n elements. Also defined by `kaaneru` (`kaaneru::iterate`): a file that lists it gets that one. |
-| `last` | `last(xs)` | 1 | — | The last element; raises on []. retsu's last answers nil. Also defined by `retsu` (`retsu::last`): a file that lists it gets that one. |
+| `iterate` | `iterate(f, x, n)` | 3 | — | [x, f(x), f(f(x)), …], n elements. |
+| `last` | `last(xs)` | 1 | — | The last element; raises on []. retsu's last answers nil. |
 | `length` | `length(seq)` | 1 | native | The length of a list or string. Raises on nil: retsu's size(xs) is total. |
-| `list` | `list(xs...)` | any | native | A list of the arguments. Written [a, b]. Also defined by `gitto` (`gitto::list`): a file that lists it gets that one. |
+| `list` | `list(xs...)` | any | native | A list of the arguments. Written [a, b]. |
 | `member?` | `member?(x, xs)` | 2 | — | Whether some element == x. The ELEMENT comes first. |
 | `next` | `next(xs)` | 1 | — | All but the first; raises on []. |
 | `nth` | `nth(i, xs)` | 2 | native | The element at index i, from 0; nil past either end. The INDEX comes first. |
-| `partition` | `partition(f, xs)` | 2 | — | [kept, rejected]: the elements f accepts, then the rest. Also defined by `retsu` (`retsu::partition`): a file that lists it gets that one. |
+| `partition` | `partition(f, xs)` | 2 | — | [kept, rejected]: the elements f accepts, then the rest. |
 | `position` | `position(x, xs)` | 2 | — | The index of the first element == x, or -1. |
 | `range` | `range(a[, b][, step])` | 1..3 | — | Ints from a up to but not including b by step; range(n) is 0 to n - 1. Native, so any length is safe. |
 | `repeatedly` | `repeatedly(f, n)` | 2 | — | A list of n calls to the zero-argument function f. The FUNCTION comes first. |
-| `rest` | `rest(xs)` | 1 | native | All but the first; raises on []. retsu's rest answers []. Also defined by `retsu` (`retsu::rest`): a file that lists it gets that one. |
-| `reverse` | `reverse(seq)` | 1 | native | The list or string backwards. Raises on nil. Also defined by `gurafu` (`gurafu::reverse`): a file that lists it gets that one. |
+| `rest` | `rest(xs)` | 1 | native | All but the first; raises on []. retsu's rest answers []. |
+| `reverse` | `reverse(seq)` | 1 | native | The list or string backwards. Raises on nil. |
 | `second` | `second(xs)` | 1 | — | The second element; raises when there is none. |
 | `sort_keyed` | `sort_keyed(key, xs)` | 2 | — | A stable sort by key(x), under compare's rules; native, so safe at any length. Mixed key kinds raise. |
-| `take` | `take(n, xs)` | 2 | — | The first n elements, or all of them. The COUNT comes first. Also defined by `kodou` (`kodou::take`): a file that lists it gets that one. |
+| `take` | `take(n, xs)` | 2 | — | The first n elements, or all of them. The COUNT comes first. |
 | `third` | `third(xs)` | 1 | — | The third element; raises when there is none. |
-| `zip` | `zip(xs, ys)` | 2 | — | [[x1, y1], [x2, y2], …], as long as the shorter list. Also defined by `retsu` (`retsu::zip`), `umu` (`umu::zip`): a file that lists it gets that one. |
+| `zip` | `zip(xs, ys)` | 2 | — | [[x1, y1], [x2, y2], …], as long as the shorter list. |
 
 ### Maps
 
@@ -241,9 +241,9 @@ Higher binding power binds tighter.
 | `bury` | `bury(tree, keys..., value)` | 2+ | — | A new tree with value at the path of keys, every missing level made as a map. Refuses with :bad_path when a value on the way is neither nil, a map nor a list, so data is never replaced silently; a list index may be one past the end; bury(tree, value) is value. |
 | `dig` | `dig(tree, keys...)` | 1+ | — | The value at the path of keys through nested maps and lists, or nil at the first step that is absent or cannot be entered. A list takes an Int index, negative from the end; dig(tree) is tree. |
 | `dissoc` | `dissoc(m, k)` | 2 | — | A new map without k; unchanged when k is absent. |
-| `get` | `get(m, k)` | 2 | native | The value at key k, or nil. Raises on nil and on a list. Also defined by `gitto` (`gitto::get`): a file that lists it gets that one. |
-| `map_entries` | `map_entries(m)` | 1 | — | Every [key, value] pair of a map, ordered by key, total over every key kind: nil, then false and true, then numbers by value (an Int before an equal Float, NaN last), then strings, symbols and keywords, each by its text; [] for nil. Also defined by `yomi` (`yomi::map_entries`): a file that lists it gets that one. |
-| `record_fields` | `record_fields(r)` | 1 | — | A record's fields as a plain map, without its name: the map a service writes when its JSON carries no name. Anything but a record raises. Also defined by `yomi` (`yomi::record_fields`): a file that lists it gets that one. |
+| `get` | `get(m, k)` | 2 | native | The value at key k, or nil. Raises on nil and on a list. |
+| `map_entries` | `map_entries(m)` | 1 | — | Every [key, value] pair of a map, ordered by key, total over every key kind: nil, then false and true, then numbers by value (an Int before an equal Float, NaN last), then strings, symbols and keywords, each by its text; [] for nil. |
+| `record_fields` | `record_fields(r)` | 1 | — | A record's fields as a plain map, without its name: the map a service writes when its JSON carries no name. Anything but a record raises. |
 | `record_name` | `record_name(v)` | 1 | — | The name a record carries, `pkg::point` for one a bidama declares; nil for any other value. |
 | `zipmap` | `zipmap(keys, values)` | 2 | — | A map pairing keys with values, as long as the shorter list. |
 
@@ -251,19 +251,19 @@ Higher binding power binds tighter.
 
 | name | call | arity | home | meaning |
 |---|---|---|---|---|
-| `create` | `create(store, key, value, more...)` | 3+ | — | Add a new entry, refusing to overwrite; in_space("gitto", repo) makes a branch or tag. Also defined by `gitto` (`gitto::create`): a file that lists it gets that one. |
-| `delete` | `delete(store, key, more...)` | 2+ | — | Make an entry absent; absent counts as done. A plain map goes to jisho; in_space("gitto", repo) deletes a branch or tag. Also defined by `gitto` (`gitto::delete`), `jisho` (`jisho::delete`): a file that lists it gets that one. |
-| `diff` | `diff(a, b, more...)` | 2+ | — | The differences between two values as change records, by the space of a: diff(in_space("gitto", repo), from, to) compares two refs. Also defined by `gitto` (`gitto::diff`), `settei` (`settei::diff`): a file that lists it gets that one. |
-| `exists?` | `exists?(subject, more...)` | 1+ | — | Whether the subject is there; in_space("gitto", repo) asks about a ref. Also defined by `gitto` (`gitto::exists?`): a file that lists it gets that one. |
-| `has?` | `has?(store, key, more...)` | 2+ | — | Whether the key is present. A plain map goes to jisho. Also defined by `jisho` (`jisho::has?`), `kueri` (`kueri::has?`), `settei` (`settei::has?`): a file that lists it gets that one. |
+| `create` | `create(store, key, value, more...)` | 3+ | — | Add a new entry, refusing to overwrite; in_space("gitto", repo) makes a branch or tag. |
+| `delete` | `delete(store, key, more...)` | 2+ | — | Make an entry absent; absent counts as done. A plain map goes to jisho; in_space("gitto", repo) deletes a branch or tag. |
+| `diff` | `diff(a, b, more...)` | 2+ | — | The differences between two values as change records, by the space of a: diff(in_space("gitto", repo), from, to) compares two refs. |
+| `exists?` | `exists?(subject, more...)` | 1+ | — | Whether the subject is there; in_space("gitto", repo) asks about a ref. |
+| `has?` | `has?(store, key, more...)` | 2+ | — | Whether the key is present. A plain map goes to jisho. |
 | `in_space` | `in_space(space, value)` | 2 | — | The value as a subject of a space: {space: s, of: value}. Master verbs call the space's handler with the value itself. A value already in another space raises :usage. |
-| `info` | `info(subject, more...)` | 1+ | — | The current state of the subject as a record: in_space("gitto", repo) is the repository's state. Also defined by `gitto` (`gitto::info`): a file that lists it gets that one. |
-| `need` | `need(store, key, more...)` | 2+ | — | One entry, raising :not_found when absent. A plain map goes to jisho. Also defined by `jisho` (`jisho::need`), `settei` (`settei::need`): a file that lists it gets that one. |
-| `put` | `put(store, key, value, more...)` | 3+ | — | Create or replace an entry; a plain map goes to jisho, which returns a new map. Also defined by `ibuki` (`ibuki::put`), `jisho` (`jisho::put`): a file that lists it gets that one. |
-| `read` | `read(source, more...)` | 1+ | — | The whole content of a source, by the source's space: in_space("gitto", repo) reads a file at a ref. Raises :usage when no space owns the subject or the space has no handler. Also defined by `deeta` (`deeta::read`), `gitto` (`gitto::read`), `khipu` (`khipu::read`), `settei` (`settei::read`): a file that lists it gets that one. |
+| `info` | `info(subject, more...)` | 1+ | — | The current state of the subject as a record: in_space("gitto", repo) is the repository's state. |
+| `need` | `need(store, key, more...)` | 2+ | — | One entry, raising :not_found when absent. A plain map goes to jisho. |
+| `put` | `put(store, key, value, more...)` | 3+ | — | Create or replace an entry; a plain map goes to jisho, which returns a new map. |
+| `read` | `read(source, more...)` | 1+ | — | The whole content of a source, by the source's space: in_space("gitto", repo) reads a file at a ref. Raises :usage when no space owns the subject or the space has no handler. |
 | `space_for` | `space_for(kind, space)` | 2 | — | Name the space that owns untagged values of a kind: :map, :list, :string, :int, :float, :bool, :keyword or :function. A kind already owned by another space raises :usage. |
 | `space_of` | `space_of(value)` | 1 | — | The space a master verb would dispatch the value to (its tag, else the owner of its kind), or nil. |
-| `update` | `update(store, key, f, more...)` | 3+ | — | Replace an entry with f of the old value; raises :not_found when absent. A plain map goes to jisho. Also defined by `jisho` (`jisho::update`): a file that lists it gets that one. |
+| `update` | `update(store, key, f, more...)` | 3+ | — | Replace an entry with f of the old value; raises :not_found when absent. A plain map goes to jisho. |
 | `verb_for` | `verb_for(space, verb, f)` | 3 | — | Register f as the handler of a master verb for a space. The verb is one of read, need, has?, put, update, delete, create, diff, info, exists?; another name raises :usage. Registering again replaces. Spaces call it at the top of their bidama. |
 
 ### Functions
@@ -273,30 +273,30 @@ Higher binding power binds tighter.
 | `any?` | `any?(f, xs)` | 2 | native | Whether f accepts some element; false for []. |
 | `apply` | `apply(f, args..., xs)` | 2+ | — | Call f with the elements of the last list as its arguments. With f a name it is written as a splat, max(*xs) (B0042); apply stays for a function computed by an expression. |
 | `comp` | `comp(f, g)` | 2 | — | The function x -> f(g(x)). |
-| `compose` | `compose(fs...)` | 0+ | — | Right to left: compose(f, g)(x) is f(g(x)). Also defined by `kansuu` (`kansuu::compose`): a file that lists it gets that one. |
+| `compose` | `compose(fs...)` | 0+ | — | Right to left: compose(f, g)(x) is f(g(x)). |
 | `const` | `const(x)` | 1 | — | A function that ignores its argument and returns x. |
 | `decorate` | `decorate(f, keys-and-values...)` | 1+ | — | f with metadata attached; it still calls as f. |
 | `def_hash` | `def_hash(f)` | 1 | — | The engine's identity of the definition f is bound under, as b3: and 64 hex digits: the hash of its resolved tree and @doc, with each definition it names by that one's hash, so it changes exactly when f or anything f reaches changes, never on a rename. It is the def_hash that run's crash traces and receipts name for f. Nil for a function no definition binds (a lambda, a builtin) and in a door that identifies no program (a session, an appliance); blue run, test, profile and trace identify theirs. Reads no host state; raises unless f is a function. |
 | `every?` | `every?(f, xs)` | 2 | native | Whether f accepts every element; true for []. |
-| `filter` | `filter(f, xs)` | 2 | native | The elements f accepts. The FUNCTION comes first. Also defined by `umu` (`umu::filter`): a file that lists it gets that one. |
-| `find` | `find(xs, f)` | 2 | — | The first element f accepts, or nil. The COLLECTION comes first; nil is the empty list. find(f, xs) is still answered, because tatara-lisp's state machines and buses call it so. Also defined by `maakuappu` (`maakuappu::find`): a file that lists it gets that one. |
-| `flat_map` | `flat_map(xs, f)` | 2 | — | f applied to each element, the lists it returns joined in order (one level); f may return nil for none. The COLLECTION comes first. Also defined by `retsu` (`retsu::flat_map`): a file that lists it gets that one. |
-| `flip` | `flip(f)` | 1 | — | f with its two arguments swapped. Also defined by `kansuu` (`kansuu::flip`): a file that lists it gets that one. |
+| `filter` | `filter(f, xs)` | 2 | native | The elements f accepts. The FUNCTION comes first. |
+| `find` | `find(xs, f)` | 2 | — | The first element f accepts, or nil. The COLLECTION comes first; nil is the empty list. find(f, xs) is still answered, because tatara-lisp's state machines and buses call it so. |
+| `flat_map` | `flat_map(xs, f)` | 2 | — | f applied to each element, the lists it returns joined in order (one level); f may return nil for none. The COLLECTION comes first. |
+| `flip` | `flip(f)` | 1 | — | f with its two arguments swapped. |
 | `foldl` | `foldl(f, init, xs)` | 3 | — | reduce with an init: f(acc, x) from the left. |
 | `foldr` | `foldr(f, init, xs)` | 3 | — | Fold from the right: f(x, acc). |
-| `group_by` | `group_by(xs, f)` | 2 | — | A map from f(x) to the list of the elements with that key, each list in order. The key must be a scalar. The COLLECTION comes first. Also defined by `shuugou` (`shuugou::group_by`): a file that lists it gets that one. |
-| `identity` | `identity(x)` | 1 | — | x. Also defined by `kansuu` (`kansuu::identity`): a file that lists it gets that one. |
-| `juxt` | `juxt(fs...)` | 0+ | — | The function x -> [f(x), g(x), …]. Also defined by `kansuu` (`kansuu::juxt`): a file that lists it gets that one. |
-| `map` | `map(f, xs, more...)` | 2+ | native | f applied to each element; with two lists, f(x, y) pairwise. The FUNCTION comes first. nil maps to []. Also defined by `umu` (`umu::map`): a file that lists it gets that one. |
+| `group_by` | `group_by(xs, f)` | 2 | — | A map from f(x) to the list of the elements with that key, each list in order. The key must be a scalar. The COLLECTION comes first. |
+| `identity` | `identity(x)` | 1 | — | x. |
+| `juxt` | `juxt(fs...)` | 0+ | — | The function x -> [f(x), g(x), …]. |
+| `map` | `map(f, xs, more...)` | 2+ | native | f applied to each element; with two lists, f(x, y) pairwise. The FUNCTION comes first. nil maps to []. |
 | `memoize` | `memoize(f)` | 1 | — | f, remembering each argument's answer. |
 | `par_map` | `par_map(f, xs)` | 2 | — | map(f, xs), on the project's schedulers when the work pays: the first call, timed, prices the rest, and the rest runs apart when it saves more than twice what a worker costs to start. f must only compute; it and each element travel as a spawned process's do, the slices are joined in order, so the answer is map's. A callback or element that cannot travel, or a worker that raises, maps on this thread, which raises the error map raises. blue run --timings counts each parallel map. |
 | `partial` | `partial(f, args...)` | 1+ | — | f with its first arguments fixed: partial(f, 1)(2) is f(1, 2). |
-| `pipe` | `pipe(fs...)` | 0+ | — | Left to right: pipe(f, g)(x) is g(f(x)). Also defined by `kansuu` (`kansuu::pipe`): a file that lists it gets that one. |
+| `pipe` | `pipe(fs...)` | 0+ | — | Left to right: pipe(f, g)(x) is g(f(x)). |
 | `reduce` | `reduce(f, [init, ]xs)` | 2..3 | native | Fold from the left: reduce(fn(acc, x) … end, 0, xs). Without init, the first element is the start. |
-| `remove` | `remove(f, xs)` | 2 | — | The elements f rejects. Also defined by `shuugou` (`shuugou::remove`): a file that lists it gets that one. |
-| `some` | `some(f, xs)` | 2 | — | true when f accepts an element, else nil (not false). Also defined by `umu` (`umu::some`): a file that lists it gets that one. |
+| `remove` | `remove(f, xs)` | 2 | — | The elements f rejects. |
+| `some` | `some(f, xs)` | 2 | — | true when f accepts an element, else nil (not false). |
 | `suspends` | `suspends(f)` | 1 | — | Declares that f may suspend: it reaches receive, sleep_for, sleep_until or net_wait, directly or through what it calls. A restricted file must declare each definition that does (A-colour, B0101); one with no parameters is declared as suspends(fn() f end). Nil; raises unless f is a function. |
-| `tap` | `tap(f, x)` | 2 | — | Call f(x) for its effect and return x. Also defined by `kansuu` (`kansuu::tap`): a file that lists it gets that one. |
+| `tap` | `tap(f, x)` | 2 | — | Call f(x) for its effect and return x. |
 | `visit` | `visit(f, x)` | 2 | — | f(x). |
 | `volatile` | `volatile(f)` | 1 | — | Declares that f must run on every call: neither f nor any definition reaching it is answered from the call memo. Nil; raises unless f is a function. |
 
@@ -304,12 +304,12 @@ Higher binding power binds tighter.
 
 | name | call | arity | home | meaning |
 |---|---|---|---|---|
-| `atom?` | `atom?(x)` | 1 | — | Whether x is a scalar rather than a list; false for nil. Also defined by `kuzushi` (`kuzushi::atom?`): a file that lists it gets that one. |
+| `atom?` | `atom?(x)` | 1 | — | Whether x is a scalar rather than a list; false for nil. |
 | `bool?` | `bool?(x)` | 1 | — | The same as boolean?, which is how it is written (B0036). |
 | `boolean?` | `boolean?(x)` | 1 | native | Whether x is true or false. |
 | `cast` | `cast(type, x)` | 2 | — | x checked against, or narrowed to, the type a keyword names: cast(:float, 5) is 5.0. Type first. |
 | `chan?` | `chan?(x)` | 1 | — | Whether x is a channel. |
-| `empty?` | `empty?(xs)` | 1 | — | Whether xs is nil or has no elements. Also defined by `jisho` (`jisho::empty?`): a file that lists it gets that one. |
+| `empty?` | `empty?(xs)` | 1 | — | Whether xs is nil or has no elements. |
 | `eq?` | `eq?(a, b)` | 2 | — | Identity: true for the same keyword or string, false for two equal lists. Use ==. |
 | `equal?` | `equal?(a, b)` | 2 | native | Structural equality; what == lowers to. |
 | `even?` | `even?(n)` | 1 | — | Whether n is even. |
@@ -317,7 +317,7 @@ Higher binding power binds tighter.
 | `foreign?` | `foreign?(x)` | 1 | — | Whether x is an opaque value a host handed in. |
 | `go?` | `go?(x)` | 1 | — | Whether x is a fiber. |
 | `integer?` | `integer?(x)` | 1 | native | Whether x is an Int; integer?(1.0) is false. |
-| `is?` | `is?(x, type)` | 2 | — | Whether x has the type named by a keyword: is?(5, :int). Value first. Also defined by `yomi` (`yomi::is?`): a file that lists it gets that one. |
+| `is?` | `is?(x, type)` | 2 | — | Whether x has the type named by a keyword: is?(5, :int). Value first. |
 | `keyword?` | `keyword?(x)` | 1 | native | Whether x is a keyword such as :done. |
 | `list?` | `list?(x)` | 1 | native | Whether x is a list. nil is not one: list?(nil) is false (okite D0010). |
 | `map?` | `map?(x)` | 1 | — | Whether x is a map. A parsed JSON object is not one. |
@@ -330,7 +330,7 @@ Higher binding power binds tighter.
 | `positive?` | `positive?(n)` | 1 | — | Whether n > 0. |
 | `procedure?` | `procedure?(x)` | 1 | — | Whether x can be called. |
 | `promise?` | `promise?(x)` | 1 | — | Whether x is a delayed value. |
-| `some?` | `some?(x)` | 1 | — | Whether x is not nil. Also defined by `umu` (`umu::some?`): a file that lists it gets that one. |
+| `some?` | `some?(x)` | 1 | — | Whether x is not nil. |
 | `string?` | `string?(x)` | 1 | native | Whether x is a string. |
 | `symbol?` | `symbol?(x)` | 1 | — | Whether x is a Lisp symbol; false for keywords. |
 | `the` | `the(type, x)` | 2 | — | x, after asserting its type: the(:int, 5). Type first. |
@@ -575,7 +575,7 @@ Higher binding power binds tighter.
 
 | name | call | arity | home | meaning |
 |---|---|---|---|---|
-| `cycle` | `cycle(xs)` | 1 | — | A tatara-lisp lazy sequence repeating xs. blue's list words do not force it: take(2, cycle(xs)) is not a plain list. Also defined by `gurafu` (`gurafu::cycle`): a file that lists it gets that one. |
+| `cycle` | `cycle(xs)` | 1 | — | A tatara-lisp lazy sequence repeating xs. blue's list words do not force it: take(2, cycle(xs)) is not a plain list. |
 | `force` | `force(p)` | 1 | — | The value of a promise, computed once; a non-promise is returned as is. |
 | `realize` | `realize(lazy)` | 1 | — | A finite tatara-lisp lazy sequence forced into a list. On anything built from cycle it does not terminate. |
 
@@ -583,7 +583,7 @@ Higher binding power binds tighter.
 
 | name | call | arity | home | meaning |
 |---|---|---|---|---|
-| `cell` | `cell(v)` | 1 | — | A cell holding v: the one value that changes in place. Read it with cell_get, replace its content with cell_put. A cell is local to the process that made it. Also defined by `hashiru` (`hashiru::cell`): a file that lists it gets that one. |
+| `cell` | `cell(v)` | 1 | — | A cell holding v: the one value that changes in place. Read it with cell_get, replace its content with cell_put. A cell is local to the process that made it. |
 | `cell?` | `cell?(x)` | 1 | — | Whether x is a cell. |
 | `cell_get` | `cell_get(c)` | 1 | — | The value a cell holds. |
 | `cell_put` | `cell_put(c, v)` | 2 | — | Replace a cell's content with v; the answer is v. |
@@ -604,20 +604,20 @@ Higher binding power binds tighter.
 | `accept` | `accept(wire, timeout_ms)` | 2 | — | Resume a process another node evicted to this wire: waits at most timeout_ms (0 only checks) for every frame of one blue-image, checks it hashes to its name, starts it here with the same code, state or frames, scheduling class and waiting messages, a server's dispatch_steps met with this node's bound, and returns its new pid; nil when no whole image came. A plain process goes on inside the receive it moved at, its functions rebuilt from its code, and its tape starts with the entries it made before the move, so a crash trace of it here replays from its start (blue replay refuses one whose carried entries are not the ones that came); on a held node its mailbox journal and host-call count start from the ones it brought, so its crash trace and receipt here count both nodes, and a server's receipt begins at the input root it brought (blue replay and blue receipt verify refuse a cut or edited carried part by name); an image with no tape, from an older blue or a tape past its bound, starts a tape marked truncated. A supervised process arrives under a one_for_one supervisor of its own, which restarts it as its old one would. A frame of the image that is malformed, or an image whose bytes hash to another name, raises :decode_error. Frames this node cannot resume (a native function it does not register, code its blue compiles to another chunk) are refused by name and nothing is admitted; the process has already left the node it came from. Other Tide frames stay in the inbox for tide_next. An accepted process runs under this node's frame, never more. Needs the comm_scavenger capability. |
 | `after` | `after(ms, msg[, pid])` | 2..3 | native | Deliver a copy of msg to pid (this process when omitted) ms from now on the node clock; returns the timer's number. Timers fire in the order of their times, and timers with one time in the order they were set. |
 | `alive?` | `alive?(pid)` | 1 | native | true while pid is running or waiting. |
-| `children` | `children(sup)` | 1 | native | The pids a supervisor started, in order. Also defined by `maakuappu` (`maakuappu::children`): a file that lists it gets that one. |
+| `children` | `children(sup)` | 1 | native | The pids a supervisor started, in order. |
 | `context` | `context` | 0 | — | What this process inherits and passes to every process it spawns: {clock: :virtual or :real, deadline: the node time or nil}. |
 | `deadline` | `deadline(t, f)` | 2 | — | f(), which must finish by the node time t: every wait inside it, and in every process it spawns, raises :timeout at t, and f returning after t raises :timeout too. A nested deadline only narrows. Only the program narrows its deadline today; a process holds the one it was spawned under. |
 | `defmigrate` | `defmigrate(target, new_fn[, transform])` | 2..3 | — | Swap the code of process target, or of every process running that function, at its next boundary without dropping its mailbox; a server's state becomes transform(state). A migration that raises leaves the old code running. Returns [[pid, :ok or [:error, why]], …]. |
 | `demonitor` | `demonitor(ref)` | 1 | native | Stop a monitor; true. |
 | `evict` | `evict(pid, wire, peer)` | 3 | — | Move process pid off this node at its next message boundary: a server between two messages, with its code, state and its own dispatch_steps, and from a held node its mailbox journal, its count of host calls and the root of the state its incarnation began with, so its crash trace and receipt on the peer cover the whole incarnation; a plain process (spawn) parked at receive, with its code and its VM frames, so its locals, the closures it holds and the cells they share go on where they were, what is left of a receive timeout, and its tape, so a crash on the peer replays from its start; from a held node also its mailbox journal and its count of host calls, so its crash trace and receipt there count both nodes (a tape, or a server's journal, the send ring cannot hold stays behind with the rest of its account, and the process moves without it). Its scheduling class and waiting messages go too; a plain process still running stops at its next receive and takes nothing more here. They become a blue-image, queued as Tide frames for peer (host:port) on wire, and the process leaves the node: its monitors get [:down, ref, pid, :evicted], and each linked process, which must trap exits, gets [:exit, pid, :evicted] and is linked no more. A supervised process's supervisor drops it, and the image carries its restart: on the peer it runs under a one_for_one supervisor of its own that restarts it as its old one would (a server from the state its old one began it with, a plain process from its code), its restarts so far counted against the same max_restarts. tide_release sends the frames at the pace the program allows; accept on the peer's wire resumes it. Returns {image: "b3:…", frames:, bytes:}. Only the program evicts, since it waits for the boundary. Refused by name, and the process keeps running here: the program itself (the door runs it on the tree-walker, not on a VM this node holds), a supervisor, a plain process whose frames hold a value with no data form (a host handle, a promise, a tree-walker closure) or run code a migration replaced, a linked process whose partner does not trap exits, and an image the send ring has no room for. Needs the comm_scavenger capability. |
 | `exit` | `exit(pid, reason)` | 2 | native | Send pid an exit signal: it ends with reason unless it traps exits (:normal ends nothing, :kill cannot be trapped). exit(self, r) raises. |
-| `link` | `link(pid)` | 1 | native | Link to pid: an abnormal exit of either ends the other. false when pid is not alive. Also defined by `kikaigo` (`kikaigo::link`), `kodou` (`kodou::link`): a file that lists it gets that one. |
+| `link` | `link(pid)` | 1 | native | Link to pid: an abnormal exit of either ends the other. false when pid is not alive. |
 | `monitor` | `monitor(pid)` | 1 | native | Watch pid and return a ref; its exit arrives as [:down, ref, pid, reason] ([:down, ref, pid, :noproc] if it is gone). |
 | `node_time` | `node_time` | 0 | native | Milliseconds on this node's clock. Under blue test the clock is virtual: it starts at 0 and moves only when every process waits, jumping to the next deadline. Under blue run it is the wall clock since the node started. |
 | `receive` | `receive([pattern][, timeout_ms][, on_timeout])` | 0..3 | — | The oldest message matching pattern (:_ matches anything, a list or map matches by shape), waiting for one. After timeout_ms, on_timeout (default nil). Waiting forever with no possible sender raises a deadlock. |
 | `remaining` | `remaining` | 0 | — | Milliseconds left before this process's deadline, or nil when it holds none. |
 | `self` | `self` | 0 | native | This process's pid. The program itself is 0. |
-| `send` | `send(pid, msg)` | 2 | native | Copy msg into pid's mailbox and return msg. A function or handle is refused; a send to a process that has exited is dropped. Also defined by `yomi` (`yomi::send`): a file that lists it gets that one. |
+| `send` | `send(pid, msg)` | 2 | native | Copy msg into pid's mailbox and return msg. A function or handle is refused; a send to a process that has exited is dropped. |
 | `sleep_for` | `sleep_for(ms)` | 1 | native | Wait ms on the node clock without holding the node: a process parks, the program runs the other processes meanwhile. Raises :timeout at the deadline this process holds, when that comes first. |
 | `sleep_until` | `sleep_until(t)` | 1 | native | sleep_for, to the node time t (milliseconds). |
 | `spawn` | `spawn(f[, args][, opts])` | 1..3 | native | Start a process running f(args...) and return its pid. f's code and copies of the data it reaches go with it; a host handle does not, so open it inside. Processes run while the program waits (receive); the program ends when it does. opts {scheduling: :normal \| :idle}: :normal (the default) changes nothing; :idle runs each of its slices on a thread the OS gives its lowest priority (nice 19 on Linux, the background band on darwin), apart from the node: the node runs its other processes while that thread waits for a core, and the process still acts only while the program waits. A host with no such class raises :unsupported. :realtime, the class the OS never preempts, raises :permission_denied: the OS gives it only to a privileged process. |

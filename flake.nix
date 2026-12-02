@@ -875,8 +875,8 @@
               nameOf = p: (builtins.parseDrvName (lib.removePrefix "bidama-" (builtins.substring 33 (-1) (baseNameOf (builtins.unsafeDiscardStringContext p))))).name;
               reach = c: lib.sort lib.lessThan (map nameOf checksOf.${c}.passthru.test.bluePath.paths);
               want = {
-                bidama-test-kazu = [ "kazu" ];
-                bidama-test-retsu = [ "kazu" "retsu" ];
+                bidama-test-todokede-empresa = [ "deeta" "jisho" "junjo" "kansuu" "kazu" "kousei" "kyohi" "moji" "retsu" "ronri" "shinsuu" "shuugou" "todokede" ];
+                bidama-test-ukai = [ "deeta" "fairu" "hadome" "hikisuu" "jisho" "junjo" "kansuu" "kazu" "kousei" "kyohi" "moji" "retsu" "ronri" "settei" "shisutemu" "shuugou" "tesuto" "ukai" ];
               };
               wrong = lib.filterAttrs (c: w: reach c != w) want;
             in

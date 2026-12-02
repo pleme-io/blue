@@ -286,70 +286,11 @@ rendered:
 <details>
 <summary>Every bidama, with the purpose its <code>@moduledoc</code> states</summary>
 
-63 packages, 6524 definitions, 2198 tests.
+4 packages, 485 definitions, 134 tests.
 
-- [angou](bidamas/CATALOG.md#angou) (暗号) — number theory and the classical ciphers built on it.
-- [baito](bidamas/CATALOG.md#baito) (バイト) — bytes as data: integers at a declared width and order, and record layouts that say where each field sits.
-- [bunsho](bidamas/CATALOG.md#bunsho) (文書) — Markdown as a first-class value: `.md` text parsed into one typed tree whose node kinds are the ones CommonMark, GitHub Flavored Markdown and mdast agree on, the tree rendered back in one canonical formatting, and the tree read by node, by kind and by section.
-- [burauza](bidamas/CATALOG.md#burauza) (ブラウザ) — the browser: what a blue page needs from the browser, generated.
-- [chozou](bidamas/CATALOG.md#chozou) (貯蔵, storage) — what a service keeps and reads back.
-- [deeta](bidamas/CATALOG.md#deeta) (データ) — JSON data, read safely.
-- [eigyou](bidamas/CATALOG.md#eigyou) (営業, open for business) — what a running service answers, guards and reports.
-- [fairu](bidamas/CATALOG.md#fairu) (ファイル) — files: paths and the files they name.
-- [fuuin](bidamas/CATALOG.md#fuuin) (封印) — k-of-n threshold signing: a group whose key no one share holds, signed by any k of its n shares in two rounds, RFC 9591 FROST over Ed25519.
-- [gaisou](bidamas/CATALOG.md#gaisou) (外挿) — obligation extrapolation: relations between obligations, and candidate obligations, mined from evidence.
-- [gamen](bidamas/CATALOG.md#gamen) (画面) — screen: what a program shows, as values: colors and themes, UI trees rendered to HTML, and styled text, tables and trees on the terminal.
-- [gitto](bidamas/CATALOG.md#gitto) (ギット) — git, as verbs: a repository read as commits, refs, branches and files, and written by commit, fetch, merge, push and clone.
-- [gurafu](bidamas/CATALOG.md#gurafu) (グラフ) — directed graphs as values: build them, ask them, order them.
-- [hadome](bidamas/CATALOG.md#hadome) (歯止め) — a baseline ratchet: recorded debt may shrink or hold, never grow.
-- [hashiru](bidamas/CATALOG.md#hashiru) (走る) — blue code that runs: kuzushi's A-normal form compiled to x86-64 instructions (kikaigo) inside a static executable (erufu), with no other language in the path (docs/PURE-BLUE.md B3).
 - [heni](bidamas/CATALOG.md#heni) (変異) — mutation testing for a blue package: each mutation changes one literal in a fresh copy of the package, runs its tests, and must make them fail.
-- [hikisuu](bidamas/CATALOG.md#hikisuu) (引数) — command-line arguments: one declared spec is parsed into a record, rendered as help, and answered as shell completion.
-- [hizuke](bidamas/CATALOG.md#hizuke) (日付) — the proleptic Gregorian calendar, as arithmetic.
-- [hon](bidamas/CATALOG.md#hon) (本) — a project's book: its pages, each of one Diátaxis kind, rendered into the files a reader or an agent opens.
-- [ibuki](bidamas/CATALOG.md#ibuki) (息吹) — the plane an app docks into, as pure decisions: the five structural classes and a docking check over the reach `blue lock` measured, the Flash channel's token bucket, the Tide channel's LEDBAT controller, and a Strand, a last-writer-wins map whose every transition is a hash-linked record of its input and output roots.
-- [isshou](bidamas/CATALOG.md#isshou) (一生, a lifetime) — what a thing goes through, recorded and read back.
-- [jisho](bidamas/CATALOG.md#jisho) (辞書) — dictionaries: maps as values, read and changed by key, each change a new map.
-- [junjo](bidamas/CATALOG.md#junjo) (順序) — ordering: sorting, searching, selection.
-- [junni](bidamas/CATALOG.md#junni) — the pure words of blue's full-text index (the subject of the `sakuin` verb space, docs/verbs): text analyzed into tokens, documents inverted into postings, and a question's terms ranked by BM25 over them.
-- [kaaneru](bidamas/CATALOG.md#kaaneru) (カーネル) — the Linux kernel, spoken from blue: maps, programs, links and ring buffers over `bpf(2)`, with every struct a `baito` layout and no C library in the path.
-- [kakehashi](bidamas/CATALOG.md#kakehashi) (架け橋, a bridge) — blue speaks Nix, Nix runs blue, and a rebuild does only the work that changed.
-- [kansuu](bidamas/CATALOG.md#kansuu) (関数) — functions about functions.
-- [kazu](bidamas/CATALOG.md#kazu) (数) — numbers.
-- [khipu](bidamas/CATALOG.md#khipu) — blue's knowledge graph (docs/KHIPU.md): RDF terms as a closed sum, quads, and N-Triples and N-Quads read and written.
-- [kikaigo](bidamas/CATALOG.md#kikaigo) (機械語) — x86-64 machine code from blue: instructions as values, encoded to the bytes the CPU runs and printed as the AT&T text an assembler reads, held byte-identical to llvm-mc (docs/PURE-BLUE.md B2).
-- [kitei](bidamas/CATALOG.md#kitei) (既定) — defaults: the registry of the rules by which blue picks a default from a fact it holds.
-- [kiwari](bidamas/CATALOG.md#kiwari) (木割): one grammar spec, every syntax artifact emitted from it.
-- [kodou](bidamas/CATALOG.md#kodou) (鼓動) — the dual-pulse wire: a Flash channel paced by ibuki's token bucket and a Tide channel paced by ibuki's LEDBAT controller from the one-way delay each acknowledgement measures, over one UDP socket the host frames (0x02 Flash, 0x01 Tide); and the gossip of crash proofs on it: an alert on Flash, the artifact on Tide when a peer asks for it, verified by its content hash and kept in kensa's `kensa-immunity.v1` file.
-- [koubou](bidamas/CATALOG.md#koubou) (工房, workshop) — shapes made, measured and cut.
-- [kousei](bidamas/CATALOG.md#kousei) (構成) — a system composed entry by entry: each entry checked, configured off, tuned or refused alone, then judged into what stands.
-- [kueri](bidamas/CATALOG.md#kueri) (クエリ) — queries: analysis is authored in blue, and SQL is only the rendered bridge to DuckDB.
-- [kuzushi](bidamas/CATALOG.md#kuzushi) (崩し) — blue's core forms broken down into A-normal form, and an interpreter for the result: the first level of the compiler's IR (docs/PURE-BLUE.md B1).
-- [kyohi](bidamas/CATALOG.md#kyohi) (拒否) — refusals, as data.
-- [maakuappu](bidamas/CATALOG.md#maakuappu) (マークアップ) — XML as data: a document parsed by the runtime's xml_parse (quick-xml) into element maps {name, attributes, children, text}, the queries a reader of a scanner export asks of it (children and descendants by name, attributes, text, a path of element names), and the element rendered back with every value escaped.
-- [mitoshi](bidamas/CATALOG.md#mitoshi) (見通し, a clear view ahead) — what a running program shows of itself.
-- [moji](bidamas/CATALOG.md#moji) (文字) — strings.
-- [mokuroku](bidamas/CATALOG.md#mokuroku) (目録): the catalogue of what every bidama on a BLUE_PATH provides.
-- [okite](bidamas/CATALOG.md#okite) (掟) — blue's decisions, each enforced by laws written in blue.
-- [ran](bidamas/CATALOG.md#ran) (乱) — deterministic pseudo-randomness.
-- [retsu](bidamas/CATALOG.md#retsu) (列) — lists, made TOTAL.
-- [ronri](bidamas/CATALOG.md#ronri) (論理) — predicates, and the algebra over them.
-- [sabi](bidamas/CATALOG.md#sabi) (錆): Rust source from blue data.
-- [seikika](bidamas/CATALOG.md#seikika) (正規化) — canonicalization: one byte form for every blue value, and the root that names it.
-- [settei](bidamas/CATALOG.md#settei) (設定) — configuration, blue's shikumi: a program's core model of knobs grouped by concern, settled from the defaults, then ~/.config/<app>/<app>.yaml (or <APP>_CONFIG), then <APP>_<GROUP>__<KEY> in the environment, then flags, each value read by its knob's type and a bad one refused for its key alone.
-- [shinsatsu](bidamas/CATALOG.md#shinsatsu) (診察) — the credential doctor: a provider, the failure classes its credential helper can show, and for each class a diagnosis, the remediation steps and a verify step.
-- [shinsuu](bidamas/CATALOG.md#shinsuu) (進数) — base conversion and checksums.
-- [shisutemu](bidamas/CATALOG.md#shisutemu) (システム) — the system.
-- [shomei](bidamas/CATALOG.md#shomei) (署名) — signatures and hash chains: Ed25519 and BLAKE3, for real.
-- [shuugou](bidamas/CATALOG.md#shuugou) (集合) — sets, over plain lists.
-- [suugaku](bidamas/CATALOG.md#suugaku) (数学, mathematics) — numbers worked over as a discipline.
-- [tesuto](bidamas/CATALOG.md#tesuto) (テスト) — testing: errors and snapshots as assertions, and the policy that holds every definition to a test beside it.
 - [todokede](bidamas/CATALOG.md#todokede) (届出, filings) — what a person or a company declares as entries.
-- [toride](bidamas/CATALOG.md#toride) (砦) — a fort at the border: split-horizon DNS for a machine that roams between sites.
-- [toriyose](bidamas/CATALOG.md#toriyose) (取り寄せ, fetching on order) — what a frontend asks for and keeps.
 - [ukai](bidamas/CATALOG.md#ukai) (迂回) — a detour: keep an overlay VPN reaching its control plane and relays while a full-tunnel corporate VPN owns the default route.
-- [umu](bidamas/CATALOG.md#umu) (有無) — presence or absence, as a declared value: blue's Option.
-- [yomi](bidamas/CATALOG.md#yomi) (読み): blue's reader, written in blue (F1 of docs/pure-blue/front-tower-conformance.md).
 - [zenbu](bidamas/CATALOG.md#zenbu) (全部) — the whole distribution, as ONE dependency.
 
 </details>

@@ -295,7 +295,7 @@ end
 ```
 
 A bidama's `Bluefile` and lock record the packages its files use. `shelf`
-now uses `prose` and no longer uses [`retsu`](../bidamas/CATALOG.md#retsu), so the check refuses the old
+now uses `prose` and no longer uses `retsu`, so the check refuses the old
 lock and names its fixer. Run it, then run the program:
 
 ```console
@@ -338,7 +338,7 @@ service(
 check("hello", "hello.b", {stage: :ci})
 ```
 
-The program answers `GET /`. [`settei`](../bidamas/CATALOG.md#settei) reads the settings the declaration
+The program answers `GET /`. `settei` reads the settings the declaration
 gives it, and `kyuuji` serves HTTP:
 
 ```blue file=hello.b
@@ -580,7 +580,7 @@ Each part has one job:
   it.
 - `attached` loads the program onto one hook, runs a function, and takes the
   program away whatever the function does.
-- [`kaaneru::map_int`](../bidamas/CATALOG.md#kaaneru) reads a map in the kernel, with the same arguments.
+- `kaaneru::map_int` reads a map in the kernel, with the same arguments.
 
 Run the tests:
 
@@ -703,7 +703,7 @@ FAIL two and two
 ```
 
 A test that cannot run on this host says why, and the tally counts it apart from
-a pass. Here the reason is always there; [`kaaneru::kernel_absence`](../bidamas/CATALOG.md#kaaneru) gives a real one:
+a pass. Here the reason is always there; `kaaneru::kernel_absence` gives a real one:
 
 ```blue file=needs.b
 use("tesuto", [:skip_for])
@@ -1284,8 +1284,8 @@ has its own test.
 #### An error raised by kind
 
 [`raise(:kind, message)`](REFERENCE.md#errors) raises. `rescue :kind` catches only that kind.
-[`tesuto::raises?`](../bidamas/CATALOG.md#tesuto) tells a test whether a function raises a kind, and
-[`tesuto::caught`](../bidamas/CATALOG.md#tesuto) gives the test the error itself:
+`tesuto::raises?` tells a test whether a function raises a kind, and
+`tesuto::caught` gives the test the error itself:
 
 ```blue file=port.b
 use("tesuto", %i[caught raises?])
@@ -1331,7 +1331,7 @@ $ blue test port.b
 
 #### A refusal returned as data
 
-Use [`kyohi`](../bidamas/CATALOG.md#kyohi) when a caller must see every fault, not only the first. A rule
+Use `kyohi` when a caller must see every fault, not only the first. A rule
 takes the subject and returns a list of refusals, empty when the subject is
 sound. `check` runs every rule and returns every refusal. `enforce` is its
 raising form: one `:refused` error that carries the refusals as its data.
@@ -1476,7 +1476,7 @@ see, and compile for the kind that hook takes:
 | deny an operation, such as opening a file | `{lsm: "file_open"}` | `:lsm` | the LSM hook |
 | walk kernel objects | `{iter: "task"}` | `:tracing` | the iterator |
 
-[`kaaneru::hooks`](../bidamas/CATALOG.md#kaaneru) holds this table as data. Each row's kind is checked here against
+`kaaneru::hooks` holds this table as data. Each row's kind is checked here against
 it:
 
 ```blue file=hooks.b
@@ -1517,7 +1517,7 @@ $ blue test hooks.b
 2 test(s): 2 passed, 0 failed
 ```
 
-Attach with [`kaaneru::attached(compiled, spec, body)`](../bidamas/CATALOG.md#kaaneru). A spec and a kind that do
+Attach with `kaaneru::attached(compiled, spec, body)`. A spec and a kind that do
 not fit stop before any call to the kernel, on any host:
 
 ```blue file=wrong.b
@@ -1536,7 +1536,7 @@ A spec names one hook, and the refusal lists every hook when it names none or tw
 The machine runs a program of any kind that reads its packet or its own memory.
 It cannot run a kernel pointer, so a `:netfilter` program that reads the live
 `sk_buff` is tested on a real kernel. `BPF_PROG_RUN` refuses `:lsm` with
-`ENOTSUPP`, and [`kaaneru::run`](../bidamas/CATALOG.md#kaaneru) runs `:tracing` only at the kernel's test functions:
+`ENOTSUPP`, and `kaaneru::run` runs `:tracing` only at the kernel's test functions:
 a test of those kinds attaches. Which word and which hook each has run on, with
 the test that shows it, is the ledger in [KERNEL.md](KERNEL.md).
 
@@ -1747,7 +1747,7 @@ $ blue test text.b
 ```
 
 `kernel_absence` says why a host cannot load at all. A test passes it to
-[`tesuto::skip_for`](../bidamas/CATALOG.md#tesuto), so the test is skipped by name and not passed. `BLUE_TEST_SKIP=refuse` turns each skip into a
+`tesuto::skip_for`, so the test is skipped by name and not passed. `BLUE_TEST_SKIP=refuse` turns each skip into a
 failure, for a host where every test must run.
 
 

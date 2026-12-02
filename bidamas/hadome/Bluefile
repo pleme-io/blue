@@ -1,5 +1,0 @@
-package("hadome", "0.1.0")
-tier(:toolchain)
-needs("kyohi", "^0.1")
-needs("moji", "^0.1")
-needs("retsu", "^0.1")

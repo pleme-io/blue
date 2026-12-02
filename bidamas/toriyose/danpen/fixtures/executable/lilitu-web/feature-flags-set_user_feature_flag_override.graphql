@@ -1,3 +1,0 @@
-mutation SetUserFeatureFlagOverride($input: SetUserFeatureFlagOverrideInput!) {
-		setUserFeatureFlagOverride(input: $input)
-	}

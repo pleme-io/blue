@@ -1,7 +1,0 @@
-query CheckEmailVerificationStatus($email: String!) {
-    checkEmailVerificationStatus(email: $email) {
-      verified
-      verificationToken
-      verifiedAt
-    }
-  }

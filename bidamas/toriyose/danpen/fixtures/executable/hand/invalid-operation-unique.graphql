@@ -1,3 +1,0 @@
-query Hero { hero { name } }
-
-query Hero { hero { id } }

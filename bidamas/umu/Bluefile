@@ -1,3 +1,0 @@
-package("umu", "0.1.0")
-tier(:foundation)
-needs("kyohi", "^0.1")

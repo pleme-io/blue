@@ -1,3 +1,0 @@
-mutation DeleteReview($id: UUID!) {
-		deleteReview(id: $id)
-	}

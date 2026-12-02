@@ -1,7 +1,0 @@
-package("gamen", "0.1.2")
-needs("jisho", "^0.1")
-needs("kyohi", "^0.1")
-needs("moji", "^0.1")
-needs("retsu", "^0.1")
-needs("shinsuu", "^0.1")
-needs("shisutemu", "^0.1")

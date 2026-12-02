@@ -1,3 +1,0 @@
-package("kyohi", "0.1.4")
-tier(:foundation)
-needs("retsu", "^0.1")

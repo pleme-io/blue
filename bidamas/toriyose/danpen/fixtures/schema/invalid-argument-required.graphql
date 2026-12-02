@@ -1,3 +1,0 @@
-scalar Url @specifiedBy
-
-type Query { a: Url }

@@ -1,3 +1,0 @@
-query InboxUnreadCount {
-		inboxUnreadCount
-	}

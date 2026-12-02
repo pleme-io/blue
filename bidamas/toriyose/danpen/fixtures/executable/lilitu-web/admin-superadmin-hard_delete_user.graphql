@@ -1,3 +1,0 @@
-mutation HardDeleteUser($input: HardDeleteUserInput!) {
-    hardDeleteUser(input: $input)
-  }

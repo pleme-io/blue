@@ -1,4 +1,0 @@
-package("shinsatsu", "0.1.1")
-needs("hikisuu", "^0.1")
-needs("moji", "^0.1")
-needs("retsu", "^0.1")

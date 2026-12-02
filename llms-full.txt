@@ -257,13 +257,12 @@ rendered:
 <details>
 <summary>Every bidama, with the purpose its <code>@moduledoc</code> states</summary>
 
-72 packages, 6815 definitions, 2381 tests.
+67 packages, 6679 definitions, 2310 tests.
 
 - [angou](bidamas/CATALOG.md#angou) (暗号) — number theory and the classical ciphers built on it.
 - [baito](bidamas/CATALOG.md#baito) (バイト) — bytes as data: integers at a declared width and order, and record layouts that say where each field sits.
 - [bunsho](bidamas/CATALOG.md#bunsho) (文書) — Markdown as a first-class value: `.md` text parsed into one typed tree whose node kinds are the ones CommonMark, GitHub Flavored Markdown and mdast agree on, the tree rendered back in one canonical formatting, and the tree read by node, by kind and by section.
 - [burauza](bidamas/CATALOG.md#burauza) (ブラウザ) — the browser: what a blue page needs from the browser, generated.
-- [chokkan](bidamas/CATALOG.md#chokkan) (直感) — System One judgment: typed questions in, calibrated answers out.
 - [chozou](bidamas/CATALOG.md#chozou) (貯蔵, storage) — what a service keeps and reads back.
 - [deeta](bidamas/CATALOG.md#deeta) (データ) — JSON data, read safely.
 - [eigyou](bidamas/CATALOG.md#eigyou) (営業, open for business) — what a running service answers, guards and reports.
@@ -310,23 +309,19 @@ rendered:
 - [retsu](bidamas/CATALOG.md#retsu) (列) — lists, made TOTAL.
 - [ronri](bidamas/CATALOG.md#ronri) (論理) — predicates, and the algebra over them.
 - [sabi](bidamas/CATALOG.md#sabi) (錆): Rust source from blue data.
-- [saishikou](bidamas/CATALOG.md#saishikou) (再試行) — retrying a step that can fail for a moment.
 - [seikika](bidamas/CATALOG.md#seikika) (正規化) — canonicalization: one byte form for every blue value, and the root that names it.
 - [settei](bidamas/CATALOG.md#settei) (設定) — configuration, blue's shikumi: a program's core model of knobs grouped by concern, settled from the defaults, then ~/.config/<app>/<app>.yaml (or <APP>_CONFIG), then <APP>_<GROUP>__<KEY> in the environment, then flags, each value read by its knob's type and a bad one refused for its key alone.
-- [shinchoku](bidamas/CATALOG.md#shinchoku) (進捗) — progress: operational probes that judge by progress over a window, never by one reading.
 - [shinsatsu](bidamas/CATALOG.md#shinsatsu) (診察) — the credential doctor: a provider, the failure classes its credential helper can show, and for each class a diagnosis, the remediation steps and a verify step.
 - [shinsuu](bidamas/CATALOG.md#shinsuu) (進数) — base conversion and checksums.
 - [shisutemu](bidamas/CATALOG.md#shisutemu) (システム) — the system.
 - [shomei](bidamas/CATALOG.md#shomei) (署名) — signatures and hash chains: Ed25519 and BLAKE3, for real.
 - [shuugou](bidamas/CATALOG.md#shuugou) (集合) — sets, over plain lists.
-- [shuusei](bidamas/CATALOG.md#shuusei) (修正) — amending declared data: put a value at a path, delete it, merge into it, upsert a list element, and amend a keyed set of objects by judged patch entries.
 - [suugaku](bidamas/CATALOG.md#suugaku) (数学, mathematics) — numbers worked over as a discipline.
 - [tesuto](bidamas/CATALOG.md#tesuto) (テスト) — testing: errors and snapshots as assertions, and the policy that holds every definition to a test beside it.
 - [todokede](bidamas/CATALOG.md#todokede) (届出, filings) — what a person or a company declares as entries.
 - [toride](bidamas/CATALOG.md#toride) (砦) — a fort at the border: split-horizon DNS for a machine that roams between sites.
 - [toriyose](bidamas/CATALOG.md#toriyose) (取り寄せ, fetching on order) — what a frontend asks for and keeps.
 - [touroku](bidamas/CATALOG.md#touroku) (登録) — registry: a project published to and resolved from registry backends, each a rendering of the Bluefile, never its truth.
-- [ugoki](bidamas/CATALOG.md#ugoki) (動き) — motion: how a value moves over time.
 - [ukai](bidamas/CATALOG.md#ukai) (迂回) — a detour: keep an overlay VPN reaching its control plane and relays while a full-tunnel corporate VPN owns the default route.
 - [umu](bidamas/CATALOG.md#umu) (有無) — presence or absence, as a declared value: blue's Option.
 - [yomi](bidamas/CATALOG.md#yomi) (読み): blue's reader, written in blue (F1 of docs/pure-blue/front-tower-conformance.md).

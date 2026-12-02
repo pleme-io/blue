@@ -1749,7 +1749,14 @@ def graph_load(dir)
     map((p) -> file_graph(path_basename(p), read_file(p)), graph_files(dir))
   )
   meanings = if path_basename(path_dirname(dir)) == "mokuroku"
-    verb_meanings(path_dirname(path_dirname(dir)))
+    reduce(
+      (m, root) -> {**m, **verb_meanings(root)},
+      {},
+      concat_lists(
+        blue_path_roots(getenv("BLUE_PATH", "")),
+        [path_dirname(path_dirname(dir))]
+      )
+    )
   else
     {}
   end

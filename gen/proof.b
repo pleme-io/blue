@@ -77,8 +77,8 @@ def held_elsewhere()
     {
       test: "every_bidama_passes_its_own_tests",
       defined_in: "crates/blue-lang-pkg/tests/distribution.rs",
-      held_in: "nix/project.nix",
-      holder: "name = \"bidama-test-${n}\";"
+      held_in: "flake.nix",
+      holder: "substrate.blueBuilders.project"
     },
     {
       test: "yomi_lex_agrees_with_the_rust_lexer_over_every_blue_file",

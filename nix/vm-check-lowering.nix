@@ -1,4 +1,4 @@
-{ lib, pkgs, pkgsFor }:
+{ lib, pkgs, pkgsFor, vmCheck }:
 
 let
   spec = kernels: {
@@ -17,11 +17,12 @@ let
     booted = { package = "linuxPackages_6_12"; release = "6.12."; };
     built = { package = "linuxPackages_6_12"; release = "6.12."; config = [ "FPROBE" ]; };
   };
-  lower = system: checks: import ./vm-check.nix {
+  lower = system: checks: vmCheck {
     inherit lib;
     pkgs = pkgsFor system;
     blue = (pkgsFor system).hello;
     src = ../.;
+    tree = ../.;
     inherit checks;
   };
   linux = lower "x86_64-linux" (spec kernels);

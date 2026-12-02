@@ -44,6 +44,7 @@
   }: let
     inherit (nixpkgs) lib;
     inherit (lib) mkOption types;
+    engine = substrate.blueBuilders.project { inherit lib; tree = ./.; };
 
     # ── The bounds, declared ONCE ─────────────────────────────────────────
     #
@@ -303,8 +304,8 @@
       # crate for core` until the target was stated here.
       devShellTargets = [ "wasm32-unknown-unknown" ];
 
-      crateOverrides.blue-lang-pkg = _: { BLUE_EMBED_SOURCES = (import ./nix/project.nix { inherit lib; }).embedSources; };
-      devShellHook = "export BLUE_EMBED_SOURCES=${(import ./nix/project.nix { inherit lib; }).embedSources}; git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks && git config alias.land '!.githooks/blue run --quiet gen/land.b --' && git config merge.blue-generated.driver '.githooks/merge-generated %O %A %B %P %Y' || true";
+      crateOverrides.blue-lang-pkg = _: { BLUE_EMBED_SOURCES = engine.embedSources; };
+      devShellHook = "export BLUE_EMBED_SOURCES=${engine.embedSources}; git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks && git config alias.land '!.githooks/blue run --quiet gen/land.b --' && git config merge.blue-generated.driver '.githooks/merge-generated %O %A %B %P %Y' || true";
 
       # The module trio, deploying blue's configurable BOUNDS as a shikumi
       # YAML at `~/.config/blue/blue.yaml` and pointing `BLUE_CONFIG` at it.
@@ -432,12 +433,6 @@
     # mapAttrs over the systems substrate actually emitted, rather than a fresh
     # system list that could drift from it.
     let
-      # The project engine (`nix/project.nix`): a Bluefile.lock lowered to
-      # packages, checks and apps. Every blue project's flake is one call to
-      # it (`lib.project` below), and blue's own root Bluefile is lowered by
-      # the same function, so the repository holds no second lowering of any
-      # word — generate, catalog, packages, tool — to drift from the first.
-      engine = import ./nix/project.nix { inherit lib; };
       systems = lib.attrNames base.packages;
       pkgsFor = system: nixpkgs.legacyPackages.${system};
       blueFor = system: base.packages.${system}.default;
@@ -545,9 +540,9 @@
       # The bidama library bound to a package set: every nix function blue has
       # for bidamas and blue programs (mkBidama, mkDistribution, mkBluePath,
       # mkBlueWithBidamas, mkBlueApp, and the gates). ONE implementation,
-      # `bidamas/mk-bidama.nix`; `lib.bidamas` and `overlays.bidamas` are its
-      # doors, and substrate composes over them rather than keeping a copy.
-      bidamaLibFor = pkgs: import ./bidamas/mk-bidama.nix {
+      # substrate's `blueBuilders.bidamas`; `lib.bidamas` and `overlays.bidamas`
+      # are its doors.
+      bidamaLibFor = pkgs: substrate.blueBuilders.bidamas {
         inherit (pkgs) lib runCommand symlinkJoin makeWrapper makeBinaryWrapper;
         # The formatter mkBidama holds every package canonical with: this
         # flake's own blue for the package set's system.
@@ -571,28 +566,13 @@
         shinchoku = { entry = "main"; tools = _: [ ]; };
       };
 
-      # Everything blue gives a package set, from one blue and one distribution.
-      blueSetFor = { pkgs, blue }:
-        let
-          bl = bidamaLibFor pkgs;
-          distribution = engine.distributionOf { inherit bl pkgs; };
-          blueApp = args: bl.mkBlueApp ({ inherit blue; bidamas = distribution; } // args);
-        in
-        {
-          blueLib = bl // { inherit distribution; };
-          blue-with-bidamas = bl.mkBlueWithBidamas { inherit blue; bidamas = distribution; };
-          inherit blueApp;
-        }
-        // lib.mapAttrs (name: c: blueApp {
-          inherit name;
-          source = "use(\"${c.level or name}\", [:${c.entry}])\n${c.entry}\n";
-          tools = c.tools pkgs;
-        }) commands;
-
-      # A `blue` already in the package set (an override, a pinned release, a
-      # pure-blue build) is the one every bidama tool wraps; this flake's own
-      # build is the default when the set holds none (docs/PURE-BLUE.md D1).
-      bidamasOverlay = final: _prev: blueSetFor { pkgs = final; blue = final.blue or (blueFor final.stdenv.hostPlatform.system); };
+      blueCommands = substrate.blueBuilders.commands { inherit lib; } {
+        inherit commands blueFor;
+        inherit (engine) distributionOf;
+        bidamasFor = { pkgs, ... }: bidamaLibFor pkgs;
+      };
+      blueSetFor = blueCommands.setFor;
+      bidamasOverlay = blueCommands.overlay;
 
       # blue's tree-sitter grammar, built from the grammar.js that kiwari emits
       # (bidamas/kiwari, gen/kiwari/); its version is the one the emitted
@@ -662,7 +642,7 @@
         let
           pkgs = pkgsFor system;
           blue = blueFor system;
-          bl = import ./bidamas/mk-bidama.nix { inherit (pkgs) lib runCommand symlinkJoin makeWrapper makeBinaryWrapper; inherit blue; };
+          bl = substrate.blueBuilders.bidamas { inherit (pkgs) lib runCommand symlinkJoin makeWrapper makeBinaryWrapper; inherit blue; };
           workspaceTests = (import "${substrate}/lib/build/rust/workspace-tests.nix" { inherit lib; }).mkWorkspaceTests pkgs;
           ledger = import ./nix/hand-gates.nix;
           ledgered = lib.concatLists (lib.attrValues ledger);
@@ -1097,7 +1077,7 @@
           # `vm_check` on both arms, read back at evaluation: a kernel that boots
           # is a check that needs KVM, a kernel built from source is a package
           # alone, and elsewhere there is one check whose name says it is absent.
-          vm-check-lowering = import ./nix/vm-check-lowering.nix { inherit lib pkgs pkgsFor; };
+          vm-check-lowering = import ./nix/vm-check-lowering.nix { inherit lib pkgs pkgsFor; vmCheck = substrate.blueBuilders.vmCheck; };
 
           example-frontend =
             let ex = engine.projectFor { inherit pkgs blue; src = ./examples/frontend; };

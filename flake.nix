@@ -520,7 +520,9 @@
 
       # This repository as a blue project. `base = { }` because its packages
       # ARE the public distribution every other project composes over.
-      repository = lib.genAttrs systems (system: engine.projectFor {
+      tiers = import ./nix/check-tiers.nix;
+
+      repositoryFor = assurance: lib.genAttrs systems (system: engine.projectFor {
         pkgs = pkgsFor system;
         blue = blueFor system;
         src = ./.;
@@ -529,9 +531,15 @@
         appliance = applianceFor system;
         inherit tameshi;
         inherit toolchainEntries;
-        inherit (import ./nix/check-tiers.nix) postMerge;
+        inherit (tiers) postMerge;
+        inherit assurance;
         shards.heni-mutations = { env = "HENI_SPEC"; dir = "bidamas/heni/mutations"; suffix = ".json"; };
       });
+
+      repository = repositoryFor tiers.assurance;
+
+      shipOf = repo: all:
+        builtins.removeAttrs all (repo.postMergeNames ++ lib.optionals (!repo.assuranceOn) repo.assuranceNames);
 
       # The bidama library bound to a package set: every nix function blue has
       # for bidamas and blue programs (mkBidama, mkDistribution, mkBluePath,
@@ -665,7 +673,7 @@
             assert lib.assertMsg (unledgered == [ ]) "flake.nix declares the gates ${lib.concatStringsSep ", " unledgered} outside the Bluefile: declare each as a check row, or record it under its class in nix/hand-gates.nix, a ledger that only shrinks";
             hand;
         in
-        engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" existing repository.${system}.checks) repository.${system}.postMergeChecks) native.${system}.checks) (outsideBluefile ({
+        engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" existing repository.${system}.checks) repository.${system}.postMergeChecks) (builtins.removeAttrs repository.${system}.assuranceChecks (lib.attrNames repository.${system}.checks))) native.${system}.checks) (outsideBluefile ({
           # Every .b file in the repository is in the one layout; each file
           # that is not is named. `mkBidama` holds each package the same way,
           # so this is the rest of the tree: specs, generators, fixtures.
@@ -885,6 +893,35 @@
               echo "a test check's BLUE_PATH holds more than the closure its tests reach: ${lib.concatStringsSep "; " (lib.mapAttrsToList (c: w: "${c} holds ${toString (lib.length (reach c))} bidama(s), wants ${toString w}") wrong)}" >&2
               exit 1
             '');
+
+          check-tiers =
+            let
+              all = self.checksAll.${system};
+              plan = lib.attrNames self.checks.${system};
+              repo = repository.${system};
+              on = (repositoryFor (tiers.assurance // { enable = true; })).${system};
+              planOn = lib.attrNames (shipOf on all);
+              held = lib.filter (n: all ? ${n}) repo.assuranceNames;
+              inPlan = lib.filter (n: lib.elem n plan) held;
+              notRestored = lib.filter (n: !(lib.elem n planOn)) held;
+              rowNotRestored = lib.filter (n: !(on.checks ? ${n})) (lib.attrNames repo.assuranceChecks);
+              declared = plan ++ lib.attrNames self.postMerge.${system} ++ lib.attrNames self.assurance.${system};
+              left = lib.filter (n: !(lib.elem n declared)) (lib.attrNames all);
+              twice = lib.filter (n: lib.elem n plan) (lib.attrNames self.postMerge.${system});
+            in
+            assert lib.assertMsg (repo.assuranceOn || inPlan == [ ]) "check-tiers: the land's shard plan (attrNames checks.${system}) holds the assurance checks ${lib.concatStringsSep ", " inPlan}";
+            assert lib.assertMsg (notRestored == [ ]) "check-tiers: assurance.enable = true leaves ${lib.concatStringsSep ", " notRestored} out of the shard plan";
+            assert lib.assertMsg (rowNotRestored == [ ]) "check-tiers: assurance.enable = true leaves ${lib.concatStringsSep ", " rowNotRestored} out of the project's checks";
+            assert lib.assertMsg (left == [ ]) "check-tiers: ${lib.concatStringsSep ", " left} left every tier: each check of checksAll is in checks, postMerge or assurance";
+            assert lib.assertMsg (twice == [ ]) "check-tiers: ${lib.concatStringsSep ", " twice} sit in two tiers";
+            assert lib.assertMsg (held != [ ]) "check-tiers: no assurance check exists on ${system}, so the gate cannot say no";
+            pkgs.runCommand "check-tiers" { } ''
+              {
+                echo "ship: ${toString (lib.length plan)}"
+                echo "post-merge: ${toString (lib.length (lib.attrNames self.postMerge.${system}))}"
+                echo "assurance (off): ${lib.concatStringsSep " " held}"
+              } > $out
+            '';
 
           # A bidama whose code does not check does not build.
           bidama-check-refuses = bl.mkCheckRefusalCheck { inherit blue; };
@@ -1139,26 +1176,33 @@
 
       checks = lib.mapAttrs (system: all:
         let
-          named = (import ./nix/check-tiers.nix).postMerge;
+          named = tiers.postMerge;
           nixOnly = [ "hello-virt32-qemu" "bench-ratchet" ];
           grown = lib.filter (n: !(lib.elem n nixOnly)) named;
           tier = repository.${system}.postMergeNames;
-          pre = builtins.removeAttrs all tier;
+          off = lib.optionals (!repository.${system}.assuranceOn) repository.${system}.assuranceNames;
+          pre = shipOf repository.${system} all;
           unknown = lib.filter (n: !(all ? ${n})) named;
-          members = lib.splitString "\n" pre.project.buildCommand;
-          leaked = lib.filter (n: all ? ${n} && lib.elem "echo ${all.${n}} >> $out" members) tier;
+          unknownAssurance = lib.filter (n: !(lib.any (s: self.checksAll.${s} ? ${n}) (lib.attrNames self.checksAll))) repository.${system}.assuranceNames;
+          members = lib.splitString "\n" all.project.buildCommand;
+          leaked = lib.filter (n: all ? ${n} && lib.elem "echo ${all.${n}} >> $out" members) (tier ++ off);
           shardsLeft = lib.filter (n: lib.any (t: lib.hasPrefix "${t}-" n) (lib.attrNames shardsOf)) (lib.attrNames pre);
           shardsOf = lib.filterAttrs (t: _: lib.elem t named) repository.${system}.shards;
         in
         assert lib.assertMsg (grown == [ ]) "nix/check-tiers.nix names ${lib.concatStringsSep ", " grown}: it holds only the nix-only checks no Bluefile row declares, and only shrinks; a check row's tier is its {stage: :post_merge}";
         assert lib.assertMsg (unknown == [ ]) "nix/check-tiers.nix: postMerge names ${lib.concatStringsSep ", " unknown}, which no check of ${system} is";
-        assert lib.assertMsg (leaked == [ ]) "checks.project still builds the post-merge checks ${lib.concatStringsSep ", " leaked}; pass the tier to projectFor as postMerge";
+        assert lib.assertMsg (unknownAssurance == [ ]) "nix/check-tiers.nix: assurance.checks names ${lib.concatStringsSep ", " unknownAssurance}, which no check of any system is";
+        assert lib.assertMsg (leaked == [ ]) "checks.project still builds the checks ${lib.concatStringsSep ", " leaked} of a tier that is off; pass the tier to projectFor";
         assert lib.assertMsg (shardsLeft == [ ]) "the pre-merge checks keep shards of a post-merge check: ${lib.concatStringsSep ", " shardsLeft}; projectFor's postMergeNames must carry each tier check's shards";
         pre
       ) self.checksAll;
 
       postMerge = lib.mapAttrs (system: all:
         lib.getAttrs (lib.filter (n: all ? ${n}) repository.${system}.postMergeNames) all
+      ) self.checksAll;
+
+      assurance = lib.mapAttrs (system: all:
+        lib.getAttrs (lib.filter (n: all ? ${n}) repository.${system}.assuranceNames) all
       ) self.checksAll;
     };
 }

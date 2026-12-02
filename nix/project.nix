@@ -51,6 +51,7 @@
 # | `rule(code, file, def[, severity])` | `checks.project-rules-hold`: `blue check` on every `.b` of the project's packages and every run, check and app program, which runs the project rules beside the registry |
 # | `generate`, `catalog` or `workload` | `apps.regen` |
 # | `projectFor { postMerge = [ name … ]; }` | checks no `check` row declares (a nix-only check) that leave `checks` and `checks.project` beside the `post_merge` rows; a name that is a `check` row is refused, since its row declares its tier |
+# | `projectFor { assurance = { enable = false; checks = [ name … ]; }; }` | the assurance tier: checks no `check` row declares (a nix-only check, `test-beside`, a `<name>-receipt`, `project`) that leave `checks` and `checks.project` while `enable` is false, and stay buildable as `assurance.<name>`; `enable = true` returns them to `checks`; a name that is a `check` row or a post-merge check is refused |
 # | every project | `checks.project` (every other pre-merge check, one name for CI) and, on Linux, `apps.scan-images` (each service's scan floor and grype gate) |
 # | `image(name, spec)` | Linux only: `packages.image-<name>` through `mkHardenedImageSet` (`nix/image.nix`; the direct `mkPackageImage` / `mkDistrolessImage` path is configured off, revived by `legacy.directImages = true`), `packages.image-<name>-manifest` (the archive's manifest.json, which `blue image build` reads), `checks.image-<name>-distroless` (`image-gate.b` over the closure) |
 # | `workload(name, spec)` | configured off (refused) unless `legacy.rawWorkloads = true`; then `packages.workload-<name>` (`blue workload render`), `checks.workload-<name>-fresh` |
@@ -221,7 +222,7 @@ let
   #          caller has none, and an `image(...)` is then refused by name
   #   appliance  the `blue-appliance` runner for the system (static musl on
   #          Linux), or null, and an `app` then lowers to no appliance
-  projectFor = { pkgs, blue, src, fetchTree ? builtins.fetchTree, base ? null, oci ? null, moduleTrio ? null, toolchainEntries ? null, legacy ? { }, chartLibraries ? { }, component ? null, appliance ? null, tameshi ? null, postMerge ? [ ], shards ? { } }:
+  projectFor = { pkgs, blue, src, fetchTree ? builtins.fetchTree, base ? null, oci ? null, moduleTrio ? null, toolchainEntries ? null, legacy ? { }, chartLibraries ? { }, component ? null, appliance ? null, tameshi ? null, postMerge ? [ ], assurance ? { }, shards ? { } }:
     assert lib.assertMsg (builtins.isPath src)
       "lib.project: src must be a path; pass `src = ./.` from the project's flake.nix";
     let
@@ -771,25 +772,36 @@ let
       postMergeNames = lib.concatMap
         (cn: if shards ? ${cn} && m.checks ? ${cn} then attrNames (shardChecks cn m.checks.${cn} shards.${cn}) else [ cn ])
         (postMergeRows ++ postMerge);
-      preMergeChecks = builtins.removeAttrs allChecks postMergeNames;
+      assuranceOn = assurance.enable or false;
+      assuranceNamed = assurance.checks or [ ];
+      assuranceTwice = lib.filter (cn: m.checks ? ${cn}) assuranceNamed;
+      assuranceNames = lib.concatMap
+        (cn: if shards ? ${cn} && m.checks ? ${cn} then attrNames (shardChecks cn m.checks.${cn} shards.${cn}) else [ cn ])
+        assuranceNamed;
+      preMergeChecks = builtins.removeAttrs allChecks (postMergeNames ++ lib.optionals (!assuranceOn) assuranceNames);
       postMergeChecks = lib.filterAttrs (n: _: lib.elem n postMergeNames) allChecks;
+      aggregate = pkgs.runCommand "${name}-project" { } ''
+        ${lib.concatMapStrings (c: "echo ${c} >> $out\n") (lib.attrValues preMergeChecks)}
+      '';
+      assuranceChecks = lib.filterAttrs (n: _: lib.elem n assuranceNames) (disjoint "check" allChecks { project = aggregate; });
     in
     if postMergeTwice != [ ] then
       throw "lib.project: postMerge names ${lib.concatStringsSep ", " postMergeTwice}, which the Bluefile declares as check rows; a row's stage is its tier: write {stage: :post_merge} on the row"
+    else if assuranceTwice != [ ] then
+      throw "lib.project: assurance.checks names ${lib.concatStringsSep ", " assuranceTwice}, which the Bluefile declares as check rows; a row's stage is its tier"
+    else if lib.any (n: lib.elem n postMergeNames) assuranceNames then
+      throw "lib.project: assurance.checks names a post-merge check; a check holds one tier"
     else if missingNeeds != [ ] then
       throw "lib.project: the Bluefile needs ${lib.concatStringsSep ", " missingNeeds}, which neither the project nor the distribution it composes over provides${lib.concatStrings (lib.mapAttrsToList (sn: f: "; source(\"${sn}\") added nothing: ${f.refused}") refusedSources)}"
     else if toolchainRefusal != null then
       throw toolchainRefusal
     else {
-      inherit name runner bidamas packages apps commands bluePath imageGate postMergeChecks postMergeNames shards;
+      inherit name runner bidamas packages apps commands bluePath imageGate postMergeChecks postMergeNames assuranceChecks assuranceNames assuranceOn shards;
       blueToolchain = toolchainName;
       toolchain = pkgs.symlinkJoin { name = "${name}-toolchain"; paths = tools; };
       inherit (lowered) services trios executables;
-      checks = disjoint "check" preMergeChecks {
-        project = pkgs.runCommand "${name}-project" { } ''
-          ${lib.concatMapStrings (c: "echo ${c} >> $out\n") (lib.attrValues preMergeChecks)}
-        '';
-      };
+      checks = builtins.removeAttrs (disjoint "check" preMergeChecks { project = aggregate; })
+        (lib.optionals (!assuranceOn) assuranceNames);
     };
 in
 {
@@ -804,10 +816,10 @@ in
   #   pkgsFor   system -> nixpkgs
   #   ociFor    system -> substrate's image builders, or null
   #   applianceFor  system -> the `blue-appliance` runner, or null
-  mkProjectOutputs = { systems, blueFor, pkgsFor, ociFor ? (_: null), moduleTrio ? null, toolchainEntries ? null, chartLibraries ? { }, componentFor ? (_: null), applianceFor ? (_: null), tameshi ? null }: { src, legacy ? { }, shards ? { } }:
+  mkProjectOutputs = { systems, blueFor, pkgsFor, ociFor ? (_: null), moduleTrio ? null, toolchainEntries ? null, chartLibraries ? { }, componentFor ? (_: null), applianceFor ? (_: null), tameshi ? null }: { src, legacy ? { }, shards ? { }, assurance ? { } }:
     let
       per = lib.genAttrs systems (system: projectFor {
-        inherit src moduleTrio toolchainEntries legacy chartLibraries tameshi shards;
+        inherit src moduleTrio toolchainEntries legacy chartLibraries tameshi shards assurance;
         pkgs = pkgsFor system;
         blue = blueFor system;
         oci = ociFor system;
@@ -840,5 +852,8 @@ in
     }
     // lib.optionalAttrs (any.postMergeChecks != { }) {
       postMerge = lib.mapAttrs (_: p: p.postMergeChecks) per;
+    }
+    // lib.optionalAttrs (any.assuranceChecks != { }) {
+      assurance = lib.mapAttrs (_: p: p.assuranceChecks) per;
     };
 }

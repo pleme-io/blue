@@ -404,6 +404,33 @@ A check answers one of two questions, and the answer places it:
 |---|---|---|---|
 | pre-merge | is this change correct? | every land (`checks.<system>`) | tests, conformance, format, generated freshness, locks, check and lint gates, runnable docs |
 | post-merge | are the tests and the system good enough? | every push to `main`, nightly (`.github/workflows/post-merge.yml`, `postMerge.<system>`) | mutation testing, performance baselines, VM and real-kernel boots, model evals |
+| assurance | does a slower or duplicate run of a pre-merge question still agree? | nothing while off (operator, 2026-11-30); by hand: `nix build .#assurance.<system>.<name>` | the conformance suite's leak, IR and three-way modes, kiwari's differential, the attested docs rerun, the coverage judge over every package, the `project` aggregate |
+
+The land is the releasing flow, and its pre-merge checks are its ship tier: it
+fits ten minutes of wall time (blackmatter-pleme `ci-tiers.md`). The `budget`
+job of `ci.yml` (`gen/land.b --budget`) measures each land from its run's
+creation to its last ship job and refuses one past the `ci-wall: land` row of
+`gen/ci-budget.baseline`, 600 s; the row is a hadome ledger, so it may only fall
+unless a typed receipt raises it. Off: the repository variable
+`BLUE_LAND_BUDGET=off`.
+
+The assurance tier is `nix/check-tiers.nix`'s `assurance` entry: `checks`
+names its checks, and `enable`, false, is the one switch. While it is off the
+checks leave `checks` (so no flake-check shard deals them, and `checks.project`
+does not build them) and stay in `checksAll` and `assurance.<system>`; `enable
+= true` returns every one to `checks`. A Bluefile row cannot join it: a row's
+stage is its tier, and no row is assurance today (pending-assurance-stage: a
+`:assurance` stage, when the first row needs it). The tier was set from the
+land runs of 2026-11-30 (46421242057, 46453684431, 46480729515, 46526528575):
+a shard that held `test-beside` or `project` rebuilt every `bidama-test-*` check
+the other shards built (117 to 130 min), and the shards that held the
+conformance modes or kiwari beside other workspace `cargo test` checks took 58
+to 143 min, while the conformance suite alone and no-leak with docs-receipt each
+fit a shard of 14 and 22 min. `checks.check-tiers` locks it: no assurance check
+in the shard plan while off, every one back with `enable = true`, and every
+check of `checksAll` in exactly one tier. `gen/prepush.b` builds no prose or
+first gate whose check sits in an off tier, and builds `test-beside` from the
+output that holds it.
 
 The tier is the row's stage: a `check` row with `{stage: :post_merge}` is a
 post-merge check, and the project engine derives the tier from the lock, so

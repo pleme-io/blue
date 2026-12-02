@@ -475,6 +475,67 @@ def first_gates(manifest)
 end
 
 @doc """
+off_tier_of: The checks the assurance tier holds out of `checks` while it is
+off, from `nix/check-tiers.nix`'s `assurance` entry; none while it is on or
+when the project declares no tier.
+
+    off_tier_of({"enable" => false, "checks" => ["no-leak"]}) #=> ["no-leak"]
+    off_tier_of({"enable" => true, "checks" => ["no-leak"]}) #=> []
+    off_tier_of(nil) #=> []
+"""
+def off_tier_of(assurance)
+  if assurance.nil? or assurance["enable"] == true
+    []
+  else
+    assurance["checks"] or []
+  end
+end
+
+@doc """
+off_tier: The checks of the project at root that a tier which is off holds out
+of `checks`, read from its `nix/check-tiers.nix`. A file nix cannot read is
+blind, and raises rather than reading as no tier.
+"""
+def off_tier(root)
+  file = path_join(root, "nix/check-tiers.nix")
+  if not path_exists(file)
+    []
+  else
+    read = exec_capture("nix", "eval", "--json", "--file", file, "assurance")
+    if status_of(read) != 0
+      raise(:blind, "#{file} could not be read: #{stderr_of(read)}")
+    end
+    off_tier_of(json_read(stdout_of(read)))
+  end
+end
+
+@doc """
+on_tier: The gates whose checks a land builds: a gate whose check sits in a
+tier that is off is left out, since `checks` no longer holds it.
+
+    on_tier(["docs", "docs-receipt"], ["docs-receipt"]) #=> ["docs"]
+    on_tier(["docs"], []) #=> ["docs"]
+"""
+def on_tier(chosen, off)
+  reject((g) -> member?(g, off), chosen)
+end
+
+@doc """
+tier_output: The flake output that holds a check: `assurance` while its tier is
+off, else `checks`.
+
+    tier_output("test-beside", ["test-beside"]) #=> "assurance"
+    tier_output("docs", ["test-beside"]) #=> "checks"
+"""
+def tier_output(name, off)
+  if member?(name, off)
+    "assurance"
+  else
+    "checks"
+  end
+end
+
+@doc """
 scope_verb: The verbs `git land` and CI ask this file instead of a push:
 `--scope BASE HEAD` prints the landing's scope, `--prose-gates SYSTEM` prints the
 flake attributes that judge a prose landing, `--first-gates SYSTEM` those CI runs
@@ -511,7 +572,12 @@ def answer_scope(words)
     else
       prose_gates(manifest)
     end
-    write_stdout(join(map((g) -> ".#checks.#{words[1]}.#{g}", chosen), " "))
+    write_stdout(
+      join(
+        map((g) -> ".#checks.#{words[1]}.#{g}", on_tier(chosen, off_tier("."))),
+        " "
+      )
+    )
   end
 end
 
@@ -1197,7 +1263,13 @@ def beside(bin, root, paths, whole)
     )
   end
   if scope == :whole
-    verdict(nix_build(["#{root}#checks.#{system}.test-beside"]))
+    verdict(
+      nix_build(
+        [
+          "#{root}##{tier_output("test-beside", off_tier(root))}.#{system}.test-beside"
+        ]
+      )
+    )
   elsif scope == []
     [:green, ""]
   else
@@ -2124,6 +2196,18 @@ test "a dirty tree never skips"
     "t1",
     true
   ).nil?
+end
+
+test "a land builds no gate whose check sits in the assurance tier while it is off, and builds it again once the tier is on"
+  gates = first_gates(locked_manifest)
+  assert member?("docs-receipt", gates)
+  off = off_tier_of({"enable" => false, "checks" => ["docs-receipt"]})
+  assert not member?("docs-receipt", on_tier(gates, off))
+  assert count(on_tier(gates, off)) == count(gates) - 1
+  on = off_tier_of({"enable" => true, "checks" => ["docs-receipt"]})
+  assert on_tier(gates, on) == gates
+  assert tier_output("test-beside", ["test-beside"]) == "assurance"
+  assert tier_output("test-beside", on) == "checks"
 end
 
 test "the Bluefile's push rows are pre-push gates, and no row of another stage is"

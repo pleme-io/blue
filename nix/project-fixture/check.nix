@@ -23,7 +23,23 @@
 let
   fx = engine.projectFor { inherit pkgs blue src appliance; };
   twice = builtins.tryEval (engine.projectFor { inherit pkgs blue src appliance; postMerge = [ "smoke" ]; }).checks;
+  tierOf = enable: engine.projectFor { inherit pkgs blue src appliance; assurance = { inherit enable; checks = [ "bidama-collisions" "project" ]; }; };
+  off = tierOf false;
+  on = tierOf true;
+  assuranceRow = builtins.tryEval (engine.projectFor { inherit pkgs blue src appliance; assurance.checks = [ "smoke" ]; }).checks;
+  assurancePostMerge = builtins.tryEval (engine.projectFor { inherit pkgs blue src appliance; postMerge = [ "bidama-collisions" ]; assurance.checks = [ "bidama-collisions" ]; }).checks;
+  members = pkgs.lib.splitString "\n" off.assuranceChecks.project.buildCommand;
 in
+assert pkgs.lib.assertMsg (!(off.checks ? bidama-collisions) && !(off.checks ? project) && off.assuranceChecks ? bidama-collisions && off.assuranceChecks ? project && off.checks ? smoke)
+  "project-fixture: an assurance check stays in checks while the tier is off: checks ${builtins.toJSON (builtins.attrNames off.checks)}";
+assert pkgs.lib.assertMsg (!(pkgs.lib.elem "echo ${fx.checks.bidama-collisions} >> $out" members))
+  "project-fixture: the project aggregate builds an assurance check while the tier is off";
+assert pkgs.lib.assertMsg (on.checks ? bidama-collisions && on.checks ? project && on.checks ? smoke && !(on.checks ? deep))
+  "project-fixture: assurance.enable = true does not return the tier to checks: ${builtins.toJSON (builtins.attrNames on.checks)}";
+assert pkgs.lib.assertMsg (builtins.attrNames fx.checks == builtins.attrNames on.checks)
+  "project-fixture: a project that declares no assurance tier and one whose tier is on hold different checks";
+assert pkgs.lib.assertMsg (!assuranceRow.success) "project-fixture: assurance naming a check row was accepted; a row's stage is its tier";
+assert pkgs.lib.assertMsg (!assurancePostMerge.success) "project-fixture: assurance naming a post-merge check was accepted; a check holds one tier";
 assert pkgs.lib.assertMsg (fx.postMergeNames == [ "deep" ] && fx.postMergeChecks ? deep && !(fx.checks ? deep) && fx.checks ? smoke)
   "project-fixture: the {stage: :post_merge} row is the post-merge tier, out of checks: postMergeNames ${builtins.toJSON fx.postMergeNames}";
 assert pkgs.lib.assertMsg (!twice.success) "project-fixture: postMerge naming a check row was accepted; a row's stage is its tier";

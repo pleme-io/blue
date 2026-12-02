@@ -3,11 +3,12 @@ ci: blue's CI workflow, rendered from blue (docs/TESTING.md T5). The workflow
 holds no logic of its own: it builds blue once, then hands each question to the
 blue binary or to nix. The `check` job is substrate's `cargo-ci.yml`, because
 it carries the git credentials a private pleme-io git dependency needs; that
-job runs `nix flake check` (every `check` row of the Bluefile, whatever its
-stage) and `cargo test`, which the suite proof (`gen/proof.b`) narrows to the
-crates it does not cover. A land
+job runs `nix flake check` (every check of the ship tier: `checks`, without the
+post-merge rows and, while it is off, the assurance tier of
+`nix/check-tiers.nix`) and `cargo test`, which the suite proof (`gen/proof.b`)
+narrows to the crates it does not cover. A land
 also runs the first gates (`gen/prepush.b --first-gates`), the consumer sweep
-(`gen/consumers.b`) and the stop-on-red watcher (`gen/land.b`).
+(`gen/consumers.b`), the stop-on-red watcher and the budget gate (`gen/land.b`).
 
     blue run gen/ci.b
 """
@@ -298,11 +299,37 @@ def stop_on_red_job()
 end
 
 @doc """
+budget_job: On a land, the budget gate: once every ship job before it is green,
+`gen/land.b --budget` measures the ship tier's wall time and refuses the land
+past the budget `gen/ci-budget.baseline` records. A ship job skipped by its own
+switch does not skip the gate. Off: BLUE_LAND_BUDGET=off.
+
+    budget_job(["blue", "check"])["needs"] #=> ["blue", "check"]
+"""
+def budget_job(ship)
+  {
+    "needs" => ship,
+    "if" => "${{ !cancelled() && !failure() && #{held} && github.event_name == 'push' && startsWith(github.ref_name, 'land/') && vars.BLUE_LAND_BUDGET != 'off' }}",
+    "runs-on" => "ubuntu-latest",
+    "permissions" => {"contents" => "read", "actions" => "read"},
+    "steps" => append(
+      from_closure,
+      [
+        {
+          "env" => {"GH_TOKEN" => "${{ github.token }}"},
+          "run" => "#{blue_out}/bin/blue run --quiet gen/land.b -- --budget \"$GITHUB_RUN_ID\""
+        }
+      ]
+    )
+  }
+end
+
+@doc """
 jobs_of: The jobs, from the lock's manifest: the consumer sweep runs only when
 the Bluefile declares the `consumers` check that holds its program.
 
-    map(first, map_entries(jobs_of({"checks" => {"consumers" => {}}}))) #=> ["blue", "check", "consumers", "first-gates", "stop-on-red"]
-    map(first, map_entries(jobs_of({"checks" => {}}))) #=> ["blue", "check", "first-gates", "stop-on-red"]
+    map(first, map_entries(jobs_of({"checks" => {"consumers" => {}}}))) #=> ["blue", "budget", "check", "consumers", "first-gates", "stop-on-red"]
+    map(first, map_entries(jobs_of({"checks" => {}}))) #=> ["blue", "budget", "check", "first-gates", "stop-on-red"]
 """
 def jobs_of(manifest)
   base = {
@@ -311,11 +338,18 @@ def jobs_of(manifest)
     "first-gates" => first_gates_job,
     "stop-on-red" => stop_on_red_job
   }
-  if (manifest["checks"] or {})["consumers"].nil?
+  suite = if (manifest["checks"] or {})["consumers"].nil?
     base
   else
     assoc(base, "consumers", consumers_job)
   end
+  assoc(
+    suite,
+    "budget",
+    budget_job(
+      reject((n) -> n == "stop-on-red", map(first, map_entries(suite)))
+    )
+  )
 end
 
 @doc """
@@ -428,9 +462,25 @@ end
 test "every job after the first waits on blue and on the land turn"
   jobs = jobs_of({"checks" => {"consumers" => {}}})
   later = filter((e) -> first(e) != "blue", map_entries(jobs))
-  assert count(later) == 4
-  assert every?((e) -> last(e)["needs"] == "blue", later)
+  assert count(later) == 5
+  assert every?(
+    (e) -> last(e)["needs"] == "blue" or member?("blue", last(e)["needs"]),
+    later
+  )
   assert every?((e) -> contains?(last(e)["if"], held), later)
+end
+
+test "the budget gate waits on every ship job and on no watcher, and judges the run it sits in"
+  jobs = jobs_of({"checks" => {"consumers" => {}}})
+  gate = jobs["budget"]
+  assert gate["needs"] == %w[blue check consumers first-gates]
+  assert contains?(gate["if"], "vars.BLUE_LAND_BUDGET != 'off'")
+  assert contains?(gate["if"], "!failure()")
+  assert contains?(
+    last(gate["steps"])["run"],
+    "gen/land.b -- --budget \"$GITHUB_RUN_ID\""
+  )
+  assert jobs_of({})["budget"]["needs"] == %w[blue check first-gates]
 end
 
 test "a project with no consumers check renders no sweep"

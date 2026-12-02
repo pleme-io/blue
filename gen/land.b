@@ -1,4 +1,5 @@
 use("gitto", %i[as_tester ask changed_generated])
+use("hadome")
 use("hizuke", [:rfc3339_of_ms])
 use("kazu", [:min])
 use("moji", %i[after_first before_first take_chars])
@@ -1519,7 +1520,7 @@ internal_verb?: Whether the words name one of the verbs CI runs on a land's run
 """
 def internal_verb?(words)
   words != [] and
-    member?(first(words), %w[--turn --stop-on-red --absorb-release])
+    member?(first(words), %w[--turn --stop-on-red --budget --absorb-release])
 end
 
 def state_of(words)
@@ -2063,6 +2064,102 @@ def stop_on_red(id)
   elsif not suite_done?(jobs)
     sleep(poll_seconds)
     stop_on_red(id)
+  end
+end
+
+@doc """
+budget_file: The ledger that holds a land's budget, as hadome rows: `ci-wall:
+land N`, the seconds the ship tier may take from the run's creation to the end
+of its last ship job (docs/TESTING.md, the tier table). A rise needs a typed
+receipt; a fall is banked.
+
+    budget_file #=> "gen/ci-budget.baseline"
+"""
+def budget_file()
+  "gen/ci-budget.baseline"
+end
+
+@doc """
+ship_wall: The seconds a land's ship tier took: from the run's creation, queue
+wait included, to the end of the last job that ended, leaving out the land's own
+jobs and this gate. Nil when no ship job has ended, since nothing was measured.
+
+    ship_wall(100, [{"name" => "ci / blue", "done" => 400}, {"name" => "ci / check / cargo-test", "done" => 700}]) #=> 600
+    ship_wall(100, [{"name" => "ci / budget", "done" => 900}, {"name" => "ci / stop-on-red", "done" => 950}, {"name" => "ci / blue", "done" => 400}]) #=> 300
+    ship_wall(100, [{"name" => "ci / blue", "done" => -62135596800}]) #=> nil
+    ship_wall(100, []) #=> nil
+"""
+def ship_wall(created, jobs)
+  ends = map(
+    (j) -> j["done"],
+    filter(
+      fn(j)
+        name = j["name"]
+        not own_job?(name) and
+          retsu::last(split(name, " / ")) != "budget" and
+          j["done"] > created
+      end,
+      jobs
+    )
+  )
+  if ends == []
+    nil
+  else
+    reduce(kazu::max, created, ends) - created
+  end
+end
+
+@doc """
+budget_verdict: The gate's answer for a measured wall against the ledger's
+rows: nil when the land fits its budget, else why it is red. A wall that could
+not be measured is blind, and blind is red.
+
+    budget_verdict(540, hadome::parse("ci-wall: land 600")) #=> nil
+    budget_verdict(nil, hadome::parse("ci-wall: land 600")) #=> "the ship tier's wall time could not be measured, and blind is red"
+"""
+def budget_verdict(wall, rows)
+  if wall.nil?
+    "the ship tier's wall time could not be measured, and blind is red"
+  else
+    j = hadome::judge(rows, "ci-wall", "land", wall)
+    if j[:verdict] == :unrecorded
+      "#{budget_file} records no `ci-wall: land` budget"
+    elsif j[:verdict] == :grew
+      "the ship tier took #{to_s(wall)} s, past its budget of #{to_s(j[:recorded])} s by #{to_s(j[:grew])} s; move a check to the assurance tier (nix/check-tiers.nix) or make it faster, never raise the budget without a receipt"
+    end
+  end
+end
+
+@doc """
+budget: ci.yml's budget job on a land: measure the ship tier's wall time from
+the run's jobs and refuse the land when it exceeds the budget `budget_file`
+records. Off: the repository variable BLUE_LAND_BUDGET=off skips the job.
+"""
+def budget(id)
+  read = net(
+    :gh,
+    "gh",
+    "run",
+    "view",
+    id,
+    "--json",
+    "createdAt,jobs",
+    "--jq",
+    "{created: (.createdAt | fromdateiso8601), jobs: [.jobs[] | {name, done: ((.completedAt // \"0001-01-01T00:00:00Z\") | fromdateiso8601)}]}"
+  )
+  run = json_read(stdout_of(read)) rescue nil
+  wall = if status_of(read) != 0 or run.nil?
+    nil
+  else
+    ship_wall(run["created"], run["jobs"])
+  end
+  why = budget_verdict(wall, hadome::parse(read_file(budget_file)))
+  if why.nil?
+    say("the ship tier took #{to_s(wall)} s, within its budget")
+    0
+  else
+    say(why)
+    1
   end
 end
 
@@ -3279,6 +3376,9 @@ def main()
     stop_on_red(argv_get(1))
     exit_with(0)
   end
+  if count(argv) == 2 and first(argv) == "--budget"
+    exit_with(budget(argv_get(1)))
+  end
   if count(argv) == 4 and first(argv) == "--turn"
     hold_turn(argv_get(1), argv_get(2), argv_get(3))
     exit_with(0)
@@ -4009,6 +4109,23 @@ test "a run's end is read from its view, and an unreadable answer is not an end"
   assert run_ended("{\"status\":\"queued\",\"conclusion\":\"\"}").nil?
   assert run_ended("").nil?
   assert run_ended("failed to get run: HTTP 403").nil?
+end
+
+test "a land past its budget is red, one within it is not, and a wall that could not be measured is red"
+  rows = hadome::parse("ci-wall: land 600")
+  assert budget_verdict(600, rows).nil?
+  assert contains?(budget_verdict(601, rows), "past its budget of 600 s by 1 s")
+  assert contains?(budget_verdict(nil, rows), "blind is red")
+  assert contains?(budget_verdict(10, []), "records no")
+  assert ship_wall(
+    0,
+    [{"name" => "ci / check / flake-check 3/10", "done" => 601}]
+  ) == 601
+end
+
+test "the repository's land budget is the ten minutes of the releasing flow"
+  ledger = read_file(path_join(getenv("GEN_ROOT", "."), budget_file))
+  assert hadome::recorded(hadome::parse(ledger), "ci-wall", "land") == 600
 end
 
 test "stop-on-red inside the ci reusable is the land's own job, not its suite"

@@ -871,7 +871,7 @@ Every Rust guarantee, the blue gate that matches it and its off switch are in
 
 ### 10. Write an action
 
-A pleme-io action keeps its logic in a `run.b`. The [`koutei`](../bidamas/CATALOG.md#koutei) bidama is that
+A pleme-io action keeps its logic in a `run.b`. The `koutei` bidama is that
 file's side of the step: it reads the `INPUT_*` variables, writes outputs and
 the step summary, and fails the step.
 
@@ -898,7 +898,7 @@ hello, ryn
 KOUTEI_EOF
 ```
 
-With no `GITHUB_OUTPUT`, [`koutei`](../bidamas/CATALOG.md#koutei) prints the record, so a local run shows it:
+With no `GITHUB_OUTPUT`, `koutei` prints the record, so a local run shows it:
 
 ```console
 $ blue run --quiet run.b

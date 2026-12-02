@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:749e3fa19afd82374917fba604bac589eb907ea9451d0fae503c7ce6df37a7a1",
+  "bluefile_b3": "b3:7fb63608e52abf2b46674eff11b33815455f17e6f614de29d152c4aa39b30f72",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -12,12 +12,24 @@
         "url": "github:pleme-io/bidama-henkan",
         "dir": "bidamas"
       },
+      "bidama-keiyu": {
+        "url": "github:pleme-io/bidama-keiyu",
+        "dir": "bidamas"
+      },
+      "bidama-koutei": {
+        "url": "github:pleme-io/bidama-koutei",
+        "dir": "bidamas"
+      },
       "bidama-nezame": {
         "url": "github:pleme-io/bidama-nezame",
         "dir": "bidamas"
       },
       "bidama-seimei": {
         "url": "github:pleme-io/bidama-seimei",
+        "dir": "bidamas"
+      },
+      "bidama-utsushi": {
+        "url": "github:pleme-io/bidama-utsushi",
         "dir": "bidamas"
       }
     },
@@ -641,6 +653,18 @@
       "narHash": "sha256-/ErerM+F5+we/47xEWhL9SbhJYS3ugPbuvXVBCDRHTg=",
       "storePath": "/nix/store/4j19qqibmdn28gbq5n9wsdl7rmijaran-source"
     },
+    "bidama-keiyu": {
+      "url": "github:pleme-io/bidama-keiyu",
+      "rev": "abc640bf1aba11884d5295b2f11c630c743bc0ec",
+      "narHash": "sha256-ytkNOFGXrCGXkOX5t1Li+ib8NZLk2F5LhTPRvarDTNc=",
+      "storePath": "/nix/store/d4i6gf2w479fidrskr587v0jg55ifnrd-source"
+    },
+    "bidama-koutei": {
+      "url": "github:pleme-io/bidama-koutei",
+      "rev": "5e825ab9ea3058708fd3cd217d0cc46ffb224cd9",
+      "narHash": "sha256-XgollgDpi45V4R7brFsbDaTXhjjQ0jBwibohtYgr4tQ=",
+      "storePath": "/nix/store/dd734p1pr6qnf16jryd1vq3zfh7ya8bl-source"
+    },
     "bidama-nezame": {
       "url": "github:pleme-io/bidama-nezame",
       "rev": "4ff389993855fa1992c10adb6f38ff8920b6ba23",
@@ -652,6 +676,12 @@
       "rev": "b88d2bb7ebd1cf90452dbae421c2d81fa84ac6cb",
       "narHash": "sha256-VT/vt12SBarMP0gyCsTDgNAdC/wYlPguQvhCaNAFkWc=",
       "storePath": "/nix/store/np3vxmzc9k2zymx0szcmn94bf1q2739i-source"
+    },
+    "bidama-utsushi": {
+      "url": "github:pleme-io/bidama-utsushi",
+      "rev": "4d2f2a6449bd8b34fa0e91c24545df2219a911c8",
+      "narHash": "sha256-xqXbzMVPsvfKincpCUJXzeccGEZEKPKFRnE7VauvHis=",
+      "storePath": "/nix/store/cql7vcgwg4zraqbj9qadhl8ka5ajdhka-source"
     }
   }
 }

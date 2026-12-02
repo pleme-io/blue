@@ -36,11 +36,6 @@ end
 def waivers()
   [
     waive(
-      "koutei::fail",
-      "it ends the process with exit_with(1); the blue actions in pleme-io/actions run it on every failing step",
-      "2027-01-31"
-    ),
-    waive(
       "hikisuu::command",
       "it reads the process's argv and may end it with exit_with(64); hikisuu::run_with is its body, tested with sinks, until the Terminal capability (docs/CLI-TUI.md section 7) lets a test hand it a line",
       "2027-04-30"
@@ -77,7 +72,6 @@ def recorded()
       "untested: deeta 3",
       "untested: eigyou 3",
       "untested: kakehashi 24",
-      "untested: keiyu 1",
       "untested: kiwari 5",
       "untested: koubou 10",
       "untested: kousei 1",
@@ -113,13 +107,11 @@ def recorded()
       "unbranched: kaaneru 245",
       "unbranched: kakehashi 197",
       "unbranched: kazu 3",
-      "unbranched: keiyu 1",
       "unbranched: khipu 22",
       "unbranched: kiwari 14",
       "unbranched: kodou 11",
       "unbranched: koubou 39",
       "unbranched: kousei 1",
-      "unbranched: koutei 1",
       "unbranched: kueri 38",
       "unbranched: kyohi 1",
       "unbranched: mitoshi 3",
@@ -145,7 +137,6 @@ def recorded()
       "unbranched: toriyose 189",
       "unbranched: touroku 8",
       "unbranched: ukai 5",
-      "unbranched: utsushi 9"
     ]
   )
 end

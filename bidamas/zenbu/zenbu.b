@@ -85,7 +85,6 @@ use("kaaneru")
 use("kakehashi")
 use("kansuu", [:identity])
 use("kazu", %i[clamp near])
-use("keiyu", [:relay_env])
 use("khipu")
 use("kikaigo")
 use("kitei", [:switch_of])
@@ -94,7 +93,6 @@ use("kodou")
 use("koubou")
 use("koubou/kikagaku", [:manhattan])
 use("kousei")
-use("koutei")
 use("kueri")
 use("kurasuta")
 use("kuzushi")
@@ -135,7 +133,6 @@ use("touroku")
 use("ugoki")
 use("ukai", [:decide])
 use("umu")
-use("utsushi")
 use("yomi", [:lex])
 
 test "every bidama in the distribution answers through this one import"
@@ -158,7 +155,6 @@ test "every bidama in the distribution answers through this one import"
   assert manhattan([0, 0], [3, 4]) == 7
   assert near(suugaku::kinji::trapz([0, 1, 3], [0, 2, 6]), 9) == true
   assert kiwari::unpainted(kiwari::blue) == []
-  assert koutei::input_key("cache-url") == "INPUT_CACHE_URL"
   assert hon::heading_anchor("1. Install blue") == "1-install-blue"
   assert toriyose::danpen::render(toriyose::danpen::parse("{a}")) ==
     unlines(["{", "  a", "}"])
@@ -210,7 +206,6 @@ test "every bidama in the distribution answers through this one import"
   ) == 14
   assert blue::get(decide({corp: :absent}), :kind) == :noop
   assert toride::relation("alfa", "alfa") == :here
-  assert size(relay_env("socks5h://r:1")) == 6
   assert hadome::recorded(
     hadome::parse(unlines(["entry: k 5"])),
     "entry",
@@ -235,7 +230,6 @@ test "every bidama in the distribution answers through this one import"
   assert eigyou::bougyo::safe_id?("abc-1", 64)
   assert fairu::stem("a/b.txt") == "b"
   assert gitto::ref_of("v1", :tag) == "refs/tags/v1"
-  assert utsushi::sub("a/b") == {lens: :sub, path: "a/b"}
   assert lex("")[0][0] == :eof
   assert khipu::literal("a") == {term: :plain, value: "a"}
   assert junni::analyze("The Words", {}) == ["words"]

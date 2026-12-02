@@ -270,7 +270,7 @@ obligations! {
         detector: Static,
         refusal: Code(Code::B0083),
         profile: Default,
-        held: 93,
+        held: 87,
         owner: "TESTING.md section 5, T4",
     }
     "point/seam" {
@@ -279,7 +279,7 @@ obligations! {
         detector: Static,
         refusal: Code(Code::B0084),
         profile: Default,
-        held: 22,
+        held: 12,
         owner: "TESTING.md section 5, T4",
     }
     "point/rendering" {

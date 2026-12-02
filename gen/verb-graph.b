@@ -12,7 +12,7 @@ use(
   ]
 )
 
-use("retsu", %i[find_first reject size])
+use("retsu", %i[reject size])
 
 def graph_home()
   mokuroku::graph_home(getenv("BLUE_PATH", ""))

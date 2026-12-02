@@ -84,8 +84,9 @@ pub fn load_path(root: &Path, files: &[PathBuf]) -> LoadPath {
     roots.sort();
     roots.dedup();
     roots.sort_by_key(|r| r != &root.join("bidamas"));
+    let canon = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
     for r in crate::load_path::project_roots(&root.join(crate::MANIFEST_FILE)) {
-        if !roots.contains(&r) {
+        if !roots.iter().any(|x| canon(x) == canon(&r)) {
             roots.push(r);
         }
     }

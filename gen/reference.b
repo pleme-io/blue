@@ -1,7 +1,12 @@
 # waive B0085: rendering debt recorded 2026-11-13: no test of this generator declared kind: :rendering feeds its output to the output's reader yet
 use("hashiru", [:native_names])
 use("hon", [:front_matter_text])
-use("mokuroku", %i[catalog_of md_cell md_code_cell names_shadowing])
+
+use(
+  "mokuroku",
+  %i[catalog_of md_cell md_code_cell names_shadowing package_roots]
+)
+
 use("retsu", %i[concat_lists find_first first is_empty last size])
 use("shisutemu", %i[status_of stderr_of stdout_of])
 
@@ -101,7 +106,12 @@ end
 # [name, [package…]] for each built-in name a bidama also defines. Inside a
 # program that imports that bidama, its definition replaces the built-in.
 def redefined_builtins(names)
-  records = catalog_of([path_join(repository_root, "bidamas")])
+  records = catalog_of(
+    package_roots(
+      path_join(repository_root, "bidamas"),
+      getenv("BLUE_PATH", "")
+    )
+  )
   owners = names_shadowing(records, names)
   map(
     (n) -> [n, map((p) -> last(p), filter((p) -> first(p) == n, owners))],

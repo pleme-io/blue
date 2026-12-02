@@ -208,7 +208,21 @@ impl Census {
 /// A file that does not parse or whose imports do not resolve: the census
 /// has nothing to count there, and a skipped file would under-count.
 pub fn take(root: &Path) -> Result<Census, String> {
-    take_files(root, blue_lang_pkg::corpus::files(root))
+    let own = root.join("bidamas").canonicalize().ok();
+    let manifest = root.join(blue_lang_pkg::MANIFEST_FILE);
+    let mut files = blue_lang_pkg::corpus::files(root);
+    let here = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+    if manifest.is_file() {
+        for r in blue_lang_pkg::load_path::project_roots(&manifest) {
+            let c = r.canonicalize().unwrap_or_else(|_| r.clone());
+            if Some(&c) != own.as_ref() && !here.starts_with(&c) && !c.starts_with(&here) {
+                files.extend(blue_lang_pkg::corpus::files(&r));
+            }
+        }
+    }
+    files.sort();
+    files.dedup();
+    take_files(root, files)
 }
 
 #[must_use]

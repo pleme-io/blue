@@ -214,7 +214,7 @@ was rendered. `blue help COMMAND` shows each one's flags.
 | `blue obligations history [FILE]` | Append the registry's debt per code to the history file when it moved since the last row, or with --backfill rebuild it from git; the history discovery reads for trades and fixes made together. |
 | `blue arika like [FILE[:LINE]]` | The words a draft already is: each definition of FILE (or the one at FILE:LINE) matched to a blue word by def hash (T0), written shape (T1) and shape through a wrapper (T2), with the word's id and import line. |
 | `blue arika word NAME` | Find a blue word by NAME: its canonical spelling, an old spelling's new home, and catalogue glosses that mention NAME (T5). |
-| `blue arika emit [ROOT]` | Write the header SNAPSHOT.json for the bidamas under ROOT (each package's RFC 9162 unit_root and row count, and the snapshot_root over them) and, with --facts, the facts: every definition the engine sees as one JSON line (readable id, def_hash, shape hashes, gloss, file, line, legacy names). |
+| `blue arika emit [ROOTS]...` | Write the header SNAPSHOT.json for the bidamas under ROOT (each package's RFC 9162 unit_root and row count, and the snapshot_root over them) and, with --facts, the facts: every definition the engine sees as one JSON line (readable id, def_hash, shape hashes, gloss, file, line, legacy names). |
 | `blue arika find TEXT` | Blue words whose name, package or doc gloss match TEXT, ranked by BM25 (the junni words), from the facts. |
 | `blue arika get WORD` | Every fact of one word, by pkg::name or readable id. |
 | `blue arika uses WORD` | The definitions that call a word, by pkg::name or readable id. |
@@ -257,11 +257,85 @@ rendered:
 <details>
 <summary>Every bidama, with the purpose its <code>@moduledoc</code> states</summary>
 
-4 packages, 485 definitions, 134 tests.
+78 packages, 6955 definitions, 2454 tests.
 
+- [angou](https://github.com/pleme-io/bidama-angou) (暗号) — number theory and the classical ciphers built on it.
+- [baito](https://github.com/pleme-io/bidama-baito) (バイト) — bytes as data: integers at a declared width and order, and record layouts that say where each field sits.
+- [bunsho](https://github.com/pleme-io/bidama-bunsho) (文書) — Markdown as a first-class value: `.md` text parsed into one typed tree whose node kinds are the ones CommonMark, GitHub Flavored Markdown and mdast agree on, the tree rendered back in one canonical formatting, and the tree read by node, by kind and by section.
+- [burauza](https://github.com/pleme-io/bidama-burauza) (ブラウザ) — the browser: what a blue page needs from the browser, generated.
+- [chokkan](https://github.com/pleme-io/bidama-chokkan) (直感) — System One judgment: typed questions in, calibrated answers out.
+- [chozou](https://github.com/pleme-io/bidama-chozou) (貯蔵, storage) — what a service keeps and reads back.
+- [deeta](https://github.com/pleme-io/bidama-deeta) (データ) — JSON data, read safely.
+- [eigyou](https://github.com/pleme-io/bidama-eigyou) (営業, open for business) — what a running service answers, guards and reports.
+- [fairu](https://github.com/pleme-io/bidama-fairu) (ファイル) — files: paths and the files they name.
+- [fuuin](https://github.com/pleme-io/bidama-fuuin) (封印) — k-of-n threshold signing: a group whose key no one share holds, signed by any k of its n shares in two rounds, RFC 9591 FROST over Ed25519.
+- [gaisou](https://github.com/pleme-io/bidama-gaisou) (外挿) — obligation extrapolation: relations between obligations, and candidate obligations, mined from evidence.
+- [gamen](https://github.com/pleme-io/bidama-gamen) (画面) — screen: what a program shows, as values: colors and themes, UI trees rendered to HTML, and styled text, tables and trees on the terminal.
+- [gitto](https://github.com/pleme-io/bidama-gitto) (ギット) — git, as verbs: a repository read as commits, refs, branches and files, and written by commit, fetch, merge, push and clone.
+- [gurafu](https://github.com/pleme-io/bidama-gurafu) (グラフ) — directed graphs as values: build them, ask them, order them.
+- [hadome](https://github.com/pleme-io/bidama-hadome) (歯止め) — a baseline ratchet: recorded debt may shrink or hold, never grow.
+- [hannou](https://github.com/pleme-io/bidama-hannou) (反応) — a turn's reactions, declared once and rendered as the `hooks` table of guardrail's config: a `mark` reaction on UserPromptSubmit records the turn start, a `sound` reaction on Stop plays a file when the turn ran long enough.
+- [hashiru](https://github.com/pleme-io/bidama-hashiru) (走る) — blue code that runs: kuzushi's A-normal form compiled to x86-64 instructions (kikaigo) inside a static executable (erufu), with no other language in the path (docs/PURE-BLUE.md B3).
 - [heni](bidamas/CATALOG.md#heni) (変異) — mutation testing for a blue package: each mutation changes one literal in a fresh copy of the package, runs its tests, and must make them fail.
+- [henkan](https://github.com/pleme-io/bidama-henkan) (変換) — a nanopass library: a compiler written as many small passes, each a rewrite between two declared languages.
+- [hikisuu](https://github.com/pleme-io/bidama-hikisuu) (引数) — command-line arguments: one declared spec is parsed into a record, rendered as help, and answered as shell completion.
+- [hizuke](https://github.com/pleme-io/bidama-hizuke) (日付) — the proleptic Gregorian calendar, as arithmetic.
+- [hon](https://github.com/pleme-io/bidama-hon) (本) — a project's book: its pages, each of one Diátaxis kind, rendered into the files a reader or an agent opens.
+- [ibuki](https://github.com/pleme-io/bidama-ibuki) (息吹) — the plane an app docks into, as pure decisions: the five structural classes and a docking check over the reach `blue lock` measured, the Flash channel's token bucket, the Tide channel's LEDBAT controller, and a Strand, a last-writer-wins map whose every transition is a hash-linked record of its input and output roots.
+- [isshou](https://github.com/pleme-io/bidama-isshou) (一生, a lifetime) — what a thing goes through, recorded and read back.
+- [jisho](https://github.com/pleme-io/bidama-jisho) (辞書) — dictionaries: maps as values, read and changed by key, each change a new map.
+- [junjo](https://github.com/pleme-io/bidama-junjo) (順序) — ordering: sorting, searching, selection.
+- [junni](https://github.com/pleme-io/bidama-junni) — the pure words of blue's full-text index (the subject of the `sakuin` verb space, docs/verbs): text analyzed into tokens, documents inverted into postings, and a question's terms ranked by BM25 over them.
+- [kaaneru](https://github.com/pleme-io/bidama-kaaneru) (カーネル) — the Linux kernel, spoken from blue: maps, programs, links and ring buffers over `bpf(2)`, with every struct a `baito` layout and no C library in the path.
+- [kakehashi](https://github.com/pleme-io/bidama-kakehashi) (架け橋, a bridge) — blue speaks Nix, Nix runs blue, and a rebuild does only the work that changed.
+- [kansuu](https://github.com/pleme-io/bidama-kansuu) (関数) — functions about functions.
+- [kazu](https://github.com/pleme-io/bidama-kazu) (数) — numbers.
+- [keiyu](https://github.com/pleme-io/bidama-keiyu) (経由) — by way of: run one command with a proxy set for it alone.
+- [khipu](https://github.com/pleme-io/bidama-khipu) — blue's knowledge graph (docs/KHIPU.md): RDF terms as a closed sum, quads, and N-Triples and N-Quads read and written.
+- [kikaigo](https://github.com/pleme-io/bidama-kikaigo) (機械語) — x86-64 machine code from blue: instructions as values, encoded to the bytes the CPU runs and printed as the AT&T text an assembler reads, held byte-identical to llvm-mc (docs/PURE-BLUE.md B2).
+- [kitei](https://github.com/pleme-io/bidama-kitei) (既定) — defaults: the registry of the rules by which blue picks a default from a fact it holds.
+- [kiwari](https://github.com/pleme-io/bidama-kiwari) (木割): one grammar spec, every syntax artifact emitted from it.
+- [kodou](https://github.com/pleme-io/bidama-kodou) (鼓動) — the dual-pulse wire: a Flash channel paced by ibuki's token bucket and a Tide channel paced by ibuki's LEDBAT controller from the one-way delay each acknowledgement measures, over one UDP socket the host frames (0x02 Flash, 0x01 Tide); and the gossip of crash proofs on it: an alert on Flash, the artifact on Tide when a peer asks for it, verified by its content hash and kept in kensa's `kensa-immunity.v1` file.
+- [koubou](https://github.com/pleme-io/bidama-koubou) (工房, workshop) — shapes made, measured and cut.
+- [kousei](https://github.com/pleme-io/bidama-kousei) (構成) — a system composed entry by entry: each entry checked, configured off, tuned or refused alone, then judged into what stands.
+- [koutei](https://github.com/pleme-io/bidama-koutei) (工程) — one step of a pipeline, as GitHub Actions runs it.
+- [kueri](https://github.com/pleme-io/bidama-kueri) (クエリ) — queries: analysis is authored in blue, and SQL is only the rendered bridge to DuckDB.
+- [kurasuta](https://github.com/pleme-io/bidama-kurasuta) (クラスタ, a cluster): Kubernetes, spoken from blue.
+- [kuzushi](https://github.com/pleme-io/bidama-kuzushi) (崩し) — blue's core forms broken down into A-normal form, and an interpreter for the result: the first level of the compiler's IR (docs/PURE-BLUE.md B1).
+- [kyohi](https://github.com/pleme-io/bidama-kyohi) (拒否) — refusals, as data.
+- [maakuappu](https://github.com/pleme-io/bidama-maakuappu) (マークアップ) — XML as data: a document parsed by the runtime's xml_parse (quick-xml) into element maps {name, attributes, children, text}, the queries a reader of a scanner export asks of it (children and descendants by name, attributes, text, a path of element names), and the element rendered back with every value escaped.
+- [mitoshi](https://github.com/pleme-io/bidama-mitoshi) (見通し, a clear view ahead) — what a running program shows of itself.
+- [moji](https://github.com/pleme-io/bidama-moji) (文字) — strings.
+- [mokuroku](https://github.com/pleme-io/bidama-mokuroku) (目録): the catalogue of what every bidama on a BLUE_PATH provides.
+- [nezame](https://github.com/pleme-io/bidama-nezame) (寝覚め) — waking up: how a machine came back, read after the fact.
+- [okite](https://github.com/pleme-io/bidama-okite) (掟) — blue's decisions, each enforced by laws written in blue.
+- [ongaku](https://github.com/pleme-io/bidama-ongaku) (音楽) — twelve-tone music theory, as arithmetic on semitones.
+- [ran](https://github.com/pleme-io/bidama-ran) (乱) — deterministic pseudo-randomness.
+- [retsu](https://github.com/pleme-io/bidama-retsu) (列) — lists, made TOTAL.
+- [ronri](https://github.com/pleme-io/bidama-ronri) (論理) — predicates, and the algebra over them.
+- [sabi](https://github.com/pleme-io/bidama-sabi) (錆): Rust source from blue data.
+- [saishikou](https://github.com/pleme-io/bidama-saishikou) (再試行) — retrying a step that can fail for a moment.
+- [seikika](https://github.com/pleme-io/bidama-seikika) (正規化) — canonicalization: one byte form for every blue value, and the root that names it.
+- [seimei](https://github.com/pleme-io/bidama-seimei) (生命) — cellular automata: elementary rules, and Life.
+- [settei](https://github.com/pleme-io/bidama-settei) (設定) — configuration, blue's shikumi: a program's core model of knobs grouped by concern, settled from the defaults, then ~/.config/<app>/<app>.yaml (or <APP>_CONFIG), then <APP>_<GROUP>__<KEY> in the environment, then flags, each value read by its knob's type and a bad one refused for its key alone.
+- [shinchoku](https://github.com/pleme-io/bidama-shinchoku) (進捗) — progress: operational probes that judge by progress over a window, never by one reading.
+- [shinsatsu](https://github.com/pleme-io/bidama-shinsatsu) (診察) — the credential doctor: a provider, the failure classes its credential helper can show, and for each class a diagnosis, the remediation steps and a verify step.
+- [shinsuu](https://github.com/pleme-io/bidama-shinsuu) (進数) — base conversion and checksums.
+- [shisutemu](https://github.com/pleme-io/bidama-shisutemu) (システム) — the system.
+- [shomei](https://github.com/pleme-io/bidama-shomei) (署名) — signatures and hash chains: Ed25519 and BLAKE3, for real.
+- [shuugou](https://github.com/pleme-io/bidama-shuugou) (集合) — sets, over plain lists.
+- [shuusei](https://github.com/pleme-io/bidama-shuusei) (修正) — amending declared data: put a value at a path, delete it, merge into it, upsert a list element, and amend a keyed set of objects by judged patch entries.
+- [suugaku](https://github.com/pleme-io/bidama-suugaku) (数学, mathematics) — numbers worked over as a discipline.
+- [tesuto](https://github.com/pleme-io/bidama-tesuto) (テスト) — testing: errors and snapshots as assertions, and the policy that holds every definition to a test beside it.
 - [todokede](bidamas/CATALOG.md#todokede) (届出, filings) — what a person or a company declares as entries.
+- [toride](https://github.com/pleme-io/bidama-toride) (砦) — a fort at the border: split-horizon DNS for a machine that roams between sites.
+- [toriyose](https://github.com/pleme-io/bidama-toriyose) (取り寄せ, fetching on order) — what a frontend asks for and keeps.
+- [touroku](https://github.com/pleme-io/bidama-touroku) (登録) — registry: a project published to and resolved from registry backends, each a rendering of the Bluefile, never its truth.
+- [ugoki](https://github.com/pleme-io/bidama-ugoki) (動き) — motion: how a value moves over time.
 - [ukai](bidamas/CATALOG.md#ukai) (迂回) — a detour: keep an overlay VPN reaching its control plane and relays while a full-tunnel corporate VPN owns the default route.
+- [umu](https://github.com/pleme-io/bidama-umu) (有無) — presence or absence, as a declared value: blue's Option.
+- [utsushi](https://github.com/pleme-io/bidama-utsushi) (写し, a transcription) — a part of a repository's history, shown as a history of its own: a lens picks the part, and each commit is written again over the part's tree, with its author, committer and message unchanged, so the same lens over the same commit gives the same commit id on every machine (docs/UTSUSHI.md).
+- [yomi](https://github.com/pleme-io/bidama-yomi) (読み): blue's reader, written in blue (F1 of docs/pure-blue/front-tower-conformance.md).
 - [zenbu](bidamas/CATALOG.md#zenbu) (全部) — the whole distribution, as ONE dependency.
 
 </details>

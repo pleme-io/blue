@@ -69,8 +69,8 @@ pub enum ArikaCmd {
         about = "Write the header SNAPSHOT.json for the bidamas under ROOT (each package's RFC 9162 unit_root and row count, and the snapshot_root over them) and, with --facts, the facts: every definition the engine sees as one JSON line (readable id, def_hash, shape hashes, gloss, file, line, legacy names). The same tree gives the same bytes"
     )]
     Emit {
-        #[arg(default_value = "bidamas")]
-        root: PathBuf,
+        #[arg(default_value = "bidamas", num_args = 1..)]
+        roots: Vec<PathBuf>,
         #[arg(
             long,
             help = "Where to write the snapshot (default ROOT/SNAPSHOT.json)"
@@ -244,7 +244,9 @@ impl FactsFrom {
                 let snap = Snapshot::read(header, facts)?;
                 Ok(json!({"root": snap.root, "rows": snap.rows}))
             }
-            _ => Ok(json!({"root": null, "rows": emit_facts(&self.root)["rows"]})),
+            _ => Ok(
+                json!({"root": null, "rows": emit_facts(std::slice::from_ref(&self.root))["rows"]}),
+            ),
         }
     }
 }
@@ -458,12 +460,22 @@ fn snapshot_home(snapshot: &Snapshot, word: &str) -> Result<HomeDef, String> {
         })
         .or_else(|| rows.first())
         .ok_or_else(|| format!("{} holds no `{word}`", snapshot.path.display()))?;
+    let rel = Path::new(row["file"].as_str().unwrap_or_default());
+    let here = snapshot.dir().join(rel);
+    let file = if here.exists() {
+        here
+    } else {
+        let mut parts = rel.components();
+        parts
+            .next()
+            .and_then(|top| {
+                blue_lang_pkg::load_path::LoadPath::for_entry(&snapshot.path)
+                    .resolve(&top.as_os_str().to_string_lossy())
+            })
+            .map_or(here, |dir| dir.join(parts.as_path()))
+    };
     Ok(HomeDef {
-        file: snapshot
-            .dir()
-            .join(row["file"].as_str().unwrap_or_default())
-            .display()
-            .to_string(),
+        file: file.display().to_string(),
         line: row["line"]
             .as_u64()
             .and_then(|l| usize::try_from(l).ok())
@@ -799,17 +811,35 @@ fn moved_names(package: &str, text: &str, into: &mut BTreeMap<String, BTreeSet<(
 }
 
 #[must_use]
-pub fn emit_facts(root: &Path) -> Json {
-    let files = blue_lang_pkg::corpus::files(root);
+pub fn emit_facts(roots: &[PathBuf]) -> Json {
+    let mut held: BTreeSet<std::ffi::OsString> = BTreeSet::new();
+    let mut rooted: Vec<(&Path, PathBuf)> = Vec::new();
+    for r in roots {
+        let mut here: BTreeSet<std::ffi::OsString> = BTreeSet::new();
+        for p in blue_lang_pkg::corpus::files(r) {
+            let top = p
+                .strip_prefix(r)
+                .ok()
+                .and_then(|rel| rel.components().next())
+                .map(|c| c.as_os_str().to_os_string());
+            if top.as_ref().is_some_and(|t| held.contains(t)) {
+                continue;
+            }
+            here.extend(top);
+            rooted.push((r.as_path(), p));
+        }
+        held.extend(here);
+    }
+    let files: Vec<PathBuf> = rooted.iter().map(|(_, p)| p.clone()).collect();
     let environment = crate::census::environment_over(&files);
-    let shown = root.display().to_string();
     let mut rows = Vec::new();
     let mut definitions = 0usize;
     let mut outside = 0usize;
     let mut blind = Vec::new();
     let mut legacy: BTreeMap<String, BTreeSet<(String, String)>> = BTreeMap::new();
     let mut tested: BTreeMap<String, BTreeSet<(String, usize, String, bool)>> = BTreeMap::new();
-    for path in &files {
+    for (root, path) in &rooted {
+        let shown = root.display().to_string();
         let rel = rel_path(root, path);
         let checked = std::fs::read_to_string(path)
             .map_err(|e| e.to_string())
@@ -1021,9 +1051,9 @@ pub fn run(cmd: ArikaCmd) -> Result<ExitCode, String> {
             args.extend(snapshot.as_ref().map(Snapshot::check));
             render(args)
         }
-        ArikaCmd::Emit { root, out, facts } => {
-            let emitted = emit_facts(&root);
-            let out = out.unwrap_or_else(|| root.join("SNAPSHOT.json"));
+        ArikaCmd::Emit { roots, out, facts } => {
+            let emitted = emit_facts(&roots);
+            let out = out.unwrap_or_else(|| roots[0].join("SNAPSHOT.json"));
             render(vec![
                 "emit".into(),
                 out.display().to_string(),

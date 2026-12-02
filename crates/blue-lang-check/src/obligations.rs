@@ -288,7 +288,7 @@ obligations! {
         detector: Project,
         refusal: Code(Code::B0085),
         profile: Default,
-        held: 33,
+        held: 31,
         owner: "TESTING.md section 5, T4; COVERAGE.md C4",
     }
     "point/service" {

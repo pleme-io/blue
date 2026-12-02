@@ -216,6 +216,7 @@ fn every_bidama_passes_its_own_tests() {
 }
 
 fn every_bidama_passes_its_own_tests_inner() {
+    std::env::set_var("BLUE_PATH", dist());
     let pkgs = tree_nodes();
     let floor = floor();
     assert!(
@@ -822,12 +823,16 @@ fn every_moved_name_is_in_the_ledger() {
             }
         }
     }
+    let mut moved = false;
     let rows: Vec<&str> = ledger
         .lines()
-        .skip_while(|l| !l.starts_with("## Moved names"))
-        .skip(1)
-        .take_while(|l| !l.starts_with("## "))
-        .filter(|l| l.starts_with("| `"))
+        .filter(|l| {
+            if l.starts_with("## ") {
+                moved = l.starts_with("## Moved names");
+                return false;
+            }
+            moved && l.starts_with("| `")
+        })
         .collect();
     let missing: Vec<&String> = declared
         .iter()

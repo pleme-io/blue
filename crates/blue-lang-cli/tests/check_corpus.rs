@@ -98,9 +98,16 @@ fn distribution_definitions_that_share_a_builtins_name_stay_in_their_bidama() {
     use blue_lang_check::Namespace;
     let root = root();
     let loader = blue_lang_pkg::load_path::LoadPath::for_dir(&root);
-    let src = "use(\"zenbu\")\n";
+    let packages: std::collections::BTreeSet<String> =
+        blue_lang_pkg::load_path::project_roots(&root.join("Bluefile"))
+            .iter()
+            .flat_map(|r| std::fs::read_dir(r).into_iter().flatten().flatten())
+            .filter(|e| e.path().join("Bluefile").is_file())
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+    let src: String = packages.iter().map(|p| format!("use(\"{p}\")\n")).collect();
     let checked =
-        check_entry(Entry::anonymous(src), &loader, None, Checking::Program).expect("check");
+        check_entry(Entry::anonymous(&src), &loader, None, Checking::Program).expect("check");
     let table = &checked.names;
     let builtins: Vec<_> = table
         .scopes()

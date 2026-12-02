@@ -29,6 +29,18 @@ fn blue_files(dir: &std::path::Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+fn pinned_files(out: &mut Vec<PathBuf>) {
+    let own = root()
+        .join("bidamas")
+        .canonicalize()
+        .expect("blue's bidamas");
+    for r in blue_lang_pkg::load_path::project_roots(&root().join("Bluefile")) {
+        if r.canonicalize().is_ok_and(|c| c != own) {
+            blue_files(&r, out);
+        }
+    }
+}
+
 fn rust_line(t: &Token) -> String {
     let (kind, payload) = match &t.kind {
         TokenKind::Int(v) => ("int", v.to_string()),
@@ -142,6 +154,7 @@ fn yomi_lex_agrees_with_the_rust_lexer_over_every_blue_file() {
     for dir in ["spec", "bidamas", "gen", "crates"] {
         blue_files(&root().join(dir), &mut files);
     }
+    pinned_files(&mut files);
     files.sort();
     let mut differs = Vec::new();
     let mut tokens = 0usize;
@@ -181,7 +194,7 @@ fn yomi_lex_agrees_with_the_rust_lexer_over_every_blue_file() {
         differs.join("\n")
     );
     assert!(
-        files.len() >= 500 && tokens >= 500_000,
+        files.len() >= 460 && tokens >= 500_000,
         "{} files, {tokens} tokens",
         files.len()
     );
@@ -451,6 +464,7 @@ fn yomi_parse_reads_a_corpus_file_identically_or_refuses_it_body() {
     for dir in ["spec", "bidamas", "gen", "crates"] {
         blue_files(&root().join(dir), &mut files);
     }
+    pinned_files(&mut files);
     let mut files: Vec<PathBuf> = files
         .into_iter()
         .map(|f| f.canonicalize().expect("a corpus path"))

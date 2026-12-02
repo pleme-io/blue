@@ -298,6 +298,13 @@ impl Sources {
                 s.ledger = Some(a.join("kyohi").join("kyohi.b"));
             }
         }
+        if s.contracts.is_none() {
+            s.contracts = std::env::current_dir().ok().and_then(|cwd| {
+                cwd.ancestors()
+                    .map(|a| a.join("docs/verbs/contracts.tsv"))
+                    .find(|c| c.is_file())
+            });
+        }
         if s.graph.is_none() {
             let roots: Vec<PathBuf> = ["BLUE_PATH", "BLUE_EMBED_SOURCES"]
                 .iter()

@@ -214,6 +214,13 @@ fn the_untested_query_and_the_gate_name_the_same_rows() {
         .args(["-noheader", "-list"])
         .current_dir(repo())
         .env("VERBS_TSV", out.join("verbs.tsv"))
+        .env(
+            "BLUE_PACKAGE_GLOBS",
+            std::env::split_paths(&blue_lang_pkg::load_path::blue_path_of(&repo()))
+                .map(|r| format!("{}/**/*.b", r.display()))
+                .collect::<Vec<_>>()
+                .join(":"),
+        )
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

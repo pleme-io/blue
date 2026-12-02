@@ -451,7 +451,20 @@ fn repo_facts() -> &'static Path {
         let dir = std::env::temp_dir().join(format!("blue-arika-{}-repo", std::process::id()));
         std::fs::create_dir_all(&dir).expect("mkdir");
         let (header, facts) = (dir.join("SNAPSHOT.json"), dir.join("facts.jsonl"));
-        let o = emit(&dir, &repo().join("bidamas"), &header, &facts);
+        let roots: Vec<String> = blue_lang_pkg::load_path::project_roots(&repo().join("Bluefile"))
+            .iter()
+            .map(|r| r.display().to_string())
+            .collect();
+        let mut args = vec![
+            "arika".to_string(),
+            "emit".to_string(),
+            "--out".to_string(),
+            header.display().to_string(),
+            "--facts".to_string(),
+            facts.display().to_string(),
+        ];
+        args.extend(roots);
+        let o = run(&dir, &args.iter().map(String::as_str).collect::<Vec<_>>());
         assert_eq!(
             o.status.code(),
             Some(0),

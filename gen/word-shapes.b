@@ -1,6 +1,7 @@
 # waive B0085: rendering debt recorded 2026-11-13: no test of this generator declared kind: :rendering feeds its output to the output's reader yet
 use("junjo", [:sort])
-use("retsu", %i[concat_lists first flat_map size])
+use("mokuroku", [:package_roots])
+use("retsu", %i[first flat_map size])
 use("sabi")
 use("shisutemu", %i[blue_exe status_of stderr_of stdout_of])
 
@@ -56,7 +57,7 @@ end
 def rows_of(facts, foundation)
   homes = map(
     (e) -> home_of(e[1], foundation),
-    map_entries(group_by(facts, (f) -> f["shape"]))
+    map_entries(blue::group_by(facts, (f) -> f["shape"]))
   )
   sort_keyed((r) -> r[0], map((h) -> row_of(h, foundation), homes))
 end
@@ -98,11 +99,7 @@ def rendered(rows)
 end
 
 def roots_of(gen_root, blue_path)
-  own = path_join(gen_root, "bidamas")
-  concat_lists(
-    [own],
-    filter((r) -> r != "" and r != own, split(blue_path, ":"))
-  )
+  package_roots(path_join(gen_root, "bidamas"), blue_path)
 end
 
 def main()

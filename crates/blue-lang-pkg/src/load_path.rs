@@ -697,26 +697,45 @@ pub fn blue_path_of(dir: &Path) -> std::ffi::OsString {
 #[cfg(any(test, feature = "fixture"))]
 #[must_use]
 pub fn distribution(repo: &Path) -> PathBuf {
+    static BUILT: std::sync::Mutex<BTreeMap<PathBuf, PathBuf>> =
+        std::sync::Mutex::new(BTreeMap::new());
+    let mut built = BUILT
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(at) = built.get(repo) {
+        return at.clone();
+    }
     let roots = project_roots(&repo.join(crate::MANIFEST_FILE));
     let key = blake3::hash(format!("{roots:?}").as_bytes()).to_hex();
-    let at = std::env::temp_dir().join(format!("blue-distribution-{}", &key[..16]));
-    if at.is_dir() {
-        return at;
-    }
-    let building = at.with_extension(format!("building-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&building);
-    std::fs::create_dir_all(&building).expect("a directory for the distribution");
-    for root in &roots {
-        for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
-            let to = building.join(entry.file_name());
-            if !to.exists() {
-                copy_tree(&entry.path(), &to);
+    let at = std::env::temp_dir().join(format!("blue-distribution-v3-{}", &key[..16]));
+    let complete = at.join(".complete");
+    if !complete.is_file() {
+        let building = at.with_extension(format!(
+            "building-{}-{}",
+            std::process::id(),
+            blake3::hash(format!("{:?}", std::time::SystemTime::now()).as_bytes()).to_hex()
+        ));
+        let _ = std::fs::remove_dir_all(&building);
+        std::fs::create_dir_all(&building).expect("a directory for the distribution");
+        for root in &roots {
+            for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
+                let to = building.join(entry.file_name());
+                if !to.exists() {
+                    copy_tree(&entry.path(), &to);
+                } else if entry.file_name() == "NAMES.md" {
+                    let mut ledger = std::fs::read_to_string(&to).unwrap_or_default();
+                    ledger.push('\n');
+                    ledger.push_str(&std::fs::read_to_string(entry.path()).unwrap_or_default());
+                    std::fs::write(&to, ledger).expect("the distribution's name ledger");
+                }
             }
         }
+        std::fs::write(building.join(".complete"), "").expect("the distribution's marker");
+        if std::fs::rename(&building, &at).is_err() {
+            let _ = std::fs::remove_dir_all(&building);
+        }
     }
-    if std::fs::rename(&building, &at).is_err() {
-        let _ = std::fs::remove_dir_all(&building);
-    }
+    built.insert(repo.to_path_buf(), at.clone());
     at
 }
 
@@ -1089,7 +1108,7 @@ mod tests {
         let err = lp.load("definitely-not-a-bidama").expect_err("must fail");
         assert!(err.contains("definitely-not-a-bidama"), "{err}");
         assert!(
-            err.contains("bidamas"),
+            err.contains(&dist().display().to_string()),
             "the error must say which roots were searched, or an empty \
              BLUE_PATH is indistinguishable from a typo: {err}"
         );

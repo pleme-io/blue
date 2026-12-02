@@ -58,12 +58,26 @@ def texts_at(rev, pkg)
   map((f) -> git(["show", "#{rev}:#{f}"]), files)
 end
 
+@doc """
+moved?: whether a package that left bidamas/ is pinned as a source in the root Bluefile, so its words still resolve through that pin and none is retired.
+
+    moved?("henkan", "source(\"bidama-henkan\", \"github:pleme-io/bidama-henkan\", \"bidamas\")") #=> true
+    moved?("henkan", "source(\"bidama-henkanx\", \"github:o/bidama-henkanx\", \"bidamas\")") #=> false
+"""
+def moved?(pkg, bluefile)
+  contains?(bluefile, "source(\"bidama-#{pkg}\",")
+end
+
 def findings(base, head)
   changed = lines_of(git(["diff", "--name-only", base, head, "--", "bidamas"]))
-  pkgs = distinct(
-    reject(
-      (p) -> p.nil?,
-      map(package_of, filter((f) -> ends_with?(f, ".b"), changed))
+  bluefile = git(["show", "#{head}:Bluefile"])
+  pkgs = reject(
+    (p) -> moved?(p, bluefile) and texts_at(head, p) == [],
+    distinct(
+      reject(
+        (p) -> p.nil?,
+        map(package_of, filter((f) -> ends_with?(f, ".b"), changed))
+      )
     )
   )
   reduce(
@@ -163,6 +177,19 @@ test "a word that moves to another file of its package is not stranded"
   before = [unlines(["def a()", "  1", "end"]), ""]
   after = ["", unlines(["def a()", "  1", "end"])]
   assert stranded(before, after) == []
+end
+
+test "a package that left bidamas/ for a pinned source retires none of its words"
+  assert moved?(
+    "a",
+    unlines(
+      [
+        "packages(\"bidamas\")",
+        "source(\"bidama-a\", \"github:o/bidama-a\", \"bidamas\")"
+      ]
+    )
+  )
+  assert not moved?("a", unlines(["packages(\"bidamas\")"]))
 end
 
 test "an indented def is a local, not a word"

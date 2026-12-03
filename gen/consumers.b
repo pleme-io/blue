@@ -811,6 +811,38 @@ def carried?(f)
     member?(path_basename(f), %w[Bluefile Bluefile.lock blue-host.json])
 end
 
+@doc """
+data?: Whether tracked file `f` is `.b` data, not a program: it sits in one of
+blue's data directories (`blue_lang_pkg::corpus::DATA_DIRECTORIES`: spec rows,
+the gap ledger, the verb graph), whose words only its reader binds. The sweep
+formats and reads such a file, and never checks it, as blue's own corpus walk
+does.
+
+    data?("bidamas/mokuroku/graph/core.b") #=> true
+    data?("spec/rows/testing.b") #=> true
+    data?("bidamas/mokuroku/mokuroku.b") #=> false
+"""
+def data?(f)
+  any?(
+    (d) -> starts_with?(f, "#{d}/"),
+    %w[spec/rows spec/gaps bidamas/mokuroku/graph]
+  )
+end
+
+@doc """
+checked: what `blue check --format json` says of the file at `path`, tracked
+as `f`; nothing for a data file, which no check reads.
+
+    checked("/nonexistent/blue", "spec/gaps/gaps.b", "/nonexistent/gaps.b") #=> ""
+"""
+def checked(blue, f, path)
+  if data?(f)
+    ""
+  else
+    stdout_of(exec_capture(blue, "check", "--format", "json", path))
+  end
+end
+
 def extract(root, name)
   dir = path_join(root, name)
   ref = ref_of(dir)
@@ -856,7 +888,7 @@ def measure_one(blue, root, name, level, clone)
             name,
             f,
             status_of(exec_capture(blue, "fmt", "--check", path)),
-            stdout_of(exec_capture(blue, "check", "--format", "json", path)),
+            checked(blue, f, path),
             reads_alike?(status_of(tree), stdout_of(tree), read_file(path))
           )
         end
@@ -1630,4 +1662,29 @@ test "yomi reads a consumer file as blue's parser does, and a refusal on both si
   assert node_tree([0, 3, :nil, nil]) == [0, 3, :nil]
   assert node_tree([0, 3, :quote, [1, 2, :nil, nil]]) ==
     [0, 3, :quote, [1, 2, :nil]]
+end
+
+test "a verb-graph row file is formatted and read, never checked, so the words only its reader binds measure nothing; a program is still checked", {
+  kind: :integration
+}
+  tesuto::needs_blue(self_exe)
+  dir = temp_dir("consumers-data")
+  file = path_join(dir, "core.b")
+  write_program(file, unlines(["verb(\"core\", \"first\", {kind: :pure})"]))
+  graph = measure(
+    "m",
+    "bidamas/mokuroku/graph/core.b",
+    0,
+    checked(self_exe, "bidamas/mokuroku/graph/core.b", file),
+    true
+  )
+  assert graph == []
+  program = measure(
+    "m",
+    "gen/core.b",
+    0,
+    checked(self_exe, "gen/core.b", file),
+    true
+  )
+  assert map((m) -> m[:key], program) == ["m:gen/core.b:B0001"]
 end

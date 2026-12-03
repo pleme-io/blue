@@ -38,6 +38,23 @@ static PACKAGES: std::sync::LazyLock<Vec<Package>> = std::sync::LazyLock::new(||
     None => COMPILED.to_vec(),
 });
 
+#[must_use]
+pub fn word_shapes() -> Option<String> {
+    match LIVE {
+        Some(root) => std::iter::once(root)
+            .chain(LIVE_SOURCES.iter().copied())
+            .find_map(|r| {
+                std::fs::read_to_string(Path::new(r).join(blue_lang_runtime::word_shapes::FILE))
+                    .ok()
+            }),
+        None => WORD_SHAPES.map(str::to_owned),
+    }
+}
+
+pub fn install_word_shapes() {
+    blue_lang_runtime::word_shapes::provide(word_shapes);
+}
+
 fn leaked(text: String) -> &'static str {
     Box::leak(text.into_boxed_str())
 }

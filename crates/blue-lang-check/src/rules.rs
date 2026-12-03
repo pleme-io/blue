@@ -1527,7 +1527,7 @@ nothing it meant.",
 A copy of a word works, and it never gains the word's fixes. This rule reads
 each definition's `shape_hash`, its tree with every local numbered, no `@doc`,
 and an own callee by its hash, against the table the distribution generates
-(`crates/blue-lang-runtime/src/word_shapes/tables.rs`, one home per shape). Below
+(`zenbu/word-shapes.tsv` in the distribution, one home per shape). Below
 12 nodes (`Near::DEFAULT.min_size`) a shape is too small to be a word.
 
 It is a warning: `blue check`, `blue test` and the language server report it,

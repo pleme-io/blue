@@ -90,6 +90,7 @@
     "blue-path-override"
     "blue-project-first"
     "check-tiers"
+    "core-inputs"
     "distribution-is-the-binarys"
     "module-surface"
     "node-from-blue"

@@ -22,13 +22,22 @@ fn main() {
     let dest =
         PathBuf::from(std::env::var_os("OUT_DIR").expect("cargo sets OUT_DIR")).join("embedded.rs");
     println!("cargo:rerun-if-env-changed=BLUE_EMBED_SOURCES");
-    let sources = pinned_sources();
+    println!("cargo:rerun-if-env-changed=BLUE_EMBED");
+    let embedding = std::env::var_os("CARGO_FEATURE_EMBEDDED").is_some()
+        && std::env::var("BLUE_EMBED").as_deref() != Ok("none");
+    let sources = if embedding { pinned_sources() } else { Vec::new() };
     let mut out = String::from("pub const COMPILED: &[Package] = &[\n");
     let mut live = None;
-    if std::env::var_os("CARGO_FEATURE_EMBEDDED").is_some() {
-        live = embed(&mut out, &sources);
+    let mut shapes = None;
+    if embedding {
+        (live, shapes) = embed(&mut out, &sources);
     }
     out.push_str("];\n");
+    let shapes = shapes.map_or_else(
+        || "None".to_string(),
+        |p: PathBuf| format!("Some(include_str!({:?}))", p.display().to_string()),
+    );
+    writeln!(out, "pub const WORD_SHAPES: Option<&str> = {shapes};").unwrap();
     writeln!(out, "pub const LIVE: Option<&str> = {live:?};").unwrap();
     let live_sources: Vec<String> = if live.is_some() { sources } else { Vec::new() };
     writeln!(out, "pub const LIVE_SOURCES: &[&str] = &{live_sources:?};").unwrap();
@@ -71,7 +80,7 @@ fn locked_sources() -> Vec<String> {
 /// One table row per package of the checkout's `bidamas/` and of each pinned
 /// source root, or, for a dev build, none and the path the rows are read
 /// from when it runs.
-fn embed(out: &mut String, sources: &[String]) -> Option<String> {
+fn embed(out: &mut String, sources: &[String]) -> (Option<String>, Option<PathBuf>) {
     let manifest = PathBuf::from(
         std::env::var_os("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"),
     );
@@ -89,9 +98,17 @@ fn embed(out: &mut String, sources: &[String]) -> Option<String> {
         });
     if std::env::var("PROFILE").as_deref() == Ok("debug") {
         let root = root.canonicalize().unwrap_or(root);
-        return Some(root.display().to_string());
+        return (Some(root.display().to_string()), None);
     }
     println!("cargo:rerun-if-changed={}", root.display());
+    let shapes = std::iter::once(root.clone())
+        .chain(sources.iter().map(PathBuf::from))
+        .map(|r| r.join("zenbu").join("word-shapes.tsv"))
+        .find(|f| f.is_file())
+        .map(|f| f.canonicalize().unwrap_or(f));
+    if let Some(f) = &shapes {
+        println!("cargo:rerun-if-changed={}", f.display());
+    }
     let mut rows: Vec<_> = std::iter::once(root)
         .chain(sources.iter().map(PathBuf::from))
         .flat_map(|r| embed_rows::rows(&r))
@@ -117,5 +134,5 @@ fn embed(out: &mut String, sources: &[String]) -> Option<String> {
         }
         out.push_str("    ]),\n");
     }
-    None
+    (None, shapes)
 }

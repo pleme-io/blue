@@ -222,13 +222,13 @@ let
   #          caller has none, and an `image(...)` is then refused by name
   #   appliance  the `blue-appliance` runner for the system (static musl on
   #          Linux), or null, and an `app` then lowers to no appliance
-  projectFor = { pkgs, blue, src, fetchTree ? builtins.fetchTree, base ? null, oci ? null, moduleTrio ? null, toolchainEntries ? null, legacy ? { }, chartLibraries ? { }, component ? null, appliance ? null, tameshi ? null, postMerge ? [ ], assurance ? { }, shards ? { } }:
+  projectFor = { pkgs, blue, core ? (blue.passthru.blue or blue), src, fetchTree ? builtins.fetchTree, base ? null, oci ? null, moduleTrio ? null, toolchainEntries ? null, legacy ? { }, chartLibraries ? { }, component ? null, appliance ? null, tameshi ? null, postMerge ? [ ], assurance ? { }, shards ? { } }:
     assert lib.assertMsg (builtins.isPath src)
       "lib.project: src must be a path; pass `src = ./.` from the project's flake.nix";
     let
       bl = import ../bidamas/mk-bidama.nix {
         inherit (pkgs) lib runCommand symlinkJoin makeWrapper makeBinaryWrapper;
-        inherit blue;
+        blue = core;
       };
       lock = readLock src;
       m = lock.manifest;
@@ -295,7 +295,7 @@ let
       common = { inherit blue bidamas tools; };
       sourceRoots = map (f: "${f.root}") (lib.filter (f: f ? root) (lib.attrValues fetched));
 
-      runner = bl.mkBlueWithBidamas { inherit blue bidamas tools name; bin = name; };
+      runner = bl.mkBlueWithBidamas { inherit bidamas tools name; blue = core; bin = name; };
 
       runs = lib.fix (self: lib.mapAttrs
         (rn: r: bl.mkRun (common // {
@@ -374,7 +374,7 @@ let
             '')
             (spec.assets or [ ]));
         in
-        (import ./image.nix { inherit lib pkgs oci blue; }).build {
+        (import ./image.nix { inherit lib pkgs oci; blue = core; }).build {
           what = "image(\"${iname}\")";
           name = iname;
           inherit (spec) repository;
@@ -514,7 +514,9 @@ let
       vms = import ./vm-check.nix { inherit lib pkgs blue src; checks = m.vm_checks or { }; };
 
       lowered = import ./service.nix {
-        inherit lib pkgs blue bl common src m name bluePath programFile lockFile imageGate oci moduleTrio chartLibraries component;
+        inherit lib pkgs bl src m name bluePath programFile lockFile imageGate oci moduleTrio chartLibraries component;
+        blue = core;
+        common = common // { blue = core; };
         projectBidamas =
           let carried = map (p: p.name) (roots.sourced ++ found); in
           if carried == [ ] then null
@@ -539,7 +541,7 @@ let
         workloads;
 
       commands = lib.mapAttrs
-        (an: a: bl.mkBlueApp (common // { name = an; program = programFile a.file; }))
+        (an: a: bl.mkBlueApp (common // { blue = core; name = an; program = programFile a.file; }))
         m.apps;
 
       packages = disjoint "package" runs
@@ -749,7 +751,7 @@ let
 
       app = an: program: {
         type = "app";
-        program = "${bl.mkBlueApp (common // { name = an; inherit program; })}/bin/${an}";
+        program = "${bl.mkBlueApp (common // { blue = core; name = an; inherit program; })}/bin/${an}";
       };
 
       apps = disjoint "app"
@@ -805,12 +807,14 @@ let
       checks = builtins.removeAttrs (disjoint "check" preMergeChecks { project = aggregate; })
         (lib.optionals (!assuranceOn) assuranceNames);
     };
+  embedRoots = map (f: f.root)
+    (lib.filter (f: f ? root) (lib.attrValues (sourcesOf builtins.fetchTree (readLock ../.))));
 in
 {
   inherit projectFor disjoint distributionOf;
 
-  embedSources = lib.concatStringsSep ":" (map (f: f.root)
-    (lib.filter (f: f ? root) (lib.attrValues (sourcesOf builtins.fetchTree (readLock ../.)))));
+  inherit embedRoots;
+  embedSources = lib.concatStringsSep ":" embedRoots;
 
   # `blue.lib.project { src = ./.; }`: the flake outputs of a blue project,
   # for every system blue itself is built for. The runner is `packages.default`
@@ -821,12 +825,13 @@ in
   #   pkgsFor   system -> nixpkgs
   #   ociFor    system -> substrate's image builders, or null
   #   applianceFor  system -> the `blue-appliance` runner, or null
-  mkProjectOutputs = { systems, blueFor, pkgsFor, ociFor ? (_: null), moduleTrio ? null, toolchainEntries ? null, chartLibraries ? { }, componentFor ? (_: null), applianceFor ? (_: null), tameshi ? null }: { src, legacy ? { }, shards ? { }, assurance ? { } }:
+  mkProjectOutputs = { systems, blueFor, coreFor ? blueFor, pkgsFor, ociFor ? (_: null), moduleTrio ? null, toolchainEntries ? null, chartLibraries ? { }, componentFor ? (_: null), applianceFor ? (_: null), tameshi ? null }: { src, legacy ? { }, shards ? { }, assurance ? { } }:
     let
       per = lib.genAttrs systems (system: projectFor {
         inherit src moduleTrio toolchainEntries legacy chartLibraries tameshi shards assurance;
         pkgs = pkgsFor system;
         blue = blueFor system;
+        core = coreFor system;
         oci = ociFor system;
         component = componentFor system;
         appliance = applianceFor system;

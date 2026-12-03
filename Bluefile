@@ -116,7 +116,7 @@ tool("llvmPackages.llvm")
 # kigou's character tables: authored in blue, rendered into blue-lang-syntax's
 # Rust by the `sabi` bidama.
 generate("kigou-tables", "crates/blue-lang-syntax/src/kigou/tables.rs", "crates/blue-lang-syntax/gen/kigou.b")
-generate("word-shapes", "crates/blue-lang-runtime/src/word_shapes/tables.rs", "gen/word-shapes.b", ["bidamas"])
+generate("word-shapes", "bidamas/zenbu/word-shapes.tsv", "gen/word-shapes.b", ["bidamas"])
 generate("kitei-table", "crates/blue-lang-runtime/src/kitei/tables.rs", "gen/kitei.b", ["bidamas"])
 generate("arika-snapshot", "bidamas/SNAPSHOT.json", "gen/arika.b", ["bidamas"])
 run("arika-facts", "gen/arika-facts.b", [], ["bidamas"])

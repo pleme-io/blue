@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:bb209ebd0cd2ce0ac43ed89e5813db07e729a139bf1fb6745c84d7f75d4101c3",
+  "bluefile_b3": "b3:acb5ba13ddb1716b1f1a1e08ba2736df7b17b9aa9cab72699a56bf3b7aa2e657",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -787,7 +787,7 @@
         ]
       },
       "word-shapes": {
-        "output": "crates/blue-lang-runtime/src/word_shapes/tables.rs",
+        "output": "bidamas/zenbu/word-shapes.tsv",
         "program": "gen/word-shapes.b",
         "inputs": [
           "bidamas"
@@ -1066,9 +1066,9 @@
     },
     "bidama-kakehashi": {
       "url": "github:pleme-io/bidama-kakehashi",
-      "rev": "7fa38b153212f94df52c563a4e13d5800a2562d2",
-      "narHash": "sha256-iGsU9bjRaDvKDHq1nHzjA4AlFDEJDcjfEhK6XxuMx0s=",
-      "storePath": "/nix/store/n6h5kvykf6vimz286c1899skr0nxa8zk-source"
+      "rev": "807eb7b37e6d535d3f622df9881a57dd05adce20",
+      "narHash": "sha256-jz/hpHFuHe35/9kSIFIKNTfCGP0uoTdeVPhMeYN3LlI=",
+      "storePath": "/nix/store/mw4l8vlfr0kkv33xmjq2p4h0fafvas11-source"
     },
     "bidama-kansuu": {
       "url": "github:pleme-io/bidama-kansuu",

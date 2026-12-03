@@ -5,7 +5,7 @@ use std::process::ExitCode;
 use blue_lang_runtime::def_hash::{DefHash, Shape};
 use blue_lang_runtime::pipeline::{check_entry, Checked, Checking};
 use blue_lang_runtime::uses::{Entry, ResolvedProgram};
-use blue_lang_runtime::word_shapes::{standing, Standing, WORD_SHAPES};
+use blue_lang_runtime::word_shapes::{rows, standing, Standing};
 use serde_json::{json, Value as Json};
 
 pub const PROGRAM: &str = include_str!("../blue/arika.b");
@@ -693,7 +693,7 @@ fn catalog_of(loader: &blue_lang_pkg::load_path::LoadPath, cwd: &Path) -> Option
 #[must_use]
 pub fn word_facts(name: &str, cwd: &Path) -> Json {
     let loader = blue_lang_pkg::load_path::LoadPath::for_dir(cwd);
-    let words: BTreeMap<&str, bool> = WORD_SHAPES.iter().map(|(_, w, f)| (*w, *f)).collect();
+    let words: BTreeMap<&str, bool> = rows().iter().map(|(_, w, f)| (*w, *f)).collect();
     let packages: BTreeSet<&str> = words
         .keys()
         .filter_map(|w| w.rsplit_once("::").map(|(p, _)| p))
@@ -710,7 +710,7 @@ pub fn word_facts(name: &str, cwd: &Path) -> Json {
 }
 
 fn foundation_packages() -> BTreeSet<&'static str> {
-    WORD_SHAPES
+    rows()
         .iter()
         .filter(|(_, _, f)| *f)
         .filter_map(|(_, w, _)| w.rsplit_once("::").map(|(p, _)| p))

@@ -486,8 +486,9 @@ fn every_word_shapes_row_is_a_fact_row_with_the_same_home_g3() {
                 }
                 m
             });
+    blue_lang_pkg::embedded::install_word_shapes();
     let mut missing = Vec::new();
-    for (prefix, word, _) in blue_lang_runtime::word_shapes::WORD_SHAPES {
+    for (prefix, word, _) in blue_lang_runtime::word_shapes::rows() {
         let held = by_word
             .get(word)
             .is_some_and(|shapes| shapes.iter().any(|s| s.starts_with(prefix)));
@@ -499,7 +500,7 @@ fn every_word_shapes_row_is_a_fact_row_with_the_same_home_g3() {
         missing.is_empty(),
         "WORD_SHAPES rows with no fact row: {missing:?}"
     );
-    let prefixes: BTreeSet<&str> = blue_lang_runtime::word_shapes::WORD_SHAPES
+    let prefixes: BTreeSet<&str> = blue_lang_runtime::word_shapes::rows()
         .iter()
         .map(|(p, _, _)| *p)
         .collect();

@@ -10,7 +10,7 @@
 # An image is built from `packages.generated-<name>`, the FRESH output of the
 # compiler, never from the committed copy, so the image is red when the
 # compiler is absent and wrong when the emitter is wrong.
-{ pkgs, lib, blue, engine, fenix, emitter }:
+{ pkgs, lib, blue, core ? (blue.passthru.blue or blue), engine, fenix, emitter }:
 
 let
   src = ../native;
@@ -19,7 +19,7 @@ let
   # tatara-rust-ast's flake. N1's firmware word owns the toolchain instead.
   project = engine.projectFor {
     pkgs = pkgs.extend (_: _: { tatara-rust-emit = emitter; });
-    inherit blue src;
+    inherit blue core src;
   };
 
   generated = (builtins.fromJSON (builtins.readFile (src + "/Bluefile.lock"))).manifest.generated;

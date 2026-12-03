@@ -2,7 +2,6 @@
 use("junjo", [:sort])
 use("mokuroku", [:package_roots])
 use("retsu", %i[first flat_map size])
-use("sabi")
 use("shisutemu", %i[blue_exe status_of stderr_of stdout_of])
 
 @doc """
@@ -71,31 +70,7 @@ def facts_under(root)
 end
 
 def rendered(rows)
-  str_ref = sabi::ty_ref(sabi::ty("str"))
-  sabi::render_rust(
-    sabi::file(
-      "gen/word-shapes.b",
-      [
-        sabi::rs_const(
-          "WORD_SHAPES",
-          sabi::ty_ref(
-            sabi::ty_slice(sabi::ty_tuple([str_ref, str_ref, sabi::ty("bool")]))
-          ),
-          sabi::slice(
-            map(
-              fn(r)
-                sabi::tuple(
-                  [sabi::str(r[0]), sabi::str(r[1]), sabi::bool(r[2])]
-                )
-              end,
-              rows
-            )
-          ),
-          []
-        )
-      ]
-    )
-  )
+  join(map((r) -> "#{r[0]}\t#{r[1]}\t#{r[2]}#{line_break}", rows), "")
 end
 
 def roots_of(gen_root, blue_path)
@@ -105,7 +80,7 @@ end
 def main()
   roots = roots_of(getenv("GEN_ROOT", "."), getenv("BLUE_PATH", ""))
   write_file(
-    getenv("GEN_OUT", "crates/blue-lang-runtime/src/word_shapes/tables.rs"),
+    getenv("GEN_OUT", "bidamas/zenbu/word-shapes.tsv"),
     rendered(
       rows_of(
         flat_map(roots, facts_under),
@@ -125,6 +100,14 @@ def fact(scope, name, shape)
 end
 
 FOUNDATION = %w[kazu retsu]
+
+test "each row renders as one tab-separated line, and no row as nothing"
+  assert rendered([]) == ""
+  assert rendered(
+    [["0123456789abcdef", "kazu::sum", true], ["ff", "a::x", false]]
+  ) ==
+    "0123456789abcdef\tkazu::sum\ttrue#{line_break}ff\ta::x\tfalse#{line_break}"
+end
 
 test "no definition is no row"
   assert rows_of([], FOUNDATION) == []

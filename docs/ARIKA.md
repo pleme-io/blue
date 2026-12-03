@@ -175,7 +175,7 @@ list from it and `tool_call` answers each tool through the CLI's own
 |---|---|---|---|
 | Definition hash | `crates/blue-lang-runtime/src/def_hash.rs` | `DefHash`, `b3:<hex>`, docs hashed in, names as metadata, SCC units | no per-definition emitter |
 | Shape hash | same file, `shape_hashes`, `computed_shape_hashes` | T1 and T2 keys | none |
-| Word shapes | `crates/blue-lang-runtime/src/word_shapes/tables.rs` (about 4,640 rows) | B0070's 16-hex prefix table | distribution only, home word only |
+| Word shapes | `bidamas/zenbu/word-shapes.tsv` (5,940 rows), read at run time from `BLUE_PATH`, `BLUE_DIST` or the compiled-in distribution (`crates/blue-lang-runtime/src/word_shapes.rs`) | B0070's 16-hex prefix table | distribution only, home word only |
 | Near duplicates | `crates/blue-lang-check/src/shape.rs` | `generalize`, `Near::admits`, `groups` | no index |
 | Reuse facts | `crates/blue-lang-cli/src/census.rs` `ReuseFact` | 4,687 rows over `bidamas/` in 8.5 s (measured) | no def hash, no doc, defs under 12 nodes left out |
 | B0070 | `crates/blue-lang-check/src/rules.rs` | warning + `--fix` | fires after the copy |

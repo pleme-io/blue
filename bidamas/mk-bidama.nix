@@ -332,9 +332,12 @@ rec {
       paths = lib.concatMap (b: lib.optional (b ? analysis) b.analysis) (lib.attrValues bidamas);
     };
 
-  mkBlueWithBidamas = { blue, bidamas, name ? "blue-with-bidamas", bin ? "blue", tools ? [ ], analysis ? true }:
+  mkBlueWithBidamas = { blue, bidamas, name ? "blue-with-bidamas", bin ? "blue", tools ? [ ], analysis ? true, roots ? [ ] }:
     assert wrapperGiven "mkBlueWithBidamas";
-    let distribution = mkBluePath { inherit bidamas; }; in
+    let
+      distribution = mkBluePath { inherit bidamas; };
+      dist = lib.optional (bidamas != { }) "${distribution}" ++ map toString roots;
+    in
     runCommand name {
       nativeBuildInputs = [ wrapper.pkg ];
       meta.mainProgram = bin;
@@ -342,7 +345,7 @@ rec {
     } ''
       mkdir -p $out/bin
       ${wrapper.fn} ${blue}/bin/blue $out/bin/${bin} ${lib.concatStringsSep " " (
-        [ ''--suffix BLUE_DIST : "${distribution}"'' ]
+        [ ''--suffix BLUE_DIST : "${lib.concatStringsSep ":" dist}"'' ]
         ++ lib.optional analysis ''--suffix BLUE_CACHE_SHARED : "${mkAnalysis { inherit bidamas; }}"''
         ++ lib.optional (tools != [ ]) ''--suffix PATH : "${lib.makeBinPath tools}"''
       )}

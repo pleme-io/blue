@@ -45,6 +45,25 @@
     inherit (nixpkgs) lib;
     inherit (lib) mkOption types;
 
+    coreCrateSrc = crate: lib.fileset.toSource {
+      root = ./.;
+      fileset = lib.fileset.unions [
+        ./Cargo.toml
+        ./Cargo.lock
+        (lib.fileset.difference ./crates/${crate} (lib.fileset.maybeMissing ./crates/${crate}/tests))
+      ];
+    };
+
+    coreOfPkg = _: {
+      BLUE_EMBED = "none";
+      src = coreCrateSrc "blue-lang-pkg";
+    };
+
+    coreTree = lib.fileset.toSource {
+      root = ./.;
+      fileset = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./Cargo.gen.lock ./crates ./spec/rows ];
+    };
+
     # ── The bounds, declared ONCE ─────────────────────────────────────────
     #
     # Each entry drives four things that would otherwise be four places to
@@ -265,13 +284,15 @@
     # (substrate lib/build/rust/overlay.nix documents the class). That was the
     # 52-minute red on every blue `ci` run: the Linux `blue` every check runs
     # never built.
-    base = (import "${substrate}/lib/rust-workspace-release-flake.nix" {
+    release = import "${substrate}/lib/rust-workspace-release-flake.nix" {
       inherit nixpkgs crate2nix flake-utils;
       inherit (substrate.inputs) fenix;
-    }) {
+    };
+    base = release (releaseArgs self);
+    releaseArgs = src: {
       toolName = "blue";
       packageName = "blue-lang-cli";
-      src = self;
+      inherit src;
       repo = "pleme-io/blue";
       memberSource = "own";
 
@@ -303,7 +324,7 @@
       # crate for core` until the target was stated here.
       devShellTargets = [ "wasm32-unknown-unknown" ];
 
-      crateOverrides.blue-lang-pkg = _: { BLUE_EMBED_SOURCES = (import ./nix/project.nix { inherit lib; }).embedSources; };
+      crateOverrides.blue-lang-pkg = coreOfPkg;
       devShellHook = "export BLUE_EMBED_SOURCES=${(import ./nix/project.nix { inherit lib; }).embedSources}; git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks && git config alias.land '!.githooks/blue run --quiet gen/land.b --' && git config merge.blue-generated.driver '.githooks/merge-generated %O %A %B %P %Y' || true";
 
       # The module trio, deploying blue's configurable BOUNDS as a shikumi
@@ -446,7 +467,22 @@
         root = ./.;
         embedSources = (import ./nix/project.nix { inherit lib; }).embedSources;
       };
-      blueFor = system: base.packages.${system}.default;
+      coreFor = system: base.packages.${system}.default;
+      blueFor = system: standardFor system;
+      standardFor = system:
+        (bidamaLibFor (pkgsFor system)).mkBlueWithBidamas {
+          name = "blue";
+          blue = coreFor system;
+          bidamas = { };
+          roots = [ standardTree ] ++ engine.embedRoots;
+          analysis = false;
+        };
+      standardTree = lib.fileset.toSource {
+        root = ./bidamas;
+        fileset = lib.fileset.fileFilter
+          (f: f.hasExt "b" || f.hasExt "tsv" || f.name == "Bluefile" || f.name == "Bluefile.lock")
+          ./bidamas;
+      };
       # substrate's image builders (mkPackageImage, mkDistrolessImage,
       # hardenedBases) for a Linux system: what a Bluefile `image(...)` lowers
       # through. Images are Linux; elsewhere there is none to give.
@@ -499,6 +535,7 @@
         src = self;
         repo = "pleme-io/blue";
         memberSource = "own";
+        crateOverrides.blue-lang-pkg = coreOfPkg;
       };
       applianceFor = system: applianceRelease.packages.${system}.default;
 
@@ -532,6 +569,7 @@
       repositoryFor = assurance: lib.genAttrs systems (system: engine.projectFor {
         pkgs = pkgsFor system;
         blue = blueFor system;
+        core = coreFor system;
         src = ./.;
         base = { };
         oci = ociFor system;
@@ -598,7 +636,7 @@
       # A `blue` already in the package set (an override, a pinned release, a
       # pure-blue build) is the one every bidama tool wraps; this flake's own
       # build is the default when the set holds none (docs/PURE-BLUE.md D1).
-      bidamasOverlay = final: _prev: blueSetFor { pkgs = final; blue = final.blue or (blueFor final.stdenv.hostPlatform.system); };
+      bidamasOverlay = final: _prev: blueSetFor { pkgs = final; blue = final.blue or (coreFor final.stdenv.hostPlatform.system); };
 
       # blue's tree-sitter grammar, built from the grammar.js that kiwari emits
       # (bidamas/kiwari, gen/kiwari/); its version is the one the emitted
@@ -616,6 +654,7 @@
         inherit lib engine;
         pkgs = pkgsFor system;
         blue = blueFor system;
+        core = coreFor system;
         inherit (substrate.inputs) fenix;
         emitter = tatara-rust-ast.packages.${system}.default;
       });
@@ -623,7 +662,7 @@
     in
     base // {
       # `blue.lib.project { src = ./.; }` — a blue project's whole flake body.
-      lib.project = engine.mkProjectOutputs { inherit systems pkgsFor blueFor ociFor moduleTrio toolchainEntries chartLibraries componentFor applianceFor tameshi; };
+      lib.project = engine.mkProjectOutputs { inherit systems pkgsFor blueFor coreFor ociFor moduleTrio toolchainEntries chartLibraries componentFor applianceFor tameshi; };
 
       # `blue.lib.bidamas pkgs` — the bidama library for any package set.
       lib.bidamas = bidamaLibFor;
@@ -653,10 +692,10 @@
       # with no overlay.
       packages = lib.mapAttrs (system: existing:
         engine.disjoint "package"
-          (engine.disjoint "package" existing repository.${system}.packages)
+          (engine.disjoint "package" (existing // { default = standardFor system; }) repository.${system}.packages)
           (engine.disjoint "package"
             (lib.getAttrs (lib.attrNames commands)
-              (blueSetFor { pkgs = pkgsFor system; blue = blueFor system; }))
+              (blueSetFor { pkgs = pkgsFor system; blue = coreFor system; }))
             (engine.disjoint "package" native.${system}.packages {
               tree-sitter-blue = treeSitterBlueFor (pkgsFor system);
               blue-appliance = applianceFor system;
@@ -947,9 +986,19 @@
           # overlay's wrapper must wrap the blue this flake builds.
           distribution-is-the-binarys =
             let wrapped = (bidamasOverlay (pkgsFor system) (pkgsFor system)).blue-with-bidamas; in
-            if wrapped.passthru.blue.outPath == blue.outPath
+            if wrapped.passthru.blue.outPath == (coreFor system).outPath
             then pkgs.runCommand "distribution-is-the-binarys" { } "touch $out"
-            else throw "overlays.bidamas wraps ${wrapped.passthru.blue.outPath}, not this flake's blue ${blue.outPath}: the distribution and the binary come from different revisions";
+            else throw "overlays.bidamas wraps ${wrapped.passthru.blue.outPath}, not this flake's blue ${(coreFor system).outPath}: the distribution and the binary come from different revisions";
+
+          core-inputs =
+            let
+              coreOf = src: (release (releaseArgs src)).packages.${system}.default.drvPath;
+              whole = coreOf self;
+              rust = coreOf coreTree;
+            in
+            if whole == rust
+            then pkgs.runCommand "core-inputs" { } "echo ${builtins.unsafeDiscardStringContext rust} > $out"
+            else throw "the blue core reads files beyond crates/, spec/rows/ and the Cargo files: built from the whole tree it is ${whole}, from those alone ${rust}. A .b file, a Bluefile.lock pin or a generated table in the core rebuilds every check; move it to the distribution (zenbu/word-shapes.tsv, BLUE_DIST)";
 
           # D1: the overlay wraps the package set's own `blue` when it has one,
           # so an override reaches blue-with-bidamas and every blueApp.

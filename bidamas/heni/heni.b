@@ -778,3 +778,8 @@ test "heni's settings and frame render a command line whose flags are its knobs"
     :mutations_file
   ) == "m.json"
 end
+
+test "a spec's seconds bound each test run, and an unset one is the settings default"
+  assert seconds_of({seconds: 7}) == 7
+  assert seconds_of({}) == settei::defaults_of(settings)[:seconds]
+end

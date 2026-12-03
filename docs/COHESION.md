@@ -61,19 +61,19 @@ Wave 0 has no dependencies. Each later wave depends only on earlier waves.
 
 | State | Unit | Title | Size | After |
 |---|---|---|---|---|
-| ⏳ | U1 | Write doors keep meaning | M | ➖ |
+| ✅ | U1 | Write doors keep meaning | M | ➖ |
 | ⏳ | U2 | The nil test is a question | S | ➖ |
 | ✅ | U3 | One text for keys and floats | M | ➖ |
 | ⏳ | U4 | Snake-case kinds at the rescue seam | M | ➖ |
-| ⏳ | U5 | VM and walker mean one thing | M | ➖ |
+| ✅ | U5 | VM and walker mean one thing | M | ➖ |
 | ⏳ | U6 | The native column can say no | M | ➖ |
 | ⏳ | U7 | PERFORMANCE R19 sees purity and scope | M | ➖ |
 | ⏳ | U8 | Gates and ratchets can say no | L | ➖ |
 | ⏳ | U9 | Docs of record match main | L | ➖ |
-| ⏳ | U10 | One capability vocabulary and the shebang hold | L | ➖ |
+| ✅ | U10 | One capability vocabulary and the shebang hold | L | ➖ |
 | ✅ | U11 | Macro foundations | M | ➖ |
 | ⏳ | U12 | One definition recognizer | S | ➖ |
-| ⏳ | U13 | Docs teach only canonical spellings | M | ➖ |
+| ✅ | U13 | Docs teach only canonical spellings | M | ➖ |
 | ⏳ | U14 | settei has one engine and one reader | L | ➖ |
 
 U2, U4, U6, U7 and U11 land together (2026-11-25). U11 lands its first two
@@ -94,8 +94,8 @@ holds its map order: the bump takes the `flaky("G32")` mark and the three
 ignored G32 tests away in one commit, and `blue_lang_proc::order` forwards to
 the key order of tatara-lisp-eval.
 
-U1, U5, U10 and U13 land with their review fixes, and U15 and U17 with them
-(2026-11-30, wave 1a). The integration renumbers what two units took twice:
+U1, U5, U10 and U13 landed with their review fixes, and U15 and U17 with them
+(wave 1a, on `main` as 560d7a14; ✅ 2026-12-03). The integration renumbers what two units took twice:
 U17's ruling is ROADMAP R27 (U15 keeps ROADMAP R26), U5's is ROADMAP R28 (U1
 keeps ROADMAP R25), and U15's comment-form rule is B0103 (U5's captured-rebind keeps
 B0102). The plan edits U10's review names (r2doors-14 and its locks in U28,
@@ -106,9 +106,9 @@ Bluefile fixer and the meta-word grammar) stay with those units.
 
 | State | Unit | Title | Size | After |
 |---|---|---|---|---|
-| ⏳ | U15 | Formatter canon and typed waivers | L | U1 |
+| ✅ | U15 | Formatter canon and typed waivers | L | U1 |
 | ❌ | U16 | One position meaning | S | ➖ |
-| ⏳ | U17 | One call through a field | S | U1 |
+| ✅ | U17 | One call through a field | S | U1 |
 | ❌ | U18 | One reader front | L | ➖ |
 | ❌ | U19 | One type and binder grammar | M | ➖ |
 | ❌ | U20 | Collections answer totally | M | U9 |

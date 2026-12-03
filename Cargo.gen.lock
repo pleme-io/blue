@@ -19,7 +19,7 @@
     "crates/blue-lang-kiwari/Cargo.toml": "0fc2e8eebc9c29350a8e8ec7ad48771ade15f1b72638b78daf1740317b460b66",
     "crates/blue-lang-lsp/Cargo.toml": "6ee650c395599803eaa4f13f2194ea1a1145a5f5f491e27a1e90a95e183fce00",
     "crates/blue-lang-mondou/Cargo.toml": "062c1b9d28347c5f36a7e3c93b71f3e25b329773d224803ab52c7ba0f212bf5a",
-    "crates/blue-lang-pkg/Cargo.toml": "4748e901a3daea02d320297a956284dcb4aeee913c1c3df074d0722fda893d3c",
+    "crates/blue-lang-pkg/Cargo.toml": "a73c4df2ca9bed3419f4c0cc714de2ea5066c0367551c9e0dd2f8ec13127f685",
     "crates/blue-lang-proc/Cargo.toml": "84d0fc0f2223461e180e38eb73bfd8a1e3e474b12d0eb8d9814198520ae9c48b",
     "crates/blue-lang-runtime/Cargo.toml": "1e620eb73f2907e890430698a291beaacc42b2b889b1455d8aeef98f102f62c8",
     "crates/blue-lang-saturate/Cargo.toml": "881f2bda6b530c1859af275845cc59d954a81b840a0c7f4240141a5456d00e07",
@@ -2116,7 +2116,18 @@
             "tree": "target"
           }
         ],
-        "build_dependencies": [],
+        "build_dependencies": [
+          {
+            "name": "serde_json",
+            "package_key": "serde_json-1.0.151",
+            "kind": "build",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "host"
+          }
+        ],
         "features": [
           "embedded",
           "fixture"

@@ -204,6 +204,27 @@ mod tests {
 
     #[test]
     #[cfg(debug_assertions)]
+    fn a_dev_build_serves_every_root_the_lock_pins_whatever_shell_built_it() {
+        let lock = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../Bluefile.lock");
+        let doc: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(lock).expect("the lock")).expect("json");
+        let declared = doc["manifest"]["sources"].as_object().expect("sources");
+        assert!(!declared.is_empty());
+        for (name, source) in declared {
+            let store = doc["sources"][name]["storePath"].as_str().expect("a pin");
+            let root = Path::new(store).join(source["dir"].as_str().unwrap_or(""));
+            if root.is_dir() {
+                assert!(
+                    LIVE_SOURCES.iter().any(|r| Path::new(r) == root),
+                    "{name}: {} is pinned and on this machine, and blue was built without it",
+                    root.display()
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[cfg(debug_assertions)]
     fn a_dev_build_reads_the_checkout_and_compiles_no_bidama_in() {
         let generated = include_str!(concat!(env!("OUT_DIR"), "/embedded.rs"));
         assert!(LIVE.is_some(), "{generated}");

@@ -36,11 +36,35 @@ fn main() {
 }
 
 fn pinned_sources() -> Vec<String> {
-    std::env::var("BLUE_EMBED_SOURCES")
-        .unwrap_or_default()
-        .split(':')
-        .filter(|r| !r.is_empty())
-        .map(str::to_string)
+    match std::env::var("BLUE_EMBED_SOURCES") {
+        Ok(roots) => roots
+            .split(':')
+            .filter(|r| !r.is_empty())
+            .map(str::to_string)
+            .collect(),
+        Err(_) => locked_sources(),
+    }
+}
+
+fn locked_sources() -> Vec<String> {
+    let lock = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../Bluefile.lock");
+    println!("cargo:rerun-if-changed={}", lock.display());
+    let Ok(text) = std::fs::read_to_string(&lock) else {
+        return Vec::new();
+    };
+    let Ok(doc) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return Vec::new();
+    };
+    let Some(declared) = doc["manifest"]["sources"].as_object() else {
+        return Vec::new();
+    };
+    declared
+        .iter()
+        .filter_map(|(name, source)| {
+            let store = doc["sources"][name]["storePath"].as_str()?;
+            let root = PathBuf::from(store).join(source["dir"].as_str().unwrap_or(""));
+            root.is_dir().then(|| root.display().to_string())
+        })
         .collect()
 }
 

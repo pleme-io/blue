@@ -68,6 +68,58 @@ pub fn files(root: &Path) -> Vec<PathBuf> {
     out
 }
 
+/// The package roots `files` live in: each directory holding an `X/<n>/<n>.b`,
+/// in one order on every machine. A root whose packages carry a Bluefile
+/// comes before a folder that only looks like one (blue's `gen/`, from
+/// `gen/verbs/verbs.b`), so a plain folder named for a package never shadows
+/// it; within each class roots sort by path with every `<hash>-` store
+/// prefix removed, so two systems whose store paths differ read them alike.
+#[must_use]
+pub fn package_roots(files: &[PathBuf]) -> Vec<PathBuf> {
+    let mut roots: Vec<PathBuf> = files
+        .iter()
+        .filter_map(|f| {
+            let dir = f.parent()?;
+            (dir.file_name()? == f.file_stem()?).then(|| dir.parent().map(Path::to_path_buf))?
+        })
+        .collect();
+    roots.sort();
+    roots.dedup();
+    order_roots(&mut roots);
+    roots
+}
+
+/// Sort roots as [`package_roots`] does: real package roots first, then by
+/// their store-independent path.
+pub fn order_roots(roots: &mut [PathBuf]) {
+    roots.sort_by_cached_key(|r| (!holds_package(r), stable_key(r), r.clone()));
+}
+
+fn holds_package(root: &Path) -> bool {
+    std::fs::read_dir(root)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(|e| e.path().join(crate::MANIFEST_FILE).is_file())
+}
+
+fn stable_key(root: &Path) -> String {
+    root.components()
+        .map(|c| {
+            let part = c.as_os_str().to_string_lossy();
+            match part.split_once('-') {
+                Some((hash, rest))
+                    if hash.len() == 32 && hash.bytes().all(|b| b.is_ascii_alphanumeric()) =>
+                {
+                    rest.to_string()
+                }
+                _ => part.into_owned(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
 /// A load path over every distribution `files` live in (each `bidamas/`
 /// ancestor), `root/bidamas` first: it is the one every project builds on,
 /// then each package root `root`'s Bluefile pins as a `source`.
@@ -83,6 +135,7 @@ pub fn load_path(root: &Path, files: &[PathBuf]) -> LoadPath {
         .collect();
     roots.sort();
     roots.dedup();
+    order_roots(&mut roots);
     roots.sort_by_key(|r| r != &root.join("bidamas"));
     let canon = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
     for r in crate::load_path::project_roots(&root.join(crate::MANIFEST_FILE)) {
@@ -95,6 +148,31 @@ pub fn load_path(root: &Path, files: &[PathBuf]) -> LoadPath {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_folder_shaped_root_follows_a_package_root_wherever_it_sorts() {
+        let base = std::env::temp_dir().join(format!("corpus-order-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let real = base.join("mmm/bidamas");
+        std::fs::create_dir_all(real.join("lib")).unwrap();
+        std::fs::write(real.join("lib/Bluefile"), "package(\"lib\", \"0.1.0\")\n").unwrap();
+        std::fs::write(real.join("lib/lib.b"), "").unwrap();
+        for decoy in ["aaa", "zzz"] {
+            let folder = base.join(decoy);
+            std::fs::create_dir_all(folder.join("verbs")).unwrap();
+            std::fs::create_dir_all(folder.join("lib")).unwrap();
+            std::fs::write(folder.join("verbs/verbs.b"), "").unwrap();
+            let roots = package_roots(&[folder.join("verbs/verbs.b"), real.join("lib/lib.b")]);
+            assert_eq!(roots, vec![real.clone(), folder.clone()], "decoy {decoy}");
+        }
+        assert_eq!(
+            stable_key(Path::new(
+                "/nix/store/0123456789abcdefghijklmnopqrstuv-source/bidamas"
+            )),
+            "//nix/store/source/bidamas"
+        );
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
     use super::*;
 
     #[test]

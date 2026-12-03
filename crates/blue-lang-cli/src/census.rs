@@ -409,22 +409,8 @@ impl ReuseFact {
     }
 }
 
-fn package_roots(files: &[PathBuf]) -> Vec<PathBuf> {
-    let mut roots: Vec<PathBuf> = files
-        .iter()
-        .filter_map(|f| {
-            let dir = f.parent()?;
-            (dir.file_name()? == f.file_stem()?).then(|| dir.parent().map(Path::to_path_buf))?
-        })
-        .collect();
-    roots.sort();
-    roots.dedup();
-    roots.sort_by_key(|r| r.file_name().is_none_or(|n| n != "bidamas"));
-    roots
-}
-
 pub(crate) fn environment_over(files: &[PathBuf]) -> blue_lang_pkg::load_path::Environment {
-    let mut roots = package_roots(files);
+    let mut roots = blue_lang_pkg::corpus::package_roots(files);
     roots.extend(
         std::env::var_os(blue_lang_pkg::load_path::BLUE_PATH)
             .as_deref()

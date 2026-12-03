@@ -8,6 +8,7 @@ const LOCK: &str = "lock";
 const PENDING: &str = "pending";
 const LEGACY: &[&str] = &["blue-inputs-"];
 const LEGACY_AGE: std::time::Duration = std::time::Duration::from_secs(24 * 60 * 60);
+const PENDING_AGE: std::time::Duration = std::time::Duration::from_secs(60);
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 static REAPED: AtomicBool = AtomicBool::new(false);
@@ -137,6 +138,9 @@ pub fn reap(root: &Path) {
         if ext != LOCK && ext != PENDING {
             continue;
         }
+        if ext == PENDING && younger_than(&path, PENDING_AGE) {
+            continue;
+        }
         let Ok(f) = OpenOptions::new().write(true).open(&path) else {
             continue;
         };
@@ -151,6 +155,14 @@ pub fn reap(root: &Path) {
     if let Some(tmp) = root.parent() {
         reap_legacy(tmp);
     }
+}
+
+fn younger_than(path: &Path, age: std::time::Duration) -> bool {
+    std::fs::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|m| std::time::SystemTime::now().duration_since(m).ok())
+        .is_some_and(|d| d < age)
 }
 
 fn reap_legacy(tmp: &Path) {
@@ -207,6 +219,26 @@ mod tests {
         reap(&root());
         assert!(live.path().is_dir());
         assert!(!dead_dir.exists() && !dead_lock.exists());
+    }
+
+    #[test]
+    fn a_pending_claim_another_process_has_not_locked_yet_is_not_reaped() {
+        let r = root();
+        std::fs::create_dir_all(&r).unwrap();
+        let fresh = r.join(format!("unit-claim-{}-fresh.{PENDING}", std::process::id()));
+        let stale = r.join(format!("unit-claim-{}-stale.{PENDING}", std::process::id()));
+        File::create(&fresh).unwrap();
+        File::create(&stale)
+            .unwrap()
+            .set_modified(std::time::SystemTime::now() - 2 * PENDING_AGE)
+            .unwrap();
+        reap(&r);
+        assert!(
+            fresh.exists(),
+            "a claim inside its creation window was reaped"
+        );
+        assert!(!stale.exists(), "an abandoned claim was kept");
+        let _ = std::fs::remove_file(&fresh);
     }
 
     #[test]

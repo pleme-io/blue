@@ -419,6 +419,7 @@ fn package_roots(files: &[PathBuf]) -> Vec<PathBuf> {
         .collect();
     roots.sort();
     roots.dedup();
+    roots.sort_by_key(|r| r.file_name().is_none_or(|n| n != "bidamas"));
     roots
 }
 

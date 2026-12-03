@@ -96,8 +96,8 @@ the key order of tatara-lisp-eval.
 
 U1, U5, U10 and U13 land with their review fixes, and U15 and U17 with them
 (2026-11-30, wave 1a). The integration renumbers what two units took twice:
-U17's ruling is ROADMAP R27 (U15 keeps R26), U5's is ROADMAP R28 (U1 keeps
-R25), and U15's comment-form rule is B0103 (U5's captured-rebind keeps
+U17's ruling is ROADMAP R27 (U15 keeps ROADMAP R26), U5's is ROADMAP R28 (U1
+keeps ROADMAP R25), and U15's comment-form rule is B0103 (U5's captured-rebind keeps
 B0102). The plan edits U10's review names (r2doors-14 and its locks in U28,
 the line-1 lock of `blue test` in U56, and a unit for the label flip, the
 Bluefile fixer and the meta-word grammar) stay with those units.

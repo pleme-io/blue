@@ -242,3 +242,32 @@ fn a_bluefile_that_withholds_a_capability_names_its_own_fix() {
         "{err}"
     );
 }
+
+#[test]
+fn an_imported_word_resolves_through_the_package_root_and_never_through_a_plain_folder() {
+    let (n, out, err) = measured_row(
+        &[
+            ("aa/hon/hon.b", "x = 1\n"),
+            ("aa/lib/grammar.b", "y = 2\n"),
+            ("p2/bidamas/lib/Bluefile", "package(\"lib\", \"0.1.0\")\n"),
+            (
+                "p2/bidamas/lib/lib.b",
+                "@moduledoc \"\"\"\nlib: one word.\n\n    word #=> 1\n\"\"\"\n\n@doc \"\"\"\nword: one.\n\n    word #=> 1\n\"\"\"\ndef word()\n  1\nend\n",
+            ),
+            (
+                "p1/Bluefile",
+                "package(\"app\", \"0.1.0\")\npackages(\"bidamas\")\n",
+            ),
+            (
+                "p1/bidamas/user/Bluefile",
+                "package(\"user\", \"0.1.0\")\nneeds(\"lib\", \"^0.1\")\n",
+            ),
+            (
+                "p1/bidamas/user/user.b",
+                "use(\"lib\", [:word])\n\n@doc \"\"\"\ngo: the word.\n\n    go #=> 1\n\"\"\"\ndef go()\n  word\nend\n",
+            ),
+        ],
+        "unused-import",
+    );
+    assert_eq!(n, 0, "{out}\n{err}");
+}

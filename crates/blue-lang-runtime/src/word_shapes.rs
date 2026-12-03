@@ -16,9 +16,22 @@ pub fn rows() -> &'static [Row] {
     ROWS.get_or_init(|| {
         from_roots()
             .or_else(|| SOURCE.get().and_then(|source| source()))
+            .or_else(from_checkout)
             .map(|text| parse(Box::leak(text.into_boxed_str())))
             .unwrap_or_default()
     })
+}
+
+fn from_checkout() -> Option<String> {
+    if !cfg!(debug_assertions) {
+        return None;
+    }
+    std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../bidamas")
+            .join(FILE),
+    )
+    .ok()
 }
 
 fn from_roots() -> Option<String> {

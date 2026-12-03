@@ -138,6 +138,58 @@ One build per change: a developer machine edits and dispatches, the build node
 builds and pushes, every runner and host substitutes. A workstation of another
 architecture never builds a service it does not run.
 
+### 4.1 Three layers: a Rust core, the distribution as data, checks by input
+
+```mermaid
+flowchart LR
+  rust["crates/, spec/rows/, Cargo files"] --> core["blue core (packages.blue)"]
+  pins["Bluefile.lock pins"] --> dist["distribution: bidamas + zenbu/word-shapes.tsv"]
+  tree["bidamas/*.b"] --> dist
+  core --> std["standard blue (packages.default): core + BLUE_DIST"]
+  dist --> std
+  core --> app["app(name, file): one wrapper, no blue step"]
+  dist --> app
+  std --> checks["checks: core + declared inputs"]
+```
+
+| Layer | Depends on | Lock |
+|---|---|---|
+| core (`packages.blue`) | `crates/`, `spec/rows/`, `Cargo.toml`, `Cargo.lock`, `Cargo.gen.lock` | `checks.core-inputs`: the core's drvPath from the whole tree equals its drvPath from those files alone |
+| distribution | the pinned sources and the in-tree bidamas; the word-shape table is `bidamas/zenbu/word-shapes.tsv`, read at run time | B0070 reads it from `BLUE_PATH`, then `BLUE_DIST`, then the compiled-in distribution |
+| standard blue (`packages.default`) | the core plus the distribution's sources on `BLUE_DIST` | `checks.script-standard` |
+| an app row | the core, the distribution and its file; its `blue check` is `checks.app-<name>-checks` | `checks.project-fixture` refuses an app build that runs `blue check` |
+
+Embedding the distribution in the binary is a configured option, not the
+default of blue's own build: `BLUE_EMBED=none` (the nix core) compiles no
+bidama in, and a cargo build with the `embedded` feature (arnes, crates.io)
+still does. Evaluation builds nothing: `mkBidama` refuses a source that is a
+derivation output, so `allow-import-from-derivation = false` evaluates every
+check.
+
+Measured on 2026-12-03, aarch64-darwin, the derivations of every check and
+package that change for one edit (`nix-store -qR` of the before and after
+sets):
+
+| Edit | Before | After | Rust crates, before → after | Bidama derivations, before → after |
+|---|---|---|---|---|
+| a `gen/*.b` program | 96 | 96 | 0 → 0 | 9 → 9 |
+| an in-tree bidama `.b` and its word-shape row | 601 | 472 | 34 → 0 | 144 → 54 |
+| a `source(...)` pin | 564 | 460 | 8 → 0 | 144 → 53 |
+| a `crates/` file | 597 | 601 | 58 → 57 | 144 → 144 |
+
+The core build the second and third rows no longer pay took 45 minutes on this
+Mac under load. What still moves on every edit: the 28 `rust-test-*` and
+whole-tree checks (`src = ./.`), and every check whose `BLUE_PATH` is the whole
+distribution; narrowing each to its declared inputs is the next step.
+
+An untyped app, edit to runnable (`nix build .#<app>` of a 217-line program
+against a warm store, three runs each, on a loaded machine): 40.2 s before,
+72.7 s to 132 s after (the machine carried other builds), with evaluation CPU
+19.1 s before and 10.8 s after. The app's builder alone: 12.3 s before, 6.2 s
+after. `go build` of an equivalent 324-line Go program after an edit, warm
+cache: 0.21 s. Evaluation dominates: blue's Rust crate graph is 10.5 s of CPU
+and 2.26 million of the 2.28 million thunks, and every consumer pays it.
+
 ## 5. Defaults and cycles a service gets for free
 
 From one `service(...)`: OTP-style supervision of every process the service

@@ -50,18 +50,18 @@ fn line_of(text: &str, at: usize) -> usize {
 
 #[must_use]
 pub fn of_entry(checked: &Checked) -> EntryFacts {
-    let lowered = checked.lowered();
-    let (hashes, docs) = crate::hash_checked_documented(&checked.program, &lowered);
+    let lowered = checked.lowered_ref();
+    let (hashes, docs) = crate::hash_checked_documented(&checked.program, lowered);
     entry_facts(checked, &hashes, &docs)
 }
 
 #[must_use]
 pub fn of_entry_linked(checked: &Checked) -> (EntryFacts, Links) {
-    let lowered = checked.lowered();
-    let (hashes, docs) = crate::hash_checked_documented(&checked.program, &lowered);
+    let lowered = checked.lowered_ref();
+    let (hashes, docs) = crate::hash_checked_documented(&checked.program, lowered);
     (
         entry_facts(checked, &hashes, &docs),
-        links_with(checked, &lowered, &hashes),
+        links_with(checked, lowered, &hashes),
     )
 }
 
@@ -138,9 +138,9 @@ fn test_name(form: &blue_lang_syntax::Spanned) -> Option<String> {
 
 #[must_use]
 pub fn links_of(checked: &Checked) -> Links {
-    let lowered = checked.lowered();
-    let hashes = crate::hash_checked(&checked.program, &lowered);
-    links_with(checked, &lowered, &hashes)
+    let lowered = checked.lowered_ref();
+    let hashes = crate::hash_checked(&checked.program, lowered);
+    links_with(checked, lowered, &hashes)
 }
 
 fn links_with(

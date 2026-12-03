@@ -1113,12 +1113,36 @@ struct CachedForm {
     bucket: crate::def_hash::DefHash,
 }
 
+thread_local! {
+    static LOWERINGS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+#[must_use]
+pub fn lowerings() -> usize {
+    LOWERINGS.with(std::cell::Cell::get)
+}
+
 fn check_stage_in(
     program: &crate::uses::ResolvedProgram,
     builtins: &NameTable,
     with_tests: bool,
     cache: Option<&crate::check_cache::CheckCache<'_>>,
 ) -> (blue_lang_check::Outcome, NameTable, Option<Cached>) {
+    let (outcome, table, cached, _) = check_stage_lowered(program, builtins, with_tests, cache);
+    (outcome, table, cached)
+}
+
+fn check_stage_lowered(
+    program: &crate::uses::ResolvedProgram,
+    builtins: &NameTable,
+    with_tests: bool,
+    cache: Option<&crate::check_cache::CheckCache<'_>>,
+) -> (
+    blue_lang_check::Outcome,
+    NameTable,
+    Option<Cached>,
+    Option<Vec<tatara_lisp::Spanned>>,
+) {
     use crate::check_cache::{digest, Pass};
     use crate::uses::ResolvedProgram;
     let forms = program.forms();
@@ -1417,12 +1441,21 @@ fn check_stage_in(
         ));
         blue_lang_check::relations::annotate(&mut outcome.diagnostics);
     }
+    let mut lowered = None;
     if with_tests && outcome.ok() {
+        let own = match &cached {
+            Some(_) => None,
+            None => Some(lower(program, &table)),
+        };
         outcome.diagnostics.extend(reimplemented_words_in(
             program,
             &table,
-            cached.as_ref().map(|c| c.lowered.as_slice()),
+            cached
+                .as_ref()
+                .map(|c| c.lowered.as_slice())
+                .or(own.as_deref()),
         ));
+        lowered = own;
         outcome.waived.extend(blue_lang_check::waiver::apply(
             &mut outcome.diagnostics,
             reuse_waivers,
@@ -1458,7 +1491,7 @@ fn check_stage_in(
     outcome
         .diagnostics
         .sort_by_key(|d| (d.top_level, d.span.start, d.code));
-    (outcome, table, cached)
+    (outcome, table, cached, lowered)
 }
 
 /// Whether `form` defines a function with no parameters, whose bare name is a
@@ -1550,15 +1583,6 @@ fn entry_shapes_of(
     names: &NameTable,
 ) -> Vec<crate::def_hash::Shape> {
     crate::def_hash::computed_shape_hashes(&lower(program, names), &|i| {
-        program.owner_of(i) == Some(crate::uses::ResolvedProgram::ENTRY)
-    })
-}
-
-fn entry_written_shapes_of(
-    program: &crate::uses::ResolvedProgram,
-    names: &NameTable,
-) -> Vec<crate::def_hash::Shape> {
-    crate::def_hash::shape_hashes(&lower(program, names), &|i| {
         program.owner_of(i) == Some(crate::uses::ResolvedProgram::ENTRY)
     })
 }
@@ -2239,6 +2263,7 @@ fn lower_in(
     Vec<tatara_lisp::Spanned>,
     Option<blue_lang_check::names::Resolved>,
 ) {
+    LOWERINGS.with(|n| n.set(n.get() + 1));
     let mut resolved = resolve_in(
         program,
         program.forms(),
@@ -2524,6 +2549,7 @@ pub struct Checked {
     /// the builtins. What an editor completes from.
     pub names: NameTable,
     cached: Option<Cached>,
+    lowered: std::sync::OnceLock<Vec<tatara_lisp::Spanned>>,
 }
 
 impl Checked {
@@ -2538,9 +2564,16 @@ impl Checked {
     /// tree `def_hash` reads (`crate::Account::defer_identities`).
     #[must_use]
     pub fn lowered(&self) -> Vec<tatara_lisp::Spanned> {
+        self.lowered_ref().to_vec()
+    }
+
+    #[must_use]
+    pub fn lowered_ref(&self) -> &[tatara_lisp::Spanned] {
         match &self.cached {
-            Some(c) => c.lowered.clone(),
-            None => lower(&self.program, &self.names),
+            Some(c) => &c.lowered,
+            None => self
+                .lowered
+                .get_or_init(|| lower(&self.program, &self.names)),
         }
     }
 
@@ -2552,12 +2585,16 @@ impl Checked {
 
     #[must_use]
     pub fn entry_shapes(&self) -> Vec<crate::def_hash::Shape> {
-        entry_shapes_of(&self.program, &self.names)
+        crate::def_hash::computed_shape_hashes(self.lowered_ref(), &|i| {
+            self.program.owner_of(i) == Some(crate::uses::ResolvedProgram::ENTRY)
+        })
     }
 
     #[must_use]
     pub fn entry_written_shapes(&self) -> Vec<crate::def_hash::Shape> {
-        entry_written_shapes_of(&self.program, &self.names)
+        crate::def_hash::shape_hashes(self.lowered_ref(), &|i| {
+            self.program.owner_of(i) == Some(crate::uses::ResolvedProgram::ENTRY)
+        })
     }
 
     /// What `blue test` hands the harness: the program [`lower`]ed, spans
@@ -2734,14 +2771,16 @@ pub fn check_entry_cached(
     let builtins = crate::timings::stage(crate::timings::Stage::Names, || {
         builtin_names_with(&interp, &host)
     });
-    let (outcome, names, cached) = crate::timings::stage(crate::timings::Stage::Check, || {
-        check_stage_in(&program, &builtins, checking == Checking::WithTests, cache)
-    });
+    let (outcome, names, cached, lowered) =
+        crate::timings::stage(crate::timings::Stage::Check, || {
+            check_stage_lowered(&program, &builtins, checking == Checking::WithTests, cache)
+        });
     Ok(Checked {
         program,
         outcome,
         names,
         cached,
+        lowered: lowered.map_or_else(std::sync::OnceLock::new, std::sync::OnceLock::from),
     })
 }
 
@@ -3838,5 +3877,25 @@ mod executor_tests {
         )
         .expect("parses");
         assert_eq!(blue_lang_check::names::program_resolutions(), before);
+    }
+
+    #[test]
+    fn a_checked_program_and_every_shape_read_from_it_lower_it_once() {
+        let src = "def double(x)\n  x * 2\nend\n\ntest \"double\"\n  assert double(2) == 4\nend\n";
+        let before = lowerings();
+        let checked = check_entry_cached(
+            Entry::anonymous(src),
+            &crate::uses::NoLoader,
+            None,
+            Checking::WithTests,
+            None,
+        )
+        .expect("parses");
+        assert!(checked.outcome.ok(), "{:?}", checked.outcome.diagnostics);
+        assert!(!checked.entry_shapes().is_empty());
+        assert!(!checked.entry_written_shapes().is_empty());
+        assert_eq!(checked.lowered().as_slice(), checked.lowered_ref());
+        let lowered = lowerings() - before;
+        assert_eq!(lowered, 1, "the program was lowered {lowered} times");
     }
 }

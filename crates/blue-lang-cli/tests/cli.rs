@@ -1269,8 +1269,16 @@ fn every_bidama_lock_is_confirmed_fresh() {
     let o = run(&args);
     assert!(o.status.success(), "stale bidama locks:\n{}", stderr(&o));
     let fresh = stdout(&o).matches("\"status\":\"fresh\"").count();
+    let locks = std::fs::read_dir(&root)
+        .expect("bidamas/")
+        .filter_map(Result::ok)
+        .filter(|e| e.path().join("Bluefile.lock").is_file())
+        .count();
     assert_eq!(fresh, manifests.len());
-    assert!(fresh >= 4, "only {fresh} bidama locks were confirmed");
+    assert_eq!(
+        fresh, locks,
+        "{fresh} bidama locks confirmed of {locks} on disk"
+    );
 }
 
 // ---------------------------------------------------------------------------

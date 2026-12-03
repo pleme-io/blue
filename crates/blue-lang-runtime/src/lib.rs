@@ -121,6 +121,8 @@ use tatara_lisp_eval::{install_full_stdlib_with, Interpreter};
 
 static STDLIB_BUILDS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
+pub const HOST: bool = cfg!(feature = "host");
+
 /// How many times this process has built the full runtime with
 /// [`interpreter`]. A fork costs none; the count is what a cost test reads
 /// instead of a clock.

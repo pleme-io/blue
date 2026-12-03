@@ -701,7 +701,7 @@
               blue-appliance = applianceFor system;
               blue-component = componentFor system;
               rust-tests = (rustTestsFor system).all;
-            }))
+            } // lib.mapAttrs' (g: d: lib.nameValuePair "prepush-${g}" d) (rustTestsFor system).gates))
       ) base.packages;
 
       checksAll = lib.mapAttrs (system: existing:

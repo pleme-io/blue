@@ -1034,32 +1034,6 @@ def absent_tools(dir)
   reject((t) -> exec_ok?("which", t), manifest(dir)["tools"] or [])
 end
 
-def members()
-  meta = exec_capture("cargo", "metadata", "--no-deps", "--format-version", "1")
-  map((p) -> p["name"], json_read(stdout_of(meta))["packages"])
-end
-
-def test_targets()
-  red = reject(
-    (r) -> status_of(last(r)) == 0,
-    map(
-      (m) -> [m, exec_capture("cargo", "test", "-q", "-p", m, "--no-run")],
-      members
-    )
-  )
-  if red == []
-    [:green, ""]
-  else
-    [
-      :red,
-      join(
-        map((r) -> join_lines(["#{first(r)}:", stderr_of(last(r))]), red),
-        line_break
-      )
-    ]
-  end
-end
-
 def changed()
   "#{git(%w[status --porcelain --untracked-files=all])}#{git(["diff"])}"
 end
@@ -1136,82 +1110,27 @@ def build_toolchain(root, dir)
 end
 
 @doc """
-cargo_runs: The host commands of a `workspaceTests` flake check, from its
-`cfg`: one `cargo test` per run, its arguments and, after `--`, its harness
-arguments. The sandbox's `--frozen` is the runner's own, so the host's cargo
-builds incrementally on the checkout's target.
+gate_ref: The flake output that is the pre-push gate `id`: its package
+`prepush-<id>`, declared in nix/prepush-gates.nix as exactly the test targets,
+filters and skips the gate runs, each crate's run cached in the store.
 
-    cargo_runs({"runs" => [{"args" => ["-p", "blue-lang-test", "--test", "conformance"], "harnessArgs" => []}]}) #=> [["cargo", "test", "-q", "-p", "blue-lang-test", "--test", "conformance"]]
-    cargo_runs({"runs" => [{"args" => ["-p", "x"], "harnessArgs" => ["--skip", "y"]}]}) #=> [["cargo", "test", "-q", "-p", "x", "--", "--skip", "y"]]
-    cargo_runs({}) #=> []
+    gate_ref("/r", "aarch64-darwin", "ledgers") #=> "/r#packages.aarch64-darwin.prepush-ledgers"
 """
-def cargo_runs(cfg)
-  map(
-    fn(r)
-      harness = r["harnessArgs"] or []
-      append(
-        append(%w[cargo test -q], r["args"] or []),
-        if harness == []
-          []
-        else
-          append(["--"], harness)
-        end
-      )
-    end,
-    cfg["runs"] or []
-  )
+def gate_ref(root, system, id)
+  "#{root}#packages.#{system}.prepush-#{id}"
+end
+
+def gate_build(root, id)
+  verdict(nix_build([gate_ref(root, current_system, id)]))
 end
 
 @doc """
-cargo_env: The environment a `workspaceTests` flake check declares, as the
-pairs `exec_with_env` takes, sorted by name.
-
-    cargo_env({"env" => {"B" => "2", "A" => "1"}}) #=> [["A", "1"], ["B", "2"]]
-    cargo_env({}) #=> []
-"""
-def cargo_env(cfg)
-  sort_keyed(first, map_entries(cfg["env"] or {}))
-end
-
-@doc """
-mirrored: A `workspaceTests` flake check run on the host as CI declares it:
-its `cfg` read from the flake, every store path its environment names
-realized by building the check's inputs, then each of its `cargo test` runs
-with that environment, on the checkout's incremental target. The runs and
-the environment have one declaration, the flake check's.
+mirrored: A `workspaceTests` flake check, built as CI builds it: the check itself, through nix, so its tests run once per input and every later run, CI's included, reads the result from the store. No host `target/` is involved.
 """
 def mirrored(root, attr)
-  at = "#{root}#checks.#{current_system}.#{attr}"
-  read = exec_capture("nix", "eval", "--json", "#{at}.cfg")
-  if status_of(read) != 0
-    [:blind, stderr_of(read)]
-  else
-    cfg = json_read(stdout_of(read))
-    inputs = nix_build(["#{at}.inputDerivation"])
-    if status_of(inputs) != 0
-      [:blind, stderr_of(inputs)]
-    else
-      results = map(
-        (argv) -> verdict(exec_with_env(cargo_env(cfg), *argv)),
-        cargo_runs(cfg)
-      )
-      red = filter((r) -> first(r) == :red, results)
-      if red == []
-        [:green, ""]
-      else
-        [:red, join(map(last, red), "")]
-      end
-    end
-  end
+  verdict(nix_build(["#{root}#checks.#{current_system}.#{attr}"]))
 end
 
-@doc """
-beside_runs: The runs directory `nix/test-beside.b` reads, laid out as
-`checks.test-beside` lays it out: one directory per package, and in it the
-output of each of its `bidama-test-*` checks, named for the check.
-
-    beside_runs(fresh_dir("runs"), [], ["hon"]) #=> []
-"""
 def beside_runs(dir, outs, packages)
   map(
     fn(o)
@@ -1718,27 +1637,7 @@ def main()
     "ledgers" => [
       [
         "the moved-names ledger and the 80-column width corpus",
-        fn()
-          verdict(
-            exec_capture(
-              "cargo",
-              "test",
-              "-q",
-              "--no-fail-fast",
-              "-p",
-              "blue-lang-pkg",
-              "-p",
-              "blue-lang-fmt",
-              "--test",
-              "distribution",
-              "--test",
-              "corpus",
-              "--",
-              "every_moved_name_is_in_the_ledger",
-              "no_formatted_line_is_wider_than_the_width_unless_it_must_be"
-            )
-          )
-        end
+        () -> gate_build(root, "ledgers")
       ]
     ],
     "census" => [
@@ -1785,52 +1684,19 @@ def main()
     "distribution" => [
       [
         "the distribution's ratchets: shapes, names, tiers and ledgers",
-        fn()
-          verdict(
-            exec_capture(
-              "cargo",
-              "test",
-              "-q",
-              "-p",
-              "blue-lang-pkg",
-              "--test",
-              "distribution",
-              "--",
-              "--skip",
-              "every_bidama_passes_its_own_tests"
-            )
-          )
-        end
+        () -> gate_build(root, "distribution")
       ]
     ],
     "test-targets" => [
-      ["every member's test targets compile alone", () -> test_targets]
+      [
+        "every member's test targets compile alone",
+        () -> gate_build(root, "test-targets")
+      ]
     ],
     "tests" => [
       [
         "registry_graph, check_corpus, distribution, verb_graph",
-        fn()
-          verdict(
-            exec_capture(
-              "cargo",
-              "test",
-              "-q",
-              "--no-fail-fast",
-              "-p",
-              "blue-lang-cli",
-              "-p",
-              "blue-lang-pkg",
-              "--test",
-              "registry_graph",
-              "--test",
-              "check_corpus",
-              "--test",
-              "distribution",
-              "--test",
-              "verb_graph"
-            )
-          )
-        end
+        () -> gate_build(root, "tests")
       ]
     ],
     "conformance" => [

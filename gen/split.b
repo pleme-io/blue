@@ -955,8 +955,17 @@ def with_source(text, name)
   )
 end
 
+@doc """
+edit: `path` rewritten by `f`; a `.b` file is written in blue's one layout, so
+a removed row never leaves the file for `blue fmt` to refuse.
+"""
 def edit(path, f)
-  write_file(path, f(read_file(path)))
+  text = f(read_file(path))
+  if ends_with?(path, ".b")
+    write_program(path, text)
+  else
+    write_file(path, text)
+  end
 end
 
 def retire(blue_root, name)
@@ -1180,4 +1189,25 @@ test "retiring a package from zenbu takes the doc examples that reach it"
   )
   assert without_package(src, "a") ==
     join(["    g(1) #=> 1", "use(\"b\", [:g])", ""], line_break)
+end
+
+test "an edit that removes the last row of a list leaves a .b file in blue's layout"
+  dir = temp_dir("split-edit")
+  file = path_join(dir, "rows.b")
+  write_program(
+    file,
+    unlines(
+      [
+        "ROWS = [",
+        "  [\"a-package-whose-row-is-kept-in-the-ledger\", 1],",
+        "  [\"b-package-whose-row-the-retire-removes\", 2]",
+        "]"
+      ]
+    )
+  )
+  edit(file, (t) -> without_lines(t, (l) -> contains?(l, "b-package")))
+  assert status_of(exec_capture(self_exe, "fmt", "--check", file)) == 0
+  assert contains?(read_file(file), "a-package")
+  assert not contains?(read_file(file), "b-package")
+  rm_rf(dir)
 end

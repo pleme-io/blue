@@ -68,11 +68,7 @@ end
 # holds at zero.
 def recorded()
   unlines(
-    [
-      "untested: todokede 16",
-      "unbranched: heni 6",
-      "unbranched: todokede 20",
-    ]
+    ["untested: todokede 16", "unbranched: heni 6", "unbranched: todokede 20"]
   )
 end
 

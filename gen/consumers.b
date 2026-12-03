@@ -102,19 +102,68 @@ def public?(c)
   c[:visibility] == "public"
 end
 
-def visibility_of(name)
-  cap = exec_capture(
-    "gh",
-    "api",
-    "repos/pleme-io/#{name}",
-    "--jq",
-    ".visibility"
-  )
-  if status_of(cap) == 0 and trim(stdout_of(cap)) != ""
-    trim(stdout_of(cap))
+@doc """
+visibility_from: A repository anyone can read is public; one only a
+credential reads is private; one neither reads is unknown.
+
+    visibility_from(true, false) #=> "public"
+    visibility_from(false, true) #=> "private"
+    visibility_from(false, false) #=> "unknown"
+"""
+def visibility_from(open, signed)
+  if open
+    "public"
+  elsif signed
+    "private"
   else
     "unknown"
   end
+end
+
+@doc """
+ls_remote_argv: The `git ls-remote` that asks whether a repository answers,
+over git, so no REST quota is spent. Anonymous, it reads no git configuration
+and no credential, so only a public repository answers it; either way it can
+never stop to prompt.
+
+    ls_remote_argv("https://github.com/pleme-io/x.git", true) #=> ["env", "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=true", "GIT_SSH_COMMAND=ssh -o BatchMode=yes", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1", "git", "-c", "credential.helper=", "ls-remote", "--", "https://github.com/pleme-io/x.git", "HEAD"]
+    ls_remote_argv("https://github.com/pleme-io/x.git", false) #=> ["env", "GIT_TERMINAL_PROMPT=0", "GIT_ASKPASS=true", "GIT_SSH_COMMAND=ssh -o BatchMode=yes", "git", "ls-remote", "--", "https://github.com/pleme-io/x.git", "HEAD"]
+"""
+def ls_remote_argv(remote, open)
+  quiet = [
+    "env",
+    "GIT_TERMINAL_PROMPT=0",
+    "GIT_ASKPASS=true",
+    "GIT_SSH_COMMAND=ssh -o BatchMode=yes"
+  ]
+  if open
+    concat_lists(
+      quiet,
+      [
+        "GIT_CONFIG_GLOBAL=/dev/null",
+        "GIT_CONFIG_NOSYSTEM=1",
+        "git",
+        "-c",
+        "credential.helper=",
+        "ls-remote",
+        "--",
+        remote,
+        "HEAD"
+      ]
+    )
+  else
+    concat_lists(quiet, ["git", "ls-remote", "--", remote, "HEAD"])
+  end
+end
+
+def answers?(remote, open)
+  status_of(exec_capture(*ls_remote_argv(remote, open))) == 0
+end
+
+def visibility_of(name)
+  remote = "https://github.com/pleme-io/#{name}.git"
+  open = answers?(remote, true)
+  visibility_from(open, not open and answers?(remote, false))
 end
 
 def with_visibility(c)

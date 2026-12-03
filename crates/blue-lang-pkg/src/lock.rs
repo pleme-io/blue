@@ -152,6 +152,14 @@ pub struct Lock {
 pub trait Prefetch {
     /// The JSON `nix flake prefetch --json <url>` prints.
     fn prefetch(&self, url: &str) -> Result<String, Box<dyn std::error::Error + Send + Sync>>;
+
+    /// What `git ls-remote <remote> <wanted>` prints: how a `github:` source's
+    /// ref becomes a commit with no REST call ([`crate::github_source`]).
+    fn ls_remote(
+        &self,
+        remote: &str,
+        wanted: &str,
+    ) -> Result<String, Box<dyn std::error::Error + Send + Sync>>;
 }
 
 /// Why a lock could not be written.
@@ -159,6 +167,33 @@ pub trait Prefetch {
 pub enum LockError {
     #[error(transparent)]
     Bluefile(#[from] BluefileError),
+    /// The ref a source names could not be read over git. Never answered
+    /// with the pin the lock already holds.
+    #[error("source `{name}` ({url}): `git ls-remote {remote} {wanted}` failed: {cause}")]
+    Resolve {
+        name: String,
+        url: String,
+        remote: String,
+        wanted: String,
+        #[source]
+        cause: Box<dyn std::error::Error + Send + Sync>,
+    },
+    #[error("source `{name}` ({url}): `git ls-remote {remote}` names no `{wanted}`")]
+    NoSuchRef {
+        name: String,
+        url: String,
+        remote: String,
+        wanted: String,
+    },
+    /// nix answered a revision other than the one asked for, as it does when
+    /// it serves a cached fetch after a refused one.
+    #[error("source `{name}` ({url}): asked nix for {asked} and it answered {got}")]
+    RevDisagrees {
+        name: String,
+        url: String,
+        asked: String,
+        got: String,
+    },
     #[error("source `{name}` ({url}): prefetch failed: {cause}")]
     Prefetch {
         name: String,
@@ -779,6 +814,54 @@ impl Pinned {
     }
 }
 
+/// Pin one source. A `github:` source resolves its ref with `git ls-remote`
+/// and is fetched at that commit, so neither step spends REST quota and a
+/// failure is an error naming the source, never the lock's old pin; any
+/// other URL is prefetched as written.
+pub fn pin_source(name: &str, url: &str, prefetch: &dyn Prefetch) -> Result<Pin, LockError> {
+    let fetched = |at: &str| {
+        prefetch.prefetch(at).map_err(|cause| LockError::Prefetch {
+            name: name.to_string(),
+            url: url.to_string(),
+            cause,
+        })
+    };
+    let Some(gh) = crate::github_source::GithubSource::parse(url) else {
+        return pin_of(name, url, &fetched(url)?);
+    };
+    let asked = match &gh.rev {
+        Some(rev) => rev.clone(),
+        None => {
+            let (remote, wanted) = (gh.remote(), gh.wanted().to_string());
+            let out = prefetch
+                .ls_remote(&remote, &wanted)
+                .map_err(|cause| LockError::Resolve {
+                    name: name.to_string(),
+                    url: url.to_string(),
+                    remote: remote.clone(),
+                    wanted: wanted.clone(),
+                    cause,
+                })?;
+            crate::github_source::head_of(&out, &wanted).ok_or(LockError::NoSuchRef {
+                name: name.to_string(),
+                url: url.to_string(),
+                remote,
+                wanted,
+            })?
+        }
+    };
+    let pin = pin_of(name, url, &fetched(&gh.at(&asked))?)?;
+    if pin.rev != asked {
+        return Err(LockError::RevDisagrees {
+            name: name.to_string(),
+            url: url.to_string(),
+            asked,
+            got: pin.rev,
+        });
+    }
+    Ok(pin)
+}
+
 fn pin_sources(
     bluefile: &Bluefile,
     prefetch: &dyn Prefetch,
@@ -822,14 +905,7 @@ fn pin_sources(
             }
             continue;
         }
-        let json = prefetch
-            .prefetch(&source.url)
-            .map_err(|cause| LockError::Prefetch {
-                name: name.clone(),
-                url: source.url.clone(),
-                cause,
-            })?;
-        sources.insert(name.clone(), pin_of(name, &source.url, &json)?);
+        sources.insert(name.clone(), pin_source(name, &source.url, prefetch)?);
     }
     Ok(Pinned {
         sources,
@@ -1099,7 +1175,8 @@ mod tests {
     }
 
     /// A prefetcher that answers from a table and records nothing else — the
-    /// network is never touched.
+    /// network is never touched. `ls-remote <remote> <wanted>` keys the
+    /// answer to a ref lookup.
     struct Canned(BTreeMap<&'static str, String>);
 
     impl Prefetch for Canned {
@@ -1109,7 +1186,22 @@ mod tests {
                 .cloned()
                 .ok_or_else(|| String::from("no canned answer for this url").into())
         }
+
+        fn ls_remote(
+            &self,
+            remote: &str,
+            wanted: &str,
+        ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+            self.0
+                .get(format!("ls-remote {remote} {wanted}").as_str())
+                .cloned()
+                .ok_or_else(|| String::from("no canned answer for this remote").into())
+        }
     }
+
+    const BLUE_REV: &str = "03ae6ac5c7b38a8bb82cea5cc92c8ab237750d27";
+    const BLUE_AT_REV: &str = "github:pleme-io/blue/03ae6ac5c7b38a8bb82cea5cc92c8ab237750d27";
+    const BLUE_HEAD: &str = "ls-remote https://github.com/pleme-io/blue.git HEAD";
 
     /// The exact shape nix 2.31.5 printed for `github:pleme-io/blue` on
     /// 2026-09-23 — `locked` carries no `narHash`.
@@ -1121,10 +1213,71 @@ mod tests {
         packages(\"bidamas\")\n";
 
     fn canned() -> Canned {
-        Canned(BTreeMap::from([(
-            "github:pleme-io/blue",
-            PREFETCH_2_31.to_string(),
-        )]))
+        Canned(BTreeMap::from([
+            (BLUE_AT_REV, PREFETCH_2_31.to_string()),
+            (BLUE_HEAD, format!("{BLUE_REV}\tHEAD\n")),
+        ]))
+    }
+
+    #[test]
+    fn a_github_source_resolves_over_git_and_is_fetched_at_that_commit() {
+        let lock = lock(WITH_SOURCE, &canned()).expect("lock");
+        assert_eq!(lock.sources["blue"].rev, BLUE_REV);
+        assert_eq!(lock.sources["blue"].url, "github:pleme-io/blue");
+    }
+
+    #[test]
+    fn a_source_whose_ref_git_cannot_read_is_an_error_never_a_kept_pin() {
+        let unresolved = Canned(BTreeMap::from([
+            ("github:pleme-io/blue", PREFETCH_2_31.to_string()),
+            (BLUE_AT_REV, PREFETCH_2_31.to_string()),
+        ]));
+        let err = lock(WITH_SOURCE, &unresolved).expect_err("no ls-remote");
+        assert!(
+            matches!(err, LockError::Resolve { ref name, ref wanted, .. } if name == "blue" && wanted == "HEAD"),
+            "got {err}"
+        );
+    }
+
+    #[test]
+    fn a_ref_the_remote_does_not_have_is_an_error() {
+        let src = WITH_SOURCE.replace("github:pleme-io/blue", "github:pleme-io/blue/gone");
+        let none = Canned(BTreeMap::from([(
+            "ls-remote https://github.com/pleme-io/blue.git gone",
+            format!("{BLUE_REV}\trefs/heads/x/gone\n"),
+        )]));
+        let err = lock(&src, &none).expect_err("no such ref");
+        assert!(
+            matches!(err, LockError::NoSuchRef { ref wanted, .. } if wanted == "gone"),
+            "got {err}"
+        );
+    }
+
+    #[test]
+    fn nix_answering_another_commit_than_asked_is_refused() {
+        let moved = "1111111111111111111111111111111111111111";
+        let stale = Canned(BTreeMap::from([
+            (BLUE_HEAD, format!("{moved}\tHEAD\n")),
+            (
+                "github:pleme-io/blue/1111111111111111111111111111111111111111",
+                PREFETCH_2_31.to_string(),
+            ),
+        ]));
+        let err = lock(WITH_SOURCE, &stale).expect_err("stale fetch");
+        assert!(
+            matches!(err, LockError::RevDisagrees { ref asked, ref got, .. } if asked == moved && got == BLUE_REV),
+            "got {err}"
+        );
+    }
+
+    #[test]
+    fn a_source_that_names_its_commit_is_fetched_without_a_ref_lookup() {
+        let src = WITH_SOURCE.replace("github:pleme-io/blue", BLUE_AT_REV);
+        let only_fetch = Canned(BTreeMap::from([(BLUE_AT_REV, PREFETCH_2_31.to_string())]));
+        assert_eq!(
+            lock(&src, &only_fetch).expect("lock").sources["blue"].rev,
+            BLUE_REV
+        );
     }
 
     #[test]
@@ -1201,7 +1354,8 @@ mod tests {
     /// A prefetch failure names the source; it is never a lock with a hole.
     #[test]
     fn a_failed_prefetch_is_an_error_naming_the_source() {
-        let err = lock(WITH_SOURCE, &Canned(BTreeMap::new())).expect_err("no answer");
+        let resolved_only = Canned(BTreeMap::from([(BLUE_HEAD, format!("{BLUE_REV}\tHEAD\n"))]));
+        let err = lock(WITH_SOURCE, &resolved_only).expect_err("no answer");
         assert!(
             matches!(err, LockError::Prefetch { ref name, .. } if name == "blue"),
             "got {err}"

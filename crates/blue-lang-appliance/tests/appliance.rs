@@ -9,6 +9,14 @@ impl blue_lang_pkg::lock::Prefetch for NoSources {
     fn prefetch(&self, url: &str) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
         Err(format!("a fixture declares no source, and {url} was asked for").into())
     }
+
+    fn ls_remote(
+        &self,
+        remote: &str,
+        _: &str,
+    ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+        Err(format!("a fixture declares no source, and {remote} was asked for").into())
+    }
 }
 
 fn scratch(name: &str) -> PathBuf {

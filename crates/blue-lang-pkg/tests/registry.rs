@@ -70,6 +70,17 @@ impl Prefetch for Canned {
             .cloned()
             .ok_or_else(|| format!("no recorded prefetch for {url}").into())
     }
+
+    fn ls_remote(
+        &self,
+        remote: &str,
+        wanted: &str,
+    ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+        self.0
+            .get(&format!("ls-remote {remote} {wanted}"))
+            .cloned()
+            .ok_or_else(|| format!("no recorded ls-remote for {remote} {wanted}").into())
+    }
 }
 
 fn canned() -> Canned {
@@ -79,8 +90,12 @@ fn canned() -> Canned {
             PREFETCH.to_string(),
         ),
         (
-            "github:pleme-io/blue".to_string(),
+            "github:pleme-io/blue/03ae6ac5c7b38a8bb82cea5cc92c8ab237750d27".to_string(),
             GITHUB_PREFETCH.to_string(),
+        ),
+        (
+            "ls-remote https://github.com/pleme-io/blue.git HEAD".to_string(),
+            "03ae6ac5c7b38a8bb82cea5cc92c8ab237750d27\tHEAD\n".to_string(),
         ),
     ]))
 }

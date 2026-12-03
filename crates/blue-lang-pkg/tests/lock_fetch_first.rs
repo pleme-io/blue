@@ -7,7 +7,7 @@ const URL: &str = "github:o/up";
 
 const BLUEFILE: &str = "package(\"app\", \"0.1.0\")\nallow(%i[network])\npackages(\"bidamas\")\nsource(\"up\", \"github:o/up\", \"bidamas\")\n";
 
-struct Canned(BTreeMap<&'static str, String>);
+struct Canned(BTreeMap<String, String>);
 
 impl Prefetch for Canned {
     fn prefetch(&self, url: &str) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
@@ -16,16 +16,33 @@ impl Prefetch for Canned {
             .cloned()
             .ok_or_else(|| String::from("no canned answer for this url").into())
     }
+
+    fn ls_remote(
+        &self,
+        remote: &str,
+        wanted: &str,
+    ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+        self.0
+            .get(&format!("ls-remote {remote} {wanted}"))
+            .cloned()
+            .ok_or_else(|| String::from("no canned answer for this remote").into())
+    }
 }
 
 fn fetching(rev: &str, store: &Path) -> Canned {
-    Canned(BTreeMap::from([(
-        URL,
-        format!(
-            r#"{{"hash":"sha256-{rev}","locked":{{"rev":"{rev}"}},"storePath":"{}"}}"#,
-            store.display()
+    Canned(BTreeMap::from([
+        (
+            format!("{URL}/{rev}"),
+            format!(
+                r#"{{"hash":"sha256-{rev}","locked":{{"rev":"{rev}"}},"storePath":"{}"}}"#,
+                store.display()
+            ),
         ),
-    )]))
+        (
+            "ls-remote https://github.com/o/up.git HEAD".to_string(),
+            format!("{rev}\tHEAD\n"),
+        ),
+    ]))
 }
 
 fn tree(name: &str, files: &[(&str, &str)]) -> PathBuf {

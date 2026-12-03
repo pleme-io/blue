@@ -1252,6 +1252,14 @@ mod tests {
                 self.0
             ))
         }
+
+        fn ls_remote(
+            &self,
+            _: &str,
+            _: &str,
+        ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+            Ok("0123456789abcdef0123456789abcdef01234567\tHEAD\n".to_string())
+        }
     }
 
     fn locked_project(name: &str, url_in_lock: &str, store: &Path) -> PathBuf {

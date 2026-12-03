@@ -91,9 +91,18 @@ let
   # A package's `Bluefile.lock`, parsed. Refuses a package with no lock, or one
   # in a layout this file was not written against.
   lockOf = { name, src }:
-    let path = src + "/Bluefile.lock";
+    let
+      path = src + "/Bluefile.lock";
+      built = lib.filter (c: c ? outputs) (lib.attrValues (builtins.getContext (toString src)));
     in
-    if !builtins.pathExists path then
+    if built != [ ] then
+      throw ''
+        bidama "${name}": its source is a derivation's output, so reading its
+        Bluefile.lock would build that derivation while nix evaluates
+        (import-from-derivation), and every evaluation would wait on a build of
+        blue. Give mkBidama a path or a fetched tree with its lock committed.
+      ''
+    else if !builtins.pathExists path then
       throw ''
         bidama "${name}" has no Bluefile.lock. Nix reads blue's evaluation of
         the Bluefile rather than guessing at it; write it with
@@ -649,18 +658,13 @@ rec {
   # namespaces do not bind that name, so it is meaning. The fixtures are
   # written here, not committed, so the repository's own corpus stays free of
   # errors. The positive control is the dependency, built by mkBidama itself.
-  mkCheckRefusalCheck = { blue, name ? "bidama-check-refuses" }:
+  mkCheckRefusalCheck = { blue, name ? "bidama-check-refuses", dependency ? ../nix/bidama-refusal-fixture/refusal_dep }:
     let
       bin = "${blue}/bin/blue";
       dep = mkBidama {
         name = "refusal_dep";
         inherit blue;
-        src = runCommand "refusal-dep-src" { } ''
-          mkdir -p $out
-          printf 'def one()\n  1\nend\n' > $out/refusal_dep.b
-          printf 'package("refusal_dep", "0.1.0")\n' > $out/Bluefile
-          cd $out && ${bin} lock . > /dev/null
-        '';
+        src = dependency;
       };
       bad = runCommand "refusal-bad-src" { } ''
         mkdir -p $out

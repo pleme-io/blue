@@ -305,7 +305,34 @@ def leaves_project?(target)
 end
 
 def anchors_in(text)
-  map((h) -> h[:anchor], extract(parse(text), :heading))
+  anchors_of(parse(text))
+end
+
+@doc """
+anchors_of: The anchor of each heading of a parsed page, in order.
+
+    anchors_of(parse(join_lines(["# A b", "", "## C"]))) #=> ["a-b", "c"]
+"""
+def anchors_of(tree)
+  map((h) -> h[:anchor], extract(tree, :heading))
+end
+
+@doc """
+parsed: Each page as [path, tree], a page being [path, text]: the form every law over a page's structure reads, so a corpus is parsed once however many laws read it.
+
+    map(first, parsed([["a.md", "# A"], ["b.md", ""]])) #=> ["a.md", "b.md"]
+"""
+def parsed(pages)
+  map((p) -> [first(p), parse(last(p))], pages)
+end
+
+@doc """
+anchor_index: The anchors of each parsed page, as a map from its path to its anchors, built once so a link's anchor is a lookup and not a parse of the page it leads to.
+
+    get(anchor_index(parsed([["docs/a.md", "# A"]])), "docs/a.md") #=> ["a"]
+"""
+def anchor_index(trees)
+  reduce((m, t) -> assoc(m, first(t), anchors_of(last(t))), {}, trees)
 end
 
 @doc """
@@ -353,7 +380,7 @@ test "a bidamas path reaches a file through a package root, as the load path fin
   )
 end
 
-def link_failure(at, inputs, page, link)
+def link_failure(at, inputs, page, link, anchors)
   target = link[:target]
   file = before_first(target, "#")
   anchor = after_first(target, "#")
@@ -373,20 +400,26 @@ def link_failure(at, inputs, page, link)
     "#{where}: `#{target}` reaches no file"
   elsif anchor != "" and
       ends_with?(path, ".md") and
-      not member?(anchor, anchors_in(read_file(path)))
+      not member?(anchor, get(anchors, rel) or anchors_in(read_file(path)))
     "#{where}: `#{target}` names no heading `#{anchor}`"
   end
 end
 
-def link_failures(at, inputs, pages)
+@doc """
+link_failures: Why each relative link or image of the parsed pages fails, a page being [path, tree]: it leads where the check does not read (`inputs`), reaches no file under `at`, or names a heading its page lacks. A page's anchors are read from the trees given, and only a page outside them is read and parsed.
+
+    link_failures("/nonexistent", ["docs"], parsed([["docs/a.md", "[web](https://example.org) [gone](b.md)"]])) #=> ["docs/a.md:1: `b.md` reaches no file"]
+"""
+def link_failures(at, inputs, trees)
+  anchors = anchor_index(trees)
   flat_map(
-    pages,
+    trees,
     fn(page)
       filter(
         (f) -> f != nil,
         map(
-          (l) -> link_failure(at, inputs, page, l),
-          extract(parse(last(page)), %i[link image])
+          (l) -> link_failure(at, inputs, page, l, anchors),
+          extract(last(page), %i[link image])
         )
       )
     end
@@ -553,13 +586,13 @@ def inline_runs_of(tree)
 end
 
 @doc """
-page_claims: The results a Markdown page states, as [line, expression, claim], read from every run of inline nodes it holds.
+page_claims: The results a parsed Markdown page states, as [line, expression, claim], read from every run of inline nodes it holds.
 
-    page_claims(join_lines(["# A", "", "`7 / 2` is 3.5."])) #=> [[3, "7 / 2", [:is, "3.5"]]]
+    page_claims(parse(join_lines(["# A", "", "`7 / 2` is 3.5."]))) #=> [[3, "7 / 2", [:is, "3.5"]]]
 """
-def page_claims(text)
+def page_claims(tree)
   flat_map(
-    inline_runs(text),
+    inline_runs_of(tree),
     (r) -> map((c) -> [first(r), first(c), last(c)], claims_in(last(r)))
   )
 end
@@ -611,13 +644,13 @@ def cited_path(code)
 end
 
 @doc """
-status_rows: The rows of every table of a Markdown page, as [line, state, code spans]: the source line, the state row_state reads from the row's text, and its code spans in order.
+status_rows: The rows of every table of a parsed Markdown page, as [line, state, code spans]: the source line, the state row_state reads from the row's text, and its code spans in order.
 
-    status_rows(join_lines(["| a | b |", "|---|---|", "| `x/y` | ✅ |"])) #=> [[1, nil, []], [3, :claimed, ["x/y"]]]
+    status_rows(parse(join_lines(["| a | b |", "|---|---|", "| `x/y` | ✅ |"]))) #=> [[1, nil, []], [3, :claimed, ["x/y"]]]
 """
-def status_rows(text)
+def status_rows(tree)
   flat_map(
-    filter((n) -> n[:kind] == :table, walk(parse(text))),
+    filter((n) -> n[:kind] == :table, walk(tree)),
     fn(t)
       map(
         fn(r)
@@ -654,13 +687,13 @@ def built_codes(nodes)
 end
 
 @doc """
-claimed_paths: The repository paths the ✅ and ⏳ rows of the pages' status tables cite, as [where, path], a page being [path, text].
+claimed_paths: The repository paths the ✅ and ⏳ rows of the pages' status tables cite, as [where, path], a page being [path, tree].
 
-    claimed_paths([["d.md", join_lines(["| a | b |", "|---|---|", "| ✅ | `docs/x.md` |", "| ❌ | `docs/y.md` |"])]]) #=> [["d.md:3", "docs/x.md"]]
+    claimed_paths(parsed([["d.md", join_lines(["| a | b |", "|---|---|", "| ✅ | `docs/x.md` |", "| ❌ | `docs/y.md` |"])]])) #=> [["d.md:3", "docs/x.md"]]
 """
-def claimed_paths(pages)
+def claimed_paths(trees)
   flat_map(
-    pages,
+    trees,
     fn(p)
       flat_map(
         filter((r) -> r[1] == :claimed, status_rows(last(p))),
@@ -678,11 +711,11 @@ end
 @doc """
 evidence_failures: Why each repository path a ✅ or ⏳ row cites fails: it leads into a directory this check does not read (`inputs`), or it reaches no file under `at`.
 
-    evidence_failures(".", ["docs"], [["d.md", join_lines(["| a |", "|---|", "| ⏳ `gen/x.b` |"])]]) #=> ["d.md:3: `gen/x.b` leads into `gen`, which this check does not read; list `gen` in the inputs of check(\"markdown-laws\", …)"]
+    evidence_failures(".", ["docs"], parsed([["d.md", join_lines(["| a |", "|---|", "| ⏳ `gen/x.b` |"])]])) #=> ["d.md:3: `gen/x.b` leads into `gen`, which this check does not read; list `gen` in the inputs of check(\"markdown-laws\", …)"]
 """
-def evidence_failures(at, inputs, pages)
+def evidence_failures(at, inputs, trees)
   flat_map(
-    claimed_paths(pages),
+    claimed_paths(trees),
     fn(c)
       where = first(c)
       path = last(c)
@@ -735,16 +768,16 @@ def citation?(nodes, i)
 end
 
 @doc """
-citation_failures: Each spec row a page cites that spec/rows/ does not hold, a page being [path, text] and `ids` every row id.
+citation_failures: Each spec row a page cites that spec/rows/ does not hold, a page being [path, tree] and `ids` every row id.
 
-    citation_failures([["d.md", "Rows `a.b` and `c.d`."]], ["a.b"]) #=> ["d.md:1: spec row `c.d` is cited, and spec/rows/ holds no row with that id"]
+    citation_failures(parsed([["d.md", "Rows `a.b` and `c.d`."]]), ["a.b"]) #=> ["d.md:1: spec row `c.d` is cited, and spec/rows/ holds no row with that id"]
 """
-def citation_failures(pages, ids)
+def citation_failures(trees, ids)
   flat_map(
-    pages,
+    trees,
     fn(p)
       flat_map(
-        inline_runs(last(p)),
+        inline_runs_of(last(p)),
         fn(r)
           nodes = last(r)
           map(
@@ -763,14 +796,14 @@ def citation_failures(pages, ids)
 end
 
 @doc """
-stated_facts: The results pages and reference lines state about expressions of the language, as [where, expression, claim]: the runtime facts a spec row must hold. Its words are literals and the `known` builtins: an expression with a free variable states a rule, not a fact; a bare literal states nothing; one that calls a definition of its own example, or a bidama's word (`a::b`), is held by that code's tests, since a one-line row has no `use`. A page is [path, text] and a reference line [where, text].
+stated_facts: The results pages and reference lines state about expressions of the language, as [where, expression, claim]: the runtime facts a spec row must hold. Its words are literals and the `known` builtins: an expression with a free variable states a rule, not a fact; a bare literal states nothing; one that calls a definition of its own example, or a bidama's word (`a::b`), is held by that code's tests, since a one-line row has no `use`. A page is [path, tree] and a reference line [where, text].
 
-    stated_facts([["a.md", "`f(x)` is 1, `f(1)` is 2 and `g(1)` is 3"]], [], ["f"]) #=> [["a.md:1", "f(1)", [:is, "2"]]]
+    stated_facts(parsed([["a.md", "`f(x)` is 1, `f(1)` is 2 and `g(1)` is 3"]]), [], ["f"]) #=> [["a.md:1", "f(1)", [:is, "2"]]]
 """
-def stated_facts(pages, lines, known)
+def stated_facts(trees, lines, known)
   stated = append(
     flat_map(
-      pages,
+      trees,
       fn(p)
         map((c) -> ["#{first(p)}:#{c[0]}", c[1], c[2]], page_claims(last(p)))
       end
@@ -840,14 +873,14 @@ end
 @doc """
 fact_failures: Why each runtime fact the pages and reference lines state over the `known` builtins fails the spec rows, a row being {id:, src:, expect:, waits_on:}.
 
-    fact_failures([["a.md", "`list?(nil)` is true"]], [], [{id: "l", src: "list?(nil)", expect: "value(\"false\")"}], ["list?"]) #=> ["a.md:1: `list?(nil)` is true, but spec row l expects value(\"false\")"]
+    fact_failures(parsed([["a.md", "`list?(nil)` is true"]]), [], [{id: "l", src: "list?(nil)", expect: "value(\"false\")"}], ["list?"]) #=> ["a.md:1: `list?(nil)` is true, but spec row l expects value(\"false\")"]
 """
-def fact_failures(pages, lines, rows, known)
+def fact_failures(trees, lines, rows, known)
   filter(
     (f) -> f != nil,
     map(
       (s) -> fact_failure(s[0], s[1], s[2], rows),
-      stated_facts(pages, lines, known)
+      stated_facts(trees, lines, known)
     )
   )
 end
@@ -941,22 +974,36 @@ fact_pages: The pages whose results the runtime-fact law reads: every page under
     length(fact_pages(root)) > 30 #=> true
 """
 def fact_pages(at)
-  push(
-    doc_pages(at),
-    ["bidamas/AUTHORING.md", read_file(path_join(at, "bidamas/AUTHORING.md"))]
-  )
+  push(doc_pages(at), authoring_page(at))
 end
 
+@doc """
+authoring_page: bidamas/AUTHORING.md as a page, [path, text].
+
+    first(authoring_page(root)) #=> "bidamas/AUTHORING.md"
+"""
+def authoring_page(at)
+  ["bidamas/AUTHORING.md", read_file(path_join(at, "bidamas/AUTHORING.md"))]
+end
+
+DOC_PAGES = doc_pages(root)
+
+DOC_TREES = parsed(DOC_PAGES)
+
+FACT_TREES = push(DOC_TREES, first(parsed([authoring_page(root)])))
+
+ROWS = spec_rows
+
+REFERENCE = reference
+
 test "every runtime fact a page or a reference line states is a spec row that agrees"
-  ref = reference
-  pages = fact_pages(root)
-  lines = reference_lines(ref)
-  known = builtin_names(ref)
-  found = fact_failures(pages, lines, spec_rows, known)
+  lines = reference_lines(REFERENCE)
+  known = builtin_names(REFERENCE)
+  found = fact_failures(FACT_TREES, lines, ROWS, known)
   if found != []
     write_stderr(unlines(found))
   end
-  assert length(stated_facts(pages, lines, known)) >= 20
+  assert length(stated_facts(FACT_TREES, lines, known)) >= 20
   assert found == []
 end
 
@@ -996,8 +1043,9 @@ test "a fact no row runs, a fact its row contradicts and a fact only a row pendi
     ]
   ]
   known = %w[abs cycle get length list? round take]
-  found = fact_failures([["docs/a.md", page]], lines, rows, known)
-  assert length(stated_facts([["docs/a.md", page]], lines, known)) == 9
+  trees = parsed([["docs/a.md", page]])
+  found = fact_failures(trees, lines, rows, known)
+  assert length(stated_facts(trees, lines, known)) == 9
   assert found ==
     [
       "docs/a.md:3: `list?(nil)` is true, but spec row lists.nil.list_p expects value(\"false\")",
@@ -1025,16 +1073,15 @@ test "a name the expression reads is free unless it is a builtin's call, a keywo
 end
 
 test "every path a ✅ or ⏳ row cites reaches a file, and every spec row a page cites exists"
-  pages = fact_pages(root)
-  ids = map((r) -> r[:id], spec_rows)
+  ids = map((r) -> r[:id], ROWS)
   found = append(
-    evidence_failures(root, declared_inputs(root), pages),
-    citation_failures(pages, ids)
+    evidence_failures(root, declared_inputs(root), FACT_TREES),
+    citation_failures(FACT_TREES, ids)
   )
   if found != []
     write_stderr(unlines(found))
   end
-  assert length(claimed_paths(pages)) >= 150
+  assert length(claimed_paths(FACT_TREES)) >= 150
   assert member?("fn.deep_recursion", ids)
   assert found == []
 end
@@ -1058,10 +1105,10 @@ test "a cited path that reaches nothing or leads where the check does not read, 
       "Spec rows `x.y` and `p.q` hold it; `r.s` is a field."
     ]
   )
-  pages = [["docs/a.md", text]]
+  trees = parsed([["docs/a.md", text]])
   found = append(
-    evidence_failures(dir, %w[docs .github .githooks], pages),
-    citation_failures(pages, ["x.y"])
+    evidence_failures(dir, %w[docs .github .githooks], trees),
+    citation_failures(trees, ["x.y"])
   )
   rm_rf(dir)
   assert found ==
@@ -1351,12 +1398,11 @@ def r_id_failure(where, token, table, tables)
 end
 
 @doc """
-r_id_failures: Why each R id the pages define or their prose names fails, a page being [path, text]: two rows of one table of R ids that start with one id are refused, and a page names bare its own ids and those of the page its front matter names in `r_ids:` (a sub-page and its parent), and any other page's ids after that page's name (`PERFORMANCE R7`), so one id never means two rows. A page's own ids are its path's, so two pages of one file name keep their own. Code spans and code blocks name nothing.
+r_id_failures: Why each R id the pages define or their prose names fails, a page being [path, tree]: two rows of one table of R ids that start with one id are refused, and a page names bare its own ids and those of the page its front matter names in `r_ids:` (a sub-page and its parent), and any other page's ids after that page's name (`PERFORMANCE R7`), so one id never means two rows. A page's own ids are its path's, so two pages of one file name keep their own. Code spans and code blocks name nothing.
 
-    r_id_failures([["docs/D.md", "D names R3, and `R5` is code."]]) #=> ["docs/D.md:1: a bare R3 on a page with no R ids of its own; no page defines R3"]
+    r_id_failures(parsed([["docs/D.md", "D names R3, and `R5` is code."]])) #=> ["docs/D.md:1: a bare R3 on a page with no R ids of its own; no page defines R3"]
 """
-def r_id_failures(pages)
-  trees = map((p) -> [first(p), parse(last(p))], pages)
+def r_id_failures(trees)
   tables = r_tables(trees)
   names = map((t) -> doc_name(first(t)), filter((t) -> last(t) != [], tables))
   flat_map(
@@ -1398,12 +1444,11 @@ def r_id_failures(pages)
 end
 
 test "every R id a page names is one row of one page"
-  pages = doc_pages(root)
-  found = r_id_failures(pages)
+  found = r_id_failures(DOC_TREES)
   if found != []
     write_stderr(unlines(found))
   end
-  tables = r_tables(map((p) -> [first(p), parse(last(p))], pages))
+  tables = r_tables(DOC_TREES)
   assert length(filter((t) -> last(t) != [], tables)) >= 8
   assert member?("R19", ids_of(tables, "docs/PERFORMANCE.md"))
   assert member?("R6", ids_named(tables, "PERFORMANCE"))
@@ -1437,7 +1482,7 @@ test "an id a page does not define, a qualified id its page lacks and a bare id 
       "D names R3 and R1, and `R5` is code, and R0003 a project rule."
     ]
   ]
-  assert r_id_failures(pages) ==
+  assert r_id_failures(parsed(pages)) ==
     [
       "docs/A.md:5: R2 is not an R id of docs/A.md (R1); write the page it comes from: B R2",
       "docs/A.md:5: B R9 names no row: B defines no R9; no page defines R9",
@@ -1482,7 +1527,7 @@ test "an id two rows of a table of R ids start with is refused; a heading and a 
       join_lines(["| # | y |", "|---|---|", "| R4 | e |", "", "E cites R4."])
     ]
   ]
-  assert r_id_failures(pages) ==
+  assert r_id_failures(parsed(pages)) ==
     [
       "docs/A.md:3: two rows of this table start with R2; one id names one row, so give the later one the next free id",
       "docs/x/E.md:5: R4 is not an R id of docs/x/E.md (R3); write the page it comes from: E R4"
@@ -1490,7 +1535,7 @@ test "an id two rows of a table of R ids start with is refused; a heading and a 
 end
 
 test "both Markdown laws hold on every page under docs/"
-  pages = doc_pages(root)
+  pages = DOC_PAGES
   found = law_failures(pages)
   if found != []
     write_stderr(unlines(map((f) -> "#{first(f)}: #{to_s(last(f))}", found)))
@@ -1500,16 +1545,15 @@ test "both Markdown laws hold on every page under docs/"
 end
 
 test "every relative link under docs/ reaches a file, and every anchor a heading"
-  pages = doc_pages(root)
-  found = link_failures(root, declared_inputs(root), pages)
+  found = link_failures(root, declared_inputs(root), DOC_TREES)
   if found != []
     write_stderr(unlines(found))
   end
   inside = filter(
     (l) -> not leaves_project?(l[:target]),
-    flat_map(pages, (p) -> extract(parse(last(p)), %i[link image]))
+    flat_map(DOC_TREES, (p) -> extract(last(p), %i[link image]))
   )
-  assert length(pages) > 30
+  assert length(DOC_TREES) > 30
   assert length(inside) > 200
   assert found == []
 end
@@ -1528,7 +1572,7 @@ test "a link to nowhere, an anchor to no heading and a path this check does not 
     ]
   )
   write_file(path_join(dir, "docs/a.md"), text)
-  found = link_failures(dir, ["docs"], [["docs/a.md", text]])
+  found = link_failures(dir, ["docs"], parsed([["docs/a.md", text]]))
   rm_rf(dir)
   assert length(found) == 3
   assert contains?(found[0], "`missing.md` reaches no file")

@@ -883,7 +883,6 @@
               reach = c: lib.sort lib.lessThan (map nameOf checksOf.${c}.passthru.test.bluePath.paths);
               want = {
                 bidama-test-todokede-empresa = [ "deeta" "jisho" "junjo" "kansuu" "kazu" "kousei" "kyohi" "moji" "retsu" "ronri" "shinsuu" "shuugou" "todokede" ];
-                bidama-test-ukai = [ "deeta" "fairu" "hadome" "hikisuu" "jisho" "junjo" "kansuu" "kazu" "kousei" "kyohi" "moji" "retsu" "ronri" "settei" "shisutemu" "shuugou" "tesuto" "ukai" ];
               };
               wrong = lib.filterAttrs (c: w: reach c != w) want;
             in

@@ -18,7 +18,7 @@ concurrency:
 jobs:
   tier:
     if: github.event_name != 'schedule' || vars.BLUE_POST_MERGE_DAILY == 'on'
-    runs-on: pleme-public-build
+    runs-on: pleme-public-org
     outputs:
       checks: ${{ steps.names.outputs.checks }}
     steps:
@@ -33,7 +33,7 @@ jobs:
   checks:
     needs: tier
     if: needs.tier.outputs.checks != ''
-    runs-on: pleme-public-build
+    runs-on: pleme-public-org
     steps:
       - uses: actions/checkout@v4
       - uses: pleme-io/actions/nix-flake-check@main

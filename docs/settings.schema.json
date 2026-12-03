@@ -66,6 +66,11 @@
           "flag"
         ]
       },
+      "seconds": {
+        "default": 300,
+        "description": "the seconds one test run may take; a run stopped at the bound fails, so its mutation is caught",
+        "type": "integer"
+      },
       "test": {
         "description": "the test file to run, relative to the package",
         "type": "string"

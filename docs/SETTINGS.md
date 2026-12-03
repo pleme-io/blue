@@ -26,6 +26,7 @@ mutation testing for a blue package. Layers, lowest first: the defaults, `~/.con
 |---|---|---|---|---|---|---|---|---|---|
 | `blue` | text | `unset` | any text |  | `HENI_BLUE` | `--blue` | file, env, flag |  | the blue that runs the tests; the one running heni when unset |
 | `finds` | bool | `false` | any bool |  |  | `--finds` | flag |  | run no test; fail when a mutation no longer finds its text exactly once |
+| `seconds` | int | `300` | any int |  | `HENI_SECONDS` | `--seconds` | file, env, flag |  | the seconds one test run may take; a run stopped at the bound fails, so its mutation is caught |
 | `test` | text | `unset` | any text |  | `HENI_TEST` | `--test` | file, env, flag |  | the test file to run, relative to the package |
 
 

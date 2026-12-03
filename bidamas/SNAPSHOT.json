@@ -1,4 +1,4 @@
-{"blind":[],"definitions":7197,"format":"arika/1","leaves":7197,"repo":"blue","shape_root":"b3:4505bbf20de11921025a23420884cd6d398f6a709703bd2e82071b426b476f17","shapes":6805,"snapshot_root":"b3:4ca69a41052320e5edcc29273e1bbf2be6644b82610201957cffabda7cb96a64","units":[
+{"blind":[],"definitions":7197,"format":"arika/1","leaves":7197,"repo":"blue","shape_root":"b3:4505bbf20de11921025a23420884cd6d398f6a709703bd2e82071b426b476f17","shapes":6805,"snapshot_root":"b3:8608684d970fe905726b5f33fc27e136d481b62247c98dea705033922964ec18","units":[
 {"leaves":65,"package":"angou","unit_root":"b3:b19567fb13a8b5895d51a0ed89afc641428d5b85c9780925a799c18714de8dfb"},
 {"leaves":23,"package":"baito","unit_root":"b3:34127a980490de711ac0f1ef70cd1c7fee562359f02b7cdd8e402e7bce50fd49"},
 {"leaves":101,"package":"bunsho","unit_root":"b3:97002169af7d0f255f8adc3481f2fa073fed3652b4f9e272ed55744c534ba902"},
@@ -66,7 +66,7 @@
 {"leaves":38,"package":"kurasuta/kinds","unit_root":"b3:68098803135f3e6f2440a2ddb7a230e18c04565621cdd919f92e6e11477d4afb"},
 {"leaves":128,"package":"kuzushi","unit_root":"b3:7b65fef3a4c20dbcb257a75c02fa65d316ebaab0b65383b8f45583b3ebb3c740"},
 {"leaves":24,"package":"kuzushi/front","unit_root":"b3:de2b3dd4c9db046cba54fcf67c45c10c9426241d8898c30029c472c373f2795f"},
-{"leaves":24,"package":"kyohi","unit_root":"b3:c918cc59c530207ad7546bcf1fe9f4a0c060636185a67d7a8620397c409e3221"},
+{"leaves":24,"package":"kyohi","unit_root":"b3:a6a56829b7adb1bb34724b57eed0a7a801fd780694f37bcf5bef0af2223669ba"},
 {"leaves":10,"package":"maakuappu","unit_root":"b3:b508a2fe22d1752e6ce5efa4f73b8164c2dab15e9825fb2bc7c595382f698df7"},
 {"leaves":39,"package":"mitoshi/keisoku","unit_root":"b3:489a3e4288cdd64e99519c104a17b4949675720d6b999ba1ffb0f14fabbb18c4"},
 {"leaves":23,"package":"mitoshi/rogu","unit_root":"b3:f06334050c39253a9aa3d12da117464c345b09c50d4ab14e8d8e2d3b6c2b4531"},
@@ -115,5 +115,5 @@
 {"leaves":133,"package":"ukai","unit_root":"b3:646dd22133d4987e5cb7bb96241b6d0864774dc99b04c7cbcc884f71ac5764b2"},
 {"leaves":18,"package":"umu","unit_root":"b3:7b6b4bdf377e3ef5d3c193c438b561dec042bef4c83b8e80ac5b36f237fc0211"},
 {"leaves":33,"package":"utsushi","unit_root":"b3:acccd1273d3098b91070b78e26392dd0d2eb3b6f48e0be89b61c0afa61d62f97"},
-{"leaves":212,"package":"yomi","unit_root":"b3:6fbfceec9b386a468ccffcdb0606dae2f65e4b1cfc0877b8221d99ed85b2f17c"}
+{"leaves":212,"package":"yomi","unit_root":"b3:3e7c161f504f92fd769d8524ca3af27c24d6d099834ce51759f6ef9c16db2aad"}
 ]}

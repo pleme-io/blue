@@ -183,10 +183,10 @@ whole-tree checks (`src = ./.`), and every check whose `BLUE_PATH` is the whole
 distribution; narrowing each to its declared inputs is the next step.
 
 An untyped app, edit to runnable (`nix build .#<app>` of a 217-line program
-against a warm store, three runs each, on a loaded machine): 40.2 s before,
-72.7 s to 132 s after (the machine carried other builds), with evaluation CPU
-19.1 s before and 10.8 s after. The app's builder alone: 12.3 s before, 6.2 s
-after. `go build` of an equivalent 324-line Go program after an edit, warm
+against a warm store, three runs each): wall time is not comparable here, the
+machine's load average was 75 to 117 on 10 cores, so the counted cost is CPU:
+19.1 s user before, 10.8 s after. The app's builder alone: 12.3 s before (with
+`blue check`), 6.2 s after (the wrapper only). `go build` of an equivalent 324-line Go program after an edit, warm
 cache: 0.21 s. Evaluation dominates: blue's Rust crate graph is 10.5 s of CPU
 and 2.26 million of the 2.28 million thunks, and every consumer pays it.
 

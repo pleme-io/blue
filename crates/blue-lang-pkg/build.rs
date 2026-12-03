@@ -25,7 +25,11 @@ fn main() {
     println!("cargo:rerun-if-env-changed=BLUE_EMBED");
     let embedding = std::env::var_os("CARGO_FEATURE_EMBEDDED").is_some()
         && std::env::var("BLUE_EMBED").as_deref() != Ok("none");
-    let sources = if embedding { pinned_sources() } else { Vec::new() };
+    let sources = if embedding {
+        pinned_sources()
+    } else {
+        Vec::new()
+    };
     let mut out = String::from("pub const COMPILED: &[Package] = &[\n");
     let mut live = None;
     let mut shapes = None;

@@ -361,7 +361,7 @@ rendered:
 - [toriyose](https://github.com/pleme-io/bidama-toriyose) (取り寄せ, fetching on order) — what a frontend asks for and keeps.
 - [touroku](https://github.com/pleme-io/bidama-touroku) (登録) — registry: a project published to and resolved from registry backends, each a rendering of the Bluefile, never its truth.
 - [ugoki](https://github.com/pleme-io/bidama-ugoki) (動き) — motion: how a value moves over time.
-- [ukai](bidamas/CATALOG.md#ukai) (迂回) — a detour: keep an overlay VPN reaching its control plane and relays while a full-tunnel corporate VPN owns the default route.
+- [ukai](https://github.com/pleme-io/bidama-ukai) (迂回) — a detour: keep an overlay VPN reaching its control plane and relays while a full-tunnel corporate VPN owns the default route.
 - [umu](https://github.com/pleme-io/bidama-umu) (有無) — presence or absence, as a declared value: blue's Option.
 - [utsushi](https://github.com/pleme-io/bidama-utsushi) (写し, a transcription) — a part of a repository's history, shown as a history of its own: a lens picks the part, and each commit is written again over the part's tree, with its author, committer and message unchanged, so the same lens over the same commit gives the same commit id on every machine (docs/UTSUSHI.md).
 - [yomi](https://github.com/pleme-io/bidama-yomi) (読み): blue's reader, written in blue (F1 of docs/pure-blue/front-tower-conformance.md).

@@ -97,6 +97,7 @@ source("bidama-toride", "github:pleme-io/bidama-toride", "bidamas")
 source("bidama-toriyose", "github:pleme-io/bidama-toriyose", "bidamas")
 source("bidama-umu", "github:pleme-io/bidama-umu", "bidamas")
 source("bidama-yomi", "github:pleme-io/bidama-yomi", "bidamas")
+source("bidama-ukai", "github:pleme-io/bidama-ukai", "bidamas")
 catalog("bidamas/CATALOG.md")
 
 # kueri's end-to-end tests run their rendered SQL through the `duckdb` binary,

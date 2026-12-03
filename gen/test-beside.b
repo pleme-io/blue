@@ -70,10 +70,8 @@ def recorded()
   unlines(
     [
       "untested: todokede 16",
-      "untested: ukai 15",
       "unbranched: heni 6",
       "unbranched: todokede 20",
-      "unbranched: ukai 5"
     ]
   )
 end

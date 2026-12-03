@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:ba66d27b3886071f5ebec4919c5ab67c443a24a9608a2dae18f0d189710bcccf",
+  "bluefile_b3": "b3:ede567b287c57ad61706e2bc9b0f0189353cf97032cb33a7ddb844318d4614f3",
   "manifest": {
     "schema": 1,
     "name": "zenbu",
@@ -79,7 +79,6 @@
       "toriyose": "^0.1.0",
       "touroku": "^0.1.0",
       "ugoki": "^0.1.0",
-      "ukai": "^0.1.0",
       "umu": "^0.1.0",
       "utsushi": "^0.1.0",
       "yomi": "^0.1.0"

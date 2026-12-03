@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:c920553e2d68dc8811a9e03823a2439f795b916383568f6b96334164a5993c06",
+  "bluefile_b3": "b3:bb209ebd0cd2ce0ac43ed89e5813db07e729a139bf1fb6745c84d7f75d4101c3",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -290,6 +290,10 @@
       },
       "bidama-ugoki": {
         "url": "github:pleme-io/bidama-ugoki",
+        "dir": "bidamas"
+      },
+      "bidama-ukai": {
+        "url": "github:pleme-io/bidama-ukai",
         "dir": "bidamas"
       },
       "bidama-umu": {
@@ -1323,6 +1327,12 @@
       "rev": "a69cf10170816a64881be7e35106c21c8210d751",
       "narHash": "sha256-jYUPIWg1rs+z/5H6WeYQmDgY7swBhnaQerybSRfSrE0=",
       "storePath": "/nix/store/ks0ixwb1s1ryrsm9vkpbs2zklfz37ydf-source"
+    },
+    "bidama-ukai": {
+      "url": "github:pleme-io/bidama-ukai",
+      "rev": "16b295d496823af84dfbfe9b3a00249afa2843da",
+      "narHash": "sha256-9dQHZdQ6iy49bIZ5LQIHbtdJ+IiPPbYTHgmA0plsWaI=",
+      "storePath": "/nix/store/13sbw83n39kzyfw1514s0fjcximqzhlw-source"
     },
     "bidama-umu": {
       "url": "github:pleme-io/bidama-umu",

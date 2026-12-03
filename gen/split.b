@@ -6,7 +6,9 @@ split: blue's bidamas leave this repository, each for one of its own, `pleme-io/
 - `consumers NAME ROOT`: every file under ROOT, blue's checkouts aside, that writes `use("NAME"`.
 - `declare NAME ARCH FORGE`: the repository's `org.yaml` row and leaf record in the pangea-architectures checkout ARCH, and its `defrepo` in the repo-forge checkout FORGE, from the bidama's NAMES.md row.
 - `extract NAME DEST FORGE_BIN [SCRUB]`: this repository cloned to DEST and filtered to the bidama's history by git filter-repo, its sidecars (heni mutations and their baseline rows, test-beside debt, NAMES.md rows) written beside it, and the `bidama-repo` archetype rendered by repo-forge. SCRUB, a git filter-repo `--replace-message` file kept outside every public repository, rewrites what the carried commit messages say before the history goes public (the public-name gate, `mekakushi scan`, runs over the tree and the messages).
-- `retire NAME`: this repository's side: the directory and its sidecars go, zenbu drops it, and the root Bluefile pins the new repository as a `source`, so `use("NAME")` resolves through that pin.
+- `retire NAME`: this repository's side: the directory and its sidecars (its heni mutation files and baseline rows, its levels' too) go, zenbu drops it, the root Bluefile pins the new repository as a `source`, so `use("NAME")` resolves through that pin, and zenbu and the root are locked and every generated file regenerated, so the checkout is whole when it returns.
+
+Each verb edits the git checkout the run starts in, never GEN_ROOT, so no `BLUE_INPUTS` is needed.
 
     repo_of("henkan") #=> "bidama-henkan"
 """
@@ -459,8 +461,31 @@ def heni_check?(line)
 end
 
 def heni_row?(line, name)
-  starts_with?(line, "heni-caught: #{name} ") or
-    starts_with?(line, "heni-total: #{name} ")
+  any?(
+    (p) -> starts_with?(line, p),
+    [
+      "heni-caught: #{name} ",
+      "heni-total: #{name} ",
+      "heni-caught: #{name}/",
+      "heni-total: #{name}/"
+    ]
+  )
+end
+
+@doc """
+mutation_paths: The heni mutation specs blue holds for a bidama, as `[path in blue, path in the bidama's repository]` pairs: the package's own file and the directory of its levels' files, each only when it exists.
+
+    mutation_paths("/nonexistent", "kazu") #=> []
+"""
+def mutation_paths(blue_root, name)
+  at = (p) -> path_exists(path_join(blue_root, p))
+  filter(
+    (pair) -> at(first(pair)),
+    [
+      ["bidamas/heni/mutations/#{name}.json", "heni/mutations/#{name}.json"],
+      ["bidamas/heni/mutations/#{name}/", "heni/mutations/#{name}/"]
+    ]
+  )
 end
 
 @doc """
@@ -725,8 +750,8 @@ def extract(blue_root, name, dest, forge_bin, scrub)
     raise(:exists, "#{dest} exists; extract writes a fresh clone")
   end
   pkg = "bidamas/#{name}/"
-  mutations = "bidamas/heni/mutations/#{name}.json"
-  has_mutations = is_file?(path_join(blue_root, mutations))
+  moves = mutation_paths(blue_root, name)
+  has_mutations = not is_empty(moves)
   must(
     exec_capture("git", "clone", "--quiet", "--no-local", blue_root, dest),
     "clone"
@@ -746,16 +771,10 @@ def extract(blue_root, name, dest, forge_bin, scrub)
         "--path",
         pkg
       ],
-      if has_mutations
-        [
-          "--path",
-          mutations,
-          "--path-rename",
-          "#{mutations}:heni/mutations/#{name}.json"
-        ]
-      else
-        []
-      end
+      flat_map(
+        moves,
+        (m) -> ["--path", first(m), "--path-rename", "#{first(m)}:#{last(m)}"]
+      )
     ),
     if scrub.nil?
       []
@@ -968,6 +987,34 @@ def edit(path, f)
   end
 end
 
+@doc """
+settle_steps: What a retire runs after its edits, in order, so the checkout is whole when it returns: zenbu's lock, the root's lock, and every generated file regenerated.
+
+    length(settle_steps("/r", "/bin/blue")) #=> 3
+    first(settle_steps("/r", "/bin/blue")) #=> ["/bin/blue", "lock", "/r/bidamas/zenbu"]
+"""
+def settle_steps(blue_root, blue)
+  [
+    [blue, "lock", path_join(blue_root, "bidamas/zenbu")],
+    [blue, "lock", blue_root],
+    ["nix", "run", "#{blue_root}#regen"]
+  ]
+end
+
+@doc """
+checkout_root: The git checkout a verb edits: the top of the repository the run started in. A generate run's GEN_ROOT holds no `.git`, so the verbs never read it.
+"""
+def checkout_root()
+  cap = exec_capture("git", "rev-parse", "--show-toplevel")
+  if status_of(cap) != 0
+    raise(
+      :checkout,
+      "gen/split.b's verbs edit a git checkout, and this run is in none: #{stderr_of(cap)}"
+    )
+  end
+  trim(stdout_of(cap))
+end
+
 def retire(blue_root, name)
   dir = path_join(blue_root, "bidamas/#{name}")
   if not is_dir?(dir)
@@ -977,13 +1024,15 @@ def retire(blue_root, name)
     exec_capture("git", "-C", blue_root, "rm", "-r", "-q", "bidamas/#{name}"),
     "git rm"
   )
-  mutations = "bidamas/heni/mutations/#{name}.json"
-  if is_file?(path_join(blue_root, mutations))
-    must(
-      exec_capture("git", "-C", blue_root, "rm", "-q", mutations),
-      "git rm mutations"
-    )
-  end
+  map(
+    fn(m)
+      must(
+        exec_capture("git", "-C", blue_root, "rm", "-r", "-q", first(m)),
+        "git rm #{first(m)}"
+      )
+    end,
+    mutation_paths(blue_root, name)
+  )
   edit(
     path_join(blue_root, "bidamas/heni/ratio.baseline"),
     (t) -> without_lines(t, (l) -> heni_row?(l, name))
@@ -1005,11 +1054,14 @@ def retire(blue_root, name)
     (t) -> without_package(t, name)
   )
   edit(path_join(blue_root, "Bluefile"), (t) -> with_source(t, name))
+  map(
+    (step) -> must(exec_capture(*step), join(step, " ")),
+    settle_steps(blue_root, self_exe)
+  )
   write_stdout(
     unlines(
       [
-        "retired bidamas/#{name}: it resolves through #{source_row(name)}",
-        "next: blue lock bidamas/zenbu, blue lock ., nix run .#regen"
+        "retired bidamas/#{name}: it resolves through #{source_row(name)}; zenbu and the root are locked and every generated file regenerated"
       ]
     )
   )
@@ -1046,11 +1098,11 @@ def main()
   elsif verb == "consumers"
     consumers(argv_get(1), argv_get(2))
   elsif verb == "declare"
-    declare(here, argv_get(1), argv_get(2), argv_get(3))
+    declare(checkout_root, argv_get(1), argv_get(2), argv_get(3))
   elsif verb == "extract"
-    extract(here, argv_get(1), argv_get(2), argv_get(3), argv_get(4))
+    extract(checkout_root, argv_get(1), argv_get(2), argv_get(3), argv_get(4))
   elsif verb == "retire"
-    retire(here, argv_get(1))
+    retire(checkout_root, argv_get(1))
   else
     write_stderr(
       unlines(
@@ -1210,4 +1262,27 @@ test "an edit that removes the last row of a list leaves a .b file in blue's lay
   assert contains?(read_file(file), "a-package")
   assert not contains?(read_file(file), "b-package")
   rm_rf(dir)
+end
+
+test "a bidama's mutation specs are its own file and its levels' directory, each only when it exists"
+  root = temp_dir("split-mutations")
+  mkdir_p(path_join(root, "bidamas/heni/mutations/todokede"))
+  write_file(
+    path_join(root, "bidamas/heni/mutations/todokede/kinko.json"),
+    "[]"
+  )
+  write_file(path_join(root, "bidamas/heni/mutations/kazu.json"), "[]")
+  assert mutation_paths(root, "todokede") ==
+    [%w[bidamas/heni/mutations/todokede/ heni/mutations/todokede/]]
+  assert mutation_paths(root, "kazu") ==
+    [%w[bidamas/heni/mutations/kazu.json heni/mutations/kazu.json]]
+  assert mutation_paths(root, "moji") == []
+  rm_rf(root)
+end
+
+test "a level's heni baseline rows travel with its bidama, and a longer name's rows do not"
+  assert heni_row?("heni-caught: todokede/kinko 4", "todokede")
+  assert heni_row?("heni-total: todokede 2", "todokede")
+  assert not heni_row?("heni-total: todokedex 2", "todokede")
+  assert not heni_row?("heni-total: kazu 2", "todokede")
 end

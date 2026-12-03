@@ -175,6 +175,24 @@ def regenerate(tree, path)
 end
 
 @doc """
+ledgers: The generated files that read themselves: a row whose inputs name its
+own output, as an append-only ledger does. The merged tree holds such a file as
+a text merge, conflict markers and all, and its generator appends to whatever it
+reads; so the driver regenerates it from ours (the side the merge lands on),
+and the generator appends what the merged sources add.
+
+    ledgers({"generated" => {"debt" => {"output" => "d.tsv", "inputs" => ["d.tsv"]}, "docs" => {"output" => "D.md", "inputs" => ["docs"]}}}) #=> ["d.tsv"]
+    ledgers({}) #=> []
+"""
+def ledgers(manifest)
+  rows = map(last, map_entries(manifest["generated"] or {}))
+  map(
+    (r) -> r["output"],
+    filter((r) -> member?(r["output"], r["inputs"] or []), rows)
+  )
+end
+
+@doc """
 main: A merge driver for a generated file, as git calls it with %O %A %B %P %Y.
 Text merging a generated file is the wrong question: its sources merged, so
 this regenerates it from the merged tree and leaves that in %A. A rebase names
@@ -224,6 +242,12 @@ def main()
     "-a",
     "--prefix=#{scratch}/tree/"
   )
+  if member?(
+    path,
+    ledgers(json_read(read_file("#{scratch}/tree/Bluefile.lock"))["manifest"])
+  )
+    write_file("#{scratch}/tree/#{path}", read_file(ours))
+  end
   run = regenerate("#{scratch}/tree", path)
   if run.nil? or status_of(run) != 0
     why = if run.nil?
@@ -474,4 +498,66 @@ test "a merge regenerates from a fresh lock as it is and reaches no network"
   assert read_file(path_join(dir, "made.txt")) == unlines(%w[ant base bee])
   assert not path_exists(path_join(outside, "prefetched"))
   rm_rf(outside)
+end
+
+def ledger_note(dir, branch, start, name)
+  must(dir, ["checkout", "-q", "-b", branch, start])
+  write_file(path_join(dir, "notes/#{name}"), name)
+  exec_with_env(
+    [["GEN_ROOT", dir], ["GEN_OUT", path_join(dir, "log.txt")]],
+    self_exe,
+    "run",
+    "--quiet",
+    path_join(dir, "log.b")
+  )
+  must(dir, %w[add -A])
+  must(dir, ["commit", "-q", "-m", name])
+end
+
+test "a ledger, a generated file among its own inputs, rebases with no conflict markers: ours, then the row the merged sources add"
+  needs_blue(self_exe)
+  dir = fixture(true)
+  write_file(
+    path_join(dir, "Bluefile"),
+    unlines(
+      [
+        "package(\"fixture\", \"0.1.0\")",
+        "generate(\"log\", \"log.txt\", \"log.b\", [\"log.txt\", \"notes\"])"
+      ]
+    )
+  )
+  write_program(
+    path_join(dir, "log.b"),
+    unlines(
+      [
+        "@moduledoc \"\"\"",
+        "log: the fixture's ledger, one row appended per state of the notes.",
+        "",
+        "    path_join(\"notes\", \"ant\") #=> \"notes/ant\"",
+        "\"\"\"",
+        "",
+        "root = getenv(\"GEN_ROOT\", \".\")",
+        "there = (n) -> path_exists(path_join(path_join(root, \"notes\"), n))",
+        "row = join(filter(there, %w[ant base bee]), \" \")",
+        "old = read_file(path_join(root, \"log.txt\")) rescue \"\"",
+        "write_file(getenv(\"GEN_OUT\"), join([old, row, \"\\n\"], \"\"))"
+      ]
+    )
+  )
+  write_file(path_join(dir, "log.txt"), unlines(["base"]))
+  write_file(
+    path_join(dir, ".gitattributes"),
+    unlines(["log.txt merge=blue-generated"])
+  )
+  assert status_of(exec_capture(self_exe, "lock", dir)) == 0
+  must(dir, %w[add -A])
+  must(dir, %w[commit -q -m ledger])
+  ledger_note(dir, "one", "main", "ant")
+  ledger_note(dir, "two", "main", "bee")
+  rebased = in_repo(dir, %w[rebase -q one])
+  log = read_file(path_join(dir, "log.txt"))
+  assert status_of(rebased) == 0
+  assert not contains?(log, "<<<<<<<")
+  assert log == unlines(["base", "ant base", "ant base bee"])
+  rm_rf(dir)
 end

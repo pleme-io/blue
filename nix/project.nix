@@ -42,7 +42,7 @@
 # | `tool(name[, platforms])` | the nixpkgs attribute, on PATH for the runner, runs, checks and apps; with `platforms`, only on those (`linux`, `darwin`), and skipped elsewhere |
 # | `run(name, file[, reads[, inputs]])` | `packages.<name>`: `blue run file` with `RUN_OUT=$out`, `RUN_READS/<read>` holding each read run's output, and `inputs` under `$GEN_ROOT` |
 # | `check(name, file[, inputs][, {stage:, kind:}])` | `checks.<name>`: `blue test file`; `inputs` are the project paths the tests read, under `$GEN_ROOT`; `stage` (push, ci, post_merge, release) is read by `blue test DIR --stage` and the pre-push gate list, and a `post_merge` row is `postMerge.<name>` instead, out of `checks` and `checks.project` |
-# | `app(name, file)` | `apps.<name>` and `packages.<name>`: the program installed as a command (`mkBlueApp`, the project's bidamas and tools) that runs `blue run file` from the caller's directory, and an `overlays.default` entry `<name>` for a consumer's package set; with a runner, `packages.appliance-<name>` (`nix/bundle.nix`: `blue bundle` seals the program and the lock's verified capabilities onto `blue-appliance`, one executable held to them, pure when the lock records none) and, on Linux, `packages.appliance-<name>-image` (that executable alone in a scratch image) |
+# | `app(name, file)` | `apps.<name>` and `packages.<name>`: the program installed as a command (`mkBlueApp`, the project's bidamas and tools) that runs `blue run file` from the caller's directory, built with no blue step (the core, the dist and the file, so an edit rebuilds one wrapper), `checks.app-<name>-checks` (`blue check` on the program, off the run path), and an `overlays.default` entry `<name>` for a consumer's package set; with a runner, `packages.appliance-<name>` (`nix/bundle.nix`: `blue bundle` seals the program and the lock's verified capabilities onto `blue-appliance`, one executable held to them, pure when the lock records none) and, on Linux, `packages.appliance-<name>-image` (that executable alone in a scratch image) |
 # | `generate(name, output, program[, inputs])` | `packages.generated-<name>`, `checks.generated-<name>-fresh`; `inputs` are the project paths the program reads, under `$GEN_ROOT` |
 # | `catalog(path)` | `packages.bidama-catalog`, `checks.bidama-catalog-fresh` |
 # | `coverage(file)` | the program whose `blue run file -- policy` prints the policy `checks.test-beside` judges by (tesuto `level` and `waive` entries, hadome `untested: <pkg> <n>` debt); with none, every package at enforce with no debt |
@@ -541,7 +541,7 @@ let
         workloads;
 
       commands = lib.mapAttrs
-        (an: a: bl.mkBlueApp (common // { blue = core; name = an; program = programFile a.file; }))
+        (an: a: bl.mkBlueApp (common // { blue = core; name = an; program = programFile a.file; check = false; }))
         m.apps;
 
       packages = disjoint "package" runs
@@ -609,6 +609,13 @@ let
         // lib.listToAttrs (map
           (n: lib.nameValuePair "bidama-form-${n}" own.${n}.formCheck)
           ownNames))
+        // lib.mapAttrs'
+          (an: a: lib.nameValuePair "app-${an}-checks" (bl.mkAppCheck {
+            inherit blue bidamas;
+            name = "app-${an}-checks";
+            program = programFile a.file;
+          }))
+          m.apps
         // {
           repository-lock-fresh = bl.mkBluefileCheck {
             inherit blue;

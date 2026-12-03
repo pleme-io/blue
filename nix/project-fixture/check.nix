@@ -43,6 +43,8 @@ assert pkgs.lib.assertMsg (!assurancePostMerge.success) "project-fixture: assura
 assert pkgs.lib.assertMsg (fx.postMergeNames == [ "deep" ] && fx.postMergeChecks ? deep && !(fx.checks ? deep) && fx.checks ? smoke)
   "project-fixture: the {stage: :post_merge} row is the post-merge tier, out of checks: postMergeNames ${builtins.toJSON fx.postMergeNames}";
 assert pkgs.lib.assertMsg (!twice.success) "project-fixture: postMerge naming a check row was accepted; a row's stage is its tier";
+assert pkgs.lib.assertMsg (fx.checks ? app-greet-checks && !(pkgs.lib.hasInfix "/bin/blue check" fx.packages.greet.buildCommand))
+  "project-fixture: the app greet runs blue check when it builds; an app is the core and its source, and its check is checks.app-greet-checks";
 pkgs.runCommand "project-fixture" { } ''
   : ${pkgs.lib.concatStringsSep " " (pkgs.lib.attrValues fx.checks)}
   : ${fx.postMergeChecks.deep}

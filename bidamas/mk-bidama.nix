@@ -501,7 +501,7 @@ rec {
   # executable: on PATH, behind a launchd agent or a systemd unit (substrate's
   # `services.tehai` is a caller). substrate carried a copy of it,
   # `mkBlueProgramPackage`, for one day (2026-09-27), before recon found this.
-  mkBlueApp = { blue, bidamas, name, program ? null, source ? null, tools ? [ ], env ? { }, chdir ? null }:
+  mkBlueApp = { blue, bidamas, name, program ? null, source ? null, tools ? [ ], env ? { }, chdir ? null, check ? true }:
     assert wrapperGiven "mkBlueApp";
     assert lib.assertMsg ((program == null) != (source == null))
       "mkBlueApp ${name}: give exactly one of `program` (a .b file) or `source` (its text)";
@@ -524,9 +524,19 @@ rec {
         mkdir -p $out/bin
         ${lib.optionalString (source != null) ''mkdir -p $out/share/blue && cp "$sourcePath" "${file}"''}
         ${wrapper.fn} ${blue}/bin/blue $out/bin/${name} ${lib.concatStringsSep " " flags}
-        HOME=$TMPDIR BLUE_CHECK_CACHE=off BLUE_PATH="${mkBluePath { inherit bidamas; }}" \
-          ${blue}/bin/blue check ${file} > /dev/null
+        ${lib.optionalString check (appCheckStep { inherit blue bidamas file; })}
       '';
+
+  appCheckStep = { blue, bidamas, file }: ''
+    HOME=$TMPDIR BLUE_CHECK_CACHE=off BLUE_PATH="${mkBluePath { inherit bidamas; }}" \
+      ${blue}/bin/blue check ${file} > /dev/null
+  '';
+
+  mkAppCheck = { blue, bidamas, name, program }:
+    runCommand name { } ''
+      ${appCheckStep { inherit blue bidamas; file = "${program}"; }}
+      touch $out
+    '';
 
   # Fails when two packages define the same name (scope "distribution"), or
   # one package defines a name twice (scope "namespace").

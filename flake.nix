@@ -506,6 +506,7 @@
         in
         pkgs.stdenv.mkDerivation {
           pname = "blue-component";
+          BLUE_EMBED_SOURCES = (import ./nix/project.nix { inherit lib; }).embedSources;
           version = (lib.importTOML ./Cargo.toml).workspace.package.version;
           src = lib.fileset.toSource {
             root = ./.;

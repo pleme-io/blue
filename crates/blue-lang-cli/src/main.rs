@@ -93,6 +93,7 @@ mod memo;
 mod native;
 mod obligations;
 mod observe;
+mod parallel;
 mod prefetch;
 mod query;
 mod receipt;

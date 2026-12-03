@@ -431,54 +431,65 @@ pub fn reuse_scan(root: &Path) -> ReuseScan {
         files: files.len(),
         ..ReuseScan::default()
     };
-    let floor = blue_lang_check::shape::Near::DEFAULT.min_size;
     let environment = environment_over(&files);
-    for path in &files {
-        let rel = path
-            .strip_prefix(root)
-            .unwrap_or(path)
-            .display()
-            .to_string();
-        let text = match std::fs::read_to_string(path) {
-            Ok(t) => t,
-            Err(e) => {
-                scan.blind.push((rel, e.to_string()));
-                continue;
+    let order: Vec<usize> = (0..files.len()).collect();
+    let scanned = crate::parallel::each(&order, files.len(), |i| {
+        reuse_scan_file(root, &files[i], &environment)
+    });
+    for file in scanned.into_iter().flatten() {
+        match file {
+            Err(blind) => scan.blind.push(blind),
+            Ok((definitions, facts)) => {
+                scan.definitions += definitions;
+                scan.facts.extend(facts);
             }
-        };
-        let loader = environment.load_path(Some(path));
-        let checked = match check_entry(
-            Entry {
-                path: Some(path),
-                text: &text,
-            },
-            &loader,
-            None,
-            Checking::WithTests,
-        ) {
-            Ok(c) => c,
-            Err(e) => {
-                scan.blind.push((rel, e.to_string()));
-                continue;
-            }
-        };
-        let package = checked
-            .program
-            .file(ResolvedProgram::ENTRY)
-            .and_then(|f| f.package.clone());
-        let scope = package.unwrap_or_else(|| format!("%root:{rel}"));
-        let entry = blue_lang_mondou::facts::of_entry(&checked);
-        let shapes: Vec<(
-            &blue_lang_mondou::facts::DefFact,
-            &blue_lang_runtime::def_hash::Shape,
-        )> = entry
-            .facts
-            .iter()
-            .filter_map(|f| f.shape.as_ref().map(|s| (f, s)))
-            .collect();
-        scan.definitions += shapes.len();
-        for (f, s) in shapes.into_iter().filter(|(_, s)| s.size >= floor) {
-            let line = f.line;
+        }
+    }
+    scan
+}
+
+fn reuse_scan_file(
+    root: &Path,
+    path: &Path,
+    environment: &blue_lang_pkg::load_path::Environment,
+) -> Result<(usize, Vec<ReuseFact>), (String, String)> {
+    let floor = blue_lang_check::shape::Near::DEFAULT.min_size;
+    let rel = path
+        .strip_prefix(root)
+        .unwrap_or(path)
+        .display()
+        .to_string();
+    let text = std::fs::read_to_string(path).map_err(|e| (rel.clone(), e.to_string()))?;
+    let loader = environment.load_path(Some(path));
+    let checked = check_entry(
+        Entry {
+            path: Some(path),
+            text: &text,
+        },
+        &loader,
+        None,
+        Checking::WithTests,
+    )
+    .map_err(|e| (rel.clone(), e.to_string()))?;
+    let package = checked
+        .program
+        .file(ResolvedProgram::ENTRY)
+        .and_then(|f| f.package.clone());
+    let scope = package.unwrap_or_else(|| format!("%root:{rel}"));
+    let entry = blue_lang_mondou::facts::of_entry(&checked);
+    let shapes: Vec<(
+        &blue_lang_mondou::facts::DefFact,
+        &blue_lang_runtime::def_hash::Shape,
+    )> = entry
+        .facts
+        .iter()
+        .filter_map(|f| f.shape.as_ref().map(|s| (f, s)))
+        .collect();
+    let definitions = shapes.len();
+    let facts = shapes
+        .into_iter()
+        .filter(|(_, s)| s.size >= floor)
+        .map(|(f, s)| {
             let standing = blue_lang_runtime::word_shapes::standing(&s.hash, &s.key);
             let (home, fix, word) = match standing {
                 Standing::NoWord => (None, None, false),
@@ -494,10 +505,10 @@ pub fn reuse_scan(root: &Path) -> ReuseScan {
                 .waived
                 .iter()
                 .any(|w| w.waiver.code == Code::B0070 && w.waiver.top_level == s.top_level);
-            scan.facts.push(ReuseFact {
+            ReuseFact {
                 scope: scope.clone(),
                 file: rel.clone(),
-                line,
+                line: f.line,
                 name: s.name().to_string(),
                 shape: s.hash.hex(),
                 size: s.size,
@@ -505,10 +516,10 @@ pub fn reuse_scan(root: &Path) -> ReuseScan {
                 fix,
                 word,
                 waived,
-            });
-        }
-    }
-    scan
+            }
+        })
+        .collect();
+    Ok((definitions, facts))
 }
 
 #[must_use]

@@ -458,45 +458,27 @@ fn run_files(
     guard: &blue_lang_test::Guard,
     identify: bool,
 ) -> Result<Vec<FileRun>, CliError> {
-    let workers = std::thread::available_parallelism()
-        .map_or(1, std::num::NonZero::get)
-        .min(files.len().max(1));
     let order = longest_first(files);
-    let next = AtomicUsize::new(0);
-    let mut slots: Vec<Option<Result<FileRun, CliError>>> =
-        std::iter::repeat_with(|| None).take(files.len()).collect();
-    let results = std::sync::Mutex::new(&mut slots);
-    std::thread::scope(|scope| {
-        for _ in 0..workers {
-            std::thread::Builder::new()
-                .stack_size(64 << 20)
-                .spawn_scoped(scope, || loop {
-                    let Some(&i) = order.get(next.fetch_add(1, Ordering::Relaxed)) else {
-                        break;
-                    };
-                    let path = &files[i];
-                    // A file that cannot be read or loaded is that file's
-                    // failure, not the tree's: its siblings still run.
-                    let run = test_file(path, watch, guard, identify).or_else(|e| {
-                        Ok(FileRun {
-                            path: path.clone(),
-                            errors: format!("blue: {}: {e}\n", path.display()),
-                            report: None,
-                            coverage: None,
-                            arms: None,
-                            identities: None,
-                            passed_keys: Vec::new(),
-                            cached_keys: Vec::new(),
-                        })
-                    });
-                    if let Ok(mut slots) = results.lock() {
-                        slots[i] = Some(run);
-                    }
-                })
-                .expect("spawn a test worker");
-        }
-    });
-    slots.into_iter().flatten().collect()
+    crate::parallel::each(&order, files.len(), |i| {
+        let path = &files[i];
+        // A file that cannot be read or loaded is that file's
+        // failure, not the tree's: its siblings still run.
+        test_file(path, watch, guard, identify).or_else(|e| {
+            Ok(FileRun {
+                path: path.clone(),
+                errors: format!("blue: {}: {e}\n", path.display()),
+                report: None,
+                coverage: None,
+                arms: None,
+                identities: None,
+                passed_keys: Vec::new(),
+                cached_keys: Vec::new(),
+            })
+        })
+    })
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 /// Check one file, then run its (filtered) tests, recording coverage if asked

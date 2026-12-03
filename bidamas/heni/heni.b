@@ -233,17 +233,30 @@ end
 # waive B0013: `test` is a reserved word, so the prefix stays; heni::test names it too
 # waive B0083: integration debt recorded 2026-11-13: no test of this file declared kind: :integration reaches it yet
 @doc """
-hn_test: Run the copy's tests with the fresh root first on BLUE_PATH. The capture.
+hn_test: Run the copy's tests with the fresh root first on BLUE_PATH, stopped after `seconds`, so a mutation that makes a test loop forever ends as a failed run (caught) instead of holding the build silent until nix kills it. The capture.
 """
-def hn_test(blue, root, name, test_file)
+def hn_test(blue, root, name, test_file, seconds)
   path = "#{root}:#{getenv("BLUE_PATH", "")}"
   exec_with_env(
     [["BLUE_PATH", path]],
+    "timeout",
+    "--kill-after=10",
+    to_s(seconds),
     blue,
     "test",
     path_join(path_join(root, name), test_file)
   ) rescue
     nil
+end
+
+@doc """
+seconds_of: The bound on one test run of a spec: its `seconds`, else the default of `settings`.
+
+    seconds_of({}) #=> 300
+    seconds_of({seconds: 5}) #=> 5
+"""
+def seconds_of(spec)
+  spec[:seconds] or settei::defaults_of(settings)[:seconds]
 end
 
 def status(cap)
@@ -253,7 +266,7 @@ end
 # ── a whole run ──────────────────────────────────────────────────────
 
 @doc """
-run: spec: {package, mutations, blue, test, tmp}. Returns the report.
+run: spec: {package, mutations, blue, test, tmp, seconds}. Returns the report.
 """
 def run(spec)
   pkg = spec[:package]
@@ -273,7 +286,9 @@ def run(spec)
   tmp = spec[:tmp]
   level = level_path(pkg)
   control_root = fresh(pkg, tmp, "control")
-  control = status(hn_test(blue, control_root, level, test_file))
+  control = status(
+    hn_test(blue, control_root, level, test_file, seconds_of(spec))
+  )
   rm_rf(control_root)
   if control != 0
     {control:, results: [], caught: 0, survived: 0, refused: 0, blind: 0}
@@ -299,7 +314,7 @@ def one(spec, name, test_file, i, m)
   applied = hn_apply(read_or(file, ""), m[:find], m[:replace])
   status = if applied[:error].nil?
     write_file(file, applied[:text])
-    heni::status(hn_test(spec[:blue], root, name, test_file))
+    heni::status(hn_test(spec[:blue], root, name, test_file, seconds_of(spec)))
   end
   rm_rf(root)
   {name: m[:name], verdict: verdict(applied, status), detail: applied[:error]}
@@ -396,7 +411,7 @@ end
 @doc """
 settings: heni's core model: which blue runs the tests and which test file to run, each unset by default.
 
-    settei::defaults_of(settings) #=> {blue: nil, test: nil, finds: false}
+    settei::defaults_of(settings) #=> {blue: nil, test: nil, finds: false, seconds: 300}
 """
 def settings()
   {
@@ -421,6 +436,14 @@ def settings()
       {
         set_by: [:flag],
         doc: "run no test; fail when a mutation no longer finds its text exactly once"
+      }
+    ),
+    seconds: settei::knob(
+      300,
+      {
+        type: :int,
+        value_name: "N",
+        doc: "the seconds one test run may take; a run stopped at the bound fails, so its mutation is caught"
       }
     )
   }
@@ -508,7 +531,8 @@ def run_all(a)
       mutations: mutations(json_parse(read_file(a[:mutations_file]))),
       blue: a[:blue] or self_exe,
       test: a[:test],
-      tmp: temp_dir("heni")
+      tmp: temp_dir("heni"),
+      seconds: a[:seconds]
     }
   )
   write_stdout(report_text(r))
@@ -570,7 +594,7 @@ end
 # Under the blue CLI (`blue test`, the nix bidama gate) this runs for real.
 # Embedded in another host (cargo's harness), self_exe() is nil and the test
 # above covers the refusal instead: spawning the host would re-run it.
-test "a run end to end: a caught mutation, a survivor, a refusal"
+test "a run end to end: a caught mutation, a survivor, a refusal, and a mutation that never returns caught at the bound"
   needs_blue(self_exe)
   end_to_end
 end
@@ -630,6 +654,26 @@ def end_to_end()
     report_text(r),
     "1 caught, 1 survived, 1 refused, 0 blind"
   ) == true
+  start = now_ms
+  hung = run(
+    {
+      package: pkg,
+      mutations: [
+        {
+          name: "double never returns",
+          file: "hnprobe.b",
+          find: "x * 2",
+          replace: unlines(["sleep(600)", "  x * 2"])
+        }
+      ],
+      blue: self_exe,
+      test: nil,
+      tmp:,
+      seconds: 3
+    }
+  )
+  assert map((x) -> x[:verdict], hung[:results]) == [:caught]
+  assert now_ms - start < 60000
   # Control: a package whose own tests fail stops the run before any mutation.
   write_program(
     path_join(pkg, "hnprobe.b"),
@@ -726,7 +770,8 @@ test "status is nil without a capture and the capture's status with one"
 end
 
 test "heni's settings and frame render a command line whose flags are its knobs"
-  assert settei::defaults_of(settings) == {blue: nil, test: nil, finds: false}
+  assert settei::defaults_of(settings) ==
+    {blue: nil, test: nil, finds: false, seconds: 300}
   assert frame[:name] == "heni"
   assert get(
     hikisuu::parse(%w[p m.json], settei::cli_spec(settings, frame)),

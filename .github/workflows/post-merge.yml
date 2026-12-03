@@ -17,6 +17,7 @@ concurrency:
 
 jobs:
   tier:
+    if: github.event_name != 'schedule' || vars.BLUE_POST_MERGE_DAILY == 'on'
     runs-on: pleme-public-build
     outputs:
       checks: ${{ steps.names.outputs.checks }}

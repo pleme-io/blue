@@ -403,7 +403,7 @@ A check answers one of two questions, and the answer places it:
 | Tier | The question | Where it runs | What it holds |
 |---|---|---|---|
 | pre-merge | is this change correct? | every land (`checks.<system>`) | tests, conformance, format, generated freshness, locks, check and lint gates, runnable docs |
-| post-merge | are the tests and the system good enough? | every push to `main`, nightly (`.github/workflows/post-merge.yml`, `postMerge.<system>`) | mutation testing, performance baselines, VM and real-kernel boots, model evals |
+| post-merge | are the tests and the system good enough? | every version tag (`.github/workflows/post-merge.yml`, `postMerge.<system>`); the nightly tick is off (`vars.BLUE_POST_MERGE_DAILY=on` restores it), because it held the one ship runner and queued lands behind it | mutation testing, performance baselines, VM and real-kernel boots, model evals |
 | assurance | does a slower or duplicate run of a pre-merge question still agree? | nothing while off (operator, 2026-11-30); by hand: `nix build .#assurance.<system>.<name>` | the conformance suite's leak, IR and three-way modes, kiwari's differential, the attested docs rerun, the coverage judge over every package, the `project` aggregate |
 
 The land is the releasing flow, and its pre-merge checks are its ship tier: it

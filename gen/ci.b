@@ -63,14 +63,14 @@ tiers build Rust's tests as nix checks (`rust.tests` is "nix", one
 `rust-test-<crate>` check per member, cached in the store), and as the proof
 decides while they say "cargo".
 
-    cargo_test_input(quick) #=> "false"
+    cargo_test_input(quick) #=> "${{ false }}"
     cargo_test_input({"rust" => {"tests" => "cargo"}}) #=> "${{ needs.blue.outputs.proven != 'true' || needs.blue.outputs.test-args != '' }}"
 """
 def cargo_test_input(tiers)
   if (tiers["rust"] or {})["tests"] == "cargo"
     "${{ needs.blue.outputs.proven != 'true' || needs.blue.outputs.test-args != '' }}"
   else
-    "false"
+    "${{ false }}"
   end
 end
 
@@ -572,7 +572,7 @@ test "a proven commit still runs cargo test over the crates its proof leaves out
     "${{ needs.blue.outputs.test-args || '--workspace --no-fail-fast' }}"
   assert cargo["cargo-test"] ==
     "${{ needs.blue.outputs.proven != 'true' || needs.blue.outputs.test-args != '' }}"
-  assert check_job(quick)["with"]["cargo-test"] == "false"
+  assert check_job(quick)["with"]["cargo-test"] == "${{ false }}"
 end
 
 test "a proof step whose crate list fails on a proven commit still runs the whole suite, never none"

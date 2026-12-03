@@ -79,7 +79,7 @@ jobs:
     secrets: "inherit"
     uses: "pleme-io/substrate/.github/workflows/cargo-ci.yml@main"
     with:
-      cargo-test: "false"
+      cargo-test: "${{ false }}"
       closure-artifact: "blue-closure"
       flake-check-plan: "${{ vars.BLUE_FLAKE_CHECK_PLAN || 'weighted' }}"
       flake-check-shards: "${{ fromJSON(vars.BLUE_FLAKE_CHECK_SHARDS || '10') }}"

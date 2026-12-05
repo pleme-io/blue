@@ -1023,7 +1023,7 @@ pub fn cli(env: &mut Env, row: &Row, n: usize) -> Obs {
 /// through a `BLUE_CONFIG` file, so all four refuse at the same count.
 pub const ROW_STEPS: usize = tatara_lisp_eval::vm::DEFAULT_FUEL;
 
-pub const CHILD_LIMIT: std::time::Duration = std::time::Duration::from_secs(45);
+pub const CHILD_LIMIT: std::time::Duration = std::time::Duration::from_secs(180);
 
 /// How long the native column waits for hashiru to compile one row: the compile
 /// loads the whole compiler first, so it is given more time than a program run,

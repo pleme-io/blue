@@ -9,6 +9,9 @@ let
   others = lib.filter (p: builtins.pathExists (root + "/${p}")) (lib.attrNames (lib.filterAttrs
     (n: _: !(lib.elem n [ "crates" "target" ".git" "result" ]))
     (builtins.readDir root)));
+  corpus = map (p: lib.removePrefix "${toString root}/" (toString p))
+    (lib.fileset.toList (lib.fileset.fileFilter (f: f.hasExt "b") (root + "/crates")));
+  reads = { blue-lang-kiwari = corpus; };
   testEnv = { BLUE_EMBED_SOURCES = embedSources; BLUE_TEST_SKIP = "allow"; };
   seedInputs = [ pkgs.git pkgs.stdenv.cc ];
   nativeBuildInputs = seedInputs ++ [ pkgs.duckdb ] ++ extraNativeBuildInputs;
@@ -20,7 +23,8 @@ let
   checkOf = member:
     let crate = baseNameOf member;
     in lib.nameValuePair "rust-test-${crate}" (cache.mkMemberTests pkgs {
-      inherit root member seed others nativeBuildInputs;
+      inherit root member seed nativeBuildInputs;
+      others = others ++ reads.${crate} or [ ];
       name = "blue";
       skip = map (r: r.test) (rows.testsOff.${crate} or [ ]);
       env = testEnv;

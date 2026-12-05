@@ -136,6 +136,7 @@ use("toride")
 use("toriyose")
 use("touroku")
 use("ugoki")
+use("ukai", [:decide])
 use("umu")
 use("utsushi")
 use("yomi", [:lex])
@@ -212,6 +213,7 @@ test "every bidama in the distribution answers through this one import"
     hikisuu::parse(["nix"], kakehashi::souji::cli),
     :older_than_days
   ) == 14
+  assert blue::get(decide({corp: :absent}), :kind) == :noop
   assert toride::relation("alfa", "alfa") == :here
   assert size(relay_env("socks5h://r:1")) == 6
   assert hadome::recorded(

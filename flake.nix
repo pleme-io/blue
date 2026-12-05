@@ -461,12 +461,14 @@
       engine = import ./nix/project.nix { inherit lib; };
       systems = lib.attrNames base.packages;
       pkgsFor = system: nixpkgs.legacyPackages.${system};
-      rustTestsFor = system: import ./nix/rust-tests.nix {
-        inherit lib substrate;
+      rustTestsWith = sub: system: import ./nix/rust-tests.nix {
+        inherit lib;
+        substrate = sub;
         pkgs = pkgsFor system;
         root = ./.;
         embedSources = (import ./nix/project.nix { inherit lib; }).embedSources;
       };
+      rustTestsFor = rustTestsWith substrate;
       coreFor = system: base.packages.${system}.default;
       blueFor = system: standardFor system;
       standardFor = system:
@@ -667,6 +669,8 @@
 
       # `blue.lib.bidamas pkgs` — the bidama library for any package set.
       lib.bidamas = bidamaLibFor;
+
+      lib.rustTests = rustTestsWith;
 
       # `overlays.bidamas` adds pkgs.blueLib (the library, plus the standard
       # distribution as `blueLib.distribution`), pkgs.blue-with-bidamas,

@@ -9,6 +9,7 @@ let
   others = lib.filter (p: builtins.pathExists (root + "/${p}")) (lib.attrNames (lib.filterAttrs
     (n: _: !(lib.elem n [ "crates" "target" ".git" "result" ]))
     (builtins.readDir root)));
+  testEnv = { BLUE_EMBED_SOURCES = embedSources; BLUE_TEST_SKIP = "allow"; };
   seedInputs = [ pkgs.git pkgs.stdenv.cc ];
   nativeBuildInputs = seedInputs ++ [ pkgs.duckdb ] ++ extraNativeBuildInputs;
   seed = cache.mkTestSeed pkgs {
@@ -22,7 +23,7 @@ let
       inherit root member seed others nativeBuildInputs;
       name = "blue";
       skip = map (r: r.test) (rows.testsOff.${crate} or [ ]);
-      env = { BLUE_EMBED_SOURCES = embedSources; BLUE_TEST_SKIP = "allow"; };
+      env = testEnv;
     });
   checks = lib.listToAttrs (map checkOf members);
   runOf = gate: r:
@@ -32,7 +33,7 @@ let
         name = "blue";
         member = "crates/${r.crate}";
         others = others ++ lib.optionals (r.workspace or false) members;
-        env = { BLUE_EMBED_SOURCES = embedSources; BLUE_TEST_SKIP = "allow"; };
+        env = testEnv;
       };
       selection = if r.workspace or false then [ "--workspace" ] else [ "-p" r.crate ];
       cargoArgs = [ "test" "--frozen" ] ++ lib.optional (r.noRun or false) "--no-run" ++ selection
@@ -49,11 +50,24 @@ let
         runHook postBuild
       '';
     });
+  against = patches: { crate ? "blue-lang-test", targets ? [ "conformance" ] }:
+    cache.mkMemberTests pkgs {
+      inherit root others nativeBuildInputs patches;
+      seed = cache.mkTestSeed pkgs {
+        inherit root members patches;
+        name = "blue";
+        nativeBuildInputs = seedInputs;
+      };
+      name = "blue";
+      member = "crates/${crate}";
+      testArgs = lib.concatMap (t: [ "--test" t ]) targets;
+      env = testEnv;
+    };
   gates = lib.mapAttrs
     (gate: runs: pkgs.linkFarm "prepush-${gate}" (lib.imap0 (i: r: { name = "${toString i}-${r.crate}"; path = runOf gate r; }) runs))
     (import ./prepush-gates.nix);
 in
 {
-  inherit seed checks gates;
+  inherit seed checks gates against;
   all = pkgs.linkFarm "blue-rust-tests" (lib.mapAttrsToList (name: path: { inherit name path; }) checks);
 }

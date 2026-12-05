@@ -14,7 +14,7 @@ let
   reads = { blue-lang-kiwari = corpus; };
   testEnv = { BLUE_EMBED_SOURCES = embedSources; BLUE_TEST_SKIP = "allow"; };
   seedInputs = [ pkgs.git pkgs.stdenv.cc ];
-  nativeBuildInputs = seedInputs ++ [ pkgs.duckdb ] ++ extraNativeBuildInputs;
+  nativeBuildInputs = seedInputs ++ [ pkgs.duckdb pkgs.procps ] ++ extraNativeBuildInputs;
   seed = cache.mkTestSeed pkgs {
     inherit root members;
     name = "blue";

@@ -17,6 +17,22 @@
         test = "a_program_slow_only_by_cheap_calls_records_once_then_runs_without_the_store";
         why = "a wall-clock test (a stored result must cost 20 ms or more): on a loaded machine the first run passes the bar and is recorded; it returns when the memo decision is tested by its counted cost, not elapsed time";
       }
+    ] ++ map (test: {
+      inherit test;
+      why = "its ./FILE door has the kernel run line 1's /usr/bin/env, which the Linux build sandbox does not carry (NotFound in auto-release run 47338908815); the blue FILE and blue run doors pass there, and cargo test runs every door in the dev shell; it returns when the sandbox carries /usr/bin/env";
+    }) [
+      "a_shebang_states_the_capabilities_of_its_script"
+      "a_script_is_held_to_its_line_one_on_every_door_and_ambient_is_the_off_switch"
+      "a_declared_script_is_never_looser_than_an_undeclared_one"
+      "a_line_one_blue_cannot_read_is_refused_alike_on_every_door"
+      "a_line_one_word_blue_cannot_spell_is_refused_on_every_door_and_kept_as_written"
+      "a_comment_on_line_one_ends_its_words_on_every_door_and_stays_as_written"
+      "a_shebang_script_runs_directly"
+    ] ++ [
+      {
+        test = "one_program_in_the_cli_and_in_a_page_served_by_blue_gives_one_receipt";
+        why = "it builds blue-lang-wasm for wasm32 through that crate's test harness, and the test seed's toolchain carries neither the wasm32 target nor lld (linker `lld` not found), the reason blue-lang-wasm is a member off; it runs in the dev shell";
+      }
     ];
     blue-lang-runtime = [
       {

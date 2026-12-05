@@ -149,13 +149,19 @@ impl Identity {
 /// under a stamp of the file (its path, length, inode, device, and its
 /// modification and change times, the last of which no caller can set), so
 /// the bytes are read once per build, not once per run. A stamp that cannot
-/// be read or written costs a re-hash, never a wrong answer.
+/// be read or written costs a re-hash, never a wrong answer. A stamp is
+/// trusted only when it was written after the file last changed: a kernel
+/// stamps times from a coarse clock, so a rewrite of the same length inside
+/// one tick keeps every field of the stamp, and only the stamp's own age
+/// tells the two writes apart.
 #[must_use]
 pub fn executable_hash(path: &Path, stamps: Option<&Path>) -> Option<[u8; 32]> {
     let meta = std::fs::metadata(path).ok()?;
     let stamp = stamps.map(|dir| dir.join(DefHash(file_stamp(path, &meta)).hex()));
+    let changed = changed_at(&meta);
     if let Some(kept) = stamp
         .as_deref()
+        .filter(|s| written_after(s, changed))
         .and_then(|s| std::fs::read(s).ok())
         .and_then(|b| <[u8; 32]>::try_from(b.as_slice()).ok())
     {
@@ -168,6 +174,27 @@ pub fn executable_hash(path: &Path, stamps: Option<&Path>) -> Option<[u8; 32]> {
         let _ = keep_stamp(&stamp, &content);
     }
     Some(content)
+}
+
+fn changed_at(meta: &std::fs::Metadata) -> Option<SystemTime> {
+    let modified = meta.modified().ok()?;
+    #[cfg(unix)]
+    let modified = {
+        use std::os::unix::fs::MetadataExt;
+        u64::try_from(meta.ctime())
+            .ok()
+            .zip(u32::try_from(meta.ctime_nsec()).ok())
+            .map(|(s, n)| SystemTime::UNIX_EPOCH + Duration::new(s, n))
+            .map_or(modified, |c| c.max(modified))
+    };
+    Some(modified)
+}
+
+fn written_after(stamp: &Path, changed: Option<SystemTime>) -> bool {
+    match (changed, std::fs::metadata(stamp).and_then(|m| m.modified())) {
+        (Some(changed), Ok(written)) => written > changed,
+        _ => false,
+    }
 }
 
 fn file_stamp(path: &Path, meta: &std::fs::Metadata) -> [u8; 32] {
@@ -1240,6 +1267,36 @@ mod tests {
         let hb = executable_hash(&b, Some(&stamps)).expect("hashes");
         assert_ne!(hb, ha);
         assert!(Identity::of_executable_bytes(&hb) != Identity::of_executable_bytes(&ha));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_stamp_no_newer_than_its_file_is_hashed_again_and_a_newer_one_is_kept() {
+        let dir = temp("racy");
+        let stamps = dir.join("stamps");
+        std::fs::create_dir_all(&dir).expect("dir");
+        let engine = dir.join("engine");
+        std::fs::write(&engine, b"the engine").expect("writes");
+        let truth = executable_hash(&engine, Some(&stamps)).expect("hashes");
+        let stamp = std::fs::read_dir(&stamps)
+            .expect("stamps")
+            .flatten()
+            .next()
+            .expect("a stamp")
+            .path();
+        let changed = changed_at(&std::fs::metadata(&engine).expect("meta")).expect("times");
+        let plant = |at: SystemTime| {
+            std::fs::write(&stamp, [7u8; 32]).expect("plants");
+            File::options()
+                .write(true)
+                .open(&stamp)
+                .and_then(|s| s.set_modified(at))
+                .expect("dates");
+        };
+        plant(changed);
+        assert_eq!(executable_hash(&engine, Some(&stamps)), Some(truth));
+        plant(changed + Duration::from_secs(10));
+        assert_eq!(executable_hash(&engine, Some(&stamps)), Some([7u8; 32]));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

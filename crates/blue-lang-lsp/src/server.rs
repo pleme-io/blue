@@ -2310,7 +2310,11 @@ mod tests {
 
     #[test]
     fn live_eval_stops_a_runaway_and_keeps_answering() {
-        let mut c = Client::start(json!({}));
+        let mut c = Client::start_with(json!({}), || {
+            let mut server = Server::new();
+            server.live.limits.wall = std::time::Duration::from_secs(60);
+            server
+        });
         let uri = "file:///live/spin.b";
         c.open(uri, RUNAWAY);
         let push = c.until(live_push(uri));

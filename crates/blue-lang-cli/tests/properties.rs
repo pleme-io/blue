@@ -37,7 +37,8 @@ fn test(name: &str, src: &str, seed: Option<&str>) -> Output {
         .arg(&file)
         .env_remove("BLUE_PATH")
         .env_remove("BLUE_CONFIG")
-        .env_remove("BLUE_TIER");
+        .env_remove("BLUE_TIER")
+        .env("BLUE_TEST_CACHE", "off");
     match seed {
         Some(s) => c.env("BLUE_PROPERTY_SEED", s),
         None => c.env_remove("BLUE_PROPERTY_SEED"),

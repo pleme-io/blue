@@ -25,7 +25,8 @@ fn blue() -> Command {
         .env_remove("BLUE_CONFIG")
         .env_remove("BLUE_TIER")
         .env_remove("BLUE_MEMO")
-        .env_remove("BLUE_WITNESS");
+        .env_remove("BLUE_WITNESS")
+        .env("BLUE_TEST_CACHE", "off");
     c
 }
 

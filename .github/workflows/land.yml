@@ -62,8 +62,9 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
   prose:
-    if: ${{ startsWith(github.ref_name, 'land/prose-') || startsWith(github.ref_name, 'land/dry-prose-') }}
-    runs-on: ubuntu-latest
+    needs: resolve
+    if: ${{ !cancelled() && needs.resolve.result != 'failure' && (startsWith(github.ref_name, 'land/prose-') || startsWith(github.ref_name, 'land/dry-prose-')) }}
+    runs-on: ${{ needs.resolve.outputs.runner || 'pleme-public-build' }}
     permissions:
       contents: read
       actions: read

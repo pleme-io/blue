@@ -714,7 +714,9 @@
           pkgs = pkgsFor system;
           blue = blueFor system;
           bl = import ./bidamas/mk-bidama.nix { inherit (pkgs) lib runCommand symlinkJoin makeWrapper makeBinaryWrapper; inherit blue; };
-          workspaceTests = (import "${substrate}/lib/build/rust/workspace-tests.nix" { inherit lib; }).mkWorkspaceTests pkgs;
+          workspaceTests = args: (import "${substrate}/lib/build/rust/workspace-tests.nix" { inherit lib; }).mkWorkspaceTests pkgs (args // {
+            config = args.config // { env = { BLUE_EMBED_SOURCES = engine.embedSources; } // (args.config.env or { }); };
+          });
           ledger = import ./nix/hand-gates.nix;
           ledgered = lib.concatLists (lib.attrValues ledger);
           outsideBluefile = hand:
@@ -852,7 +854,6 @@
                 ];
                 nativeBuildInputs = [ "nats-server" "postgresql" "valkey" ];
                 env = {
-                  BLUE_EMBED_SOURCES = engine.embedSources;
                   BLUE_VALKEY_SERVER = "${pkgs.valkey}/bin/valkey-server";
                   BLUE_REQUIRE_VALKEY = "1";
                   BLUE_NATS_SERVER = "${pkgs.nats-server}/bin/nats-server";

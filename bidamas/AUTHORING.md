@@ -261,7 +261,7 @@ catalogue. `blue check --fix` lifts a `#` comment block above a `def` into
 - **A function with no parameters is called bare** (B0023): `now_ms`,
   `argv`, `kueri::count_all`, never `now_ms()`; `blue fmt --write` rewrites
   the old spelling. Pass such a function as a value with `() -> now_ms`.
-  The rule, its edges and the effectful builtins it calls: AGENTS.md's traps
+  The rule, its edges and the effectful builtins it calls: docs/TRAPS.md
   and `blue explain B0023`.
 - **Interpolation works**, calls included: `"| #{name} | #{to_s(n)} |"`. It
   reads better than nested `concat`.

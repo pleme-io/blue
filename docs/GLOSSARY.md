@@ -184,7 +184,7 @@ and its owning page disagree, the owning page is right: fix this page.
 | retsu (列, *row*) | **List utilities made total.** `size`, `first`, `rest` and `is_empty` accept `nil` and `[]` alike. [NAMES.md](../bidamas/NAMES.md) |
 | deeta (データ, *data*) | **A JSON and YAML library.** deeta parses JSON and YAML 1.2, reads nested values safely and writes JSON or YAML. [NAMES.md](../bidamas/NAMES.md) |
 | kueri (クエリ, *query*) | **A query builder that renders SQL.** kueri holds analysis as a query IR in blue and renders SQL for DuckDB. [NAMES.md](../bidamas/NAMES.md) |
-| kazu, shuugou, kansuu, jisho | **Numbers, sets, function combinators and maps.** These are the small core bidamas the agent guide names in its traps (数, 集合, 関数, 辞書). [NAMES.md](../bidamas/NAMES.md) |
+| kazu, shuugou, kansuu, jisho | **Numbers, sets, function combinators and maps.** These are the small core bidamas [TRAPS.md](TRAPS.md) names (数, 集合, 関数, 辞書). [NAMES.md](../bidamas/NAMES.md) |
 | kirikae (切り替え, *switching over*) | **A NixOS switch planner.** kirikae decides whether a system switch must run, may be skipped or must wait, and it is settei's worked example. [NAMES.md](../bidamas/NAMES.md) |
 
 ## Services and deployment

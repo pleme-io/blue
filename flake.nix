@@ -852,6 +852,7 @@
                 ];
                 nativeBuildInputs = [ "nats-server" "postgresql" "valkey" ];
                 env = {
+                  BLUE_EMBED_SOURCES = engine.embedSources;
                   BLUE_VALKEY_SERVER = "${pkgs.valkey}/bin/valkey-server";
                   BLUE_REQUIRE_VALKEY = "1";
                   BLUE_NATS_SERVER = "${pkgs.nats-server}/bin/nats-server";

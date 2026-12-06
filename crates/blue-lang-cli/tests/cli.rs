@@ -28,8 +28,19 @@ fn blue() -> Command {
         .env_remove("BLUE_CONFIG")
         .env_remove("BLUE_TIER")
         .env_remove("BLUE_FORM")
-        .env_remove("BLUE_LAYOUT");
+        .env_remove("BLUE_LAYOUT")
+        .env_remove("BLUE_DOOR")
+        .env_remove("BLUE_MEMO")
+        .env_remove("BLUE_NATIVE")
+        .env_remove("BLUE_CACHE_SHARED")
+        .env("XDG_CACHE_HOME", fresh_cache());
     c
+}
+
+fn fresh_cache() -> PathBuf {
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    std::env::temp_dir().join(format!("blue-cli-test-cache-{}-{n}", std::process::id()))
 }
 
 /// A scratch `.b` file, named per test so parallel tests cannot collide.
@@ -175,6 +186,26 @@ fn run_vm_evaluates_on_the_bytecode_vm() {
     let g = write("vm-out", "write_stdout(to_s(3 * 7))\nnil");
     let o = run(&["run", "--quiet", "--vm", g.to_str().unwrap()]);
     assert_eq!(stdout(&o), "21");
+}
+
+#[test]
+fn a_slow_mark_in_the_ambient_cache_never_moves_a_run_off_its_door() {
+    let src = "def double(x: Int) -> Int\n  x * 2\nend\n\ndouble";
+    let f = write("vm-ambient-slow", src);
+    let home = std::env::temp_dir().join(format!("blue-cli-test-home-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&home);
+    let planted =
+        blue_lang_mondou::store::mark_slow_in(&home.join(".cache").join("blue"), src.as_bytes())
+            .expect("plant the slow mark");
+    assert!(planted);
+    let o = blue()
+        .env("HOME", &home)
+        .args(["run", f.to_str().unwrap()])
+        .output()
+        .expect("spawn blue");
+    assert!(o.status.success(), "stderr: {}", stderr(&o));
+    assert_eq!(stdout(&o), "Foreign(…)\n");
+    let _ = std::fs::remove_dir_all(&home);
 }
 
 #[test]

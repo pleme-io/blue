@@ -1664,7 +1664,7 @@ test "yomi reads a consumer file as blue's parser does, and a refusal on both si
     [0, 3, :quote, [1, 2, :nil]]
 end
 
-test "a verb-graph row file is formatted and read, never checked, so the words only its reader binds measure nothing; a program is still checked", {
+test "a verb-graph row file is read, never checked; a program still is", {
   kind: :integration
 }
   tesuto::needs_blue(self_exe)

@@ -6,7 +6,7 @@ split: blue's bidamas leave this repository, each for one of its own, `pleme-io/
 - `consumers NAME ROOT`: every file under ROOT, blue's checkouts aside, that writes `use("NAME"`.
 - `declare NAME ARCH FORGE`: the repository's `org.yaml` row and leaf record in the pangea-architectures checkout ARCH, and its `defrepo` in the repo-forge checkout FORGE, from the bidama's NAMES.md row.
 - `extract NAME DEST FORGE_BIN [SCRUB]`: this repository cloned to DEST and filtered to the bidama's history by git filter-repo, its sidecars (heni mutations and their baseline rows, test-beside debt, NAMES.md rows) written beside it, and the `bidama-repo` archetype rendered by repo-forge. SCRUB, a git filter-repo `--replace-message` file kept outside every public repository, rewrites what the carried commit messages say before the history goes public (the public-name gate, `mekakushi scan`, runs over the tree and the messages).
-- `retire NAME`: this repository's side: the directory and its sidecars (its heni mutation files and baseline rows, its levels' too) go, zenbu drops it, the root Bluefile pins the new repository as a `source`, so `use("NAME")` resolves through that pin, and zenbu and the root are locked and every generated file regenerated, so the checkout is whole when it returns.
+- `retire NAME`: this repository's side: the directory and its sidecars (its heni mutation files and baseline rows, its levels' too) go, zenbu keeps it, the root Bluefile pins the new repository as a `source`, so `use("NAME")` resolves through that pin, and zenbu and the root are locked and every generated file regenerated, so the checkout is whole when it returns.
 
 Each verb edits the git checkout the run starts in, never GEN_ROOT, so no `BLUE_INPUTS` is needed.
 
@@ -1015,7 +1015,10 @@ def checkout_root()
   trim(stdout_of(cap))
 end
 
-def retire(blue_root, name)
+@doc """
+retire_edits: what a retire changes in the checkout before it settles: the bidama's directory and sidecars gone, and the root Bluefile pinning its repository. zenbu keeps the bidama, since the distribution is blue's bidamas/ plus every source the root pins, and the facade declares all of it.
+"""
+def retire_edits(blue_root, name)
   dir = path_join(blue_root, "bidamas/#{name}")
   if not is_dir?(dir)
     raise(:absent, "bidamas/#{name} is not in this checkout")
@@ -1045,15 +1048,11 @@ def retire(blue_root, name)
     path_join(blue_root, "bidamas/NAMES.md"),
     (t) -> without_lines(t, (l) -> starts_with?(l, "| `#{name}` |"))
   )
-  edit(
-    path_join(blue_root, "bidamas/zenbu/Bluefile"),
-    (t) -> without_package(t, name)
-  )
-  edit(
-    path_join(blue_root, "bidamas/zenbu/zenbu.b"),
-    (t) -> without_package(t, name)
-  )
   edit(path_join(blue_root, "Bluefile"), (t) -> with_source(t, name))
+end
+
+def retire(blue_root, name)
+  retire_edits(blue_root, name)
   map(
     (step) -> must(exec_capture(*step), join(step, " ")),
     settle_steps(blue_root, self_exe)
@@ -1061,7 +1060,7 @@ def retire(blue_root, name)
   write_stdout(
     unlines(
       [
-        "retired bidamas/#{name}: it resolves through #{source_row(name)}; zenbu and the root are locked and every generated file regenerated"
+        "retired bidamas/#{name}: it resolves through #{source_row(name)}, zenbu still declares it, zenbu and the root are locked and every generated file regenerated"
       ]
     )
   )
@@ -1285,4 +1284,61 @@ test "a level's heni baseline rows travel with its bidama, and a longer name's r
   assert heni_row?("heni-total: todokede 2", "todokede")
   assert not heni_row?("heni-total: todokedex 2", "todokede")
   assert not heni_row?("heni-total: kazu 2", "todokede")
+end
+
+test "a retired bidama stays in zenbu, which reaches it through the root's source pin"
+  root = temp_dir("split-retire")
+  zenbu_manifest = unlines(
+    [
+      "package(\"zenbu\", \"0.1.0\")",
+      "needs(\"a\", \"^0.1\")",
+      "needs(\"b\", \"^0.1\")"
+    ]
+  )
+  zenbu_source = unlines(
+    [
+      "use(\"a\", [:f])",
+      "use(\"b\")",
+      "",
+      "test \"t\"",
+      "  assert f(1) == 2",
+      "end"
+    ]
+  )
+  files = [
+    ["bidamas/a/a.b", unlines(["X = 1"])],
+    ["bidamas/b/b.b", unlines(["Y = 2"])],
+    [
+      "bidamas/heni/ratio.baseline",
+      unlines(["heni-total: a 1", "heni-total: b 1"])
+    ],
+    [
+      "gen/test-beside.b",
+      unlines(
+        ["DEBT = [", "  \"unbranched: a 1\",", "  \"unbranched: b 1\"", "]"]
+      )
+    ],
+    ["bidamas/NAMES.md", unlines(["| `a` | x |", "| `b` | y |"])],
+    ["Bluefile", unlines(["packages(\"bidamas\")"])],
+    ["bidamas/zenbu/Bluefile", zenbu_manifest],
+    ["bidamas/zenbu/zenbu.b", zenbu_source]
+  ]
+  map(
+    fn(f)
+      mkdir_p(path_dirname(path_join(root, first(f))))
+      write_file(path_join(root, first(f)), last(f))
+    end,
+    files
+  )
+  git = (args) -> must(exec_capture("git", "-C", root, *args), join(args, " "))
+  git(%w[init -q])
+  git(%w[add -A])
+  git(%w[-c user.name=t -c user.email=t@t.invalid commit -q -m fixture])
+  retire_edits(root, "a")
+  assert not is_dir?(path_join(root, "bidamas/a"))
+  assert contains?(read_file(path_join(root, "Bluefile")), source_row("a"))
+  assert read_file(path_join(root, "bidamas/zenbu/Bluefile")) == zenbu_manifest
+  assert read_file(path_join(root, "bidamas/zenbu/zenbu.b")) == zenbu_source
+  assert not contains?(read_file(path_join(root, "bidamas/NAMES.md")), "`a`")
+  rm_rf(root)
 end

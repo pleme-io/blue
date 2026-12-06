@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:acb5ba13ddb1716b1f1a1e08ba2736df7b17b9aa9cab72699a56bf3b7aa2e657",
+  "bluefile_b3": "b3:6ccf5e6fba2ae96ecf9062ba885be7ed9b16170a496c35e0dd77d8190d9be320",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -487,6 +487,8 @@
         "file": "gen/proof.b",
         "inputs": [
           "gen/proof.b",
+          "Bluefile",
+          "Bluefile.lock",
           "flake.nix",
           "nix/project.nix",
           "nix/ship-tier.json",
@@ -535,6 +537,7 @@
         "file": "gen/ci.b",
         "inputs": [
           ".github/workflows",
+          "Bluefile",
           "Bluefile.lock",
           "gen/proof.b"
         ],

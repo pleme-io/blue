@@ -157,7 +157,7 @@ generate("kernel-matrix", ".github/workflows/kernel-matrix.yml", "gen/kernel-mat
 # a workflow no generate row renders, beside the hand-written ones it holds.
 generate("ci", ".github/workflows/ci.yml", "gen/ci.b", ["Bluefile.lock", "nix/ship-tier.json"])
 generate("auto-release", ".github/workflows/auto-release.yml", "gen/auto-release.b")
-check("workflows", "gen/ci.b", [".github/workflows", "Bluefile.lock", "gen/proof.b"], {stage: :push})
+check("workflows", "gen/ci.b", [".github/workflows", "Bluefile", "Bluefile.lock", "gen/proof.b"], {stage: :push})
 generate("node-nix", "nix/node-fixture/configuration.nix", "nix/node-fixture/node.b")
 generate("settings", "docs/SETTINGS.md", "gen/core-models.b", ["bidamas"])
 # The bidama split (docs/SPLIT.md): every bidama, what it needs and what needs
@@ -175,7 +175,7 @@ check("okite-laws", "gen/okite-laws.b", {stage: :push})
 check("regen-untracked", "gen/regen_test.b", ["gen/regen.b"], {stage: :push})
 check("merge-driver", "gen/merge.b", ["gen/merge.b", "gen/regen.b"], {stage: :push})
 check("land", "gen/land.b", ["gen/land.b", "gen/merge.b", "gen/regen.b", "gen/ci-budget.baseline", ".github/workflows"], {stage: :ci})
-check("proof", "gen/proof.b", ["gen/proof.b", "flake.nix", "nix/project.nix", "nix/ship-tier.json", "crates/blue-lang-pkg/tests", "crates/blue-lang-kiwari/tests"], {stage: :push})
+check("proof", "gen/proof.b", ["gen/proof.b", "Bluefile", "Bluefile.lock", "flake.nix", "nix/project.nix", "nix/ship-tier.json", "crates/blue-lang-pkg/tests", "crates/blue-lang-kiwari/tests"], {stage: :push})
 check("prepush", "gen/prepush.b", ["Bluefile.lock", "nix/source-fixture", "nix/project-fixture/bidamas", "nix/bidama-root-fixture"], {stage: :push})
 check("catalog-quality", "gen/quality.b", ["bidamas"], {stage: :ci})
 check("release", "gen/release.b", {stage: :push})

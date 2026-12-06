@@ -467,7 +467,7 @@ test "a merge regenerates from a fresh lock as it is and reaches no network"
     unlines(
       [
         read_file(path_join(dir, "Bluefile")),
-        "source(\"dep\", \"github:o/dep\", \".\")"
+        "source(\"dep\", \"github:o/dep/#{rev}\", \".\")"
       ]
     )
   )

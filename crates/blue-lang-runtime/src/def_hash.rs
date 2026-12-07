@@ -583,7 +583,7 @@ mod tag {
 
 /// The domain of every hash this module writes, so a `def_hash` can never
 /// equal a hash of something else that happens to share bytes.
-const DOMAIN: &str = "blue def_hash v1";
+pub const DOMAIN: &str = "blue def_hash v1";
 
 const SHAPE_DOMAIN: &str = "blue shape_hash v1";
 

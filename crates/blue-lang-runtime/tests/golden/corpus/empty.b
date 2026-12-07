@@ -1,0 +1,3 @@
+def nothing()
+  nil
+end

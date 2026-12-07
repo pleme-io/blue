@@ -81,6 +81,8 @@ fn rust_line(t: &Token) -> String {
         TokenKind::Waive => ("waive", String::new()),
         TokenKind::Comment(s) => ("comment", format!("{s:?}")),
         TokenKind::Newline => ("newline", String::new()),
+        TokenKind::Whitespace => ("whitespace", String::new()),
+        TokenKind::Error(e) => ("error", format!("{:?}", e.message)),
         TokenKind::Eof => ("eof", String::new()),
     };
     format!("{kind} {}..{} {payload}", t.span.start, t.span.end)

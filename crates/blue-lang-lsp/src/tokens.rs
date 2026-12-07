@@ -279,10 +279,9 @@ fn classify(tokens: &[Token], i: usize) -> Option<(SemanticTokenType, u32)> {
         // editor's grammar paints it.
         TokenKind::Doc { .. } => return None,
         TokenKind::Waive => T::Keyword,
-        TokenKind::Newline
-        | TokenKind::Whitespace
-        | TokenKind::Error(_)
-        | TokenKind::Eof => return None,
+        TokenKind::Newline | TokenKind::Whitespace | TokenKind::Error(_) | TokenKind::Eof => {
+            return None
+        }
     };
 
     Some((ty, 0))

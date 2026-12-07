@@ -19,7 +19,10 @@ fn corpus() -> Vec<(String, String)> {
         })
         .collect();
     out.sort();
-    assert!(!out.is_empty(), "spec corpus is empty: the gate would pass vacuously");
+    assert!(
+        !out.is_empty(),
+        "spec corpus is empty: the gate would pass vacuously"
+    );
     out
 }
 
@@ -29,13 +32,26 @@ fn lossless_violation(src: &str) -> Option<String> {
     let mut text = String::with_capacity(src.len());
     for t in &tokens {
         if t.span.start != at {
-            return Some(format!("gap or overlap at {at}: next token starts at {}", t.span.start));
+            return Some(format!(
+                "gap or overlap at {at}: next token starts at {}",
+                t.span.start
+            ));
         }
         let Some(piece) = src.get(t.span.start..t.span.end) else {
-            return Some(format!("span {}..{} is not a char range of the source", t.span.start, t.span.end));
+            return Some(format!(
+                "span {}..{} is not a char range of the source",
+                t.span.start, t.span.end
+            ));
         };
-        if t.kind == TokenKind::Whitespace && !piece.chars().all(|c| matches!(c, ' ' | '\t' | '\r' | '\u{feff}')) {
-            return Some(format!("whitespace token {}..{} holds {piece:?}", t.span.start, t.span.end));
+        if t.kind == TokenKind::Whitespace
+            && !piece
+                .chars()
+                .all(|c| matches!(c, ' ' | '\t' | '\r' | '\u{feff}'))
+        {
+            return Some(format!(
+                "whitespace token {}..{} holds {piece:?}",
+                t.span.start, t.span.end
+            ));
         }
         text.push_str(piece);
         at = t.span.end;
@@ -58,7 +74,9 @@ fn lossless_violation(src: &str) -> Option<String> {
     match (lex(src), first_error) {
         (Ok(projected), None) if projected == without_whitespace => None,
         (Err(e), Some(first)) if e == first => None,
-        (got, first) => Some(format!("lex is not the projection: lex gave {got:?}, first error token {first:?}")),
+        (got, first) => Some(format!(
+            "lex is not the projection: lex gave {got:?}, first error token {first:?}"
+        )),
     }
 }
 
@@ -67,7 +85,9 @@ fn every_prefix_of_every_spec_file_is_lossless() {
     let mut checked = 0usize;
     for (name, src) in corpus() {
         for end in 0..=src.len() {
-            let Some(slice) = src.get(..end) else { continue };
+            let Some(slice) = src.get(..end) else {
+                continue;
+            };
             if let Some(why) = lossless_violation(slice) {
                 panic!("{name}, {end}-byte prefix: {why}");
             }
@@ -80,7 +100,10 @@ fn every_prefix_of_every_spec_file_is_lossless() {
 #[test]
 fn a_bad_byte_is_one_error_token_and_the_next_line_lexes() {
     let src = "a ; b\nc\n";
-    let kinds: Vec<_> = lex_lossless(src).into_iter().map(|t| (t.kind, t.span.start, t.span.end)).collect();
+    let kinds: Vec<_> = lex_lossless(src)
+        .into_iter()
+        .map(|t| (t.kind, t.span.start, t.span.end))
+        .collect();
     let error_at = kinds
         .iter()
         .position(|(k, _, _)| matches!(k, TokenKind::Error(_)))
@@ -100,7 +123,9 @@ fn an_unterminated_string_ends_at_its_line() {
         .find(|t| matches!(t.kind, TokenKind::Error(_)))
         .expect("an error token");
     assert_eq!(&src[error.span.start..error.span.end], "\"open");
-    assert!(tokens.iter().any(|t| t.kind == TokenKind::Ident("y".to_string())));
+    assert!(tokens
+        .iter()
+        .any(|t| t.kind == TokenKind::Ident("y".to_string())));
     assert_eq!(lossless_violation(src), None);
 }
 

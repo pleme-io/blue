@@ -1,0 +1,101 @@
+// Generated from bidamas/kiwari by gen/kiwari/. Edit the spec and run `nix run .#regen`.
+start: source_file
+source_file: (((_newline)+ ((((_top_statement (_newline)+)+ (_top_statement)? | _top_statement) | moduledoc ((_newline)+ (((_top_statement (_newline)+)+ (_top_statement)? | _top_statement))?)?))? | (((_top_statement (_newline)+)+ (_top_statement)? | _top_statement) | moduledoc ((_newline)+ (((_top_statement (_newline)+)+ (_top_statement)? | _top_statement))?)?)))?
+_newline: "\n"
+COMMENT: /#(?:[^\U0000000A])*/
+EXPECTATION: /#=>(?:[^\U0000000A])*/
+_top_statement: (documented | record | union | _statement)
+UNION_HEAD: /union(?:[ \U00000009])+(?:(?:[A-Za-z_]|[^\U00000000-\U0000007F\U00000009-\U0000000D\U00000020\U00000085\U000000A0\U00001680\U00002000-\U0000200A\U00002028-\U00002029\U0000202F\U0000205F\U00003000\U00000000-\U0000001F\U0000007F-\U0000009F∨∧≡≠≤≥−×÷−¬]))(?:[A-Za-z0-9_\U00000080-\U0010FFFF])*(?:[?!])?/
+union: UNION_HEAD "=" (_newline)* union_arm ((_newline)* "|" (_newline)* union_arm)*
+union_arm: IDENTIFIER "(" (_newline)* ((IDENTIFIER | typed_parameter) (_newline)* ("," (_newline)* (IDENTIFIER | typed_parameter) (_newline)*)*)? ")"
+RECORD_HEAD: /record(?:[ \U00000009])+(?:(?:[A-Za-z_]|[^\U00000000-\U0000007F\U00000009-\U0000000D\U00000020\U00000085\U000000A0\U00001680\U00002000-\U0000200A\U00002028-\U00002029\U0000202F\U0000205F\U00003000\U00000000-\U0000001F\U0000007F-\U0000009F∨∧≡≠≤≥−×÷−¬]))(?:[A-Za-z0-9_\U00000080-\U0010FFFF])*(?:[?!])?/
+record: RECORD_HEAD "(" (_newline)* ((IDENTIFIER | typed_parameter) (_newline)* ("," (_newline)* (IDENTIFIER | typed_parameter) (_newline)*)*)? ")"
+IDENTIFIER: /(?:(?:[A-Za-z_]|[^\U00000000-\U0000007F\U00000009-\U0000000D\U00000020\U00000085\U000000A0\U00001680\U00002000-\U0000200A\U00002028-\U00002029\U0000202F\U0000205F\U00003000\U00000000-\U0000001F\U0000007F-\U0000009F∨∧≡≠≤≥−×÷−¬]))(?:[A-Za-z0-9_\U00000080-\U0010FFFF])*(?:[?!])?/
+_statement: (binding | pattern_binding | _expression)
+binding: IDENTIFIER "=" (_newline)* _expression
+pattern_binding: (list | map) "=" (_newline)* _expression
+_expression: (binary_expression | pipe_expression | rescue_expression | _operand)
+rescue_expression: _expression "rescue" (_newline)* _expression
+_operand: (unary_expression | _postfix)
+_postfix: (call | send | index | try | _primary)
+try: _postfix /\?/
+index: _postfix /\[/ (_newline)* ((SYMBOL | _plain_string) | _expression) (_newline)* "]"
+_primary: (INTEGER | FLOAT | string | SYMBOL | true | false | nil | IDENTIFIER | qualified_name | list | WORD_LIST | map | parenthesized_expression | if | begin | unless | def | defmacro | case | lambda | arrow_lambda | test | assert | assert_panics | return | quote | unquote | unquote_splice)
+binary_expression: (_expression ("or") (_newline)* _expression | _expression ("and") (_newline)* _expression | _expression ("==" | "!=" | "<" | "<=" | ">" | ">=") (_newline)* _expression | _expression ("+" | "-") (_newline)* _expression | _expression ("*" | "/" | "%") (_newline)* _expression)
+pipe_expression: _expression "|>" (_newline)* _expression
+unary_expression: ("-" | "not") _operand
+call: _postfix arguments
+send: _postfix "." IDENTIFIER (arguments)?
+arguments: "(" (_newline)* (((_expression | splat) (_newline)* ("," (_newline)* (_expression | splat) (_newline)*)* ("," (_newline)* keyword_arguments)? | keyword_arguments))? ")"
+splat: "*" _expression
+begin: "begin" (_protected_body)? ((rescue_clause)+ (rescue_all)? (ensure_clause)? | rescue_all (ensure_clause)? | ensure_clause) "end"
+rescue_clause: "rescue" SYMBOL ("," (_newline)* SYMBOL)* ("as" IDENTIFIER)? (_body_rescue)?
+rescue_all: "rescue" IDENTIFIER (_body_rescue)?
+ensure_clause: "ensure" (_body_rescue)?
+parenthesized_expression: "(" (_newline)* _expression (_newline)* ")"
+list: "[" (_newline)* ((_expression | list_rest) (_newline)* ("," (_newline)* (_expression | list_rest) (_newline)*)*)? "]"
+list_rest: "*" IDENTIFIER
+keyword_arguments: (spread | (pair | pun_pair) (_newline)* ("," (_newline)* (pair | pun_pair | rocket_pair) (_newline)*)* "," (_newline)* spread) (_newline)* ("," (_newline)* (spread | (pair | pun_pair | rocket_pair)) (_newline)*)*
+spread: "**" _expression
+map: "{" (_newline)* ((spread | (pair | pun_pair | rocket_pair)) (_newline)* ("," (_newline)* (spread | (pair | pun_pair | rocket_pair)) (_newline)*)*)? "}"
+pun_pair: LABEL
+pair: LABEL (_newline)* _expression
+rocket_pair: _expression (_newline)* "=>" (_newline)* _expression
+LABEL: /(?:(?:[A-Za-z_]|[^\U00000000-\U0000007F\U00000009-\U0000000D\U00000020\U00000085\U000000A0\U00001680\U00002000-\U0000200A\U00002028-\U00002029\U0000202F\U0000205F\U00003000\U00000000-\U0000001F\U0000007F-\U0000009F∨∧≡≠≤≥−×÷−¬]))(?:[A-Za-z0-9_\U00000080-\U0010FFFF])*(?:[?!])?:/
+qualified_name: (IDENTIFIER "::" | /(?:(?:[A-Za-z_]|[^\U00000000-\U0000007F\U00000009-\U0000000D\U00000020\U00000085\U000000A0\U00001680\U00002000-\U0000200A\U00002028-\U00002029\U0000202F\U0000205F\U00003000\U00000000-\U0000001F\U0000007F-\U0000009F∨∧≡≠≤≥−×÷−¬]))(?:[A-Za-z0-9_\U00000080-\U0010FFFF])*(?:[?!])?(?:(?:::(?:(?:[A-Za-z_]|[^\U00000000-\U0000007F\U00000009-\U0000000D\U00000020\U00000085\U000000A0\U00001680\U00002000-\U0000200A\U00002028-\U00002029\U0000202F\U0000205F\U00003000\U00000000-\U0000001F\U0000007F-\U0000009F∨∧≡≠≤≥−×÷−¬]))(?:[A-Za-z0-9_\U00000080-\U0010FFFF])*(?:[?!])?))*::/) (IDENTIFIER | true | false | nil)
+INTEGER: /[0-9](?:[0-9_])*/
+FLOAT: /(?:[0-9](?:[0-9_])*\.[0-9](?:[0-9_])*(?:(?:[eE](?:[+\-])?[0-9](?:[0-9_])*))?|[0-9](?:[0-9_])*[eE](?:[+\-])?[0-9](?:[0-9_])*)/
+SYMBOL: /:(?:(?:[A-Za-z_]|[^\U00000000-\U0000007F\U00000009-\U0000000D\U00000020\U00000085\U000000A0\U00001680\U00002000-\U0000200A\U00002028-\U00002029\U0000202F\U0000205F\U00003000\U00000000-\U0000001F\U0000007F-\U0000009F∨∧≡≠≤≥−×÷−¬]))(?:[A-Za-z0-9_\U00000080-\U0010FFFF])*(?:[?!])?/
+WORD_LIST: /%[wi]\[(?:[^\[\],\x22'\\#])*\]/
+true: "true"
+false: "false"
+nil: "nil"
+string: "\"" ((string_content | ESCAPE_SEQUENCE | interpolation))* /\x22/
+_plain_string: "\"" ((string_content | ESCAPE_SEQUENCE))* /\x22/
+string_content: (/(?:[^\x22\\#])+/ | /#/)
+ESCAPE_SEQUENCE: /\\(?:(?:[ntr\\\x220]|u\{(?:[0-9a-fA-F])+\}))/
+interpolation: /#\{/ (_newline)* _statement (_newline)* "}"
+if: "if" _expression (_body_if)? ((elsif | else))? "end"
+unless: "unless" _expression (_body_if)? ((elsif | else))? "end"
+elsif: "elsif" _expression (_body_if)? ((elsif | else))?
+else: "else" (body)?
+def: "def" IDENTIFIER (parameters)? ("->" (_newline)* type)? ((body)? | (_protected_body)? ((rescue_clause)+ (rescue_all)? (ensure_clause)? | rescue_all (ensure_clause)? | ensure_clause)) "end"
+parameters: "(" (_newline)* ((IDENTIFIER | typed_parameter) (_newline)* ("," (_newline)* (IDENTIFIER | typed_parameter) (_newline)*)*)? ")"
+typed_parameter: LABEL (_newline)* type
+type: (IDENTIFIER | qualified_name) (arguments)? ("->" (_newline)* type)?
+defmacro: "defmacro" IDENTIFIER (_plain_parameters)? (body)? "end"
+_plain_parameters: "(" (_newline)* (IDENTIFIER (_newline)* ("," (_newline)* IDENTIFIER (_newline)*)*)? ")"
+_arrow_parameters: "(" (IDENTIFIER ("," IDENTIFIER)*)? ")"
+case: "case" _expression (_newline)* ((when)+ (else)? | else) "end"
+when: "when" (_newline)* _expression (_body_when)?
+lambda: "fn" (_plain_parameters)? (body)? "end"
+arrow_lambda: _arrow_parameters "->" (_newline)* _expression
+test: "test" _plain_string ("," (_newline)* map)? (body)? "end"
+assert: "assert" _expression
+assert_panics: "assert_panics" _expression
+return: "return" (_expression)?
+quote: "quote" (body)? "end"
+unquote: "unquote" "(" (_newline)* _expression (_newline)* ")"
+unquote_splice: "unquote_splice" "(" (_newline)* _expression (_newline)* ")"
+body: ((_newline)+ (((_statement (_newline)+)+ (_statement)? | _statement))? | ((_statement (_newline)+)+ (_statement)? | _statement))
+_body_if: ((_newline)+ (((_statement (_newline)+)+ (_statement)? | _statement))? | ((_statement (_newline)+)+ (_statement)? | _statement))
+_body_when: ((_newline)+ (((_statement (_newline)+)+ (_statement)? | _statement))? | ((_statement (_newline)+)+ (_statement)? | _statement))
+_body_rescue: ((_newline)+ (((_statement (_newline)+)+ (_statement)? | _statement))? | ((_statement (_newline)+)+ (_statement)? | _statement))
+_protected_body: ((_newline)+ ((_statement (_newline)+)+)? | (_statement (_newline)+)+)
+moduledoc: "@moduledoc" doc_text
+documented: doc (_newline)+ (def | defmacro | record | union | binding)
+doc: "@doc" doc_text
+doc_text: DOC_OPEN (doc_content)? DOC_CLOSE
+DOC_OPEN: /\x22\x22\x22(?:[ \U00000009\U0000000D])*\U0000000A/
+DOC_CLOSE: /\x22\x22\x22/
+doc_content: ((doc_example | doc_block) (_doc_after)? | _doc_after)
+_doc_after: ((DOC_LINE | DOC_BLANK))+ ((doc_example | doc_block) (_doc_after)?)?
+DOC_LINE: /(?:(?:(?:(?:[^ \U00000009\U0000000D\U0000000A\x22]|\x22[^\x22\U0000000A]|\x22\x22[^\x22\U0000000A]))(?:(?:(?:[^\x22\U0000000A]|\x22[^\x22\U0000000A]|\x22\x22[^\x22\U0000000A])))*(?:\x22){0,2}|(?:\x22){1,2}))\U0000000A/
+DOC_BLANK: /\U0000000A/
+DOC_CODE: /(?:[ \U00000009])+(?:(?:(?:(?:[^ \U00000009\U0000000D\U0000000A\x22]|\x22[^\x22\U0000000A]|\x22\x22[^\x22\U0000000A]))(?:(?:(?:[^\x22\U0000000A]|\x22[^\x22\U0000000A]|\x22\x22[^\x22\U0000000A])))*(?:\x22){0,2}|(?:\x22){1,2}))\U0000000A/
+DOC_CHECK: /(?:[ \U00000009])+(?:(?:[^ \U00000009\U0000000D\U0000000A\x22]|\x22[^\x22\U0000000A]|\x22\x22[^\x22\U0000000A]))(?:(?:(?:[^\x22\U0000000A]|\x22[^\x22\U0000000A]|\x22\x22[^\x22\U0000000A])))*(?:\x22){0,2} #=> (?:(?:(?:[^\x22\U0000000A]|\x22[^\x22\U0000000A]|\x22\x22[^\x22\U0000000A])))*(?:\x22){0,2}\U0000000A/
+doc_example: (DOC_CODE)* DOC_CHECK ((DOC_CODE | DOC_CHECK))*
+doc_block: (DOC_CODE)+
+%ignore /[ \U00000009\U0000000D]/
+%ignore COMMENT
+%ignore EXPECTATION

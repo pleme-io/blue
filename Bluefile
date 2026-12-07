@@ -112,6 +112,8 @@ tool("curl")
 # kikaigo's oracle (kernel/x86_llvm.b) hands its corpus to llvm-mc and holds
 # every byte to the assembler's.
 tool("llvmPackages.llvm")
+tool("python-lark")
+tool("llama-gbnf-validator")
 
 # kigou's character tables: authored in blue, rendered into blue-lang-syntax's
 # Rust by the `sabi` bidama.
@@ -133,6 +135,10 @@ generate("kiwari-indents", "tree-sitter-blue/queries/indents.scm", "gen/kiwari/i
 generate("kiwari-locals", "tree-sitter-blue/queries/locals.scm", "gen/kiwari/locals.b")
 generate("kiwari-injections", "tree-sitter-blue/queries/injections.scm", "gen/kiwari/injections.b")
 generate("kiwari-spec", "crates/blue-lang-kiwari/blue.kiwari.json", "gen/kiwari/spec.b")
+generate("kiwari-lark", "grammar/blue.lark", "gen/kiwari/lark.b")
+generate("kiwari-gbnf", "grammar/blue.gbnf", "gen/kiwari/gbnf.b")
+check("kiwari-lark", "gen/kiwari/lark.b", ["spec", "bidamas", "examples"], {stage: :ci, kind: :rendering})
+check("kiwari-gbnf", "gen/kiwari/gbnf.b", ["spec", "bidamas", "examples"], {stage: :ci, kind: :rendering})
 
 # The language reference, from `blue reference` (the tables the implementation
 # runs on) and, to say which built-in names a bidama redefines, the bidamas.

@@ -570,7 +570,7 @@
       tiers = import ./nix/check-tiers.nix;
 
       repositoryFor = assurance: lib.genAttrs systems (system: engine.projectFor {
-        pkgs = pkgsFor system;
+        pkgs = (pkgsFor system).extend (import ./nix/grammar-tools.nix);
         blue = blueFor system;
         core = coreFor system;
         src = ./.;

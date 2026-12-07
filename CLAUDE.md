@@ -55,6 +55,8 @@ These commands come from the Bluefile. Run them from the repository root.
 | `blue test gen/kernel-compile.b` | `checks.kernel-compile` |
 | `blue test gen/kernel-new.b` | `checks.kernel-new` |
 | `blue test kernel/run.b` | `checks.kernel-run` |
+| `blue test gen/kiwari/gbnf.b` | `checks.kiwari-gbnf` |
+| `blue test gen/kiwari/lark.b` | `checks.kiwari-lark` |
 | `blue test gen/land.b` | `checks.land` |
 | `blue test gen/markdown-laws.b` | `checks.markdown-laws` |
 | `blue test gen/merge.b` | `checks.merge-driver` |
@@ -74,7 +76,7 @@ These commands come from the Bluefile. Run them from the repository root.
 | `blue test gen/ci.b` | `checks.workflows` |
 | `blue test kernel/x86_llvm.b` | `checks.x86-isa-llvm` |
 
-Generated files, never edited by hand: the 36 paths `Bluefile.lock` names under `catalog` and each `generated` entry's `output`.
+Generated files, never edited by hand: the 38 paths `Bluefile.lock` names under `catalog` and each `generated` entry's `output`.
 
 ## Writing blue programs
 

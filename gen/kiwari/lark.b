@@ -1,0 +1,105 @@
+@moduledoc """
+lark: grammar/blue.lark, blue's canonical grammar (`kiwari::canonical`) as
+Lark reads it, and its tests: every formatted program of the corpus parses
+under it, and a spelling a B-code refuses does not.
+
+    ends_with?(corpus_roots[0], "spec") #=> true
+"""
+
+use("kiwari", %i[blue render])
+use("retsu", %i[flat_map size])
+
+def main()
+  write_file(getenv("GEN_OUT", "grammar/blue.lark"), render(blue, "blue.lark"))
+end
+
+@doc """
+root: Where the corpus is: $GEN_ROOT, where a nix check places its inputs, or the working
+directory.
+"""
+def root()
+  getenv("GEN_ROOT", ".")
+end
+
+def corpus_roots()
+  map((d) -> path_join(root, d), %w[spec bidamas examples])
+end
+
+@doc """
+corpus: Every blue program under the corpus roots, sorted: each `.b` file and each
+Bluefile, as `blue fmt` writes them, since every gate formats them.
+"""
+def corpus()
+  sort_keyed(
+    (p) -> p,
+    filter(
+      (p) -> ends_with?(p, ".b") or ends_with?(p, "/Bluefile"),
+      flat_map(corpus_roots, walk_dir)
+    )
+  )
+end
+
+@doc """
+judge: The Python that hands each file to Lark's Earley parser under the
+grammar and prints each one it refuses, with why, one per line. Lark is a
+Python library, so this is its whole host. An Earley parser in Python
+reads blue at about 20 lines a second, so the files go to one process per
+core, the largest first.
+"""
+def judge()
+  join_lines(
+    [
+      "import sys, os, lark, multiprocessing as mp",
+      "g = lark.Lark(open(sys.argv[1], encoding='utf-8').read(), parser='earley', lexer='dynamic')",
+      "def judge(f):",
+      "    try:",
+      "        g.parse(open(f, encoding='utf-8').read())",
+      "        return ''",
+      "    except Exception as e:",
+      "        return f + ': ' + ' '.join(str(e).split())[:300]",
+      "files = sorted(sys.argv[2:], key=lambda f: -os.path.getsize(f))",
+      "with mp.get_context('fork').Pool() as pool:",
+      "    for r in pool.imap_unordered(judge, files):",
+      "        if r:",
+      "            print(r, flush=True)"
+    ]
+  )
+end
+
+def grammar_file()
+  path = path_join(temp_dir("lark"), "blue.lark")
+  write_file(path, render(blue, "blue.lark"))
+  path
+end
+
+@doc """
+refused_by_lark: The files Lark refuses under the canonical grammar, each with why.
+"""
+def refused_by_lark(files)
+  r = exec_capture("python3", "-c", judge, grammar_file, *files)
+  if r.status != 0
+    raise(:lark, "python3 could not run Lark: #{r.stderr}")
+  end
+  filter((l) -> l != "", split(r.stdout, line_break))
+end
+
+def program(name, text)
+  path = path_join(temp_dir("lark-programs"), name)
+  write_file(path, text)
+  path
+end
+
+test "every formatted corpus file parses under the Lark grammar", {
+  kind: :rendering
+}
+  files = corpus
+  assert size(files) >= 100
+  assert refused_by_lark(files) == []
+end
+
+test "the Lark grammar refuses `a && b` and reads `a and b`", {kind: :rendering}
+  words = program("and.b", unlines(["a and b"]))
+  symbols = program("ampersands.b", unlines(["a && b"]))
+  assert refused_by_lark([words]) == []
+  assert size(refused_by_lark([symbols])) == 1
+end

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:6ccf5e6fba2ae96ecf9062ba885be7ed9b16170a496c35e0dd77d8190d9be320",
+  "bluefile_b3": "b3:1d9eef221b43f41c886b9e04526117c351111d23758d7778a9e7a56220615f5a",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -326,7 +326,9 @@
       "git",
       "openssh",
       "curl",
-      "llvmPackages.llvm"
+      "llvmPackages.llvm",
+      "python-lark",
+      "llama-gbnf-validator"
     ],
     "checks": {
       "abi-conformance": {
@@ -400,6 +402,26 @@
       "kernel-run": {
         "file": "kernel/run.b",
         "stage": "post_merge"
+      },
+      "kiwari-gbnf": {
+        "file": "gen/kiwari/gbnf.b",
+        "inputs": [
+          "spec",
+          "bidamas",
+          "examples"
+        ],
+        "stage": "ci",
+        "kind": "rendering"
+      },
+      "kiwari-lark": {
+        "file": "gen/kiwari/lark.b",
+        "inputs": [
+          "spec",
+          "bidamas",
+          "examples"
+        ],
+        "stage": "ci",
+        "kind": "rendering"
       },
       "land": {
         "file": "gen/land.b",
@@ -662,6 +684,10 @@
         "output": "tree-sitter-blue/queries/folds.scm",
         "program": "gen/kiwari/folds.b"
       },
+      "kiwari-gbnf": {
+        "output": "grammar/blue.gbnf",
+        "program": "gen/kiwari/gbnf.b"
+      },
       "kiwari-grammar": {
         "output": "tree-sitter-blue/grammar.js",
         "program": "gen/kiwari/grammar.b"
@@ -677,6 +703,10 @@
       "kiwari-injections": {
         "output": "tree-sitter-blue/queries/injections.scm",
         "program": "gen/kiwari/injections.b"
+      },
+      "kiwari-lark": {
+        "output": "grammar/blue.lark",
+        "program": "gen/kiwari/lark.b"
       },
       "kiwari-locals": {
         "output": "tree-sitter-blue/queries/locals.scm",
@@ -949,9 +979,9 @@
     },
     "bidama-eigyou": {
       "url": "github:pleme-io/bidama-eigyou",
-      "rev": "0233be1814ca1cd408c368a9b68312d6df7285ca",
-      "narHash": "sha256-eYmaljrcuVCMh/UzeyBVt96GNv9serlnFXarKXqEAfA=",
-      "storePath": "/nix/store/fj5hqbmmh61hbi12inl0bji1gz5k5g0q-source"
+      "rev": "087fe78bd5bf9b6c58f0c7cff111d7c355dc164d",
+      "narHash": "sha256-DBWtr2smdcDmHVUoyLRBLuwMc0YzixK/bvoKd5ALzUs=",
+      "storePath": "/nix/store/5nv039s9znhc8g8v9r10k7j50jvck3pl-source"
     },
     "bidama-fairu": {
       "url": "github:pleme-io/bidama-fairu",
@@ -1111,9 +1141,9 @@
     },
     "bidama-kiwari": {
       "url": "github:pleme-io/bidama-kiwari",
-      "rev": "99d6f84a8c18a46c8c4af52da74bfde1c8b0cc3b",
-      "narHash": "sha256-TJxV6J5JawHvFLb0CS6Qxz+sU7kL8+4/eWt7wBYMaxY=",
-      "storePath": "/nix/store/ygdnz4wc901j74nm1bgl5177cwkfs9yy-source"
+      "rev": "ab3dc7f2aba220b2d9c0a791b7b7642f5a4b7671",
+      "narHash": "sha256-WA0lE5zIv1gO+vxQ0gqUZ+qxRYRs7DvaDi4ypsUmSHw=",
+      "storePath": "/nix/store/6qnzd3g68c5f3d0kgnxg9x0gh463y31d-source"
     },
     "bidama-kodou": {
       "url": "github:pleme-io/bidama-kodou",

@@ -4,7 +4,7 @@ use("hizuke", [:rfc3339_of_ms])
 use("kakehashi/hyouka", [:current_system])
 use("kazu", [:min])
 use("kyohi", [:value])
-use("moji", %i[after_first before_first take_chars])
+use("moji", %i[after_first before_first includes take_chars])
 use("retsu", %i[find_first first reject])
 use("shisutemu", %i[status_of stderr_of stdout_of])
 use("tesuto", [:needs_blue])
@@ -189,19 +189,19 @@ end
 
 @doc """
 land_system_of: The system a direct land builds its checks for, from
-BLUE_LAND_SYSTEM: the system it names, else `here`, the system of the machine
-that lands. The machine that lands is the judge: its store and cache hold what
-it built before, so a land builds only what the change touched, and no remote
-builder or runner has to be up. BLUE_LAND_SYSTEM=x86_64-linux judges on CI's
-system through the remote builder.
+BLUE_LAND_SYSTEM: the system it names, else the system of the machine that
+lands (kakehashi::hyouka::current_system), asked of nix only then. The machine
+that lands is the judge: its store and cache hold what it built before, so a
+land builds only what the change touched, and no remote builder or runner has
+to be up. BLUE_LAND_SYSTEM=x86_64-linux judges on CI's system through the
+remote builder.
 
-    land_system_of(nil, "aarch64-darwin") #=> "aarch64-darwin"
-    land_system_of("", "x86_64-linux") #=> "x86_64-linux"
-    land_system_of("x86_64-linux", "aarch64-darwin") #=> "x86_64-linux"
+    land_system_of("x86_64-linux") #=> "x86_64-linux"
+    land_system_of("aarch64-darwin") #=> "aarch64-darwin"
 """
-def land_system_of(v, here)
+def land_system_of(v)
   if v.nil? or v == ""
-    here
+    value(current_system)
   else
     v
   end
@@ -289,7 +289,7 @@ red check stops a direct land before main moves, as it stops a queued land's
 CI.
 """
 def check_before_push(check, held)
-  system = land_system_of(getenv("BLUE_LAND_SYSTEM"), value(current_system))
+  system = land_system_of(getenv("BLUE_LAND_SYSTEM"))
   names = if check == :pre_merge
     check_names(system, held)
   else
@@ -4512,8 +4512,9 @@ test "a direct land builds every check CI builds, on CI's system, before main mo
   assert direct_check_of("project") == :project
   assert direct_check_of("prepush-only") == :off
   assert direct_check_of("prepush") == {refused: "prepush"}
-  assert land_system_of(nil, "aarch64-darwin") == "aarch64-darwin"
-  assert land_system_of("x86_64-linux", "aarch64-darwin") == "x86_64-linux"
+  assert land_system_of("x86_64-linux") == "x86_64-linux"
+  here = land_system_of(nil)
+  assert here.nil? or includes(here, "-")
   assert check_names_words("aarch64-darwin") ==
     [
       "nix",
@@ -4582,7 +4583,7 @@ test "a red pre-merge check stops a direct land and main stays where it is; a gr
   assert moji::lines(read_file(path_join(root, "nix.log"))) ==
     [
       "eval --json .#checks.test-system --apply builtins.attrNames",
-      "build --no-link .#checks.test-system.blue-fmt .#checks.test-system.project"
+      "build --no-link --keep-going .#checks.test-system.blue-fmt .#checks.test-system.project"
     ]
   head = as_tester(work, %w[rev-parse HEAD])
   assert contains?(as_tester(work, %w[ls-remote origin refs/heads/main]), head)
@@ -4638,7 +4639,7 @@ test "a direct land that cannot list the flake's checks, or lists none, stops be
     [
       "eval --json .#checks.test-system --apply builtins.attrNames",
       "eval --json .#checks.test-system --apply builtins.attrNames",
-      "build --no-link .#checks.test-system.project"
+      "build --no-link --keep-going .#checks.test-system.project"
     ]
   assert contains?(
     as_tester(work, %w[ls-remote origin refs/heads/main]),

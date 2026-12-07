@@ -1,7 +1,9 @@
 use("gitto", %i[as_tester ask changed_generated])
 use("hadome")
 use("hizuke", [:rfc3339_of_ms])
+use("kakehashi/hyouka", [:current_system])
 use("kazu", [:min])
+use("kyohi", [:value])
 use("moji", %i[after_first before_first take_chars])
 use("retsu", %i[find_first first reject])
 use("shisutemu", %i[status_of stderr_of stdout_of])
@@ -206,24 +208,6 @@ def land_system_of(v, here)
 end
 
 @doc """
-here_system: The nix system of the machine running the land.
-"""
-def here_system()
-  trim(
-    stdout_of(
-      exec_capture(
-        "nix",
-        "eval",
-        "--impure",
-        "--raw",
-        "--expr",
-        "builtins.currentSystem"
-      )
-    )
-  )
-end
-
-@doc """
 check_names_words: The evaluation that lists the flake's checks on `system`.
 CI lists them the same way to deal them into its flake-check shards.
 
@@ -305,7 +289,7 @@ red check stops a direct land before main moves, as it stops a queued land's
 CI.
 """
 def check_before_push(check, held)
-  system = land_system_of(getenv("BLUE_LAND_SYSTEM"), here_system)
+  system = land_system_of(getenv("BLUE_LAND_SYSTEM"), value(current_system))
   names = if check == :pre_merge
     check_names(system, held)
   else
@@ -313,7 +297,7 @@ def check_before_push(check, held)
   end
   targets = check_targets(check, system, names)
   say(check_saying(check, system, targets))
-  if exec_check("nix", "build", "--no-link", *targets) != 0
+  if exec_check("nix", "build", "--no-link", "--keep-going", *targets) != 0
     tell(
       "the pre-merge checks are red on #{system}, so main stays where it is; fix the red check, or land past the checks with BLUE_LAND_DIRECT=prepush-only; BLUE_LAND_SYSTEM names the system they build for"
     )

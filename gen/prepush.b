@@ -1,5 +1,7 @@
 use("gitto", [:changed_generated])
 use("jisho", %i[from_entries merge])
+use("kakehashi/hyouka", [:current_system])
+use("kyohi", [:value])
 use("moji", %i[drop_chars glob_match? take_chars])
 
 use("retsu", %i[all_but_last enumerate first flat_map last reject rest])
@@ -1077,21 +1079,6 @@ def toolchain_step(missing, build)
   end
 end
 
-def current_system()
-  trim(
-    stdout_of(
-      exec_capture(
-        "nix",
-        "eval",
-        "--impure",
-        "--raw",
-        "--expr",
-        "builtins.currentSystem"
-      )
-    )
-  )
-end
-
 def nix_build(refs)
   exec_capture(
     "nix",
@@ -1106,7 +1093,7 @@ def nix_build(refs)
 end
 
 def build_toolchain(root, dir)
-  nix_build([toolchain_ref(root, current_system, dir)])
+  nix_build([toolchain_ref(root, value(current_system), dir)])
 end
 
 @doc """
@@ -1121,14 +1108,14 @@ def gate_ref(root, system, id)
 end
 
 def gate_build(root, id)
-  verdict(nix_build([gate_ref(root, current_system, id)]))
+  verdict(nix_build([gate_ref(root, value(current_system), id)]))
 end
 
 @doc """
 mirrored: A `workspaceTests` flake check, built as CI builds it: the check itself, through nix, so its tests run once per input and every later run, CI's included, reads the result from the store. No host `target/` is involved.
 """
 def mirrored(root, attr)
-  verdict(nix_build(["#{root}#checks.#{current_system}.#{attr}"]))
+  verdict(nix_build(["#{root}#checks.#{value(current_system)}.#{attr}"]))
 end
 
 def beside_runs(dir, outs, packages)
@@ -1153,7 +1140,7 @@ policy narrowed to those packages (`--measured`).
 """
 def beside(bin, root, paths, whole)
   m = manifest(root)
-  system = current_system
+  system = value(current_system)
   scope = if whole
     :whole
   else

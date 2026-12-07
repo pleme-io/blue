@@ -19,7 +19,11 @@
 # carries the crate versions, and the release job bumps those.
 package("blue-repository", "1.0.0", :public)
 
-registry(:sui, {outputs: ["default"], tag: :semver, runner: "pleme-public-build"})
+registry(
+  :sui,
+  {outputs: ["default"], tag: :semver, runner: "pleme-public-build"}
+)
+
 registry(:flakehub, {tag: :semver})
 
 packages("bidamas")
@@ -117,76 +121,370 @@ tool("llama-gbnf-validator")
 
 # kigou's character tables: authored in blue, rendered into blue-lang-syntax's
 # Rust by the `sabi` bidama.
-generate("kigou-tables", "crates/blue-lang-syntax/src/kigou/tables.rs", "crates/blue-lang-syntax/gen/kigou.b")
-generate("word-shapes", "bidamas/zenbu/word-shapes.tsv", "gen/word-shapes.b", ["bidamas"])
-generate("kitei-table", "crates/blue-lang-runtime/src/kitei/tables.rs", "gen/kitei.b", ["bidamas"])
+generate(
+  "kigou-tables",
+  "crates/blue-lang-syntax/src/kigou/tables.rs",
+  "crates/blue-lang-syntax/gen/kigou.b"
+)
+
+generate(
+  "word-shapes",
+  "bidamas/zenbu/word-shapes.tsv",
+  "gen/word-shapes.b",
+  ["bidamas"]
+)
+
+generate(
+  "kitei-table",
+  "crates/blue-lang-runtime/src/kitei/tables.rs",
+  "gen/kitei.b",
+  ["bidamas"]
+)
+
 generate("arika-snapshot", "bidamas/SNAPSHOT.json", "gen/arika.b", ["bidamas"])
 run("arika-facts", "gen/arika-facts.b", [], ["bidamas"])
-generate("arika-tools", "docs/arika-tools.json", "gen/arika-tools.b", ["crates/blue-lang-cli/blue/arika.b"])
+
+generate(
+  "arika-tools",
+  "docs/arika-tools.json",
+  "gen/arika-tools.b",
+  ["crates/blue-lang-cli/blue/arika.b"]
+)
 
 # blue's one grammar spec (bidamas/kiwari) and everything emitted from it: the
 # tree-sitter grammar editors build, its queries, and the spec as JSON for
 # blue-lang-kiwari's differential against blue's own parser.
-generate("kiwari-grammar", "tree-sitter-blue/grammar.js", "gen/kiwari/grammar.b")
-generate("kiwari-metadata", "tree-sitter-blue/tree-sitter.json", "gen/kiwari/metadata.b")
-generate("kiwari-highlights", "tree-sitter-blue/queries/highlights.scm", "gen/kiwari/highlights.b")
-generate("kiwari-folds", "tree-sitter-blue/queries/folds.scm", "gen/kiwari/folds.b")
-generate("kiwari-indents", "tree-sitter-blue/queries/indents.scm", "gen/kiwari/indents.b")
-generate("kiwari-locals", "tree-sitter-blue/queries/locals.scm", "gen/kiwari/locals.b")
-generate("kiwari-injections", "tree-sitter-blue/queries/injections.scm", "gen/kiwari/injections.b")
-generate("kiwari-spec", "crates/blue-lang-kiwari/blue.kiwari.json", "gen/kiwari/spec.b")
+generate(
+  "kiwari-grammar",
+  "tree-sitter-blue/grammar.js",
+  "gen/kiwari/grammar.b"
+)
+
+generate(
+  "kiwari-metadata",
+  "tree-sitter-blue/tree-sitter.json",
+  "gen/kiwari/metadata.b"
+)
+
+generate(
+  "kiwari-highlights",
+  "tree-sitter-blue/queries/highlights.scm",
+  "gen/kiwari/highlights.b"
+)
+
+generate(
+  "kiwari-folds",
+  "tree-sitter-blue/queries/folds.scm",
+  "gen/kiwari/folds.b"
+)
+
+generate(
+  "kiwari-indents",
+  "tree-sitter-blue/queries/indents.scm",
+  "gen/kiwari/indents.b"
+)
+
+generate(
+  "kiwari-locals",
+  "tree-sitter-blue/queries/locals.scm",
+  "gen/kiwari/locals.b"
+)
+
+generate(
+  "kiwari-injections",
+  "tree-sitter-blue/queries/injections.scm",
+  "gen/kiwari/injections.b"
+)
+
+generate(
+  "kiwari-spec",
+  "crates/blue-lang-kiwari/blue.kiwari.json",
+  "gen/kiwari/spec.b"
+)
+
 generate("kiwari-lark", "grammar/blue.lark", "gen/kiwari/lark.b")
 generate("kiwari-gbnf", "grammar/blue.gbnf", "gen/kiwari/gbnf.b")
-check("kiwari-lark", "gen/kiwari/lark.b", ["spec", "bidamas", "examples"], {stage: :ci, kind: :rendering})
-check("kiwari-gbnf", "gen/kiwari/gbnf.b", ["spec", "bidamas", "examples"], {stage: :ci, kind: :rendering})
+
+check(
+  "kiwari-lark",
+  "gen/kiwari/lark.b",
+  %w[spec bidamas examples],
+  {stage: :ci, kind: :rendering}
+)
+
+check(
+  "kiwari-gbnf",
+  "gen/kiwari/gbnf.b",
+  %w[spec bidamas examples],
+  {stage: :ci, kind: :rendering}
+)
 
 # The language reference, from `blue reference` (the tables the implementation
 # runs on) and, to say which built-in names a bidama redefines, the bidamas.
 generate("reference", "docs/REFERENCE.md", "gen/reference.b", ["bidamas"])
-generate("diagnostics", "docs/DIAGNOSTICS.md", "gen/diagnostics.b", ["gen/diagnostics.md"])
+
+generate(
+  "diagnostics",
+  "docs/DIAGNOSTICS.md",
+  "gen/diagnostics.b",
+  ["gen/diagnostics.md"]
+)
 
 # The golden corpus as one file of examples, from examples/ (a blue project of
 # its own, run by `checks.examples`).
 generate("examples", "docs/EXAMPLES.md", "gen/examples.b", ["examples"])
-generate("gitattributes", ".gitattributes", "gen/gitattributes.b", ["Bluefile.lock"])
-generate("readme", "README.md", "gen/hon/readme.b", ["Bluefile.lock", "docs", "bidamas"])
-generate("agents", "AGENTS.md", "gen/hon/agents.b", ["Bluefile.lock", "docs", "bidamas"])
-generate("claude", "CLAUDE.md", "gen/hon/claude.b", ["Bluefile.lock", "docs", "bidamas"])
-generate("llms", "llms.txt", "gen/hon/llms.b", ["Bluefile.lock", "docs", "bidamas"])
-generate("llms-full", "llms-full.txt", "gen/hon/llms-full.b", ["Bluefile.lock", "docs", "bidamas"])
-generate("book", "docs/BOOK.md", "gen/hon/book.b", ["Bluefile.lock", "docs", "bidamas"])
-generate("verbs-table", "docs/verbs/merged/verbs.tsv", "gen/verbs/verbs.b", ["bidamas"])
-generate("edges-table", "docs/verbs/merged/edges.tsv", "gen/verbs/edges.b", ["bidamas"])
-generate("contracts-table", "docs/verbs/contracts.tsv", "gen/verbs/contracts.b", ["bidamas"])
-generate("kernel-matrix", ".github/workflows/kernel-matrix.yml", "gen/kernel-matrix.b", ["Bluefile.lock"])
+
+generate(
+  "gitattributes",
+  ".gitattributes",
+  "gen/gitattributes.b",
+  ["Bluefile.lock"]
+)
+
+generate(
+  "readme",
+  "README.md",
+  "gen/hon/readme.b",
+  %w[Bluefile.lock docs bidamas]
+)
+
+generate(
+  "agents",
+  "AGENTS.md",
+  "gen/hon/agents.b",
+  %w[Bluefile.lock docs bidamas]
+)
+
+generate(
+  "claude",
+  "CLAUDE.md",
+  "gen/hon/claude.b",
+  %w[Bluefile.lock docs bidamas]
+)
+
+generate("llms", "llms.txt", "gen/hon/llms.b", %w[Bluefile.lock docs bidamas])
+
+generate(
+  "llms-full",
+  "llms-full.txt",
+  "gen/hon/llms-full.b",
+  %w[Bluefile.lock docs bidamas]
+)
+
+generate(
+  "book",
+  "docs/BOOK.md",
+  "gen/hon/book.b",
+  %w[Bluefile.lock docs bidamas]
+)
+
+generate(
+  "verbs-table",
+  "docs/verbs/merged/verbs.tsv",
+  "gen/verbs/verbs.b",
+  ["bidamas"]
+)
+
+generate(
+  "edges-table",
+  "docs/verbs/merged/edges.tsv",
+  "gen/verbs/edges.b",
+  ["bidamas"]
+)
+
+generate(
+  "contracts-table",
+  "docs/verbs/contracts.tsv",
+  "gen/verbs/contracts.b",
+  ["bidamas"]
+)
+
+generate(
+  "kernel-matrix",
+  ".github/workflows/kernel-matrix.yml",
+  "gen/kernel-matrix.b",
+  ["Bluefile.lock"]
+)
+
 # blue's CI workflow, rendered (docs/TESTING.md T5); the workflows check refuses
 # a workflow no generate row renders, beside the hand-written ones it holds.
-generate("ci", ".github/workflows/ci.yml", "gen/ci.b", ["Bluefile.lock", "nix/ship-tier.json"])
-generate("auto-release", ".github/workflows/auto-release.yml", "gen/auto-release.b")
-check("workflows", "gen/ci.b", [".github/workflows", "Bluefile", "Bluefile.lock", "gen/proof.b"], {stage: :push})
-generate("node-nix", "nix/node-fixture/configuration.nix", "nix/node-fixture/node.b")
+generate(
+  "ci",
+  ".github/workflows/ci.yml",
+  "gen/ci.b",
+  %w[Bluefile.lock nix/ship-tier.json]
+)
+
+generate(
+  "auto-release",
+  ".github/workflows/auto-release.yml",
+  "gen/auto-release.b"
+)
+
+check(
+  "workflows",
+  "gen/ci.b",
+  %w[.github/workflows Bluefile Bluefile.lock gen/proof.b],
+  {stage: :push}
+)
+
+generate(
+  "node-nix",
+  "nix/node-fixture/configuration.nix",
+  "nix/node-fixture/node.b"
+)
+
 generate("settings", "docs/SETTINGS.md", "gen/core-models.b", ["bidamas"])
+
 # The bidama split (docs/SPLIT.md): every bidama, what it needs and what needs
 # it, whether blue's own programs reach it, and the batch it leaves blue in.
-generate("split-plan", "docs/SPLIT.md", "gen/split.b", ["bidamas", "abi", "bench", "crates", "eval", "examples", "gen", "kernel", "native", "nix", "rules", "spec"])
+generate(
+  "split-plan",
+  "docs/SPLIT.md",
+  "gen/split.b",
+  %w[bidamas abi bench crates eval examples gen kernel native nix rules spec]
+)
+
 check("split", "gen/split.b", {stage: :push})
+
 # The obligation graph (docs/OBLIGATION-GRAPH.md): the registry's debt per
 # code, one row per change, and the discovery report mined from the census of
 # these paths, the consumer rows and that history.
-generate("obligation-debt", "gen/obligation-debt.tsv", "gen/obligation-debt.b", ["gen/obligation-debt.tsv"])
-generate("obligation-discovery", "docs/OBLIGATION-DISCOVERY.md", "gen/obligation-discovery.b", ["Bluefile.lock", "bench", "bidamas", "crates/blue-lang-cli/blue", "examples", "gen", "kernel", "nix", "rules"])
-generate("settings-schema", "docs/settings.schema.json", "gen/core-models.b", ["bidamas"])
+generate(
+  "obligation-debt",
+  "gen/obligation-debt.tsv",
+  "gen/obligation-debt.b",
+  ["gen/obligation-debt.tsv"]
+)
+
+generate(
+  "obligation-discovery",
+  "docs/OBLIGATION-DISCOVERY.md",
+  "gen/obligation-discovery.b",
+  %w[
+    Bluefile.lock
+    bench
+    bidamas
+    crates/blue-lang-cli/blue
+    examples
+    gen
+    kernel
+    nix
+    rules
+  ]
+)
+
+generate(
+  "settings-schema",
+  "docs/settings.schema.json",
+  "gen/core-models.b",
+  ["bidamas"]
+)
+
 check("core-models", "gen/core-models.b", ["bidamas"], {stage: :ci})
 check("okite-laws", "gen/okite-laws.b", {stage: :push})
 check("regen-untracked", "gen/regen_test.b", ["gen/regen.b"], {stage: :push})
-check("merge-driver", "gen/merge.b", ["gen/merge.b", "gen/regen.b"], {stage: :push})
-check("land", "gen/land.b", ["gen/land.b", "gen/merge.b", "gen/regen.b", "gen/ci-budget.baseline", ".github/workflows"], {stage: :ci})
-check("proof", "gen/proof.b", ["gen/proof.b", "Bluefile", "Bluefile.lock", "flake.nix", "nix/project.nix", "nix/ship-tier.json", "crates/blue-lang-pkg/tests", "crates/blue-lang-kiwari/tests"], {stage: :push})
-check("prepush", "gen/prepush.b", ["Bluefile.lock", "nix/source-fixture", "nix/project-fixture/bidamas", "nix/bidama-root-fixture"], {stage: :push})
+
+check(
+  "merge-driver",
+  "gen/merge.b",
+  %w[gen/merge.b gen/regen.b],
+  {stage: :push}
+)
+
+check(
+  "land",
+  "gen/land.b",
+  %w[
+    gen/land.b
+    gen/merge.b
+    gen/regen.b
+    gen/ci-budget.baseline
+    .github/workflows
+  ],
+  {stage: :ci}
+)
+
+check(
+  "proof",
+  "gen/proof.b",
+  %w[
+    gen/proof.b
+    Bluefile
+    Bluefile.lock
+    flake.nix
+    nix/project.nix
+    nix/ship-tier.json
+    crates/blue-lang-pkg/tests
+    crates/blue-lang-kiwari/tests
+  ],
+  {stage: :push}
+)
+
+check(
+  "prepush",
+  "gen/prepush.b",
+  %w[
+    Bluefile.lock
+    nix/source-fixture
+    nix/project-fixture/bidamas
+    nix/bidama-root-fixture
+  ],
+  {stage: :push}
+)
+
 check("catalog-quality", "gen/quality.b", ["bidamas"], {stage: :ci})
 check("release", "gen/release.b", {stage: :push})
-check("docs", "gen/docs.b", ["docs", "Bluefile.lock", "gen/obligation-debt.tsv", "nix/node-fixture", "AGENTS.md", "CLAUDE.md", "README.md", "llms.txt", "llms-full.txt", ".gitattributes", ".github", "bidamas", "crates", "tree-sitter-blue"], {stage: :ci})
-check("markdown-laws", "gen/markdown-laws.b", ["Bluefile.lock", "docs", "AGENTS.md", "Bluefile", "llms.txt", ".githooks", ".github", "bench", "bidamas", "crates", "eval", "examples", "gen", "kernel", "nix", "rules", "spec", "tree-sitter-blue"], {stage: :ci})
+
+check(
+  "docs",
+  "gen/docs.b",
+  %w[
+    docs
+    Bluefile.lock
+    gen/obligation-debt.tsv
+    nix/node-fixture
+    AGENTS.md
+    CLAUDE.md
+    README.md
+    llms.txt
+    llms-full.txt
+    .gitattributes
+    .github
+    bidamas
+    crates
+    tree-sitter-blue
+    grammar
+  ],
+  {stage: :ci}
+)
+
+check(
+  "markdown-laws",
+  "gen/markdown-laws.b",
+  %w[
+    Bluefile.lock
+    docs
+    AGENTS.md
+    Bluefile
+    llms.txt
+    .githooks
+    .github
+    bench
+    bidamas
+    crates
+    eval
+    examples
+    gen
+    kernel
+    nix
+    rules
+    spec
+    tree-sitter-blue
+  ],
+  {stage: :ci}
+)
+
 receipt("docs", %i[nist_sa_5 nist_sa_11])
 
 # The repository's own check rules, written in blue: `blue check` runs each
@@ -206,7 +504,13 @@ check("vm-run", "nix/vm-run.b", {stage: :push})
 # must be what a fresh run writes. A divergent or unexecuted row is red;
 # a pending backend is a named ➖ row, never a green one.
 check("abi-conformance", "abi/run.b", ["abi"], {stage: :push})
-check("kernel-compile", "gen/kernel-compile.b", ["kernel", "bidamas"], {stage: :ci})
+
+check(
+  "kernel-compile",
+  "gen/kernel-compile.b",
+  %w[kernel bidamas],
+  {stage: :ci}
+)
 
 # Every kernel word against real kernels, in machines: the floor, the line plo
 # runs and nixpkgs' newest, and plo's line with FPROBE on, built from source,
@@ -216,18 +520,18 @@ vm_check(
   "kernel",
   {
     program: "kernel/run.b",
-    inputs: ["kernel", "bidamas", "nix/veristat.nix"],
+    inputs: %w[kernel bidamas nix/veristat.nix],
     expect: ["kernel/suite.b: ", "kernel/net_suite.b: ", "every suite green"],
     control: {program: "kernel/control.b", expect: ["1 passed, 1 failed"]},
     params: ["lsm=landlock,yama,bpf"],
-    tools: [
-      "iproute2",
-      "iputils",
-      "bpftools",
-      "llvmPackages.clang-unwrapped",
-      "llvmPackages.llvm",
-      "binutils-unwrapped",
-      "nix/veristat.nix"
+    tools: %w[
+      iproute2
+      iputils
+      bpftools
+      llvmPackages.clang-unwrapped
+      llvmPackages.llvm
+      binutils-unwrapped
+      nix/veristat.nix
     ],
     memory_mb: 4096,
     env: {
@@ -266,7 +570,7 @@ check("heni-mutations", "gen/heni-gate.b", {stage: :post_merge})
 check(
   "purity-ledger",
   "gen/purity.b",
-  ["crates", "gen/purity.baseline", "Bluefile.lock"],
+  %w[crates gen/purity.baseline Bluefile.lock],
   {stage: :ci}
 )
 
@@ -279,7 +583,7 @@ check(
 check(
   "mutation-census",
   "gen/mutation-census.b",
-  ["bidamas", "crates", "examples", "gen", "kernel", "native", "rules", "spec"],
+  %w[bidamas crates examples gen kernel native rules spec],
   {stage: :ci}
 )
 
@@ -301,4 +605,3 @@ check("consumers", "gen/consumers.b", ["gen/consumers.json"], {stage: :ci})
 # eval/score.b. The check holds every reference at ten of ten and breaks one to
 # prove the scorer can say no.
 check("model-eval", "eval/score_test.b", ["eval"], {stage: :post_merge})
-

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:1d9eef221b43f41c886b9e04526117c351111d23758d7778a9e7a56220615f5a",
+  "bluefile_b3": "b3:887ddae6988e1316a211a53192913bca40094a261fa69bd4a8a000e3477fc412",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -379,7 +379,8 @@
           ".github",
           "bidamas",
           "crates",
-          "tree-sitter-blue"
+          "tree-sitter-blue",
+          "grammar"
         ],
         "stage": "ci"
       },
@@ -979,9 +980,9 @@
     },
     "bidama-eigyou": {
       "url": "github:pleme-io/bidama-eigyou",
-      "rev": "087fe78bd5bf9b6c58f0c7cff111d7c355dc164d",
-      "narHash": "sha256-DBWtr2smdcDmHVUoyLRBLuwMc0YzixK/bvoKd5ALzUs=",
-      "storePath": "/nix/store/5nv039s9znhc8g8v9r10k7j50jvck3pl-source"
+      "rev": "4a255a8b92d514260e4b6ed784a3a7a1b5347be0",
+      "narHash": "sha256-qrew6q8CZPGGrrpuLZ5p+iTe6JJa9UnkD5uQhkXnse0=",
+      "storePath": "/nix/store/6gd2rkpch1qp0jgrhrpfzpphzd0vnk08-source"
     },
     "bidama-fairu": {
       "url": "github:pleme-io/bidama-fairu",
@@ -1141,9 +1142,9 @@
     },
     "bidama-kiwari": {
       "url": "github:pleme-io/bidama-kiwari",
-      "rev": "ab3dc7f2aba220b2d9c0a791b7b7642f5a4b7671",
-      "narHash": "sha256-WA0lE5zIv1gO+vxQ0gqUZ+qxRYRs7DvaDi4ypsUmSHw=",
-      "storePath": "/nix/store/6qnzd3g68c5f3d0kgnxg9x0gh463y31d-source"
+      "rev": "3a90004aa820e248be0eb56a2bc27b7b0e1da784",
+      "narHash": "sha256-vssj9MnM6uAIzj2YA48RZWGF5ZpnHeWVFpqN8EjB1nc=",
+      "storePath": "/nix/store/9jn2rk80q4ahcnng2manmgx3zz0q05r7-source"
     },
     "bidama-kodou": {
       "url": "github:pleme-io/bidama-kodou",

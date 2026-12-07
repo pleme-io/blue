@@ -40,7 +40,7 @@ pub mod words;
 pub mod yakugo;
 
 pub use forms::{Form, FORMS};
-pub use lex::{lex, LexError, Span, Token, TokenKind};
+pub use lex::{lex, lex_lossless, LexError, Span, Token, TokenKind};
 // Re-exported so a consumer walking blue trees does not have to depend on
 // tatara-lisp directly just to name the node types blue emits.
 pub use parse::{

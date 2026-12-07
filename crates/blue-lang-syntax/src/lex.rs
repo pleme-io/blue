@@ -113,6 +113,8 @@ pub enum TokenKind {
     // trivia — emitted, never skipped
     Comment(String),
     Newline,
+    Whitespace,
+    Error(LexError),
 
     Eof,
 }
@@ -156,6 +158,8 @@ impl fmt::Display for TokenKind {
             Self::Waive => f.write_str("`@waive`"),
             Self::Comment(_) => f.write_str("a comment"),
             Self::Newline => f.write_str("the end of the line"),
+            Self::Whitespace => f.write_str("whitespace"),
+            Self::Error(e) => write!(f, "unlexable text ({})", e.message),
             Self::Eof => f.write_str("the end of the file"),
         }
     }
@@ -170,7 +174,10 @@ pub struct Token {
 impl Token {
     /// Is this token trivia (a comment or a newline)?
     pub fn is_trivia(&self) -> bool {
-        matches!(self.kind, TokenKind::Comment(_) | TokenKind::Newline)
+        matches!(
+            self.kind,
+            TokenKind::Comment(_) | TokenKind::Newline | TokenKind::Whitespace
+        )
     }
 }
 
@@ -197,7 +204,64 @@ const OP_CHARS: &str = "+-*/=<>!%&|";
 
 /// Tokenize `src`, including trivia.
 pub fn lex(src: &str) -> Result<Vec<Token>, LexError> {
-    Lexer::new(src).run()
+    let tokens = lex_lossless(src);
+    if let Some(e) = tokens.iter().find_map(|t| match &t.kind {
+        TokenKind::Error(e) => Some(e.clone()),
+        _ => None,
+    }) {
+        return Err(e);
+    }
+    Ok(tokens
+        .into_iter()
+        .filter(|t| t.kind != TokenKind::Whitespace)
+        .collect())
+}
+
+pub fn lex_lossless(src: &str) -> Vec<Token> {
+    let mut lexer = Lexer::new(src);
+    while let Err(e) = lexer.scan() {
+        let start = e.span.start.min(src.len());
+        lexer.out.retain(|t| t.span.start < start);
+        let eol = src[start..].find('\n').map_or(src.len(), |i| start + i);
+        let end = if eol > start {
+            eol
+        } else {
+            (start + src[start..].chars().next().map_or(0, char::len_utf8)).min(src.len())
+        };
+        lexer.out.push(Token {
+            kind: TokenKind::Error(e),
+            span: Span::new(start, end),
+        });
+        lexer.pos = end;
+    }
+    let end = lexer.pos;
+    lexer.out.push(Token {
+        kind: TokenKind::Eof,
+        span: Span::new(end, end),
+    });
+    with_whitespace(src, lexer.out)
+}
+
+fn with_whitespace(src: &str, tokens: Vec<Token>) -> Vec<Token> {
+    let mut out = Vec::with_capacity(tokens.len() * 2);
+    let mut at = 0;
+    for t in tokens {
+        if t.span.start > at {
+            out.push(Token {
+                kind: TokenKind::Whitespace,
+                span: Span::new(at, t.span.start),
+            });
+        }
+        at = at.max(t.span.end);
+        out.push(t);
+    }
+    if at < src.len() {
+        out.push(Token {
+            kind: TokenKind::Whitespace,
+            span: Span::new(at, src.len()),
+        });
+    }
+    out
 }
 
 struct Lexer<'a> {
@@ -257,7 +321,7 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    fn run(mut self) -> Result<Vec<Token>, LexError> {
+    fn scan(&mut self) -> Result<(), LexError> {
         while let Some(c) = self.peek() {
             let start = self.pos;
             match c {
@@ -346,12 +410,7 @@ impl<'a> Lexer<'a> {
                 }
             }
         }
-        let end = self.pos;
-        self.out.push(Token {
-            kind: TokenKind::Eof,
-            span: Span::new(end, end),
-        });
-        Ok(self.out)
+        Ok(())
     }
 
     fn one(&mut self, kind: TokenKind, start: usize) {

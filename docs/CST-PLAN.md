@@ -5,7 +5,7 @@ summary: the design for a lossless CST with resilient parsing and surface blame;
 
 # CST plan: a lossless tree, resilient parsing, surface blame
 
-Nothing here is built (re-measured 2026-11-09). The [Ledger](#7-ledger)
+P0 is built (2026-12-07); nothing after it is (re-measured 2026-11-09). The [Ledger](#7-ledger)
 gives the state of each phase. Source read at `origin/main` `c2843e0`. Each
 `file:line` below was read at that commit. Re-measure before you build on a
 count.
@@ -351,7 +351,7 @@ layout. Four rules keep it stable:
 
 | Item | State | What makes it true |
 |---|---|---|
-| P0: lossless lexing (`lex_lossless`) | ❌ not built | No `lex_lossless` in `crates/`. Done when token text concatenates to `src` on every corpus file, every prefix and 20,000 proptest strings. |
+| P0: lossless lexing (`lex_lossless`) | ✅ built | `lex_lossless` (`crates/blue-lang-syntax/src/lex.rs`) is total: gaps are `Whitespace` tokens, a bad byte or an unterminated string is one `Error` token to the end of its line, and lexing resumes on the next line. `lex` is its projection. `tests/lossless.rs`: contiguous spans that concatenate to `src` on every prefix of every `spec/*.b` and 20,000 proptest strings, and `lex` equal to the projection. Red run: the leading gap dropped, the proptest fails. |
 | P1: kinds from `kiwari`; the rowan `Language` impl | ❌ not built | No `cst` module in `crates/blue-lang-syntax`. `rowan` is a dependency only for the Nix syntax tree in `blue-lang-runtime`. |
 | P2: the CST beside the tree (`parse_cst`) | ❌ not built | No `parse_cst` and no `GreenNodeBuilder` in `crates/`. |
 | P3: one lowering, `Spanned` as `lower(cst)` | ❌ not built | Depends on P2. |

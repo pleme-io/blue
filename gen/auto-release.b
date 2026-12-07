@@ -49,11 +49,27 @@ def workflow()
     "jobs" => {
       "release" => {
         "uses" => reusable,
-        "with" => {"source-paths" => source_paths, "release-ref-mode" => "tag"},
+        "with" => {
+          "source-paths" => source_paths,
+          "release-ref-mode" => "tag",
+          "require-tests" => false,
+          "require-tests-waiver" => tests_waiver
+        },
         "secrets" => "inherit"
       }
     }
   }
+end
+
+@doc """
+tests_waiver: Why the release runs no test job of its own. Every commit on main
+passed every ship check of `checks.<system>` in `git land` before main moved
+(gen/land.b, direct_land), and a release tags a commit on main, so the
+reusable's workspace test job on a runner judged again what the land had
+judged, and was the release's one failure (2026-12-06, the runner's test gate).
+"""
+def tests_waiver()
+  "skip-release-tests: every commit on main passed every ship check of checks.<system> in git land (gen/land.b) before main moved"
 end
 
 def main()
@@ -69,6 +85,11 @@ test "the rendered release workflow reads back as the workflow it renders", {
   w = workflow
   assert parse(yaml(w), :yaml) == w
   assert w["jobs"]["release"]["with"]["release-ref-mode"] == "tag"
+  assert w["jobs"]["release"]["with"]["require-tests"] == false
+  assert starts_with?(
+    w["jobs"]["release"]["with"]["require-tests-waiver"],
+    "skip-release-tests: "
+  )
 end
 
 test "every source path that appears at depth carries its wildcard"

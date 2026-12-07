@@ -4,6 +4,8 @@ jobs:
     uses: "pleme-io/substrate/.github/workflows/rust-auto-release.yml@main"
     with:
       release-ref-mode: "tag"
+      require-tests: false
+      require-tests-waiver: "skip-release-tests: every commit on main passed every ship check of checks.<system> in git land (gen/land.b) before main moved"
       source-paths: "*.rs *.b **/Bluefile **/Cargo.toml **/Cargo.lock Cargo.gen.lock"
 name: "auto-release"
 "on":

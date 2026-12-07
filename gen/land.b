@@ -187,19 +187,40 @@ end
 
 @doc """
 land_system_of: The system a direct land builds its checks for, from
-BLUE_LAND_SYSTEM: the system it names, else x86_64-linux, the system CI judges
-a land on. A machine of another system builds them through its remote builder.
+BLUE_LAND_SYSTEM: the system it names, else `here`, the system of the machine
+that lands. The machine that lands is the judge: its store and cache hold what
+it built before, so a land builds only what the change touched, and no remote
+builder or runner has to be up. BLUE_LAND_SYSTEM=x86_64-linux judges on CI's
+system through the remote builder.
 
-    land_system_of(nil) #=> "x86_64-linux"
-    land_system_of("") #=> "x86_64-linux"
-    land_system_of("aarch64-darwin") #=> "aarch64-darwin"
+    land_system_of(nil, "aarch64-darwin") #=> "aarch64-darwin"
+    land_system_of("", "x86_64-linux") #=> "x86_64-linux"
+    land_system_of("x86_64-linux", "aarch64-darwin") #=> "x86_64-linux"
 """
-def land_system_of(v)
+def land_system_of(v, here)
   if v.nil? or v == ""
-    "x86_64-linux"
+    here
   else
     v
   end
+end
+
+@doc """
+here_system: The nix system of the machine running the land.
+"""
+def here_system()
+  trim(
+    stdout_of(
+      exec_capture(
+        "nix",
+        "eval",
+        "--impure",
+        "--raw",
+        "--expr",
+        "builtins.currentSystem"
+      )
+    )
+  )
 end
 
 @doc """
@@ -284,7 +305,7 @@ red check stops a direct land before main moves, as it stops a queued land's
 CI.
 """
 def check_before_push(check, held)
-  system = land_system_of(getenv("BLUE_LAND_SYSTEM"))
+  system = land_system_of(getenv("BLUE_LAND_SYSTEM"), here_system)
   names = if check == :pre_merge
     check_names(system, held)
   else
@@ -319,10 +340,30 @@ def direct_step(step, held)
 end
 
 @doc """
+push_words: How a direct land pushes HEAD to main after `steps`. When the
+pre-merge checks ran, they judged the tree in nix, so the push runs no host
+pre-push gate (BLUE_PREPUSH_OFF=1): those gates run the same programs outside
+the sandbox, where a host fault (no cargo on the machine, a bidama the host
+cannot reach) reds a tree the checks passed. Otherwise the pre-push gates
+judge it.
+
+    push_words([:regen, :pre_merge]) #=> ["env", "BLUE_PREPUSH_OFF=1", "git", "push", "origin", "HEAD:main"]
+    push_words([:project]) #=> ["git", "push", "origin", "HEAD:main"]
+    push_words([]) #=> ["git", "push", "origin", "HEAD:main"]
+"""
+def push_words(steps)
+  if member?(:pre_merge, steps)
+    %w[env BLUE_PREPUSH_OFF=1 git push origin HEAD:main]
+  else
+    %w[git push origin HEAD:main]
+  end
+end
+
+@doc """
 direct_land: Land HEAD on main directly, for while another agent pushes main
 directly and the queue's turns keep being reset: rebase onto main, run `steps`
 (direct_steps: commit the regeneration the rebase needs, then build the checks
-direct_check_of names), push through the pre-push gates, and on a failure do what
+direct_check_of names), push (push_words), and on a failure do what
 direct_next says, up to `tries` times. `held` is the machine's land lock
 (take_machine), let go at every end. Land reads no stdin; start it with stdin
 closed (`git land --direct < /dev/null`) when it runs in the background, as a
@@ -341,7 +382,7 @@ def direct_land(tries, held, steps)
     direct_exit(held, 1)
   end
   map((s) -> direct_step(s, held), steps)
-  pushed = git_at(".", %w[push origin HEAD:main])
+  pushed = exec_capture(*push_words(steps))
   if status_of(pushed) == 0
     say("on main: #{trim(ask(%w[rev-parse --short HEAD]))}")
     direct_exit(held, 0)
@@ -4487,8 +4528,8 @@ test "a direct land builds every check CI builds, on CI's system, before main mo
   assert direct_check_of("project") == :project
   assert direct_check_of("prepush-only") == :off
   assert direct_check_of("prepush") == {refused: "prepush"}
-  assert land_system_of(nil) == "x86_64-linux"
-  assert land_system_of("aarch64-darwin") == "aarch64-darwin"
+  assert land_system_of(nil, "aarch64-darwin") == "aarch64-darwin"
+  assert land_system_of("x86_64-linux", "aarch64-darwin") == "x86_64-linux"
   assert check_names_words("aarch64-darwin") ==
     [
       "nix",

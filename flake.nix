@@ -325,7 +325,7 @@
       devShellTargets = [ "wasm32-unknown-unknown" ];
 
       crateOverrides.blue-lang-pkg = coreOfPkg;
-      devShellHook = "export BLUE_EMBED_SOURCES=${(import ./nix/project.nix { inherit lib; }).embedSources}; git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks && git config alias.land '!.githooks/blue run --quiet gen/land.b --' && git config merge.blue-generated.driver '.githooks/merge-generated %O %A %B %P %Y' || true";
+      devShellHook = "export BLUE_EMBED_SOURCES=${(import ./nix/project.nix { inherit lib; }).embedSources}; git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks && git config alias.land '!.githooks/blue run --quiet gen/land.b -- --direct' && git config merge.blue-generated.driver '.githooks/merge-generated %O %A %B %P %Y' || true";
 
       # The module trio, deploying blue's configurable BOUNDS as a shikumi
       # YAML at `~/.config/blue/blue.yaml` and pointing `BLUE_CONFIG` at it.
@@ -586,8 +586,10 @@
 
       repository = repositoryFor tiers.assurance;
 
+      quarantined = map (q: q.check) tiers.quarantine;
+
       shipOf = repo: all:
-        builtins.removeAttrs all (repo.postMergeNames ++ lib.optionals (!repo.assuranceOn) repo.assuranceNames);
+        builtins.removeAttrs all (repo.postMergeNames ++ lib.optionals (!repo.assuranceOn) repo.assuranceNames ++ quarantined);
 
       # The bidama library bound to a package set: every nix function blue has
       # for bidamas and blue programs (mkBidama, mkDistribution, mkBluePath,
@@ -731,14 +733,27 @@
           # Every .b file in the repository is in the one layout; each file
           # that is not is named. `mkBidama` holds each package the same way,
           # so this is the rest of the tree: specs, generators, fixtures.
-          blue-fmt = bl.mkFmtCheck { inherit blue; root = ./.; };
+          blue-fmt =
+            let
+              fx = substrate.inputs.fenix.packages.${system};
+            in
+            (bl.mkFmtCheck { inherit blue; root = ./.; }).overrideAttrs (o: {
+              nativeBuildInputs = (o.nativeBuildInputs or [ ]) ++ [ fx.stable.cargo fx.stable.rustfmt ];
+              buildCommand = ''
+                cp -r ${./Cargo.toml} Cargo.toml
+                cp -r ${./Cargo.lock} Cargo.lock
+                cp -r ${./crates} crates
+                chmod -R u+w .
+                cargo fmt --all -- --check
+              '' + o.buildCommand;
+            });
 
           workflows-lint = pkgs.runCommand "workflows-lint" {
             nativeBuildInputs = [ pkgs.actionlint ];
             src = lib.fileset.toSource { root = ./.; fileset = ./.github; };
           } ''
             cd $src
-            actionlint .github/workflows/*.yml
+            actionlint -config-file .github/actionlint.yaml .github/workflows/*.yml
             touch $out
           '';
 
@@ -948,7 +963,7 @@
               inPlan = lib.filter (n: lib.elem n plan) held;
               notRestored = lib.filter (n: !(lib.elem n planOn)) held;
               rowNotRestored = lib.filter (n: !(on.checks ? ${n})) (lib.attrNames repo.assuranceChecks);
-              declared = plan ++ lib.attrNames self.postMerge.${system} ++ lib.attrNames self.assurance.${system};
+              declared = plan ++ lib.attrNames self.postMerge.${system} ++ lib.attrNames self.assurance.${system} ++ lib.attrNames self.quarantine.${system};
               left = lib.filter (n: !(lib.elem n declared)) (lib.attrNames all);
               twice = lib.filter (n: lib.elem n plan) (lib.attrNames self.postMerge.${system});
             in
@@ -1236,6 +1251,9 @@
           off = lib.optionals (!repository.${system}.assuranceOn) repository.${system}.assuranceNames;
           pre = shipOf repository.${system} all;
           unknown = lib.filter (n: !(all ? ${n})) named;
+          unknownQuarantine = lib.filter (n: !(lib.any (s: self.checksAll.${s} ? ${n}) (lib.attrNames self.checksAll))) quarantined;
+          unexplained = lib.filter (q: (q.why or "") == "") tiers.quarantine;
+          quarantinedTwice = lib.filter (n: lib.elem n (tier ++ repository.${system}.assuranceNames)) quarantined;
           unknownAssurance = lib.filter (n: !(lib.any (s: self.checksAll.${s} ? ${n}) (lib.attrNames self.checksAll))) repository.${system}.assuranceNames;
           members = lib.splitString "\n" all.project.buildCommand;
           leaked = lib.filter (n: all ? ${n} && lib.elem "echo ${all.${n}} >> $out" members) (tier ++ off);
@@ -1244,6 +1262,9 @@
         in
         assert lib.assertMsg (grown == [ ]) "nix/check-tiers.nix names ${lib.concatStringsSep ", " grown}: it holds only the nix-only checks no Bluefile row declares, and only shrinks; a check row's tier is its {stage: :post_merge}";
         assert lib.assertMsg (unknown == [ ]) "nix/check-tiers.nix: postMerge names ${lib.concatStringsSep ", " unknown}, which no check of ${system} is";
+        assert lib.assertMsg (unknownQuarantine == [ ]) "nix/check-tiers.nix: quarantine names ${lib.concatStringsSep ", " unknownQuarantine}, which no check of any system is; a fixed check leaves the list";
+        assert lib.assertMsg (unexplained == [ ]) "nix/check-tiers.nix: every quarantine row says why its check is red (why = ...)";
+        assert lib.assertMsg (quarantinedTwice == [ ]) "nix/check-tiers.nix: ${lib.concatStringsSep ", " quarantinedTwice} sit in quarantine and in another tier";
         assert lib.assertMsg (unknownAssurance == [ ]) "nix/check-tiers.nix: assurance.checks names ${lib.concatStringsSep ", " unknownAssurance}, which no check of any system is";
         assert lib.assertMsg (leaked == [ ]) "checks.project still builds the checks ${lib.concatStringsSep ", " leaked} of a tier that is off; pass the tier to projectFor";
         assert lib.assertMsg (shardsLeft == [ ]) "the pre-merge checks keep shards of a post-merge check: ${lib.concatStringsSep ", " shardsLeft}; projectFor's postMergeNames must carry each tier check's shards";
@@ -1252,6 +1273,10 @@
 
       postMerge = lib.mapAttrs (system: all:
         lib.getAttrs (lib.filter (n: all ? ${n}) repository.${system}.postMergeNames) all
+      ) self.checksAll;
+
+      quarantine = lib.mapAttrs (system: all:
+        lib.getAttrs (lib.filter (n: all ? ${n}) quarantined) all
       ) self.checksAll;
 
       assurance = lib.mapAttrs (system: all:

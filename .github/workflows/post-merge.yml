@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   tier:
-    if: github.event_name != 'schedule' || vars.BLUE_POST_MERGE_DAILY == 'on'
+    if: (vars.PLEME_CI == 'on' || contains(fromJSON(vars.PLEME_CI_ON || '[]'), github.workflow)) && (github.event_name != 'schedule' || vars.BLUE_POST_MERGE_DAILY == 'on')
     runs-on: pleme-public-org
     outputs:
       checks: ${{ steps.names.outputs.checks }}

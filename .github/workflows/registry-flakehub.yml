@@ -1,5 +1,6 @@
 jobs:
   publish:
+    if: "${{ (vars.PLEME_CI == 'on' || contains(fromJSON(vars.PLEME_CI_ON || '[]'), github.workflow)) }}"
     uses: "pleme-io/substrate/.github/workflows/reusable-flakehub.yml@main"
     with:
       directory: "."

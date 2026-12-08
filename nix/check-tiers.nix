@@ -10,6 +10,10 @@
 
   quarantine = [
     {
+      check = "network";
+      why = "load-flaky on aarch64-darwin (2026-12-07): three lands of unrelated changes failed it on three different local-peer tests (nats_connect reset by peer, resp scan, nats request reply) while the machine ran parallel builds at load 60 to 225; it passed on a quiet re-land in between";
+    }
+    {
       check = "catalog-quality";
       why = "red on main at cd157ad5 (aarch64-darwin, 2026-12-07): its anti-vacuity floor asserts size(records) > 50, and the records fell under it when bidamas left for their own repositories";
     }

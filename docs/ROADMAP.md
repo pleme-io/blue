@@ -173,7 +173,7 @@ tests and its acceptance check; edit the ledger, never this table.
 | L.E5 | fleet wiring: the fleet's neovim consumes the public editor kit and turns it on by default | planned | L.E1, L.P8 |
 | L.E6 | per-completion telemetry: tier, latency, accept, cache layer, edit distance | deferred | L.E4, H.U6, H.U7 |
 | L.M0 | `blue migrate --corpus`: enumerate every repo with a Bluefile (tend's workspace), apply the change's fixer, prove each definition equivalent, write one receipt per repo, open the commits | planned | L.P4 |
-| L.P1 | canonical grammar export: `kiwari::canonical` drops every spelling a B-code refuses and renders `blue.lark` and `blue.gbnf`; today kiwari's tree-sitter `grammar.js` still accepts synonyms (`\|\|`, `∨`, `≡`) | planned | — |
+| L.P1 | canonical grammar export: `kiwari::canonical` drops every spelling a B-code refuses and renders `blue.lark` and `blue.gbnf`; today kiwari's tree-sitter `grammar.js` still accepts synonyms (`\|\|`, `∨`, `≡`) | done | — |
 | L.P2 | repair-census ratchet (the open item of HORIZON H9, which owns the census; this row is its ratchet, not a second owner): `REPAIR_CENSUS` in `blue-lang-check` `fixes.rs` (checked: present) lists rules without a full repair (53, per the review); the count may only fall | planned | — |
 | L.P3 | J11, the surface-mechanics share: the measurable form of "the vocabulary carries the meaning" | planned | — |
 | L.P4 | `def_hash` golden corpus across releases (extends HORIZON H3, code as content), and a domain-bump rule (the v1 domain string at `def_hash.rs:540` has no golden test) | done | — |

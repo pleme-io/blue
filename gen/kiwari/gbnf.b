@@ -77,7 +77,7 @@ def program(name, text)
   path
 end
 
-test "llama.cpp reads the GBNF and accepts a sampled corpus program, and blue reads it", {
+test "llama.cpp and blue both read the GBNF and accept a corpus program", {
   kind: :rendering
 }
   needs_blue(self_exe)

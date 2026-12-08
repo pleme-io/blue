@@ -61,11 +61,13 @@ use("burauza")
 use("chokkan")
 use("chozou")
 use("deeta", [:get_str])
+use("degrau", [:names])
 use("eigyou")
 use("fairu")
 use("fuuin")
 use("gaisou")
 use("gamen")
+use("genan", [:to_openapi])
 use("gitto")
 use("gurafu")
 use("hadome")
@@ -84,6 +86,7 @@ use("junjo", %i[is_sorted sort])
 use("junni")
 use("kaaneru")
 use("kakehashi")
+use("kakeibo", [:verdict?])
 use("kansuu", [:identity])
 use("kazu", %i[clamp near])
 use("keiyu", [:relay_env])
@@ -112,7 +115,9 @@ use("ran", [:take_ints])
 use("retsu", %i[contains size])
 use("ronri", [:every])
 use("sabi")
+use("saiban")
 use("saishikou")
+use("seikai", [:corpus])
 use("seikika", [:root])
 use("seimei", [:life_step])
 use("settei")
@@ -124,6 +129,7 @@ use("shomei", [:hash_message])
 # waive B0016: zenbu is the facade, and depending on it means depending on shuugou
 use("shuugou")
 use("shuusei")
+use("sodan", [:cost])
 use("suugaku")
 use("suugaku/gyouretsu", [:dot])
 use("suugaku/kumiawase", [:combinations])
@@ -197,6 +203,14 @@ test "every bidama in the distribution answers through this one import"
   assert gaisou::pair_key("B0002", "B0001") == "B0001|B0002"
   assert umu::value_or(umu::from_nil(nil), 7) == 7
   assert life_step([[0, 0], [0, 0]]) == [[0, 0], [0, 0]]
+  assert cost(sodan::core::usage(0, 0, 0), retsu::first(sodan::listed)) == 0
+  assert names(degrau::ladder([degrau::tier(:ergo, "m1", 100, 2)])) == [:ergo]
+  assert verdict?(:accepted) == true
+  assert saiban::core::value?(:pass) == true
+  assert size(
+    corpus([seikai::eval_task("b3:z", "p", "c", nil, :human)]).refusals
+  ) == 1
+  assert to_openapi(genan::spec("empty", [], []))[:paths] == {}
   assert to_hex(255) == "ff"
   assert age_s(3_600_000) == "1h0m"
   assert hash_message("") ==

@@ -1790,7 +1790,10 @@ def enqueue(ref, head)
     "#{head}:refs/heads/#{ticket_name(at, ref)}"
   )
   if status_of(pushed) != 0
-    say("no queue ticket: #{trim(stderr_of(pushed))}")
+    quit(
+      2,
+      "no queue ticket: #{trim(stderr_of(pushed))}; a land without a ticket is invisible to the queue, so it stops here rather than watch a place it does not hold"
+    )
   end
   at
 end
@@ -3425,6 +3428,59 @@ end}: another git shares the worktree; land from a worktree of its own"
   end
 end
 
+@doc """
+await_run: The CI run a pushed branch starts, polled while the grace holds
+(grace_ms), or "" when none did: CI is a fast path, never a dependency
+(LANDING 8), so a dark plane hands the land to the local drain instead of
+ending it a minute after the push. The decision is ci_dark_grace's, this is
+its clock.
+"""
+def await_run(ref, sha)
+  await_run_step(ref, sha, now_ms)
+end
+
+def await_run_step(ref, sha, since)
+  found = run_of(ref, sha)
+  if found != ""
+    found
+  elsif ci_dark_grace(now_ms - since, grace_ms) == :drain
+    ""
+  else
+    sleep(poll_seconds)
+    await_run_step(ref, sha, since)
+  end
+end
+
+@doc """
+local_drain: What a land does when CI never took its pushed branch (LANDING
+8): the plane is dark, so the suite runs where this land stands — the same
+pre-merge checks a direct land builds — and a green tree fast-forwards main
+here, with the ticket left as any landed run leaves it. A red check ends the
+land through check_before_push, and its ticket is reaped by the next lander
+(R2).
+"""
+def local_drain(a, ref)
+  say(
+    "no CI run took #{ref} inside the grace; draining locally, the plane is dark"
+  )
+  check_before_push(:pre_merge, nil)
+  fetch_main
+  pushed = exec_capture(*push_words([:pre_merge]))
+  if status_of(pushed) == 0
+    confirm_landed(ref, a[:home])
+    leave(
+      ref,
+      0,
+      "landed: CI is dark, the local drain's pre-merge checks are green and main holds #{ref}"
+    )
+  end
+  said = "#{stdout_of(pushed)}#{stderr_of(pushed)}"
+  quit(
+    1,
+    "the local drain's push did not reach main (#{trim(said)}); the tree's checks are green, so land again"
+  )
+end
+
 def follow(given, left, minutes)
   if not given[:home].nil?
     moved = moved_home(given[:home], ask(%w[symbolic-ref -q --short HEAD]))
@@ -3442,9 +3498,9 @@ def follow(given, left, minutes)
     end
   end
   sha = push_land(ref)
-  found = run_of(ref, sha)
+  found = await_run(ref, sha)
   if found == ""
-    quit(1, "no run appeared in a minute; gh run list --branch #{ref}")
+    local_drain(a, ref)
   end
   older = older_than(a, ref, found)
   if not older.nil?
@@ -3577,6 +3633,56 @@ def poll_seconds()
   else
     n
   end
+end
+
+@doc """
+ci_dark_grace: What a land that pushed its branch does after `waited_ms`
+without a CI run for it: wait while inside the grace, drain locally once it
+is past. CI is a fast path, never a dependency (LANDING 8): a dark plane
+runs the suite where this land stands, instead of quitting a minute after
+the push.
+
+    ci_dark_grace(60000, 600000) #=> :wait
+    ci_dark_grace(600000, 600000) #=> :drain
+    ci_dark_grace(600001, 600000) #=> :drain
+"""
+def ci_dark_grace(waited_ms, grace_ms)
+  if waited_ms < grace_ms
+    :wait
+  else
+    :drain
+  end
+end
+
+@doc """
+grace_of: The grace in ms a pushed branch waits for a CI run, from the
+BLUE_LAND_CI_GRACE minutes as given (10 by default, 0 drains at once); a
+value that is no count falls to the default too.
+
+    grace_of(nil) #=> 600000
+    grace_of("10") #=> 600000
+    grace_of("0") #=> 0
+    grace_of("-3") #=> 600000
+    grace_of("soon") #=> 600000
+"""
+def grace_of(given)
+  n = to_int(given or "10")
+  if n.nil? or n < 0
+    600_000
+  else
+    n * 60000
+  end
+end
+
+def grace_ms()
+  grace_of(getenv("BLUE_LAND_CI_GRACE"))
+end
+
+test "a dark plane drains locally at the grace boundary, not before"
+  assert ci_dark_grace(60000, 600_000) == :wait
+  assert ci_dark_grace(599_999, 600_000) == :wait
+  assert ci_dark_grace(600_000, 600_000) == :drain
+  assert ci_dark_grace(0, 0) == :drain
 end
 
 @doc """

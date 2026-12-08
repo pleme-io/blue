@@ -106,11 +106,38 @@ rests on a guess.
 Order: L4.1 and L4.2 first (no cache needed, the largest cut today), then L4.3
 with L4.4 (a cache is worth only the identities that hold), then L4.5 and L4.6.
 
+## 6b. L6: CI is a fast path, never a dependency (2026-12-08)
+
+Operator, 2026-12-08: *"cut the vestiges, stick to what's actually going on."*
+
+### Receipts (measured 2026-12-08)
+
+| Receipt | Cost |
+|---|---|
+| a six-bidama land (ded5f370) committed, believed queued, then sat 27h: no `land-*` ref existed on origin (the watcher died before `enqueue`, leaving no ticket, no lock, no log), and nothing anywhere reported the silence | a day of delivery lost to an invisible non-queue |
+| `follow`'s branch-push arm ended `quit(1, "no run appeared in a minute")` when CI never took the pushed branch — with Actions dark by default (PLEME_CI) and the runner plane degraded, a land that HAD enqueued and pushed would still die 60 s later | the queue could only ever drain through CI |
+| `enqueue` printed `no queue ticket` and continued, so a land whose ticket push failed watched a turn it did not hold | a second invisible-parking shape |
+
+### The cut
+
+| Change | Where | Quality |
+|---|---|---|
+| **L6.1 Local drain.** A pushed branch that no CI run takes within `BLUE_LAND_CI_GRACE` minutes (10 by default) drains locally: the land runs the same pre-merge checks a direct land builds, and a green tree fast-forwards main itself, leaving ticket and beats as any landed run does. A red check ends the land through `check_before_push`; its ticket is reaped by the next lander (R2). | `gen/land.b` (`ci_dark_grace`, `grace_of`, `await_run`, `local_drain`) | the same battery a direct land runs, judged by the same nix checks; CI remains the fast path when the plane is up |
+| **L6.2 Ticket-or-quit.** `enqueue` ends the land (exit 2) when its ticket push fails, instead of continuing without a place in the queue. | `gen/land.b` | a land is either visible in the queue or it stops loudly |
+| **L6.3 Queue-darkness visibility.** The drain says why it drained, in the log and on the terminal; the atalaia row this implies (a `land-*` ticket older than a bound with no beat and no run) belongs to the monitoring plane, not to this repo, and is specced there. | `gen/land.b`, monitoring plane (out of repo) | silence about the queue becomes a line a person reads |
+
+What is NOT cut: the one-writer law (R1 locks, `wait_turn`, batch proving),
+lock self-settling (L3), the reaping of stale tickets (R2), and the CI fast
+path itself when Actions is on and runners are healthy — batching and
+first-gates are worth their cost exactly then.
+
 ## 7. Tier ledger
 
 | Item | Tier |
 |---|---|
 | L2 | live (2c3ea8b0, `release-ref-mode: tag`): v0.0.193 is tagged at cafef4c8, a commit beside main that main does not contain; main's `[workspace.package].version` stays 0.0.192 and gained no release commit; crates.io serves 0.0.193. `gen/land.b` reads the workflow (`releases_beside_main?`) and turns `release_hold` off, so no land waits on a release run |
+| L6.1 | built 2026-12-08, not yet run on a dark plane: `ci_dark_grace`/`grace_of`/`await_run`/`local_drain` in `gen/land.b`, with the boundary test red on a mutant that drains before the grace; the enqueue refusal is unit-shaped (`ticket-or-quit`). The first land on a dark plane that reaches its grace is the live proof |
+| L6.2 | built 2026-12-08: `enqueue` quits (2) on a failed ticket push; a fixture with an unreachable remote is the next red run when the fixture harness grows one |
 | L4.1 | built 2026-11-30, not yet run on a land: `held_elsewhere` and `land_args` in `gen/proof.b`; the proof step of `ci.yml` passes the ref and `BLUE_LAND_SKIP_HELD`. Locks: a land skips exactly the held tests and main skips none (red when the skip reaches main or the off switch is ignored); each held test is still defined where its row says and its holder is still declared (red when the holder text changes). `cargo test -p blue-lang-pkg --test distribution -- --skip every_bidama_passes_its_own_tests` on cid: 14 passed, 1 filtered out, 46.8 s, where CI spent 3672 s on the 15. The first land measures the cut on a runner |
 | L4.2 | built 2026-11-30, not yet run on a land: `pleme-io/actions/flake-check-plan` (`run.b`, 13 tests: each heavy check gets a shard of its own, every check is dealt once and no shard is empty, the deal does not depend on order; three mutants each turn a test red), substrate `cargo-ci.yml` `flake-check-plan: weighted`, `gen/ci.b` renders it with 10 shards. Lands in that order: actions, substrate, blue |
 | L4.3 to L4.7 | DESIGN (6.3) |

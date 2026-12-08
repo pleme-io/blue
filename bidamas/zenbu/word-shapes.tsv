@@ -576,6 +576,7 @@
 179045b02566328e	kyohi::ok?	true
 179a006efc46ef9b	shomei::compress	false
 179b2551756e2050	shuusei::delete	false
+17a9781f46266e5f	seikai/flows/test_generation::generate_test	false
 17ad9db3851c668f	mokuroku::pkg_summary_row	false
 17ba77fb859b5b60	ongaku::note_name_for_key	false
 17be0c866b300132	kaaneru/erufu::phdr_layout	false
@@ -812,6 +813,7 @@
 21d6057aaeba77f9	kiwari::re_rep	false
 21daba564ce1767b	toriyose/danpen::hash	false
 21f0c51916c3acc6	heni::hn_test	false
+21f2d93c96ceec06	seikai/flows/test_generation::stub_ok	false
 21fe114851f04da5	yomi::pattern_binding_ahead	false
 21fef35b66d24f66	angou::no_factor_from	false
 2200b65c0f5a2f1e	mokuroku::graph_shrunk	false
@@ -2157,6 +2159,7 @@
 5a4b02e4347c4eeb	bunsho::with_text	false
 5a7d711c6a0df478	kiwari::alts_of	false
 5a837c1e14a1bba6	koubou/zumen::layers	false
+5a84992b87ca725b	seikai/flows/test_generation::prompt_for	false
 5a85318361c83ac5	eigyou/bougyo::broken_limit	false
 5a87ba92284b1f5a	kueri::lower_stage	false
 5a90a93ba2f367bc	yomi::interpolated	false
@@ -5578,6 +5581,7 @@ ea8fbfb9bd5a0804	hon::reference_text	false
 eaa892341d2397de	kuzushi::refusal_let	false
 eac34d1dea4ff2ea	isshou/raifusaikuru::problems	false
 eac887d29ba82bd6	yomi::record_fields	false
+eae67d5ac20b6e59	seikai/flows::test_generation_v1	false
 eaed8ffb5d2eb52a	hon::builtin_topics	false
 eaf316ec82ff6835	hadome::tighten	false
 eaf4e086db9a22b1	kaaneru/bpf::operand_of	false

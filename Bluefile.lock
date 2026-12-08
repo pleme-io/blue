@@ -1190,9 +1190,9 @@
     },
     "bidama-kyohi": {
       "url": "github:pleme-io/bidama-kyohi",
-      "rev": "e3c34d2ee48b2cec83dcd9795b047c66d861eb72",
-      "narHash": "sha256-EgO0tSEn3yRDeLnsqiL32Hf9p4ECCHDVHK6p7r8A/jo=",
-      "storePath": "/nix/store/14nq24d76vjsxri0s8b0x66v6pcbg1g3-source"
+      "rev": "7f87f6f437a4f13ab44aa073edfb4a2bb4968362",
+      "narHash": "sha256-EVhqMITNm1Oa4yA0E9UcAtFagSbJ0OIAPB1HYyfuzR0=",
+      "storePath": "/nix/store/d6944g3nx9mvm1lm3hxngzdhavcx9wqx-source"
     },
     "bidama-maakuappu": {
       "url": "github:pleme-io/bidama-maakuappu",

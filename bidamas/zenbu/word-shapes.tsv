@@ -1937,6 +1937,7 @@
 51e7ed7316ec0c32	tesuto::skip_for	false
 51fef8084c057e65	toriyose/danpen::root_problems	false
 521e391b4eab2891	eigyou/haibi::lines	false
+52202a47662eeffe	kyohi::or_raise	true
 522777daead217ce	yomi::rest_param	false
 5233c4d4ef0305a6	koubou/kakou::tray	false
 523cd67d0f98aee2	kiwari::py_re	false

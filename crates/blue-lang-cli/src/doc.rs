@@ -1,4 +1,4 @@
-//! `blue doc`: the blue program `blue/doc.b`, compiled into this binary, and
+//! `blue doc`: the blue program `zenbu/cli/doc.b` of the distribution, and
 //! the two things it asks of the binary that are not blue's to read.
 //!
 //! The program's own imports (mokuroku, which reads every bidama's
@@ -19,9 +19,6 @@
 use blue_lang_syntax::{Atom, Sexp};
 
 include!(concat!(env!("OUT_DIR"), "/rows.rs"));
-
-/// The program.
-pub const PROGRAM: &str = include_str!("../blue/doc.b");
 
 #[derive(serde::Serialize)]
 struct RowJson {

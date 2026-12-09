@@ -8,8 +8,6 @@ use blue_lang_runtime::uses::{Entry, ResolvedProgram};
 use blue_lang_runtime::word_shapes::{rows, standing, Standing};
 use serde_json::{json, Value as Json};
 
-pub const PROGRAM: &str = include_str!("../blue/arika.b");
-
 pub const REPO: &str = "blue";
 
 #[derive(clap::Subcommand)]
@@ -982,7 +980,7 @@ fn apply_edit(text: &str, edit: &Json) -> Option<String> {
 }
 
 fn render(args: Vec<String>) -> Result<ExitCode, String> {
-    crate::embedded("arika.b", PROGRAM, args)
+    crate::embedded("arika.b", args)
         .map(|_| ExitCode::SUCCESS)
         .map_err(|e| e.to_string())
 }

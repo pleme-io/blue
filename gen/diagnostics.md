@@ -81,7 +81,7 @@ relations
 
 `blue census --reuse [ROOT]` counts copies per package, against the hadome
 baseline `ROOT/reuse.baseline` (`--baseline FILE` to name another). The tool
-is `crates/blue-lang-cli/blue/reuse.b`, compiled into the binary.
+is `bidamas/zenbu/cli/reuse.b`, read from the distribution.
 
 A copy is a definition of 12 or more nodes (`Near::DEFAULT.min_size`) whose
 `shape_hash` is another package's or file's. A row is `reuse-copy: SCOPE N`:

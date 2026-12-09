@@ -33,8 +33,20 @@ fn main() {
     let mut out = String::from("pub const COMPILED: &[Package] = &[\n");
     let mut live = None;
     let mut shapes = None;
+    let mut programs = Vec::new();
     if embedding {
-        (live, shapes) = embed(&mut out, &sources);
+        (live, shapes, programs) = embed(&mut out, &sources);
+    }
+    out.push_str("];\npub const PROGRAMS: &[(&str, &str)] = &[\n");
+    for f in programs {
+        println!("cargo:rerun-if-changed={}", f.display());
+        writeln!(
+            out,
+            "    ({:?}, include_str!({:?})),",
+            f.file_name().unwrap().to_string_lossy(),
+            f.display().to_string()
+        )
+        .unwrap();
     }
     out.push_str("];\n");
     let shapes = shapes.map_or_else(
@@ -84,7 +96,7 @@ fn locked_sources() -> Vec<String> {
 /// One table row per package of the checkout's `bidamas/` and of each pinned
 /// source root, or, for a dev build, none and the path the rows are read
 /// from when it runs.
-fn embed(out: &mut String, sources: &[String]) -> (Option<String>, Option<PathBuf>) {
+fn embed(out: &mut String, sources: &[String]) -> (Option<String>, Option<PathBuf>, Vec<PathBuf>) {
     let manifest = PathBuf::from(
         std::env::var_os("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR"),
     );
@@ -102,7 +114,7 @@ fn embed(out: &mut String, sources: &[String]) -> (Option<String>, Option<PathBu
         });
     if std::env::var("PROFILE").as_deref() == Ok("debug") {
         let root = root.canonicalize().unwrap_or(root);
-        return (Some(root.display().to_string()), None);
+        return (Some(root.display().to_string()), None, Vec::new());
     }
     println!("cargo:rerun-if-changed={}", root.display());
     let shapes = std::iter::once(root.clone())
@@ -113,6 +125,10 @@ fn embed(out: &mut String, sources: &[String]) -> (Option<String>, Option<PathBu
     if let Some(f) = &shapes {
         println!("cargo:rerun-if-changed={}", f.display());
     }
+    let programs = embed_rows::programs(&root)
+        .into_iter()
+        .map(|f| f.canonicalize().unwrap_or(f))
+        .collect();
     let mut rows: Vec<_> = std::iter::once(root)
         .chain(sources.iter().map(PathBuf::from))
         .flat_map(|r| embed_rows::rows(&r))
@@ -138,5 +154,5 @@ fn embed(out: &mut String, sources: &[String]) -> (Option<String>, Option<PathBu
         }
         out.push_str("    ]),\n");
     }
-    (None, shapes)
+    (None, shapes, programs)
 }

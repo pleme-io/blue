@@ -738,7 +738,7 @@ Each wave lists defaults in the order their gain is known. Each default meets
   bound holds). `--accept` writes the line into the nearest Bluefile and
   locks it; a Bluefile that already declares bounds is its author's, since a
   proposal never widens one, and nothing is written without `--accept`. The
-  verb is blue (`crates/blue-lang-cli/blue/bounds.b`), run through one
+  verb is blue (`bidamas/zenbu/cli/bounds.b`), run through one
   `embedded` door the `doc`, `verbs` and `reuse` verbs now share where each
   had its own copy. On `slow(3_000_000)`: 21,000,022 steps and 1,740,411,944
   bytes, proposed `bounds({steps: 1_000_000_000, alloc_bytes: 100_000_000_000})`.

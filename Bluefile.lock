@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:14648a259c41e686fbce83486c34e18dfbe3b73d8234eeee07eba883b8eaac4d",
+  "bluefile_b3": "b3:5274ca5e94fae430ee5cb6deb95ef9ec56f2aa5e03d02822252bb9fe75910916",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -564,6 +564,14 @@
         "file": "gen/release.b",
         "stage": "push"
       },
+      "rust-lines": {
+        "file": "gen/rust-lines.b",
+        "inputs": [
+          "crates",
+          "gen/rust-lines.baseline"
+        ],
+        "stage": "ci"
+      },
       "split": {
         "file": "gen/split.b",
         "stage": "push"
@@ -619,7 +627,7 @@
         "output": "docs/arika-tools.json",
         "program": "gen/arika-tools.b",
         "inputs": [
-          "crates/blue-lang-cli/blue/arika.b"
+          "bidamas/zenbu/cli/arika.b"
         ]
       },
       "auto-release": {
@@ -781,7 +789,6 @@
           "Bluefile.lock",
           "bench",
           "bidamas",
-          "crates/blue-lang-cli/blue",
           "examples",
           "gen",
           "kernel",

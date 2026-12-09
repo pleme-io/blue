@@ -8,7 +8,7 @@ summary: "arika, blue's word search, Phases 1 and 2 built for blue's own tree an
 **Tier (2026-11-09): Phases 1 and 2 BUILT for blue's own tree; Phase 3's CLI
 and Phase 5's MCP door BUILT in process; the rest DESIGN.** Phase 1 is
 `crates/blue-lang-cli/src/arika.rs` (the facts, from the engine) and the
-embedded `crates/blue-lang-cli/blue/arika.b` (ranking and every answer's
+distribution's `bidamas/zenbu/cli/arika.b` (ranking and every answer's
 text), locked by `crates/blue-lang-cli/tests/arika.rs`. Phase 2 adds the
 per-definition producer `crates/blue-lang-mondou/src/facts.rs`, `blue arika
 emit`, the RFC 9162 words `shomei::ct_*`, the committed header
@@ -269,7 +269,7 @@ These are recorded in [`ROADMAP.md`](ROADMAP.md) § Rulings.
 | skills | `blackmatter-pleme/skills/bidama` (step 1), `blackmatter-pleme/skills/arika` (maintenance) | advisory |
 | org pointer | `blackmatter-pleme/docs/pleme-io-CLAUDE.md` HOUSE STYLE "Find before you write blue" | advisory |
 | repo declaration | `pangea-architectures/workspaces/pleme-io-opensource/org.yaml` | declared, not applied |
-| CLI + rule | `crates/blue-lang-cli/src/arika.rs`, `crates/blue-lang-cli/blue/arika.b`; B0070's explanation names arika | built |
+| CLI + rule | `crates/blue-lang-cli/src/arika.rs`, `bidamas/zenbu/cli/arika.b`; B0070's explanation names arika | built |
 | PreToolUse hook | `blackmatter-pleme/module/default.nix`, `blue arika like --hook` on `Edit\|Write\|MultiEdit` | built |
 | full text + MCP | `bidamas/junni`, `bidamas/eigyou/kyuuji` (`mcp_*`), `TOOLS` in `arika.b`, `docs/arika-tools.json`, `gen/arika-tools.b` | built (2026-11-09) |
 | still to come | `mcpServers.arika` (Phase 5), engenho release in `nix/nodes/ryn` (Phase 5) | — |
@@ -287,8 +287,8 @@ One row for each phase.
 |---|---|---|
 | Phase 1: `blue arika like` and `word`, the PreToolUse hook | ✅ built | `crates/blue-lang-cli/tests/arika.rs`, `arika_and_b0070_name_the_same_word_g4` (G4). |
 | Phase 2: the emitter, the Merkle words, `SNAPSHOT.json` | ⏳ in progress | Built for blue's own tree: `blue arika emit`, `crates/blue-lang-mondou/src/facts.rs`, `bidamas/SNAPSHOT.json` (`generate("arika-snapshot")`), `run("arika-facts")`, test `every_definition_is_one_leaf_with_its_facts_g2` (G2). The header's `shape_root` is a tameshi sparse Merkle root keyed by shape hash, each value the hash of that shape's words (HORIZON H3 rung 5). Missing: an `arika` output in `mkBidama` and `blue.lib.project` for other projects, and mokuroku reading the facts. |
-| Phase 3: Parquet, `find`, `uses`, `changed`, `groups`, T3 witnesses | ⏳ in progress | Built in process over the facts: `find` (BM25, `bidamas/junni`), `get`, `uses`, `groups`, `changed`, `golden` and `ask` in `crates/blue-lang-cli/blue/arika.b`; test `the_golden_questions_keep_their_top_hit_g5` (G5) over 22 questions in `crates/blue-lang-cli/tests/arika_golden.tsv`. Missing: the Parquet plane through kueri, T3 witnesses, the compression rank, CATALOG.md from the facts, G7, and about 50 golden questions. |
+| Phase 3: Parquet, `find`, `uses`, `changed`, `groups`, T3 witnesses | ⏳ in progress | Built in process over the facts: `find` (BM25, `bidamas/junni`), `get`, `uses`, `groups`, `changed`, `golden` and `ask` in `bidamas/zenbu/cli/arika.b`; test `the_golden_questions_keep_their_top_hit_g5` (G5) over 22 questions in `crates/blue-lang-cli/tests/arika_golden.tsv`. Missing: the Parquet plane through kueri, T3 witnesses, the compression rank, CATALOG.md from the facts, G7, and about 50 golden questions. |
 | Phase 4: codesearch indexes `.b` | ❌ not built | The exit is a `.b` chunk from `semantic_search`. |
-| Phase 5: the GraphQL and MCP service | ⏳ in progress | Built in process: `mcp_answer` and `mcp_handler` in `bidamas/eigyou/kyuuji`, `TOOLS` in `crates/blue-lang-cli/blue/arika.b`, `blue arika tools`, `mcp` and `serve`; `docs/arika-tools.json` (`generate("arika-tools")`, G8); test `the_mcp_door_lists_the_rendered_tools_and_answers_a_call_as_the_cli_does`. Missing: `blue_word_like` as a tool, GraphQL, T6, the reload vigy (G9), the release on ryn and `mcpServers.arika`. The exit is a fresh session that lists `blue_word_*` and answers the golden set with the CLI's bytes. |
+| Phase 5: the GraphQL and MCP service | ⏳ in progress | Built in process: `mcp_answer` and `mcp_handler` in `bidamas/eigyou/kyuuji`, `TOOLS` in `bidamas/zenbu/cli/arika.b`, `blue arika tools`, `mcp` and `serve`; `docs/arika-tools.json` (`generate("arika-tools")`, G8); test `the_mcp_door_lists_the_rendered_tools_and_answers_a_call_as_the_cli_does`. Missing: `blue_word_like` as a tool, GraphQL, T6, the reload vigy (G9), the release on ryn and `mcpServers.arika`. The exit is a fresh session that lists `blue_word_*` and answers the golden set with the CLI's bytes. |
 | Phase 6: federation over consumer repos | ❌ not built | The exit is one query over blue and at least 3 consumer repos. |
 | Phase 7: T4 canonical forms | ❌ not built | The exit is near groups that collapse with 0 false merges on the golden set. |

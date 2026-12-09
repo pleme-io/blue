@@ -65,17 +65,6 @@
 
 mod arika;
 mod census;
-
-/// `blue migrate`'s program: blue, over builtins only.
-const MIGRATE: &str = include_str!("../blue/migrate.b");
-
-const VERBS: &str = include_str!("../blue/verbs.b");
-const REUSE: &str = include_str!("../blue/reuse.b");
-const BOUNDS: &str = include_str!("../blue/bounds.b");
-const MEMORY: &str = include_str!("../blue/memory.b");
-const STATUS: &str = include_str!("../blue/status.b");
-
-const NATURALIZE: &str = include_str!("../blue/naturalize.b");
 mod config;
 mod cost;
 mod crash;
@@ -367,8 +356,7 @@ enum Cmd {
     /// Make every reference each FILE makes to another bidama's definition
     /// explicit (`use("retsu", [:first])`, and the bidama's `needs`), keeping
     /// a file only when its resolved tree is proven unchanged. The tool is
-    /// the blue program `crates/blue-lang-cli/blue/migrate.b`, compiled into
-    /// this binary.
+    /// the blue program `zenbu/cli/migrate.b` of the distribution.
     Migrate {
         /// FILE... to make explicit, or `--strip PREFIX BIDAMA CALLER...` to
         /// strip a bidama's hand-made prefix and rewrite its callers.
@@ -381,13 +369,12 @@ enum Cmd {
     /// body agrees with every row. TARGET is `FILE.rs[::name]` (a module,
     /// compiled with rustc) or `CRATE_DIR[::module::name]` (a path
     /// dependency, built with cargo). The tool is the blue program
-    /// `crates/blue-lang-cli/blue/naturalize.b`, compiled into this binary.
+    /// `zenbu/cli/naturalize.b` of the distribution.
     Naturalize { target: String, dir: PathBuf },
     /// What NAME is: its signature, doc line, namespace, tier and an example,
     /// for a builtin, `pkg::name`, or a bare name across the builtins and
     /// every bidama on BLUE_PATH; a bidama's name lists the package. The
-    /// tool is the blue program `crates/blue-lang-cli/blue/doc.b`, compiled
-    /// into this binary.
+    /// tool is the blue program `zenbu/cli/doc.b` of the distribution.
     Doc {
         #[arg(required_unless_present = "rows")]
         name: Option<String>,
@@ -412,7 +399,7 @@ enum Cmd {
     /// TSVs into its row files, `export` them back to TSV (the only writer of
     /// TSV), `check` its gates against the recorded baseline, `findings` of a
     /// TSV directory. The tool is the blue program
-    /// `crates/blue-lang-cli/blue/verbs.b`, compiled into this binary.
+    /// `zenbu/cli/verbs.b` of the distribution.
     Verbs {
         #[arg(required = true, trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
@@ -427,7 +414,7 @@ enum Cmd {
     /// `bounds({steps:, alloc_bytes:})` at ten times each. `--accept` writes
     /// the proposal into the project's Bluefile and locks it; nothing is
     /// written without it. The tool is the blue program
-    /// `crates/blue-lang-cli/blue/bounds.b`, compiled into this binary.
+    /// `zenbu/cli/bounds.b` of the distribution.
     Bounds {
         #[arg(required = true, trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
@@ -441,8 +428,7 @@ enum Cmd {
     /// JSON object. The exit status is the verdict: failure when a rendering
     /// is stale, missing or failed, the lock is stale or leaves a source
     /// unpinned or stray, a check finding is an error, or a test fails. The
-    /// tool is the blue program `crates/blue-lang-cli/blue/status.b`,
-    /// compiled into this binary.
+    /// tool is the blue program `zenbu/cli/status.b` of the distribution.
     Status {
         #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
@@ -928,6 +914,8 @@ enum CliError {
     Pkg(String),
     #[error("{0}")]
     Usage(String),
+    #[error("the program {name} is in no root of the load path [{searched}] and none is compiled in: run the wrapped blue, which sets BLUE_DIST, or set BLUE_PATH to a root that holds {name}")]
+    Program { name: String, searched: String },
     /// blue compiles only canonical source; `blue_lang_pkg::canonical`.
     #[error("{0}")]
     Refused(#[from] blue_lang_pkg::canonical::Refusal),
@@ -1475,10 +1463,11 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
 
         Cmd::Migrate { files } => {
             blue_lang_runtime::sys::set_program_args(files);
+            let (path, _, text) = program("migrate.b");
             pipeline::run_in_surface(
                 uses::Entry {
-                    path: Some(Path::new("crates/blue-lang-cli/blue/migrate.b")),
-                    text: MIGRATE,
+                    path: Some(Path::new(&path)),
+                    text: &text?,
                 },
                 blue_lang_runtime::inputs::Inputs::new(),
                 &uses::NoLoader,
@@ -1489,7 +1478,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
 
         Cmd::Naturalize { target, dir } => {
             let args = vec![target, dir.display().to_string()];
-            embedded("naturalize.b", NATURALIZE, args).map(|_| ExitCode::SUCCESS)
+            embedded("naturalize.b", args).map(|_| ExitCode::SUCCESS)
         }
 
         Cmd::Doc {
@@ -1533,12 +1522,12 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             if json {
                 args.push("--json".into());
             }
-            embedded("doc.b", doc::PROGRAM, args)
+            embedded("doc.b", args)
         }
 
-        Cmd::Verbs { args } => embedded("verbs.b", VERBS, args),
-        Cmd::Bounds { args } => embedded("bounds.b", BOUNDS, args),
-        Cmd::Status { args } => embedded("status.b", STATUS, args),
+        Cmd::Verbs { args } => embedded("verbs.b", args),
+        Cmd::Bounds { args } => embedded("bounds.b", args),
+        Cmd::Status { args } => embedded("status.b", args),
 
         Cmd::Cost { file } => {
             let src = std::fs::read_to_string(&file)
@@ -1641,7 +1630,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
                 args.push("--receipt".to_string());
                 args.push(why);
             }
-            embedded("reuse.b", REUSE, args)
+            embedded("reuse.b", args)
         }
 
         Cmd::Census { root, findings, .. } => {
@@ -1737,7 +1726,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
                 if hints {
                     args.push("--hints".to_owned());
                 }
-                return embedded("memory.b", MEMORY, args);
+                return embedded("memory.b", args);
             }
             if list {
                 for r in blue_lang_check::RULES {
@@ -2944,23 +2933,49 @@ fn resolve_surface() -> Result<Option<blue_lang_syntax::yakugo::Yakugo>, String>
     Ok(None)
 }
 
-/// Run the blue program `name` of `crates/blue-lang-cli/blue`, compiled into
-/// this binary as `text`, on `args`: the exit fails when it answers `false`.
-fn embedded(name: &str, text: &str, args: Vec<String>) -> Result<ExitCode, CliError> {
+fn program(
+    name: &str,
+) -> (
+    String,
+    blue_lang_pkg::load_path::LoadPath,
+    Result<String, CliError>,
+) {
+    let path = format!("bidamas/{}/{name}", blue_lang_pkg::embed_rows::PROGRAMS);
+    let lp = blue_lang_pkg::load_path::Environment::from_env().load_path(
+        std::env::current_dir()
+            .ok()
+            .map(|cwd| cwd.join(&path))
+            .as_deref(),
+    );
+    let text = lp
+        .roots()
+        .iter()
+        .find_map(|r| {
+            std::fs::read_to_string(r.join(blue_lang_pkg::embed_rows::PROGRAMS).join(name)).ok()
+        })
+        .or_else(|| blue_lang_pkg::embedded::program(name))
+        .ok_or_else(|| CliError::Program {
+            name: format!("{}/{name}", blue_lang_pkg::embed_rows::PROGRAMS),
+            searched: lp
+                .roots()
+                .iter()
+                .map(|r| r.display().to_string())
+                .collect::<Vec<_>>()
+                .join(", "),
+        });
+    (path, lp, text)
+}
+
+fn embedded(name: &str, args: Vec<String>) -> Result<ExitCode, CliError> {
     blue_lang_runtime::sys::set_program_args(args);
-    let path = format!("{}{name}", "crates/blue-lang-cli/blue/");
+    let (path, lp, text) = program(name);
     let out = pipeline::run_in_surface(
         uses::Entry {
             path: Some(Path::new(&path)),
-            text,
+            text: &text?,
         },
         blue_lang_runtime::inputs::Inputs::new(),
-        &blue_lang_pkg::load_path::Environment::from_env().load_path(
-            std::env::current_dir()
-                .ok()
-                .map(|cwd| cwd.join(&path))
-                .as_deref(),
-        ),
+        &lp,
         None,
     )?;
     Ok(exit(!matches!(

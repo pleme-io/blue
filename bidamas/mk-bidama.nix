@@ -423,7 +423,7 @@ rec {
   #
   # The general shape behind every committed artifact blue produces: the
   # catalogue, and Rust that blue writes for its own crates through the `sabi`
-  # bidama (`crates/blue-lang-syntax/gen/kigou.b`). "We write bluelang, we
+  # bidama (`gen/kigou.b`). "We write bluelang, we
   # leverage nix": the program is blue, and nix runs it, caches it, and gates it.
   # `root`, when given, is a directory of the project paths the program
   # declared it reads (the Bluefile's `generate(…, inputs)`), exported as

@@ -6,8 +6,6 @@ use blue_lang_check::relations::{CANDIDATES, KINDS, RELATIONS};
 use blue_lang_check::RULES;
 use serde_json::{json, Value as Json};
 
-pub const PROGRAM: &str = include_str!("../blue/discover.b");
-
 #[derive(clap::Subcommand)]
 pub enum ObligationsCmd {
     #[command(
@@ -148,7 +146,7 @@ fn lines(rows: &[Json]) -> String {
 }
 
 fn miner(args: Vec<String>) -> Result<ExitCode, String> {
-    crate::embedded("discover.b", PROGRAM, args).map_err(|e| e.to_string())
+    crate::embedded("discover.b", args).map_err(|e| e.to_string())
 }
 
 pub fn run(cmd: ObligationsCmd) -> Result<ExitCode, String> {

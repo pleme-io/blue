@@ -8,7 +8,7 @@ use("yomi", [:operator_aliases])
 # The character tables of blue-lang-syntax's `kigou` module, authored in blue.
 #
 # This file is the source of truth for OPERATOR_ALIASES and WELCOME. Running it
-# renders them into ../src/kigou/tables.rs through `sabi`, and the
+# renders them into crates/blue-lang-syntax/src/kigou/tables.rs through `sabi`, and the
 # `kigou-tables-fresh` check in blue's flake fails when the committed Rust no
 # longer matches what this file produces. To change a table: edit a row here,
 # then regenerate:

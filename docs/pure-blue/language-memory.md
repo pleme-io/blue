@@ -62,7 +62,7 @@ fleet change.
 - **Change.** The cell is `Value::Foreign(Arc<Cell>)` registered from `blue-lang-runtime`, so no
   tatara publish is needed yet (precedent: blue overrides `append`, `stdlib.rs:557`). `B0102`
   becomes an error at ratchet 0 (`Rule::active`, `rules.rs:109`), and its fix names `cell`. A
-  `blue migrate` rule (`crates/blue-lang-cli/blue/migrate.b`) rewrites
+  `blue migrate` rule (`bidamas/zenbu/cli/migrate.b`) rewrites
   `while(c, set!(acc, f(acc)))` to recursion or `reduce`, and the sink pattern to a cell. The
   runtime's own `while`/`letrec` lowering stops using `set!`.
 - **First commit.** `cell`/`cell_get`/`cell_put` with rows in `spec/rows/cells.b` on walker and VM.

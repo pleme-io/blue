@@ -49,7 +49,8 @@ also fuses, folds and indexes when the program allows it. Stage costs are in
 | hook on stage0 | a push or `git land` starts no core build | ✅ `.githooks/blue`, lock `hooks-on-check-blue` |
 | core-inputs | a `.b` file, a pin or a generated table outside `crates/` never enters the core | ✅ `flake.nix` `core-inputs` |
 | stage0 for bidama repos | a bidama's checks never build blue's Rust | ✅ `nix/project.nix`, `nix/ship-tier.json` `checks.project`, lock `project-checks-on-stage0` |
-| CLI programs out of the core | an edit to `blue status` and its kin builds no Rust | ⏳ branch `cli/programs-to-distribution` |
+| CLI programs out of the core | an edit to `blue status` and its kin builds no Rust | ✅ `bidamas/zenbu/cli/`, lock `core-inputs` (red on any `.b` under `crates/`) |
+| Rust-lines ratchet | the core only shrinks: a rise fails, a fall over 100 lines is banked | ✅ `checks.rust-lines`, `blue gen/rust-lines.b record` |
 | interface cutoff | a body edit that keeps a typed interface re-checks one file and stops | ❌ [BUILD-ASSURANCE.md](BUILD-ASSURANCE.md) §2a |
 
 Rules: [agents.md](agents.md), "Blue builds blue".

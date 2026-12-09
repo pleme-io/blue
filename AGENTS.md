@@ -69,6 +69,7 @@ These commands come from the Bluefile. Run them from the repository root.
 | `blue test gen/purity.b` | `checks.purity-ledger` |
 | `blue test gen/regen_test.b` | `checks.regen-untracked` |
 | `blue test gen/release.b` | `checks.release` |
+| `blue test gen/rust-lines.b` | `checks.rust-lines` |
 | `blue test gen/split.b` | `checks.split` |
 | `blue test gen/test-beside.b` | `checks.test-beside-judge` |
 | `blue test gen/verb-graph.b` | `checks.verb-graph` |
@@ -352,7 +353,7 @@ blueshift dial (cost per definition, max context is max speed): [COMPILATION.md]
 The repository's pure-blue checks run on a pinned released blue (stage0, flake input
 `blue-stage0`), never on this tree's Rust core: a Rust change does not rebuild them, and a
 `.b`-only change builds no Rust. New behaviour goes in blue, not Rust; the Rust core only
-shrinks. Each step is a switch with head as the other value, never a deletion:
+shrinks (`checks.rust-lines`). Each step is a switch with head as the other value, never a deletion:
 
 | Switch | Default | Other |
 |---|---|---|

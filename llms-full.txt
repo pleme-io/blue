@@ -3704,7 +3704,7 @@ prints the violation, the coordinate, the hold, the exit and the mailbox
 (`--json`); `blue crash bisect` delta-debugs the messages the process took
 against deterministic replay and writes the reduced trace under its own
 hash; `blue crash immunize` writes a test beside the target
-(`crates/blue-lang-cli/blue/crash.b`, `write_program`) that spawns it, sends
+(`bidamas/zenbu/cli/crash.b`, `write_program`) that spawns it, sends
 it the bisected messages and asserts it took them, declaring `satisfies:
 [:nist_ir_4]`. The test is red on the crashed code and green once it is
 fixed, under the hold it prints (`blue test --allow none FILE`): a test
@@ -4464,7 +4464,7 @@ blueshift dial (cost per definition, max context is max speed): [COMPILATION.md]
 The repository's pure-blue checks run on a pinned released blue (stage0, flake input
 `blue-stage0`), never on this tree's Rust core: a Rust change does not rebuild them, and a
 `.b`-only change builds no Rust. New behaviour goes in blue, not Rust; the Rust core only
-shrinks. Each step is a switch with head as the other value, never a deletion:
+shrinks (`checks.rust-lines`). Each step is a switch with head as the other value, never a deletion:
 
 | Switch | Default | Other |
 |---|---|---|
@@ -4815,7 +4815,7 @@ another bidama's definition only qualified (`kueri::join`) or listed
 (`use("retsu", [:first])`); a name reached because something else loaded it
 is B0012. Prefixing a bidama's definitions (`q_join`) is B0013/B0014, with
 `blue migrate --strip` as the fix; `blue migrate FILE` makes a file's
-references explicit. Both are blue (`crates/blue-lang-cli/blue/migrate.b`),
+references explicit. Both are blue (`bidamas/zenbu/cli/migrate.b`),
 and both keep a file only when its resolved tree proves unchanged (`blue ast
 --resolved --json`) — a text replace cannot see a local that would capture a
 renamed call, and the proof did. `mkBidama` runs the check stage, so a
@@ -4847,8 +4847,8 @@ bidama that does not check does not build.
 | embedding blue in a Rust program: `#[host]` turns an impl block into host functions, `Program` loads `.b` and makes typed calls; the one dependency a Rust host takes | `blue-lang-host`, `blue-lang-host-macros` |
 | every subcommand; `BlueConfig` (the five typed bounds) | `blue-lang-cli` |
 | project check rules written in blue: the Bluefile's `rule` word, the ABI and frame (`project_rules` in `blue-lang-runtime`), the pass `blue check` runs (`project_rules` in `blue-lang-pkg`), codes and waivers (`blue-lang-check::project`) | `blue-lang-check`, `-runtime`, `-pkg` |
-| the verb graph: row files (`space`, `verb`, `edge`, `vocab`, `lateral`) read as data, never run; gates G1, G2, G4, G7, G9 and their hadome baseline (`graph.baseline`); TSV import and export; `blue verbs` (`blue-lang-cli/blue/verbs.b`) and `checks.verb-graph` (`gen/verb-graph.b`) | `mokuroku` (`bidamas/mokuroku/graph/`), `blue-lang-cli` |
-| `blue doc`: a blue program (`blue-lang-cli/blue/doc.b`) over mokuroku | `blue-lang-cli` |
+| the verb graph: row files (`space`, `verb`, `edge`, `vocab`, `lateral`) read as data, never run; gates G1, G2, G4, G7, G9 and their hadome baseline (`graph.baseline`); TSV import and export; `blue verbs` (`bidamas/zenbu/cli/verbs.b`) and `checks.verb-graph` (`gen/verb-graph.b`) | `mokuroku` (`bidamas/mokuroku/graph/`), `blue-lang-cli` |
+| `blue doc`: a blue program (`bidamas/zenbu/cli/doc.b`) over mokuroku | `blue-lang-cli` |
 
 ## Rules this repo has learned the hard way
 

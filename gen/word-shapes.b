@@ -69,6 +69,17 @@ def facts_under(root)
   map(json_read, filter((l) -> l != "", split(stdout_of(r), line_break)))
 end
 
+PROGRAMS = "%root:zenbu/cli/"
+
+@doc """
+words: the facts that are words of the distribution: a definition of a program blue's own verbs run (zenbu/cli) is no word.
+
+    words([{"scope" => "%root:zenbu/cli/status.b", "name" => "b_files"}, {"scope" => "kazu", "name" => "sum"}]) #=> [{"scope" => "kazu", "name" => "sum"}]
+"""
+def words(facts)
+  filter((f) -> not starts_with?(f["scope"], PROGRAMS), facts)
+end
+
 def rendered(rows)
   join(map((r) -> "#{r[0]}\t#{r[1]}\t#{r[2]}#{line_break}", rows), "")
 end
@@ -83,7 +94,7 @@ def main()
     getenv("GEN_OUT", "bidamas/zenbu/word-shapes.tsv"),
     rendered(
       rows_of(
-        flat_map(roots, facts_under),
+        words(flat_map(roots, facts_under)),
         foundation_of(flat_map(roots, locks_under))
       )
     )

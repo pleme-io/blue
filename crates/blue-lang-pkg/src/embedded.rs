@@ -51,6 +51,20 @@ pub fn word_shapes() -> Option<String> {
     }
 }
 
+#[must_use]
+pub fn program(name: &str) -> Option<String> {
+    match LIVE {
+        Some(root) => {
+            std::fs::read_to_string(Path::new(root).join(crate::embed_rows::PROGRAMS).join(name))
+                .ok()
+        }
+        None => PROGRAMS
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map(|(_, t)| (*t).to_owned()),
+    }
+}
+
 pub fn install_word_shapes() {
     blue_lang_runtime::word_shapes::provide(word_shapes);
 }

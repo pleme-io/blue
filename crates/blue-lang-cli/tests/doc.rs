@@ -113,7 +113,7 @@ fn every_example_of_the_doc_program_holds() {
         .env("BLUE_PATH", blue_lang_pkg::load_path::blue_path_of(&repo()))
         .env("BLUE_TEST_CACHE", "off")
         .current_dir(repo())
-        .args(["test", "crates/blue-lang-cli/blue/doc.b"])
+        .args(["test", "bidamas/zenbu/cli/doc.b"])
         .output()
         .expect("spawn");
     let out = String::from_utf8_lossy(&o.stdout);

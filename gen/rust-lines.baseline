@@ -1,0 +1,2 @@
+# receipt: first-measure: every line of crates/*/src/**/*.rs after the CLI's eleven blue programs left crates/blue-lang-cli/blue for bidamas/zenbu/cli
+rust-lines: crates 158893

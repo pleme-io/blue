@@ -154,7 +154,7 @@ generate(
   "arika-tools",
   "docs/arika-tools.json",
   "gen/arika-tools.b",
-  ["crates/blue-lang-cli/blue/arika.b"]
+  ["bidamas/zenbu/cli/arika.b"]
 )
 
 # blue's one grammar spec (bidamas/kiwari) and everything emitted from it: the
@@ -371,7 +371,6 @@ generate(
     Bluefile.lock
     bench
     bidamas
-    crates/blue-lang-cli/blue
     examples
     gen
     kernel
@@ -577,6 +576,13 @@ check(
   "purity-ledger",
   "gen/purity.b",
   %w[crates gen/purity.baseline Bluefile.lock],
+  {stage: :ci}
+)
+
+check(
+  "rust-lines",
+  "gen/rust-lines.b",
+  %w[crates gen/rust-lines.baseline],
   {stage: :ci}
 )
 

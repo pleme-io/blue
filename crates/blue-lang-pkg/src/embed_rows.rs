@@ -34,6 +34,22 @@ pub fn rows(root: &Path) -> Vec<Row> {
     out
 }
 
+pub const PROGRAMS: &str = "zenbu/cli";
+
+#[must_use]
+pub fn programs(root: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<PathBuf> = std::fs::read_dir(root.join(PROGRAMS))
+        .map(|d| {
+            d.filter_map(Result::ok)
+                .map(|e| e.path())
+                .filter(|f| f.extension().is_some_and(|x| x == "b"))
+                .collect()
+        })
+        .unwrap_or_default();
+    files.sort();
+    files
+}
+
 /// The label a file is served under in `level`.
 #[must_use]
 pub fn label(level: &str, file: &Path) -> String {

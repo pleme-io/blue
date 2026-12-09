@@ -206,6 +206,33 @@ fn a_bidama_off_the_path_is_refused_with_the_bluefile_line_that_fixes_it() {
 }
 
 #[test]
+fn a_verb_runs_its_program_from_the_load_path_before_the_compiled_in_one() {
+    let root = tree(
+        "program",
+        &[
+            (
+                "dist/zenbu/cli/status.b",
+                "write_stdout(\"FROM-ROOT\\n\")\n",
+            ),
+            ("work/.keep", ""),
+        ],
+    );
+    let o = blue()
+        .env("BLUE_PATH", root.join("dist"))
+        .current_dir(root.join("work"))
+        .arg("status")
+        .output()
+        .expect("spawn");
+    let _ = std::fs::remove_dir_all(&root);
+    assert_eq!(
+        String::from_utf8_lossy(&o.stdout),
+        "FROM-ROOT\n",
+        "{}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+}
+
+#[test]
 fn every_door_takes_its_loader_from_the_one_constructor() {
     let src = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src");
     let mut offenders = Vec::new();
@@ -219,7 +246,7 @@ fn every_door_takes_its_loader_from_the_one_constructor() {
         for (n, line) in lines.iter().enumerate() {
             let embedded = lines[n.saturating_sub(12)..n]
                 .iter()
-                .any(|l| l.contains("\"crates/blue-lang-cli/blue/"));
+                .any(|l| l.contains("program(\""));
             let without_file = line.contains("load_path(None)") || line.contains("NoLoader");
             if (without_file && !embedded) || line.contains("Server::with_loader") {
                 offenders.push(format!("{}:{}: {}", path.display(), n + 1, line.trim()));

@@ -64,10 +64,9 @@
       src = coreCrateSrc "blue-lang-pkg";
     };
 
-    coreTree = lib.fileset.toSource {
-      root = ./.;
-      fileset = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./Cargo.gen.lock ./crates ./spec/rows ];
-    };
+    coreFiles = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./Cargo.gen.lock ./crates ./spec/rows ];
+
+    coreTree = lib.fileset.toSource { root = ./.; fileset = coreFiles; };
 
     # ── The bounds, declared ONCE ─────────────────────────────────────────
     #
@@ -1071,10 +1070,15 @@
               coreOf = src: (release (releaseArgs src)).packages.${system}.default.drvPath;
               whole = coreOf self;
               rust = coreOf coreTree;
+              blueIn = lib.fileset.fileFilter (f: f.hasExt "b") ./crates;
+              without = drop: coreOf (lib.fileset.toSource { root = ./.; fileset = lib.fileset.difference coreFiles drop; });
+              read = lib.filter (f: without f != rust) (lib.fileset.toList blueIn);
             in
-            if whole == rust
-            then pkgs.runCommand "core-inputs" { } "echo ${builtins.unsafeDiscardStringContext rust} > $out"
-            else throw "the blue core reads files beyond crates/, spec/rows/ and the Cargo files: built from the whole tree it is ${whole}, from those alone ${rust}. A .b file, a Bluefile.lock pin or a generated table in the core rebuilds every check; move it to the distribution (zenbu/word-shapes.tsv, BLUE_DIST)";
+            if whole != rust
+            then throw "the blue core reads files beyond crates/, spec/rows/ and the Cargo files: built from the whole tree it is ${whole}, from those alone ${rust}. A .b file, a Bluefile.lock pin or a generated table in the core rebuilds every check; move it to the distribution (zenbu/word-shapes.tsv, BLUE_DIST)"
+            else if without blueIn != rust
+            then throw "the blue core reads blue source under crates/: ${lib.concatMapStringsSep ", " (f: lib.removePrefix "${toString ./.}/" (toString f)) read}. A .b file in the core rebuilds the Rust on every edit to it; move it to the distribution (bidamas/zenbu/cli/, read at run time through BLUE_DIST)"
+            else pkgs.runCommand "core-inputs" { } "echo ${builtins.unsafeDiscardStringContext rust} > $out";
 
           # D1: the overlay wraps the package set's own `blue` when it has one,
           # so an override reaches blue-with-bidamas and every blueApp.

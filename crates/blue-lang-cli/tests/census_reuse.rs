@@ -289,7 +289,7 @@ fn a_word_that_forwards_to_a_sibling_has_the_shape_of_what_it_computes() {
 
 #[test]
 fn the_tools_own_tests_pass() {
-    let file = repo().join("crates/blue-lang-cli/blue/reuse.b");
+    let file = repo().join("bidamas/zenbu/cli/reuse.b");
     let out = blue_in(&repo(), &["test", &file.display().to_string()]);
     assert_eq!(code(&out), 0, "{}", text(&out));
 }

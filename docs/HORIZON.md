@@ -847,7 +847,7 @@ once.
   rules (2026-11-11), mostly the refusals with no single right edit (types,
   waivers, duplicates, data laws, `discarded-value`). Red without the rewrite:
   23 rules.
-- **`blue naturalize TARGET DIR`** (`crates/blue-lang-cli/blue/naturalize.b`):
+- **`blue naturalize TARGET DIR`** (`bidamas/zenbu/cli/naturalize.b`):
   a Rust module (`FILE.rs[::name]`, rustc) or crate (`CRATE_DIR[::mod::name]`,
   cargo) to a bidama of stubs, the rows the original returned (a panic is a
   `raises` row) and a test per word that is red until the body agrees.

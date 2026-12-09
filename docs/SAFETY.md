@@ -802,7 +802,7 @@ prints the violation, the coordinate, the hold, the exit and the mailbox
 (`--json`); `blue crash bisect` delta-debugs the messages the process took
 against deterministic replay and writes the reduced trace under its own
 hash; `blue crash immunize` writes a test beside the target
-(`crates/blue-lang-cli/blue/crash.b`, `write_program`) that spawns it, sends
+(`bidamas/zenbu/cli/crash.b`, `write_program`) that spawns it, sends
 it the bisected messages and asserts it took them, declaring `satisfies:
 [:nist_ir_4]`. The test is red on the crashed code and green once it is
 fixed, under the hold it prints (`blue test --allow none FILE`): a test

@@ -314,7 +314,7 @@ blueshift dial (cost per definition, max context is max speed): [COMPILATION.md]
 The repository's pure-blue checks run on a pinned released blue (stage0, flake input
 `blue-stage0`), never on this tree's Rust core: a Rust change does not rebuild them, and a
 `.b`-only change builds no Rust. New behaviour goes in blue, not Rust; the Rust core only
-shrinks. Each step is a switch with head as the other value, never a deletion:
+shrinks (`checks.rust-lines`). Each step is a switch with head as the other value, never a deletion:
 
 | Switch | Default | Other |
 |---|---|---|

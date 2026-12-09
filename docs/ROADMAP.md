@@ -323,8 +323,8 @@ as G1 to G38, ids the spec rows already used; each row took the id 38 above
 
 Build order follows each track's law; the no-freeze rows (G57-G60,
 G67, G69) are startable any session, today. G70 (`blue status`) landed
-2026-11-29: the blue program `crates/blue-lang-cli/blue/status.b`, compiled
-into the binary. G44 (the ABI conformance harness) landed 2026-11-29: `abi/`
+2026-11-29: the blue program `bidamas/zenbu/cli/status.b`, read from
+the distribution. G44 (the ABI conformance harness) landed 2026-11-29: `abi/`
 holds the corpus and `abi/run.b` the matrix, green over B0 and B1.
 
 ## Precedence when tracks compete

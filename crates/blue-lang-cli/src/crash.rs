@@ -12,7 +12,7 @@
 //!   deterministic replay (`blue_lang_proc::bisect`) and writes the reduced
 //!   trace under its own hash.
 //! - `immunize` writes the crash's regression lock: the CLI bisects and
-//!   renders the plan, and the blue program `blue/crash.b` writes the test
+//!   renders the plan, and the blue program `zenbu/cli/crash.b` writes the test
 //!   beside the target with `write_program`.
 
 use std::path::{Path, PathBuf};
@@ -22,8 +22,6 @@ use blue_lang_proc::{Trace, Violation};
 use serde_json::{json, Value as Json};
 
 use crate::replay;
-
-const CRASH_PROGRAM: &str = include_str!("../blue/crash.b");
 
 /// The control an immunizing test declares: incident handling.
 const LOCK_CONTROL: &str = "nist_ir_4";
@@ -426,7 +424,7 @@ fn immunize(l: &Loaded, into: Option<PathBuf>) -> Result<ExitCode, String> {
         "exit": t.reason_kind,
     });
     let args = vec!["immunize".to_string(), plan.to_string()];
-    crate::embedded("crash.b", CRASH_PROGRAM, args).map_err(|e| e.to_string())
+    crate::embedded("crash.b", args).map_err(|e| e.to_string())
 }
 
 /// `blue crash …`.

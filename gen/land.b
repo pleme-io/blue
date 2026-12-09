@@ -284,6 +284,24 @@ def check_names(system, held)
 end
 
 @doc """
+store_words: The flags that send the pre-merge build to the store
+BLUE_LAND_STORE names, so that machine builds the checks and this one only
+evaluates them (`ssh-ng://plo` puts the build on plo's cores); none when it is
+unset or empty, and the land builds in the local store.
+
+    store_words(nil) #=> []
+    store_words("") #=> []
+    store_words("ssh-ng://plo") #=> ["--store", "ssh-ng://plo", "--eval-store", "auto"]
+"""
+def store_words(store)
+  if store.nil? or store == ""
+    []
+  else
+    ["--store", store, "--eval-store", "auto"]
+  end
+end
+
+@doc """
 check_before_push: Build `check` (direct_check_of) on the rebased tree, so a
 red check stops a direct land before main moves, as it stops a queued land's
 CI.
@@ -297,7 +315,11 @@ def check_before_push(check, held)
   end
   targets = check_targets(check, system, names)
   say(check_saying(check, system, targets))
-  if exec_check("nix", "build", "--no-link", "--keep-going", *targets) != 0
+  words = append(
+    %w[build --no-link --keep-going],
+    store_words(getenv("BLUE_LAND_STORE"))
+  )
+  if exec_check("nix", *append(words, targets)) != 0
     tell(
       "the pre-merge checks are red on #{system}, so main stays where it is; fix the red check, or land past the checks with BLUE_LAND_DIRECT=prepush-only; BLUE_LAND_SYSTEM names the system they build for"
     )

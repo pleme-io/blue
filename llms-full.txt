@@ -4557,7 +4557,7 @@ Each is a defect that shipped. The full text and receipts: [implementing.md](doc
 - One door to the formatter: show a user their file through `format_source_lossless`.
 - A layout change is a change to every `.b` file: the reformatted corpus lands in the same commit.
 - A name that reads like a guarantee is not one; ask an interpreter.
-- Nix reads blue's evaluation of a Bluefile; it never re-derives it: run `blue lock <dir>` and commit both.
+- Nix reads blue's evaluation of a Bluefile; it never re-derives it: run `blue lock <dir>` and commit both; `blue lock --keep <dir>` moves no pin the lock already holds (a merge, a manifest-only edit).
 - A generated file is declared once, in the root `Bluefile`, and refreshed by its command (`nix run .#regen`).
 - A description lives beside the table it describes, and a gate makes the omission red.
 - The mark is a COLOUR shift, and its direction is meaning.
@@ -4918,7 +4918,7 @@ Each of these is a defect that shipped, not a style preference.
   reports the drift). `PROPTEST_CASES=20000 cargo test -p blue-lang-fmt` is the
   deep run; a failure it finds is saved beside the test file.
 - **A name that reads like a guarantee is not one; ask an interpreter.** `interpreter_hostless` binds the host layer under the `sys` feature, so `check_reach` is load-bearing. A capability is a bundle of NAMES, not a host effect; adding a variant is `E0004` at four sites. Pinned by `blue-lang-cli/tests/capability_surface.rs`. Detail: [docs/LESSONS.md](docs/LESSONS.md).
-- **Nix reads blue's evaluation of a Bluefile; it never re-derives it.** Edit a Bluefile or a bidama's `use` forms, run `blue lock <dir>`, and commit both. Detail: [LESSONS.md](docs/LESSONS.md).
+- **Nix reads blue's evaluation of a Bluefile; it never re-derives it.** Edit a Bluefile or a bidama's `use` forms, run `blue lock <dir>`, and commit both. `blue lock` pins every source at its newest revision, the maintenance bump; `blue lock --keep` holds each pin whose URL is unchanged and pins only new or changed sources, so a merge or a manifest-only edit moves no other repository in. Detail: [LESSONS.md](docs/LESSONS.md).
 - **A generated file is declared once, in the root `Bluefile`, and refreshed by its command.** Edit the program, run `nix run .#regen`, and commit both; a generator reads project files only through `generate`'s `inputs`, and regen refuses an untracked file under them (`BLUE_REGEN_UNTRACKED=allow` renders without it). Detail: [LESSONS.md](docs/LESSONS.md).
 - **A description lives beside the table it describes, and a gate makes the omission red.** A new operator, keyword, word or primitive arrives with its doc line. Detail: [LESSONS.md](docs/LESSONS.md).
 - **The mark is a COLOUR shift, and its direction is meaning.** Four solid `█` across Nord's Frost band, named by ANSI slot. Never a density ramp or dither glyphs; theme colours are `irodori` lookups, blue carries no hex, and a test enforces it. Quoting a warning and arguing past it is not clearing it. Detail: [docs/LESSONS.md](docs/LESSONS.md).

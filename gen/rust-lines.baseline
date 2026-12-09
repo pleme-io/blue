@@ -1,2 +1,3 @@
 # receipt: first-measure: every line of crates/*/src/**/*.rs after the CLI's eleven blue programs left crates/blue-lang-cli/blue for bidamas/zenbu/cli
-rust-lines: crates 158893
+# receipt: correctness: blue lock --keep holds each locked source at its revision, so a merge or manifest-only relock moves no other repository in (bidama-seikai moved under merge 3, 2026-12-09); the pinning code is the Rust lock writer
+rust-lines: crates 158938

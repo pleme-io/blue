@@ -542,13 +542,14 @@ pub fn manifest_at(dir: &Path) -> Result<ManifestRecord, LockError> {
 }
 
 pub fn lock_dir(dir: &Path, prefetch: &dyn Prefetch) -> Result<Lock, LockError> {
-    lock_dir_with(dir, prefetch, None).map(|(lock, _)| lock)
+    lock_dir_with(dir, prefetch, None, false).map(|(lock, _)| lock)
 }
 
 pub fn lock_dir_with(
     dir: &Path,
     prefetch: &dyn Prefetch,
     flakehub: Option<&dyn FlakeHub>,
+    keep: bool,
 ) -> Result<(Lock, Vec<String>), LockError> {
     let (src, bf) = bluefile_at(dir)?;
     let previous =
@@ -561,6 +562,7 @@ pub fn lock_dir_with(
             flakehub,
             loader: &registry,
             previous: previous.as_ref(),
+            keep,
         },
     )?;
     let trees = SourceTrees::fetched(&bf, &pinned.sources)?;
@@ -647,6 +649,7 @@ pub struct Resolve<'a> {
     pub flakehub: Option<&'a dyn FlakeHub>,
     pub loader: &'a dyn blue_lang_runtime::uses::Loader,
     pub previous: Option<&'a Lock>,
+    pub keep: bool,
 }
 
 fn refusal(kind: &str, why: String) -> Refusal {
@@ -772,6 +775,7 @@ pub fn lock(
             flakehub: None,
             loader: &loader,
             previous: None,
+            keep: false,
         },
     )
     .map(|(lock, _)| lock)
@@ -905,13 +909,49 @@ fn pin_sources(
             }
             continue;
         }
-        sources.insert(name.clone(), pin_source(name, &source.url, prefetch)?);
+        let kept = resolve
+            .previous
+            .filter(|_| resolve.keep)
+            .and_then(|p| p.sources.get(name))
+            .filter(|p| p.url == source.url);
+        let pin = match kept {
+            Some(pin) => keep_pin(name, pin, prefetch)?,
+            None => pin_source(name, &source.url, prefetch)?,
+        };
+        sources.insert(name.clone(), pin);
     }
     Ok(Pinned {
         sources,
         refused,
         notes,
     })
+}
+
+fn keep_pin(name: &str, pin: &Pin, prefetch: &dyn Prefetch) -> Result<Pin, LockError> {
+    let present = pin
+        .store_path
+        .as_deref()
+        .is_some_and(|s| Path::new(s).is_dir());
+    let Some(gh) = crate::github_source::GithubSource::parse(&pin.url).filter(|_| !present) else {
+        return Ok(pin.clone());
+    };
+    let fetched = prefetch
+        .prefetch(&gh.at(&pin.rev))
+        .map_err(|cause| LockError::Prefetch {
+            name: name.to_string(),
+            url: pin.url.clone(),
+            cause,
+        })?;
+    let again = pin_of(name, &pin.url, &fetched)?;
+    if again.rev != pin.rev {
+        return Err(LockError::RevDisagrees {
+            name: name.to_string(),
+            url: pin.url.clone(),
+            asked: pin.rev.clone(),
+            got: again.rev,
+        });
+    }
+    Ok(again)
 }
 
 /// The one rendering of a lock or a manifest record: pretty, keys in

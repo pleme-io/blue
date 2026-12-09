@@ -620,6 +620,10 @@ enum Cmd {
     Lock {
         /// Directories holding a Bluefile. The current one when none is named.
         dirs: Vec<PathBuf>,
+        /// Keep each source the lock pins at the same URL at its locked
+        /// revision, and pin only new or changed sources.
+        #[arg(long)]
+        keep: bool,
     },
     /// Seal FILE into an appliance payload: the program compiled (every `use`
     /// resolved, checked, erased) with the capability record its project's
@@ -1924,7 +1928,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             Ok(exit(all_fresh))
         }
 
-        Cmd::Lock { dirs } => {
+        Cmd::Lock { dirs, keep } => {
             let dirs = if dirs.is_empty() {
                 vec![PathBuf::from(".")]
             } else {
@@ -1938,6 +1942,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
                     dir,
                     &prefetch::NixPrefetch,
                     Some(&registry::CurlFlakeHub::from_env()),
+                    keep,
                 )?;
                 for note in notes {
                     eprintln!("➖ {}: {note}", dir.display());

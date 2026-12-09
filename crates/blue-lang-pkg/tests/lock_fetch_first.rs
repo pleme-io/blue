@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use blue_lang_pkg::lock::{lock_dir, LockError, Prefetch, LOCK_FILE};
+use blue_lang_pkg::lock::{lock_dir, lock_dir_with, LockError, Prefetch, LOCK_FILE};
 
 const URL: &str = "github:o/up";
 
@@ -158,4 +158,72 @@ fn a_bidama_whose_needs_resolve_locks() {
     let lock = lock_dir(&dist.join("me"), &Canned(BTreeMap::new())).expect("locks");
     assert_eq!(lock.manifest.needs["dep"], "^0.1.0");
     let _ = std::fs::remove_dir_all(dist);
+}
+
+fn up_tree(name: &str, version: &str) -> PathBuf {
+    tree(
+        name,
+        &[
+            (
+                "bidamas/up/Bluefile",
+                &format!("package(\"up\", \"{version}\")\n"),
+            ),
+            ("bidamas/up/chozou/chozou.b", "def hi()\n  1\nend\n"),
+        ],
+    )
+}
+
+fn locked_at(dir: &Path, rev: &str, store: &Path) {
+    let previous = blue_lang_pkg::lock::lock(BLUEFILE, &BTreeMap::new(), &fetching(rev, store))
+        .expect("the old pin");
+    std::fs::write(
+        dir.join(LOCK_FILE),
+        serde_json::to_string(&previous).expect("json"),
+    )
+    .expect("write the old lock");
+}
+
+#[test]
+fn keep_holds_a_locked_source_at_its_revision_while_upstream_moved() {
+    let old = up_tree("keep-old", "0.1.0");
+    let new = up_tree("keep-new", "0.2.0");
+    let dir = project("keep");
+    locked_at(&dir, &"a".repeat(40), &old);
+    let upstream = fetching(&"b".repeat(40), &new);
+    let (kept, _) = lock_dir_with(&dir, &upstream, None, true).expect("keeps");
+    assert_eq!(kept.sources["up"].rev, "a".repeat(40));
+    assert_eq!(
+        kept.sources["up"].store_path.as_deref(),
+        Some(old.display().to_string().as_str())
+    );
+    let (bumped, _) = lock_dir_with(&dir, &upstream, None, false).expect("bumps");
+    assert_eq!(bumped.sources["up"].rev, "b".repeat(40));
+    for d in [old, new, dir] {
+        let _ = std::fs::remove_dir_all(d);
+    }
+}
+
+#[test]
+fn keep_fetches_a_locked_revision_whose_tree_is_gone_at_that_revision() {
+    let old = up_tree("keep-gone-old", "0.1.0");
+    let new = up_tree("keep-gone-new", "0.2.0");
+    let dir = project("keep-gone");
+    let gone = std::env::temp_dir().join(format!("blue-lock-never-fetched-{}", std::process::id()));
+    locked_at(&dir, &"a".repeat(40), &gone);
+    let mut answers = fetching(&"b".repeat(40), &new).0;
+    answers.extend(
+        fetching(&"a".repeat(40), &old)
+            .0
+            .into_iter()
+            .filter(|(k, _)| !k.starts_with("ls-remote")),
+    );
+    let (kept, _) = lock_dir_with(&dir, &Canned(answers), None, true).expect("refetches");
+    assert_eq!(kept.sources["up"].rev, "a".repeat(40));
+    assert_eq!(
+        kept.sources["up"].store_path.as_deref(),
+        Some(old.display().to_string().as_str())
+    );
+    for d in [old, new, dir] {
+        let _ = std::fs::remove_dir_all(d);
+    }
 }

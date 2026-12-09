@@ -446,7 +446,7 @@ Each is a defect that shipped. The full text and receipts: [implementing.md](doc
 - One door to the formatter: show a user their file through `format_source_lossless`.
 - A layout change is a change to every `.b` file: the reformatted corpus lands in the same commit.
 - A name that reads like a guarantee is not one; ask an interpreter.
-- Nix reads blue's evaluation of a Bluefile; it never re-derives it: run `blue lock <dir>` and commit both.
+- Nix reads blue's evaluation of a Bluefile; it never re-derives it: run `blue lock <dir>` and commit both; `blue lock --keep <dir>` moves no pin the lock already holds (a merge, a manifest-only edit).
 - A generated file is declared once, in the root `Bluefile`, and refreshed by its command (`nix run .#regen`).
 - A description lives beside the table it describes, and a gate makes the omission red.
 - The mark is a COLOUR shift, and its direction is meaning.

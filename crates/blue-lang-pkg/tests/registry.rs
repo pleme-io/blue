@@ -120,6 +120,7 @@ fn locked(src: &str, flakehub: &dyn FlakeHub, previous: Option<&Lock>) -> (Lock,
             flakehub: Some(flakehub),
             loader: &loader,
             previous,
+            keep: false,
         },
     )
     .expect("lock")
@@ -212,6 +213,7 @@ fn no_seam_refuses_the_entry_and_reads_no_network() {
             flakehub: None,
             loader: &loader,
             previous: None,
+            keep: false,
         },
     )
     .unwrap();

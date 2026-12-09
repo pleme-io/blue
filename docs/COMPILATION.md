@@ -1,0 +1,105 @@
+---
+kind: explanation
+summary: how blue compiles, where each layer saves time, and the blueshift dial that makes context pay for itself
+---
+# How blue compiles, and why it is fast
+
+**At stake:** blue is short and untyped by default, so it should compile faster than Go. It
+did not: a change to the Rust core made a land take 30 to 40 minutes, and plantao's prompt
+hook spent 196 of 215 ms re-checking a program that had not changed (2026-12-08). The time
+was never in blue. It was in work blue repeated. This page is the map of where that work is
+removed, layer by layer, and the one rule that keeps it removed.
+
+```mermaid
+flowchart TB
+  subgraph N["Layer 1 · nix: which derivations rebuild"]
+    S0["stage0: checks and hooks run on a pinned released blue"]
+    CI["core-inputs: the core reads only crates/, spec/rows, Cargo files"]
+    BD["one derivation per bidama"]
+  end
+  subgraph P["Layer 2 · process: which stages rerun"]
+    PO["check-once: a whole program cached by its inputs"]
+    FC["per-form check cache: one entry per top-level form"]
+  end
+  subgraph D["Layer 3 · definition: what each form pays"]
+    DIAL["the blueshift dial: dynamic → annotated → checked → restricted"]
+  end
+  N --> P --> D
+```
+
+## 1. The pipeline (the one order)
+
+**parse → resolve → check → erase → run**, owned by `blue-lang-runtime::pipeline`, never
+assembled by a caller ([agents.md](agents.md), "The pipeline is the architecture"). Erase
+also fuses, folds and indexes when the program allows it. Stage costs are in
+[PERFORMANCE.md](PERFORMANCE.md) §1.2; read them with `blue run --timings`.
+
+| Stage | Cost on plantao's `inbox.b`, 1,663 lines (ms) |
+|---|---|
+| resolve | 39 |
+| check | 69 |
+| erase | 87 |
+| total | 215 |
+
+## 2. Layer 1 — nix: rebuild only what a change reaches
+
+| Lever | What it saves | State |
+|---|---|---|
+| stage0 | a Rust change rebuilds no pure-blue check; a `.b` change builds no Rust | ✅ `flake.nix` `checkCoreFor`, lock `checks-on-stage0` |
+| hook on stage0 | a push or `git land` starts no core build | ✅ `.githooks/blue`, lock `hooks-on-check-blue` |
+| core-inputs | a `.b` file, a pin or a generated table outside `crates/` never enters the core | ✅ `flake.nix` `core-inputs` |
+| stage0 for bidama repos | a bidama's checks never build blue's Rust | ✅ `nix/project.nix`, `nix/ship-tier.json` `checks.project`, lock `project-checks-on-stage0` |
+| CLI programs out of the core | an edit to `blue status` and its kin builds no Rust | ⏳ branch `cli/programs-to-distribution` |
+| interface cutoff | a body edit that keeps a typed interface re-checks one file and stops | ❌ [BUILD-ASSURANCE.md](BUILD-ASSURANCE.md) §2a |
+
+Rules: [agents.md](agents.md), "Blue builds blue".
+
+## 3. Layer 2 — process: never check the same thing twice
+
+| Lever | Key | State |
+|---|---|---|
+| per-form check cache | binary identity + the form's tree digest | ✅ `crates/blue-lang-runtime/src/check_cache.rs`, `BLUE_CHECK_CACHE` |
+| check-once | binary identity, settings, every source text and where each `use` resolved | ⏳ branch `runtime/check-once`, `BLUE_PROGRAM_CACHE` |
+| resolve once per run | one resolution shared by check and erase | ❌ [PERFORMANCE.md](PERFORMANCE.md) §3.5 |
+| shared bidama analysis | a bidama's checked result read from its derivation | ❌ [PERFORMANCE.md](PERFORMANCE.md) §3.6 |
+
+A cache hit is the same check, not a skipped one. It is valid only when every input that fed
+the check is identical. Anything less is a stale answer that looks green.
+
+## 4. Layer 3 — the blueshift dial: pay only for what is shifted
+
+Each **definition** sits on a rung, and its rung sets both its compile cost and its run
+speed (operator, 2026-12-09: *"an iterative slow down where max contextualness is max
+speed"*).
+
+| Rung of one definition | It pays at compile time | It buys at run time |
+|---|---|---|
+| `dynamic` | parse, resolve, erase | the walker |
+| `annotated` | + reading its types | + known shapes |
+| `checked` | + its type check | + checks removed, slots |
+| `restricted` | + declared, content-addressed inputs | + the compiled postures (VM, native) |
+
+The rules:
+
+1. **Cost is per definition.** A typed definition pays for its own check. An untyped one
+   beside it in the same file pays nothing for it. A file never pays for its strictest form.
+2. **Two curves, both monotone.** Each step of context adds one step of compile cost and
+   buys one step of run speed and one step of rebuild cutoff
+   ([BUILD-ASSURANCE.md](BUILD-ASSURANCE.md) §2a).
+3. **Shifting changes where code runs, never what it means** ([BACKENDS-ABI.md](BACKENDS-ABI.md)
+   §8). Every lever is a setting with an off switch (`BLUE_FOLD`, `BLUE_NATIVE`,
+   `BLUE_DOOR`, …); none is a rewrite.
+
+State: the rungs are typed and reported (`blue shift FILE`); the per-definition cost rule is
+not yet measured. The speed suite that measures and ratchets both curves on real bidamas,
+per rung and per backend, is the next track.
+
+## 5. Where to go next
+
+| For | Read |
+|---|---|
+| measured numbers and speed rules | [PERFORMANCE.md](PERFORMANCE.md) |
+| what typing proves and what it saves in a build | [BUILD-ASSURANCE.md](BUILD-ASSURANCE.md) |
+| Rust's and Lua's compile-time gains in blue | [COMPILE-TIME.md](COMPILE-TIME.md) |
+| the plan to blue all the way down | [PURE-BLUE.md](PURE-BLUE.md) |
+| backends as shift targets | [BACKENDS-ABI.md](BACKENDS-ABI.md) §8 |

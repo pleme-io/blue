@@ -53,7 +53,8 @@ holds for the whole file. At `restricted`, a macro reads only declared,
 content-addressed inputs, so macro expansion becomes its own derivation, keyed
 by those inputs, and is cached across projects and machines. So each rung up
 the blueshift is both a stronger proof and a smaller rebuild. The scale is not
-assurance traded against speed; both rise together.
+assurance traded against speed; both rise together. Cost is per definition, and the
+whole map of compile-time savings is [COMPILATION.md](COMPILATION.md).
 
 ## 3. The default assurance set (every blue project, no configuration)
 

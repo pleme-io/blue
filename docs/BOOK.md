@@ -1966,6 +1966,7 @@ needs is in [KERNEL.md](KERNEL.md) §3.
 - [CLI-TUI — one way to build a command line and a terminal interface in blue](CLI-TUI.md): one way to build a command line and a terminal interface in blue (layers 1 and 2 built)
 - [COHESION: one true blue](COHESION.md): the cohesion refactor of blue; one model per domain, and refactor units in waves, each landable alone with its lock
 - [Competing languages — what blue takes, and what it refuses](COMPETING-LANGUAGES.md): what blue takes from competing languages on packaging and the standard library, and what it refuses
+- [How blue compiles, and why it is fast](COMPILATION.md): how blue compiles, where each layer saves time, and the blueshift dial that makes context pay for itself
 - [Compile time: Rust's static guarantees and Lua's runtime, in blue](COMPILE-TIME.md): Rust's static guarantees and Lua's runtime, brought into blue
 - [COMPONENTS — React-level goodness with full bidama spread](COMPONENTS.md): the standards for component bidamas — where they live, the contract, styling, the dev loop, and the spread
 - [Compounding: every evolution break fixes itself](COMPOUNDING.md): every break blue's evolution causes ships its own fixer

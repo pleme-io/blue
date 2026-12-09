@@ -306,7 +306,8 @@ loop (plan, build, test, ancestry, DuckDB analysis, promote) is the `blue-develo
 Blue wins speed by doing less work: measure first (`blue run --timings`); each lever
 is a default with a receipt and an off switch (`BLUE_MEMO`, `BLUE_FUSE`, `BLUE_FOLD`,
 `BLUE_NATIVE` `=off`, `BLUE_DOOR=walker`). Rules: [PERFORMANCE.md](PERFORMANCE.md)
-§3.0.1, [FACTS.md](FACTS.md) §2.
+§3.0.1, [FACTS.md](FACTS.md) §2. How blue compiles, each layer that saves time, and the
+blueshift dial (cost per definition, max context is max speed): [COMPILATION.md](COMPILATION.md).
 
 ### Blue builds blue: stage0, and pure blue as the configurable default
 
@@ -319,12 +320,14 @@ shrinks. Each step is a switch with head as the other value, never a deletion:
 |---|---|---|
 | `nix/ship-tier.json` `checks.blue` | `stage0` | `head` |
 | `nix/ship-tier.json` `checks.head` | checks that read the core's own tables | |
+| `nix/ship-tier.json` `checks.project` (every `lib.project` repo) | `stage0` | `head` |
 | `BLUE_HOOK_BLUE` (`.githooks/blue`, push and land) | `check-blue` | `default` (head) |
 
 A check runs on the pinned release: one that needs a newer feature waits for a release and a
 pin bump (`nix flake update blue-stage0`), or is named in `checks.head`. Bump the pin in
 batches; each bump rebuilds every check once. Locks: `checks-on-stage0`,
-`hooks-on-check-blue`, `core-inputs`. Plan: [PURE-BLUE.md](PURE-BLUE.md).
+`hooks-on-check-blue`, `project-checks-on-stage0`, `core-inputs`. A gate that reads the core's own
+tables (the census ratchets, a generator in `checks.head`) runs on head, through its nix check or `BLUE_HEAD`. Plan: [PURE-BLUE.md](PURE-BLUE.md).
 
 ### One short way, built on the last
 

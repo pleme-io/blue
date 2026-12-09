@@ -9,6 +9,9 @@ This file records what blue costs today, where the time goes, and the order in
 which to remove it. Every number has a command that produces it. The
 destination is in section 3; section 4 lists what is already built.
 
+The layers that remove repeated work (nix, process, definition) and the blueshift dial:
+[COMPILATION.md](COMPILATION.md).
+
 ## 0. How to measure
 
 `bench/bench.b` produces the tables in section 1. It writes its own data (a

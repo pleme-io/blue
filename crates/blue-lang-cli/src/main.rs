@@ -2955,7 +2955,8 @@ fn embedded(name: &str, text: &str, args: Vec<String>) -> Result<ExitCode, CliEr
             text,
         },
         blue_lang_runtime::inputs::Inputs::new(),
-        &blue_lang_pkg::load_path::Environment::from_env().load_path(None),
+        &blue_lang_pkg::load_path::Environment::from_env()
+            .load_path(std::env::current_dir().ok().map(|cwd| cwd.join(&path)).as_deref()),
         None,
     )?;
     Ok(exit(!matches!(

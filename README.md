@@ -386,6 +386,7 @@ This table lists the gaps of the language and its runtime. Do not cite a ❌ row
 
 | Item | State | What makes it true |
 |---|---|---|
+| Pins held through a land and a merge | ⏳ in progress | `blue lock --keep` holds every locked source (`crates/blue-lang-pkg/tests/lock_fetch_first.rs`). `gen/land.b`'s refresh and `gen/merge.b`'s relock still run `blue lock .`, which bumps every pin; both take `--keep` once a release carries it and `nix flake update blue-stage0` pins that release. |
 | A per-process GC heap | ❌ not built | Processes have private environments, and messages are deep-copied. Reclamation is `Arc` refcounting (`crates/blue-lang-proc/src/lib.rs`), so no process has its own collection pause. |
 | A registry client | ✅ built | Resolution works over a git directory (`crates/blue-lang-pkg/src/git_registry.rs`). `blue lock` pins a source with `nix flake prefetch` (`crates/blue-lang-cli/src/prefetch.rs`). The nix build fetches each `source(name, url, dir)` over its pin (`nix/project.nix`, `checks.source-fixture`). The CLI adds a pinned source to the load path (test `a_locked_source_on_this_machine_joins_the_project_after_its_packages`). |
 | Self-hosting on the implementation axis | ❌ not built | The parser, checker and runtime are Rust. `spec/rows/*.b` is the specification axis only. |

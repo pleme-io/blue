@@ -353,7 +353,10 @@ blueshift dial (cost per definition, max context is max speed): [COMPILATION.md]
 The repository's pure-blue checks run on a pinned released blue (stage0, flake input
 `blue-stage0`), never on this tree's Rust core: a Rust change does not rebuild them, and a
 `.b`-only change builds no Rust. New behaviour goes in blue, not Rust; the Rust core only
-shrinks (`checks.rust-lines`). Each step is a switch with head as the other value, never a deletion:
+shrinks (`checks.rust-lines`). Rust found doing what blue can do is the next move, not a note: it
+moves to blue in its own commit and banks the fall (`blue gen/rust-lines.b record`). The destination:
+blue holds every decision, each optimization the core makes today included, so blue optimizes
+from the root with all its context and Rust only carries what blue decided. Each step is a switch with head as the other value, never a deletion:
 
 | Switch | Default | Other |
 |---|---|---|

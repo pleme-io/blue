@@ -31,6 +31,10 @@ single source for rungs, dependencies, invariants and order; the track docs unde
    model are entries of one module-trio registry, chosen per node, per project or per run, with
    the reusable builders in substrate (track D).
 6. **Linux first.** x86-64 Linux; aarch64 macOS follows.
+7. **tatara-lisp is the layer under blue, not Rust to shrink** (operator, 2026-12-09). It holds
+   blue's expression and visual layer (blue's tree is tatara-lisp forms, §5) and it exists to
+   sandbox every backend completely. The north star shrinks blue's own Rust core, step by step
+   (find, move, switch, bank, below); tatara-lisp keeps its role.
 
 ## The standard: pure blue by default, every step a switch (operator, 2026-12-09)
 
@@ -40,6 +44,19 @@ move ships as a selectable configuration, Rust kept as the fallback (§1.4, §1.
 stage0, the checks and hooks on a pinned released blue
 ([agents.md](agents.md), "Blue builds blue"). The target: a `.b`-only change builds 0 Rust
 derivations in blue and in every bidama repo, and a ratchet makes the Rust line count fall.
+
+The loop runs on every change, never as a separate campaign (operator, 2026-12-09):
+
+| Step | Action | Lock |
+|---|---|---|
+| find | Rust that decides what blue can decide: a table, a rule, a lowering, an optimization | — |
+| move | the decision goes to blue, Rust keeps the seam that carries it | conformance, `def_hash` |
+| switch | the Rust path stays selectable | the lever's off switch |
+| bank | the line count falls | `checks.rust-lines`, `blue gen/rust-lines.b record` |
+
+The end state is the blueshift dial at full context: every optimization the core makes is a
+decision blue makes with the whole program in view, so maximum context is maximum speed
+([COMPILATION.md](COMPILATION.md), §4).
 
 ## State (2026-11-18)
 

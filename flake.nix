@@ -1040,8 +1040,9 @@
           hooks-on-check-blue =
             if lib.hasInfix "#\${BLUE_HOOK_BLUE:-check-blue}" (builtins.readFile ./.githooks/blue)
               && self.packages.${system}.check-blue.drvPath == (checkBlueFor system).drvPath
+              && lib.hasInfix "mirrored(root, \"namespace-census\")" (builtins.readFile ./gen/prepush.b)
             then pkgs.runCommand "hooks-on-check-blue" { } "touch $out"
-            else throw ".githooks/blue must run the blue the checks run on (packages.${system}.check-blue, BLUE_HOOK_BLUE selects another): a push or a land that runs this tree's core rebuilds Rust for a .b-only change";
+            else throw ".githooks/blue must run the blue the checks run on (packages.${system}.check-blue, BLUE_HOOK_BLUE selects another): a push or a land that runs this tree's core rebuilds Rust for a .b-only change; and gen/prepush.b's census gate must build checks.namespace-census, because the census ratchets are the head core's tables and the pinned blue holds older ones";
 
           core-inputs =
             let

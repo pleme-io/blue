@@ -1630,7 +1630,7 @@ def main()
     "census" => [
       [
         "the census holds its ratchets",
-        () -> verdict(exec_capture("#{bin}/blue", "census", root))
+        () -> mirrored(root, "namespace-census")
       ]
     ],
     "reuse" => [

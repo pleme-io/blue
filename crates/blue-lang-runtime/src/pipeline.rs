@@ -567,10 +567,14 @@ fn prepared_on(
     surface: Option<&blue_lang_syntax::yakugo::Yakugo>,
     hold: Option<&crate::Hold>,
 ) -> Result<(tatara_lisp_eval::Interpreter<()>, Prepared), RunError> {
+    let cacheable = surface.is_none() && inputs.is_empty();
     let interp = runtime(inputs);
     let builtins = crate::timings::stage(crate::timings::Stage::Names, || builtin_names(&interp));
     let folding = crate::fold::unbounded(crate::execution_bounds_under(hold));
-    let prepared = prepare(entry, loader, surface, &builtins, folding)?;
+    let prepared =
+        crate::program_cache::prepared(entry, loader, &builtins, folding, cacheable, |loader| {
+            prepare(entry, loader, surface, &builtins, folding)
+        })?;
     Ok((interp, prepared))
 }
 
@@ -788,9 +792,75 @@ pub(crate) struct Prepared {
     visited: usize,
     typed_decls: usize,
     seams: usize,
+    levers: Levers,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Levers {
+    fused: Vec<String>,
+    folded: Vec<String>,
+    indexed: usize,
+    built: usize,
 }
 
 impl Prepared {
+    pub(crate) fn parts(&self) -> Option<(serde_json::Value, [&[tatara_lisp::Spanned]; 3])> {
+        let meta = serde_json::json!({
+            "program": self.program.to_json()?,
+            "visited": self.visited,
+            "typed_decls": self.typed_decls,
+            "seams": self.seams,
+            "fused": self.levers.fused,
+            "folded": self.levers.folded,
+            "indexed": self.levers.indexed,
+            "built": self.levers.built,
+        });
+        Some((meta, [self.program.forms(), &self.lowered, &self.erased]))
+    }
+
+    pub(crate) fn from_parts(
+        v: &serde_json::Value,
+        [forms, lowered, erased]: [Vec<tatara_lisp::Spanned>; 3],
+    ) -> Option<Self> {
+        let count = |key: &str| {
+            v.get(key)
+                .and_then(serde_json::Value::as_u64)
+                .and_then(|n| usize::try_from(n).ok())
+        };
+        let names = |key: &str| {
+            v.get(key)?
+                .as_array()?
+                .iter()
+                .map(|n| n.as_str().map(str::to_string))
+                .collect::<Option<Vec<String>>>()
+        };
+        let program = crate::uses::ResolvedProgram::from_json(v.get("program")?, forms)?;
+        if erased.len() != program.forms().len() || lowered.len() != erased.len() {
+            return None;
+        }
+        Some(Self {
+            program,
+            lowered: std::sync::Arc::new(lowered),
+            erased,
+            visited: count("visited")?,
+            typed_decls: count("typed_decls")?,
+            seams: count("seams")?,
+            levers: Levers {
+                fused: names("fused")?,
+                folded: names("folded")?,
+                indexed: count("indexed")?,
+                built: count("built")?,
+            },
+        })
+    }
+
+    pub(crate) fn replay_levers(&self) {
+        crate::timings::fused(&self.levers.fused);
+        crate::timings::folded(&self.levers.folded);
+        crate::timings::indexed(self.levers.indexed);
+        crate::timings::built(self.levers.built);
+    }
+
     /// The forms the evaluator will run: every file's, resolved and erased.
     pub(crate) fn erased(&self) -> &[tatara_lisp::Spanned] {
         &self.erased
@@ -888,32 +958,35 @@ pub(crate) fn prepare(
     //
     // No lowering step follows. The tree the evaluator receives IS the tree the
     // parser built, minus annotations, with the author's byte offsets intact.
-    let (lowered, erased) = crate::timings::stage(crate::timings::Stage::Erase, || {
+    let (lowered, erased, levers) = crate::timings::stage(crate::timings::Stage::Erase, || {
         let lowered = cached.map_or_else(|| lower(&program, &names), |c| c.lowered);
         let fused = crate::erase::erase_fused(&lowered);
-        crate::timings::fused(&fused.chains);
+        let mut levers = Levers {
+            fused: fused.chains.clone(),
+            ..Levers::default()
+        };
         let forms = if folding && crate::fold::enabled() {
             let folded = crate::fold::fold(fused.forms, &lowered);
-            crate::timings::folded(&folded.calls);
+            levers.folded = folded.calls;
             folded.forms
         } else {
             fused.forms
         };
         let forms = if folding && crate::member_index::enabled() {
             let indexed = crate::member_index::index(forms, &lowered);
-            crate::timings::indexed(indexed.lists);
+            levers.indexed = indexed.lists;
             indexed.forms
         } else {
             forms
         };
         let forms = if folding && crate::builder::enabled() {
             let built = crate::builder::build(forms, &lowered);
-            crate::timings::built(built.sites.len());
+            levers.built = built.sites.len();
             built.forms
         } else {
             forms
         };
-        (lowered, forms)
+        (lowered, forms, levers)
     });
 
     Ok(Prepared {
@@ -923,7 +996,9 @@ pub(crate) fn prepare(
         visited: outcome.stats.visited,
         typed_decls: outcome.stats.typed_decls,
         seams: outcome.seams.len(),
+        levers,
     })
+    .inspect(Prepared::replay_levers)
 }
 
 /// Parse the entry (in `surface`, if one is given) and splice in its imports.

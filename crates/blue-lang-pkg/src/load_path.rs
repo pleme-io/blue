@@ -907,6 +907,11 @@ impl Loader for LoadPath {
         Ok(sources)
     }
 
+    fn compiled_in(&self, name: &str) -> bool {
+        let standard = |n: &str| matches!(self.select(n).found, Some(Found::Standard));
+        standard(name) && standard(blue_lang_syntax::root_of(name))
+    }
+
     fn children(&self, name: &str) -> Vec<String> {
         match self.select(name).found {
             Some(Found::Dir(d)) => levels_in(name, &d),

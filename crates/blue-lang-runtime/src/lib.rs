@@ -82,6 +82,7 @@ pub mod observe;
 pub mod parallel;
 pub mod paths;
 pub mod pipeline;
+pub mod program_cache;
 pub mod project_rules;
 #[cfg(feature = "host")]
 pub mod provide;

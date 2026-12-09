@@ -60,7 +60,8 @@ Rules: [agents.md](agents.md), "Blue builds blue".
 | Lever | Key | State |
 |---|---|---|
 | per-form check cache | binary identity + the form's tree digest | ✅ `crates/blue-lang-runtime/src/check_cache.rs`, `BLUE_CHECK_CACHE` |
-| check-once | binary identity, settings, every source text and where each `use` resolved | ⏳ branch `runtime/check-once`, `BLUE_PROGRAM_CACHE` |
+| check-once | binary identity, settings, every source text and where each `use` resolved | ✅ `crates/blue-lang-runtime/src/program_cache.rs`, `BLUE_PROGRAM_CACHE=off`; plantao inbox.b 229.8 ms → 42.5 ms on a hit |
+| faster hit | the 83 loader questions replayed (24 ms) and the tree decode (20 ms) of a hit | ❌ target 15 ms: one `LoadPath::first_match` per root, a binary tree codec |
 | resolve once per run | one resolution shared by check and erase | ❌ [PERFORMANCE.md](PERFORMANCE.md) §3.5 |
 | shared bidama analysis | a bidama's checked result read from its derivation | ❌ [PERFORMANCE.md](PERFORMANCE.md) §3.6 |
 

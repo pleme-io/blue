@@ -1,0 +1,285 @@
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex};
+
+use blue_lang_runtime::check_cache::{self, CheckStore};
+use blue_lang_runtime::def_hash::DefHash;
+use blue_lang_runtime::inputs::Inputs;
+use blue_lang_runtime::pipeline::{self, Compiled, RunError};
+use blue_lang_runtime::program_cache;
+use blue_lang_runtime::timings;
+use blue_lang_runtime::uses::{Entry, Loader};
+
+#[derive(Default)]
+struct Memory {
+    buckets: Mutex<HashMap<DefHash, HashMap<[u8; 32], Vec<u8>>>>,
+}
+
+impl CheckStore for Memory {
+    fn load(&self, bucket: &DefHash) -> HashMap<[u8; 32], Vec<u8>> {
+        self.buckets
+            .lock()
+            .unwrap()
+            .get(bucket)
+            .cloned()
+            .unwrap_or_default()
+    }
+
+    fn append(&self, bucket: &DefHash, entries: &[([u8; 32], Vec<u8>)]) {
+        self.buckets
+            .lock()
+            .unwrap()
+            .entry(*bucket)
+            .or_default()
+            .extend(entries.iter().cloned());
+    }
+}
+
+static STORE: LazyLock<Memory> = LazyLock::new(Memory::default);
+
+static SERIAL: Mutex<()> = Mutex::new(());
+
+fn installed() -> std::sync::MutexGuard<'static, ()> {
+    let held = SERIAL
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _ = check_cache::install(&*STORE, [3; 32]);
+    program_cache::install(true);
+    held
+}
+
+fn tree(name: &str, files: &[(&str, &str)]) -> PathBuf {
+    let root =
+        std::env::temp_dir().join(format!("blue-program-cache-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    for (path, text) in files {
+        write(&root, path, text);
+    }
+    root
+}
+
+fn write(root: &Path, path: &str, text: &str) {
+    let at = root.join(path);
+    std::fs::create_dir_all(at.parent().expect("a parent")).expect("mkdir");
+    std::fs::write(at, text).expect("write");
+}
+
+fn recalled<T>(f: impl FnOnce() -> T) -> (T, bool) {
+    timings::enable();
+    let out = f();
+    let hit = timings::report()
+        .lines()
+        .any(|l| l.split_whitespace().collect::<Vec<_>>() == ["recalled", "1"]);
+    (out, hit)
+}
+
+fn compiled(entry: &Path, text: &str, loader: &dyn Loader) -> (Compiled, bool) {
+    let entry = Entry {
+        path: Some(entry),
+        text,
+    };
+    let (out, hit) = recalled(|| pipeline::compile(entry, loader, None, None));
+    (out.expect("compiles"), hit)
+}
+
+fn ran(entry: &Path, text: &str, loader: &dyn Loader) -> (Result<String, String>, bool) {
+    let entry = Entry {
+        path: Some(entry),
+        text,
+    };
+    let (out, hit) = recalled(|| pipeline::run_in_surface(entry, Inputs::new(), loader, None));
+    (
+        out.map(|r| format!("{:?}", r.value))
+            .map_err(|e| e.to_string()),
+        hit,
+    )
+}
+
+fn bidama(name: &str, body: &str) -> [(String, String); 2] {
+    [
+        (
+            format!("{name}/Bluefile"),
+            format!("package(\"{name}\", \"0.1.0\")\n"),
+        ),
+        (format!("{name}/{name}.b"), body.to_string()),
+    ]
+}
+
+fn root_of(name: &str, bidamas: &[[(String, String); 2]]) -> PathBuf {
+    let files: Vec<(&str, &str)> = bidamas
+        .iter()
+        .flatten()
+        .map(|(p, t)| (p.as_str(), t.as_str()))
+        .collect();
+    tree(name, &files)
+}
+
+const ENTRY: &str = "use(\"pcdouble\", [:twice])\n\ndef main()\n  twice(21)\nend\n";
+
+#[test]
+fn an_unchanged_program_with_imports_is_recalled_whole_and_runs_the_same() {
+    let _held = installed();
+    let root = root_of(
+        "same",
+        &[bidama("pcdouble", "def twice(x)\n  x * 2\nend\n")],
+    );
+    let entry = root.join("main.b");
+    let lp = blue_lang_pkg::load_path::LoadPath::new([root.clone()]);
+
+    let (cold, cold_hit) = compiled(&entry, ENTRY, &lp);
+    let (warm, warm_hit) = compiled(&entry, ENTRY, &lp);
+    assert!(!cold_hit, "the first compile found a program it never kept");
+    assert!(
+        warm_hit,
+        "the second compile of an unchanged program was not recalled"
+    );
+    assert_eq!(warm.erased, cold.erased);
+    assert_eq!(warm.lowered, cold.lowered);
+    assert_eq!(warm.main, cold.main);
+    assert_eq!(warm.program.forms(), cold.program.forms());
+    assert_eq!(
+        format!("{:?}", warm.program.files()),
+        format!("{:?}", cold.program.files())
+    );
+    assert_eq!(
+        format!("{:?}", warm.program.imports()),
+        format!("{:?}", cold.program.imports())
+    );
+
+    let (first, _) = ran(&entry, ENTRY, &lp);
+    let (second, hit) = ran(&entry, ENTRY, &lp);
+    assert!(hit);
+    assert_eq!(first, Ok("Int(42)".to_string()));
+    assert_eq!(second, first);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_runtime_error_from_a_recalled_program_names_the_same_place() {
+    let _held = installed();
+    let root = root_of(
+        "raise",
+        &[bidama(
+            "pcraise",
+            "def boom(x)\n  raise(:bad, \"no #{x}\")\nend\n",
+        )],
+    );
+    let entry = root.join("main.b");
+    let text = "use(\"pcraise\", [:boom])\n\ndef main()\n  boom(1)\nend\n";
+    let lp = blue_lang_pkg::load_path::LoadPath::new([root.clone()]);
+    let (cold, cold_hit) = ran(&entry, text, &lp);
+    let (warm, warm_hit) = ran(&entry, text, &lp);
+    assert!(!cold_hit);
+    assert!(warm_hit);
+    let cold = cold.expect_err("raises");
+    assert!(cold.contains("pcraise.b"), "{cold}");
+    assert_eq!(warm, Err(cold));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn an_edited_dependency_is_a_miss_and_runs_the_edit() {
+    let _held = installed();
+    let root = root_of("edit", &[bidama("pcedit", "def twice(x)\n  x * 2\nend\n")]);
+    let entry = root.join("main.b");
+    let text = "use(\"pcedit\", [:twice])\n\ndef main()\n  twice(21)\nend\n";
+    let lp = blue_lang_pkg::load_path::LoadPath::new([root.clone()]);
+    assert_eq!(ran(&entry, text, &lp).0, Ok("Int(42)".to_string()));
+    assert!(ran(&entry, text, &lp).1);
+    write(&root, "pcedit/pcedit.b", "def twice(x)\n  x * 3\nend\n");
+    let (edited, hit) = ran(&entry, text, &lp);
+    assert!(!hit, "a changed dependency was recalled");
+    assert_eq!(edited, Ok("Int(63)".to_string()));
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_file_that_shadows_a_use_after_the_first_run_is_a_miss() {
+    let _held = installed();
+    let later = root_of("shadow-first", &[]);
+    let root = root_of(
+        "shadow-second",
+        &[bidama("pcshadow", "def twice(x)\n  x * 2\nend\n")],
+    );
+    let entry = root.join("main.b");
+    let text = "use(\"pcshadow\", [:twice])\n\ndef main()\n  twice(21)\nend\n";
+    let roots = format!("{}:{}", later.display(), root.display());
+    let lp = blue_lang_pkg::load_path::Environment::from_vars(
+        std::ffi::OsStr::new(&roots),
+        std::ffi::OsStr::new(""),
+    )
+    .load_path(None);
+    assert_eq!(ran(&entry, text, &lp).0, Ok("Int(42)".to_string()));
+    assert!(ran(&entry, text, &lp).1);
+    for (path, body) in bidama("pcshadow", "def twice(x)\n  x * 5\nend\n") {
+        write(&later, &path, &body);
+    }
+    let (shadowed, hit) = ran(&entry, text, &lp);
+    assert!(
+        !hit,
+        "a program was recalled past a file that now shadows its use"
+    );
+    assert_eq!(shadowed, Ok("Int(105)".to_string()));
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&later);
+}
+
+#[test]
+fn a_setting_prepare_reads_is_part_of_the_key() {
+    let _held = installed();
+    let root = root_of(
+        "setting",
+        &[bidama("pcfold", "def twice(x)\n  x * 2\nend\n")],
+    );
+    let entry = root.join("main.b");
+    let text = "use(\"pcfold\", [:twice])\n\ndef double(x)\n  x * 2\nend\n\ndef four()\n  double(2)\nend\n\ndef main()\n  twice(four)\nend\n";
+    let lp = blue_lang_pkg::load_path::LoadPath::new([root.clone()]);
+    let (folded, _) = compiled(&entry, text, &lp);
+    assert!(compiled(&entry, text, &lp).1);
+    std::env::set_var("BLUE_FOLD", "off");
+    let (unfolded, hit) = compiled(&entry, text, &lp);
+    std::env::remove_var("BLUE_FOLD");
+    assert!(
+        !hit,
+        "a run under BLUE_FOLD=off recalled the folded program"
+    );
+    assert_ne!(unfolded.erased, folded.erased, "the fixture folds nothing");
+    assert!(compiled(&entry, text, &lp).1);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_text_the_formatter_kept_is_known_canonical_and_no_other_is() {
+    let _held = installed();
+    let text = "def kept_as_written()\n  1\nend\n";
+    assert!(!program_cache::known_canonical(text));
+    program_cache::mark_canonical(text);
+    assert!(program_cache::known_canonical(text));
+    assert!(!program_cache::known_canonical(
+        "def kept_as_written()\n  2\nend\n"
+    ));
+}
+
+#[test]
+fn a_program_that_fails_its_check_fails_every_run() {
+    let _held = installed();
+    let root = root_of("fails", &[]);
+    let entry = root.join("main.b");
+    let text = "def main()\n  nowhere_defined(1)\nend\n";
+    let lp = blue_lang_pkg::load_path::LoadPath::new([root.clone()]);
+    let mut seen = Vec::new();
+    for _ in 0..3 {
+        let entry = Entry {
+            path: Some(&entry),
+            text,
+        };
+        let (out, hit) = recalled(|| pipeline::run_in_surface(entry, Inputs::new(), &lp, None));
+        assert!(!hit, "a failed program was recalled");
+        match out {
+            Err(RunError::Types(errors)) => seen.push(errors),
+            other => panic!("a failing program ran: {:?}", other.map(|r| r.value)),
+        }
+    }
+    assert!(seen.windows(2).all(|w| w[0] == w[1]), "{seen:?}");
+    let _ = std::fs::remove_dir_all(&root);
+}

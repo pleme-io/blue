@@ -19,10 +19,14 @@ pub fn parse(value: &str) -> Option<bool> {
 }
 
 pub fn enabled(value: Option<&str>) -> Result<bool, String> {
+    switched(ENV, value)
+}
+
+pub fn switched(env: &str, value: Option<&str>) -> Result<bool, String> {
     match value {
         None => Ok(true),
         Some(v) => {
-            parse(v).ok_or_else(|| format!("{ENV} is \"{v}\"; it takes on (the default) or off"))
+            parse(v).ok_or_else(|| format!("{env} is \"{v}\"; it takes on (the default) or off"))
         }
     }
 }
@@ -46,6 +50,7 @@ pub enum Pass {
     Rule,
     Fold,
     Saturate,
+    Program,
 }
 
 impl Pass {
@@ -57,6 +62,7 @@ impl Pass {
             Self::Rule => "rule",
             Self::Fold => "fold",
             Self::Saturate => "saturate",
+            Self::Program => "program",
         }
     }
 }
@@ -235,6 +241,22 @@ impl<'s> CheckCache<'s> {
             .or_insert_with(|| self.store.load(bucket))
             .get(key)
             .cloned()
+    }
+
+    #[must_use]
+    pub fn entries(&self, pass: Pass, bucket: &DefHash) -> Vec<([u8; 32], Vec<u8>)> {
+        self.tally.borrow_mut().entry(pass).or_default().asked += 1;
+        let mut loaded = self.loaded.borrow_mut();
+        let mut out: Vec<([u8; 32], Vec<u8>)> = loaded
+            .entry(*bucket)
+            .or_insert_with(|| self.store.load(bucket))
+            .iter()
+            .map(|(k, v)| (*k, v.clone()))
+            .collect();
+        if let Some(pending) = self.pending.borrow().get(bucket) {
+            out.extend(pending.iter().cloned());
+        }
+        out
     }
 
     pub fn put(&self, bucket: &DefHash, key: [u8; 32], value: Vec<u8>) {

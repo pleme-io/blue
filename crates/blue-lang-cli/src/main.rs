@@ -868,6 +868,11 @@ fn install_check_cache(no_cache: bool) -> Result<(), CliError> {
         wrote: std::sync::atomic::AtomicBool::new(false),
     });
     check_cache::install_deferred(tier);
+    use blue_lang_runtime::program_cache;
+    program_cache::install(
+        program_cache::enabled(std::env::var(program_cache::ENV).ok().as_deref())
+            .map_err(CliError::Pkg)?,
+    );
     Ok(())
 }
 

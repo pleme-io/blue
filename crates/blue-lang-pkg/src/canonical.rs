@@ -147,10 +147,19 @@ pub fn admit_with(
     if !policy.form.judges_layout(entry) {
         return Ok(text);
     }
+    if blue_lang_runtime::program_cache::known_canonical(&text) {
+        return Ok(text);
+    }
     let formatted =
         blue_lang_runtime::timings::stage(blue_lang_runtime::timings::Stage::Format, || {
             blue_lang_fmt::format_source_lossless(&text)
         });
+    if formatted
+        .as_ref()
+        .is_ok_and(|f| f.trim_end() == text.trim_end())
+    {
+        blue_lang_runtime::program_cache::mark_canonical(&text);
+    }
     admit_formatted(path, text, formatted, policy)
 }
 

@@ -147,6 +147,10 @@ pub trait Loader {
     fn moved(&self, _name: &str) -> Option<PackageMove> {
         None
     }
+
+    fn compiled_in(&self, _name: &str) -> bool {
+        false
+    }
 }
 
 /// A bidama that moved into another bidama's tree, as the root it moved into
@@ -661,6 +665,211 @@ impl ResolvedProgram {
                 .then(|| Span::line_col(&file.text, span.start)),
             message,
         }
+    }
+
+    pub(crate) fn to_json(&self) -> Option<serde_json::Value> {
+        use serde_json::{json, Value};
+        let span = |s: Span| json!([s.start as u64, s.end as u64]);
+        let files = self
+            .files
+            .iter()
+            .map(|f| {
+                let path = match &f.path {
+                    Some(p) => Value::String(p.to_str()?.to_string()),
+                    None => Value::Null,
+                };
+                Some(json!({"path": path, "package": f.package, "text": f.text}))
+            })
+            .collect::<Option<Vec<Value>>>()?;
+        let imports: Vec<Value> = self
+            .imports
+            .iter()
+            .map(|(file, i)| {
+                let names: Vec<Value> = i
+                    .names
+                    .iter()
+                    .map(|(n, s)| json!([n, s.start as u64, s.end as u64]))
+                    .collect();
+                json!([file.0, {
+                    "package": i.package,
+                    "names": names,
+                    "listed": i.listed,
+                    "alias": i.alias,
+                    "plain": i.plain,
+                    "span": span(i.span),
+                    "package_span": span(i.package_span),
+                }])
+            })
+            .collect();
+        let roles: Vec<Value> = self
+            .roles
+            .iter()
+            .map(|r| match r {
+                Role::Generator(a) => json!(["generator", a]),
+                Role::Service(a) => json!(["service", a]),
+                Role::Binding(a, b) => json!(["binding", a, b]),
+                Role::Gate(a, b) => json!(["gate", a, b]),
+                Role::ServiceWithoutAccess(a) => json!(["service_without_access", a]),
+            })
+            .collect();
+        let bridged: Vec<Value> = self
+            .bridged
+            .iter()
+            .map(|b| {
+                json!({
+                    "import": b.import,
+                    "written": b.written,
+                    "old": b.moved.old,
+                    "new": b.moved.new,
+                    "since": b.moved.since,
+                    "version": b.moved.version,
+                })
+            })
+            .collect();
+        Some(json!({
+            "owner": self.owner.iter().map(|o| o.0).collect::<Vec<_>>(),
+            "files": files,
+            "imports": imports,
+            "needs": self.needs,
+            "versions": self.versions,
+            "frontend": self.frontend.as_ref().map(|f| json!({"table": f.table, "view": f.view})),
+            "roles": roles,
+            "bridged": bridged,
+        }))
+    }
+
+    pub(crate) fn from_json(v: &serde_json::Value, forms: Vec<Spanned>) -> Option<Self> {
+        use serde_json::Value;
+        let text = |v: &Value| v.as_str().map(str::to_string);
+        let opt_text = |v: &Value| match v {
+            Value::Null => Some(None),
+            other => text(other).map(Some),
+        };
+        let index = |v: &Value| v.as_u64().and_then(|n| usize::try_from(n).ok());
+        let span = |v: &Value| match v.as_array()?.as_slice() {
+            [s, e] => Some(Span::new(index(s)?, index(e)?)),
+            _ => None,
+        };
+        let list = |key: &str| v.get(key).and_then(Value::as_array);
+        let owner = list("owner")?
+            .iter()
+            .map(|o| index(o).map(FileId))
+            .collect::<Option<Vec<FileId>>>()?;
+        let files = list("files")?
+            .iter()
+            .enumerate()
+            .map(|(i, f)| {
+                Some(SourceFile {
+                    id: FileId(i),
+                    path: opt_text(f.get("path")?)?.map(PathBuf::from),
+                    package: opt_text(f.get("package")?)?,
+                    text: text(f.get("text")?)?,
+                })
+            })
+            .collect::<Option<Vec<SourceFile>>>()?;
+        let imports = list("imports")?
+            .iter()
+            .map(|pair| {
+                let [file, i] = pair.as_array()?.as_slice() else {
+                    return None;
+                };
+                let names = i
+                    .get("names")?
+                    .as_array()?
+                    .iter()
+                    .map(|n| match n.as_array()?.as_slice() {
+                        [name, s, e] => Some((text(name)?, Span::new(index(s)?, index(e)?))),
+                        _ => None,
+                    })
+                    .collect::<Option<Vec<_>>>()?;
+                Some((
+                    FileId(index(file)?),
+                    Import {
+                        package: text(i.get("package")?)?,
+                        names,
+                        listed: i.get("listed")?.as_bool()?,
+                        alias: opt_text(i.get("alias")?)?,
+                        plain: i.get("plain")?.as_bool()?,
+                        span: span(i.get("span")?)?,
+                        package_span: span(i.get("package_span")?)?,
+                    },
+                ))
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let needs = v
+            .get("needs")?
+            .as_object()?
+            .iter()
+            .map(|(k, set)| {
+                let set = set
+                    .as_array()?
+                    .iter()
+                    .map(text)
+                    .collect::<Option<BTreeSet<String>>>()?;
+                Some((k.clone(), set))
+            })
+            .collect::<Option<_>>()?;
+        let versions = v
+            .get("versions")?
+            .as_object()?
+            .iter()
+            .map(|(k, s)| Some((k.clone(), text(s)?)))
+            .collect::<Option<_>>()?;
+        let frontend = match v.get("frontend")? {
+            Value::Null => None,
+            f => Some(Frontend {
+                table: match f.get("table")? {
+                    Value::Null => None,
+                    t => match t.as_array()?.as_slice() {
+                        [a, b] => Some((text(a)?, text(b)?)),
+                        _ => return None,
+                    },
+                },
+                view: f.get("view")?.as_bool()?,
+            }),
+        };
+        let roles = list("roles")?
+            .iter()
+            .map(|r| match r.as_array()?.as_slice() {
+                [k, a] if k == "generator" => Some(Role::Generator(text(a)?)),
+                [k, a] if k == "service" => Some(Role::Service(text(a)?)),
+                [k, a, b] if k == "binding" => Some(Role::Binding(text(a)?, text(b)?)),
+                [k, a, b] if k == "gate" => Some(Role::Gate(text(a)?, opt_text(b)?)),
+                [k, a] if k == "service_without_access" => {
+                    Some(Role::ServiceWithoutAccess(text(a)?))
+                }
+                _ => None,
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let bridged = list("bridged")?
+            .iter()
+            .map(|b| {
+                Some(Bridged {
+                    import: index(b.get("import")?)?,
+                    written: text(b.get("written")?)?,
+                    moved: PackageMove {
+                        old: text(b.get("old")?)?,
+                        new: text(b.get("new")?)?,
+                        since: text(b.get("since")?)?,
+                        version: opt_text(b.get("version")?)?,
+                    },
+                })
+            })
+            .collect::<Option<Vec<_>>>()?;
+        if forms.len() != owner.len() || owner.iter().any(|o| o.0 >= files.len()) {
+            return None;
+        }
+        Some(Self {
+            forms,
+            owner,
+            files,
+            imports,
+            needs,
+            versions,
+            frontend,
+            roles,
+            bridged,
+        })
     }
 }
 

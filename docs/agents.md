@@ -305,7 +305,7 @@ loop (plan, build, test, ancestry, DuckDB analysis, promote) is the `blue-develo
 
 Blue wins speed by doing less work: measure first (`blue run --timings`); each lever
 is a default with a receipt and an off switch (`BLUE_MEMO`, `BLUE_FUSE`, `BLUE_FOLD`,
-`BLUE_NATIVE` `=off`, `BLUE_DOOR=walker`). Rules: [PERFORMANCE.md](PERFORMANCE.md)
+`BLUE_NATIVE`, `BLUE_PROGRAM_CACHE` `=off`, `BLUE_DOOR=walker`). Rules: [PERFORMANCE.md](PERFORMANCE.md)
 §3.0.1, [FACTS.md](FACTS.md) §2. How blue compiles, each layer that saves time, and the
 blueshift dial (cost per definition, max context is max speed): [COMPILATION.md](COMPILATION.md).
 

@@ -29,6 +29,10 @@
       url = "github:pleme-io/tameshi";
       inputs.substrate.follows = "substrate";
     };
+    blue-stage0 = {
+      url = "github:pleme-io/blue/v0.0.307";
+      flake = false;
+    };
   };
 
   outputs = {
@@ -41,6 +45,7 @@
     engenho,
     tatara-rust-ast,
     tameshi,
+    blue-stage0,
   }: let
     inherit (nixpkgs) lib;
     inherit (lib) mkOption types;
@@ -289,7 +294,9 @@
       inherit (substrate.inputs) fenix;
     };
     base = release (releaseArgs self);
-    releaseArgs = src: {
+    stage0 = release (releaseArgsWith blue-stage0 blue-stage0);
+    releaseArgs = releaseArgsWith (coreCrateSrc "blue-lang-pkg");
+    releaseArgsWith = pkgSrc: src: {
       toolName = "blue";
       packageName = "blue-lang-cli";
       inherit src;
@@ -324,7 +331,10 @@
       # crate for core` until the target was stated here.
       devShellTargets = [ "wasm32-unknown-unknown" ];
 
-      crateOverrides.blue-lang-pkg = coreOfPkg;
+      crateOverrides.blue-lang-pkg = _: {
+        BLUE_EMBED = "none";
+        src = pkgSrc;
+      };
       devShellHook = "export BLUE_EMBED_SOURCES=${(import ./nix/project.nix { inherit lib; }).embedSources}; git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks && git config alias.land '!.githooks/blue run --quiet gen/land.b -- --direct' && git config merge.blue-generated.driver '.githooks/merge-generated %O %A %B %P %Y' || true";
 
       # The module trio, deploying blue's configurable BOUNDS as a shikumi
@@ -471,10 +481,14 @@
       rustTestsFor = rustTestsWith substrate;
       coreFor = system: base.packages.${system}.default;
       blueFor = system: standardFor system;
-      standardFor = system:
+      checkCoreFor = system:
+        if tiers.checks.blue == "stage0" then stage0.packages.${system}.default else coreFor system;
+      checkBlueFor = system: standardWith (checkCoreFor system) system;
+      standardFor = system: standardWith (coreFor system) system;
+      standardWith = core: system:
         (bidamaLibFor (pkgsFor system)).mkBlueWithBidamas {
           name = "blue";
-          blue = coreFor system;
+          blue = core;
           bidamas = { };
           roots = [ standardTree ] ++ engine.embedRoots;
           analysis = false;
@@ -569,10 +583,11 @@
       # ARE the public distribution every other project composes over.
       tiers = import ./nix/check-tiers.nix;
 
-      repositoryFor = assurance: lib.genAttrs systems (system: engine.projectFor {
+      repositoryFor = assurance: repositoryWith blueFor coreFor assurance;
+      repositoryWith = blueOf: coreOf: assurance: lib.genAttrs systems (system: engine.projectFor {
         pkgs = (pkgsFor system).extend (import ./nix/grammar-tools.nix);
-        blue = blueFor system;
-        core = coreFor system;
+        blue = blueOf system;
+        core = coreOf system;
         src = ./.;
         base = { };
         oci = ociFor system;
@@ -585,6 +600,7 @@
       });
 
       repository = repositoryFor tiers.assurance;
+      checkRepository = repositoryWith checkBlueFor checkCoreFor tiers.assurance;
 
       quarantined = map (q: q.check) tiers.quarantine;
 
@@ -729,7 +745,7 @@
             assert lib.assertMsg (unledgered == [ ]) "flake.nix declares the gates ${lib.concatStringsSep ", " unledgered} outside the Bluefile: declare each as a check row, or record it under its class in nix/hand-gates.nix, a ledger that only shrinks";
             hand;
         in
-        engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" existing repository.${system}.checks) repository.${system}.postMergeChecks) (builtins.removeAttrs repository.${system}.assuranceChecks (lib.attrNames repository.${system}.checks))) native.${system}.checks) (outsideBluefile ((rustTestsFor system).checks // {
+        engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" (engine.disjoint "check" existing (checkRepository.${system}.checks // lib.getAttrs (lib.filter (n: repository.${system}.checks ? ${n}) tiers.checks.head) repository.${system}.checks)) checkRepository.${system}.postMergeChecks) (builtins.removeAttrs checkRepository.${system}.assuranceChecks (lib.attrNames checkRepository.${system}.checks))) native.${system}.checks) (outsideBluefile ((rustTestsFor system).checks // {
           # Every .b file in the repository is in the one layout; each file
           # that is not is named. `mkBidama` holds each package the same way,
           # so this is the rest of the tree: specs, generators, fixtures.
@@ -1011,6 +1027,15 @@
             if wrapped.passthru.blue.outPath == (coreFor system).outPath
             then pkgs.runCommand "distribution-is-the-binarys" { } "touch $out"
             else throw "overlays.bidamas wraps ${wrapped.passthru.blue.outPath}, not this flake's blue ${(coreFor system).outPath}: the distribution and the binary come from different revisions";
+
+          checks-on-stage0 =
+            let
+              routed = self.checksAll.${system}.docs.drvPath;
+              head = repository.${system}.checks.docs.drvPath;
+            in
+            if tiers.checks.blue != "stage0" || routed != head
+            then pkgs.runCommand "checks-on-stage0" { } "touch $out"
+            else throw "nix/ship-tier.json sets checks.blue to stage0, yet checks.${system}.docs is built by this tree's blue core: the repository's checks must come from checkRepository, so a change to the Rust core never rebuilds the pure-blue checks";
 
           core-inputs =
             let

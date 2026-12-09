@@ -1,5 +1,22 @@
 {
   "nodes": {
+    "blue-stage0": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796762375,
+        "narHash": "sha256-s6Jp66IkTalpHsjQSkUMyxOn0n59SQjmfrbUdxQc98M=",
+        "owner": "pleme-io",
+        "repo": "blue",
+        "rev": "99b2b79d4a34ef0bae15a380fdb7c10ccb7c5ed0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pleme-io",
+        "ref": "v0.0.307",
+        "repo": "blue",
+        "type": "github"
+      }
+    },
     "cachix": {
       "inputs": {
         "devenv": [
@@ -2628,6 +2645,7 @@
     },
     "root": {
       "inputs": {
+        "blue-stage0": "blue-stage0",
         "crate2nix": "crate2nix",
         "engenho": "engenho",
         "flake-utils": "flake-utils",

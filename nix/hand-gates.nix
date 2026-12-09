@@ -91,6 +91,7 @@
     "blue-project-first"
     "check-tiers"
     "core-inputs"
+    "checks-on-stage0"
     "distribution-is-the-binarys"
     "module-surface"
     "node-from-blue"

@@ -2,5 +2,5 @@
   "ship": {"runner": "pleme-public-build"},
   "suite": {"on": "tag"},
   "rust": {"tests": "nix"},
-  "checks": {"blue": "stage0", "head": ["generated-obligation-debt-fresh"]}
+  "checks": {"blue": "stage0", "project": "stage0", "head": ["generated-obligation-debt-fresh"]}
 }

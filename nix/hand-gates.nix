@@ -93,6 +93,7 @@
     "core-inputs"
     "checks-on-stage0"
     "hooks-on-check-blue"
+    "project-checks-on-stage0"
     "distribution-is-the-binarys"
     "module-surface"
     "node-from-blue"

@@ -481,9 +481,15 @@
       rustTestsFor = rustTestsWith substrate;
       coreFor = system: base.packages.${system}.default;
       blueFor = system: standardFor system;
-      checkCoreFor = system:
-        if tiers.checks.blue == "stage0" then stage0.packages.${system}.default else coreFor system;
+      coreBy = choice: system:
+        if choice == "stage0" then stage0.packages.${system}.default
+        else if choice == "head" then coreFor system
+        else throw "nix/ship-tier.json: a checks core is stage0 or head, not ${choice}";
+      checkCoreFor = coreBy tiers.checks.blue;
       checkBlueFor = system: standardWith (checkCoreFor system) system;
+      projectCheckCoreFor = coreBy tiers.checks.project;
+      projectCheckBlueFor = system: standardWith (projectCheckCoreFor system) system;
+      projectArgs = { inherit systems pkgsFor blueFor coreFor ociFor moduleTrio toolchainEntries chartLibraries componentFor applianceFor tameshi; };
       standardFor = system: standardWith (coreFor system) system;
       standardWith = core: system:
         (bidamaLibFor (pkgsFor system)).mkBlueWithBidamas {
@@ -683,7 +689,7 @@
     in
     base // {
       # `blue.lib.project { src = ./.; }` — a blue project's whole flake body.
-      lib.project = engine.mkProjectOutputs { inherit systems pkgsFor blueFor coreFor ociFor moduleTrio toolchainEntries chartLibraries componentFor applianceFor tameshi; };
+      lib.project = engine.mkProjectOutputs (projectArgs // { checkBlueFor = projectCheckBlueFor; checkCoreFor = projectCheckCoreFor; });
 
       # `blue.lib.bidamas pkgs` — the bidama library for any package set.
       lib.bidamas = bidamaLibFor;
@@ -1045,6 +1051,20 @@
               && lib.hasInfix "generator_blue(g[0], tier_heads, getenv(\"BLUE_HEAD\"), blue_exe)" (builtins.readFile ./gen/regen.b)
             then pkgs.runCommand "hooks-on-check-blue" { } "touch $out"
             else throw ".githooks/blue must run the blue the checks run on (packages.${system}.check-blue, BLUE_HOOK_BLUE selects another): a push or a land that runs this tree's core rebuilds Rust for a .b-only change; and gen/prepush.b's census gate must build checks.namespace-census, because the census ratchets are the head core's tables and the pinned blue holds older ones; and its regen gate runs the generators nix/ship-tier.json checks.head names on the head blue (BLUE_HEAD, gen/regen.b generator_blue)";
+
+          project-checks-on-stage0 =
+            let
+              fixture = ./nix/project-fixture;
+              routed = (self.lib.project { src = fixture; }).checks.${system};
+              head = (engine.mkProjectOutputs projectArgs { src = fixture; }).checks.${system};
+              released = (engine.mkProjectOutputs (projectArgs // { checkBlueFor = system: standardWith (coreBy "stage0" system) system; checkCoreFor = coreBy "stage0"; }) { src = fixture; }).checks.${system};
+              onCore = lib.filter (n: released.${n}.drvPath != head.${n}.drvPath) (lib.attrNames head);
+              same = lib.filter (n: routed.${n}.drvPath == head.${n}.drvPath) onCore;
+            in
+            assert lib.assertMsg (onCore != [ ]) "project-checks-on-stage0: no check of nix/project-fixture reads the blue core, so the gate cannot say no";
+            if tiers.checks.project != "stage0" || same == [ ]
+            then pkgs.runCommand "project-checks-on-stage0" { } "touch $out"
+            else throw "nix/ship-tier.json sets checks.project to stage0, yet lib.project builds the checks ${lib.concatStringsSep ", " same} with this tree's blue core: a consumer's checks must run on the released stage0 blue, so its nix flake check never builds blue's Rust core";
 
           core-inputs =
             let

@@ -832,17 +832,19 @@ in
   #   pkgsFor   system -> nixpkgs
   #   ociFor    system -> substrate's image builders, or null
   #   applianceFor  system -> the `blue-appliance` runner, or null
-  mkProjectOutputs = { systems, blueFor, coreFor ? blueFor, pkgsFor, ociFor ? (_: null), moduleTrio ? null, toolchainEntries ? null, chartLibraries ? { }, componentFor ? (_: null), applianceFor ? (_: null), tameshi ? null }: { src, legacy ? { }, shards ? { }, assurance ? { } }:
+  mkProjectOutputs = { systems, blueFor, coreFor ? blueFor, checkBlueFor ? blueFor, checkCoreFor ? coreFor, pkgsFor, ociFor ? (_: null), moduleTrio ? null, toolchainEntries ? null, chartLibraries ? { }, componentFor ? (_: null), applianceFor ? (_: null), tameshi ? null }: { src, legacy ? { }, shards ? { }, assurance ? { } }:
     let
-      per = lib.genAttrs systems (system: projectFor {
+      perWith = blueOf: coreOf: lib.genAttrs systems (system: projectFor {
         inherit src moduleTrio toolchainEntries legacy chartLibraries tameshi shards assurance;
         pkgs = pkgsFor system;
-        blue = blueFor system;
-        core = coreFor system;
+        blue = blueOf system;
+        core = coreOf system;
         oci = ociFor system;
         component = componentFor system;
         appliance = applianceFor system;
       });
+      per = perWith blueFor coreFor;
+      checked = perWith checkBlueFor checkCoreFor;
       any = per.${builtins.head systems};
       arm = a: lib.mapAttrs (_: t: t."${a}Module") any.trios;
     in
@@ -865,12 +867,12 @@ in
       apps = lib.mapAttrs
         (_: p: disjoint "app" p.apps { default = { type = "app"; program = "${p.runner}/bin/${p.name}"; }; })
         per;
-      checks = lib.mapAttrs (_: p: p.checks) per;
+      checks = lib.mapAttrs (_: p: p.checks) checked;
     }
     // lib.optionalAttrs (any.postMergeChecks != { }) {
-      postMerge = lib.mapAttrs (_: p: p.postMergeChecks) per;
+      postMerge = lib.mapAttrs (_: p: p.postMergeChecks) checked;
     }
     // lib.optionalAttrs (any.assuranceChecks != { }) {
-      assurance = lib.mapAttrs (_: p: p.assuranceChecks) per;
+      assurance = lib.mapAttrs (_: p: p.assuranceChecks) checked;
     };
 }

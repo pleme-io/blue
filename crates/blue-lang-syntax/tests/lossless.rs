@@ -136,11 +136,39 @@ fn the_empty_source_is_one_eof() {
     assert_eq!(tokens[0].kind, TokenKind::Eof);
 }
 
+#[test]
+fn a_refused_word_list_is_one_error_token_from_its_sigil() {
+    for src in [
+        "%i[\0",
+        "%i[a-b]",
+        "%i[:a b]",
+        "%i[a, b]",
+        "x = %w[a, b]\ny",
+        "%w[\"a\" b]",
+        "%w[a # b]",
+        "%w[a\u{a0}b]",
+    ] {
+        assert_eq!(lossless_violation(src), None, "{src:?}");
+        let tokens = lex_lossless(src);
+        let error = tokens
+            .iter()
+            .find(|t| matches!(t.kind, TokenKind::Error(_)))
+            .expect("an error token");
+        assert_eq!(&src[error.span.start..error.span.start + 1], "%", "{src:?}");
+    }
+}
+
 proptest! {
     #![proptest_config(ProptestConfig { cases: 20_000, ..ProptestConfig::default() })]
 
     #[test]
     fn arbitrary_text_is_lossless(src in ".*") {
+        let why = lossless_violation(&src);
+        prop_assert!(why.is_none(), "{:?} on {src:?}", why);
+    }
+
+    #[test]
+    fn arbitrary_word_lists_are_lossless(src in "[a-z ]{0,3}%[wi]\\[.{0,6}\\]?.{0,3}") {
         let why = lossless_violation(&src);
         prop_assert!(why.is_none(), "{:?} on {src:?}", why);
     }

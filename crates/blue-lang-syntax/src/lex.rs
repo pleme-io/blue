@@ -665,7 +665,7 @@ impl<'a> Lexer<'a> {
             if let Some(why) = crate::words::refusal(flavor, word) {
                 return Err(LexError {
                     message: why,
-                    span: Span::new(w, self.pos),
+                    span: Span::new(start, self.pos),
                 });
             }
             words.push((word.to_string(), Span::new(w, self.pos)));

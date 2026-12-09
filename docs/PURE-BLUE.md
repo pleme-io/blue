@@ -32,6 +32,15 @@ single source for rungs, dependencies, invariants and order; the track docs unde
    the reusable builders in substrate (track D).
 6. **Linux first.** x86-64 Linux; aarch64 macOS follows.
 
+## The standard: pure blue by default, every step a switch (operator, 2026-12-09)
+
+Blue is as much blue as possible, in itself and in everything it builds. The Rust core shrinks
+over time while every observable result stays the same (conformance, `def_hash`), and each
+move ships as a selectable configuration, Rust kept as the fallback (§1.4, §1.5). Built:
+stage0, the checks and hooks on a pinned released blue
+([agents.md](agents.md), "Blue builds blue"). The target: a `.b`-only change builds 0 Rust
+derivations in blue and in every bidama repo, and a ratchet makes the Rust line count fall.
+
 ## State (2026-11-18)
 
 Built and on main, each with its lock:

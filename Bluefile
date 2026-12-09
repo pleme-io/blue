@@ -130,7 +130,7 @@ tool("llama-gbnf-validator")
 generate(
   "kigou-tables",
   "crates/blue-lang-syntax/src/kigou/tables.rs",
-  "crates/blue-lang-syntax/gen/kigou.b"
+  "gen/kigou.b"
 )
 
 generate(

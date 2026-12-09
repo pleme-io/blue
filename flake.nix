@@ -715,7 +715,7 @@
       # with no overlay.
       packages = lib.mapAttrs (system: existing:
         engine.disjoint "package"
-          (engine.disjoint "package" (existing // { default = standardFor system; }) repository.${system}.packages)
+          (engine.disjoint "package" (existing // { default = standardFor system; check-blue = checkBlueFor system; }) repository.${system}.packages)
           (engine.disjoint "package"
             (lib.getAttrs (lib.attrNames commands)
               (blueSetFor { pkgs = pkgsFor system; blue = coreFor system; }))
@@ -1036,6 +1036,12 @@
             if tiers.checks.blue != "stage0" || routed != head
             then pkgs.runCommand "checks-on-stage0" { } "touch $out"
             else throw "nix/ship-tier.json sets checks.blue to stage0, yet checks.${system}.docs is built by this tree's blue core: the repository's checks must come from checkRepository, so a change to the Rust core never rebuilds the pure-blue checks";
+
+          hooks-on-check-blue =
+            if lib.hasInfix "#\${BLUE_HOOK_BLUE:-check-blue}" (builtins.readFile ./.githooks/blue)
+              && self.packages.${system}.check-blue.drvPath == (checkBlueFor system).drvPath
+            then pkgs.runCommand "hooks-on-check-blue" { } "touch $out"
+            else throw ".githooks/blue must run the blue the checks run on (packages.${system}.check-blue, BLUE_HOOK_BLUE selects another): a push or a land that runs this tree's core rebuilds Rust for a .b-only change";
 
           core-inputs =
             let

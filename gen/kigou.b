@@ -14,7 +14,7 @@ use("yomi", [:operator_aliases])
 # then regenerate:
 #
 #   GEN_OUT=crates/blue-lang-syntax/src/kigou/tables.rs \
-#     BLUE_PATH=bidamas blue run crates/blue-lang-syntax/gen/kigou.b
+#     BLUE_PATH=bidamas blue run gen/kigou.b
 #
 # Blue compiling part of blue's own Rust: the curation is authored as data in
 # blue, and the Rust compiler then checks the result like any other source.
@@ -71,7 +71,7 @@ end
 
 def tables()
   sabi::file(
-    "crates/blue-lang-syntax/gen/kigou.b",
+    "gen/kigou.b",
     [
       rs_const(
         "OPERATOR_ALIASES",

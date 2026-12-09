@@ -346,6 +346,24 @@ is a default with a receipt and an off switch (`BLUE_MEMO`, `BLUE_FUSE`, `BLUE_F
 `BLUE_NATIVE` `=off`, `BLUE_DOOR=walker`). Rules: [PERFORMANCE.md](docs/PERFORMANCE.md)
 §3.0.1, [FACTS.md](docs/FACTS.md) §2.
 
+### Blue builds blue: stage0, and pure blue as the configurable default
+
+The repository's pure-blue checks run on a pinned released blue (stage0, flake input
+`blue-stage0`), never on this tree's Rust core: a Rust change does not rebuild them, and a
+`.b`-only change builds no Rust. New behaviour goes in blue, not Rust; the Rust core only
+shrinks. Each step is a switch with head as the other value, never a deletion:
+
+| Switch | Default | Other |
+|---|---|---|
+| `nix/ship-tier.json` `checks.blue` | `stage0` | `head` |
+| `nix/ship-tier.json` `checks.head` | checks that read the core's own tables | |
+| `BLUE_HOOK_BLUE` (`.githooks/blue`, push and land) | `check-blue` | `default` (head) |
+
+A check runs on the pinned release: one that needs a newer feature waits for a release and a
+pin bump (`nix flake update blue-stage0`), or is named in `checks.head`. Bump the pin in
+batches; each bump rebuilds every check once. Locks: `checks-on-stage0`,
+`hooks-on-check-blue`, `core-inputs`. Plan: [PURE-BLUE.md](docs/PURE-BLUE.md).
+
 ### One short way, built on the last
 
 The FORM axis is the core of blue: each thing has one spelling, the

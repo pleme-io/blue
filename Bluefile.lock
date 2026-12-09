@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:42dfc66ed460f8228a91b54eb7ec9f708b05a831ee53d0ae2109e93ad9a81c3c",
+  "bluefile_b3": "b3:14648a259c41e686fbce83486c34e18dfbe3b73d8234eeee07eba883b8eaac4d",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -696,7 +696,7 @@
       },
       "kigou-tables": {
         "output": "crates/blue-lang-syntax/src/kigou/tables.rs",
-        "program": "crates/blue-lang-syntax/gen/kigou.b"
+        "program": "gen/kigou.b"
       },
       "kitei-table": {
         "output": "crates/blue-lang-runtime/src/kitei/tables.rs",

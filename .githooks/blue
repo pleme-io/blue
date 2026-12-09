@@ -1,2 +1,2 @@
 #!/bin/sh
-exec env -u GIT_DIR -u GIT_PREFIX -u GIT_INDEX_FILE -u GIT_WORK_TREE nix run --quiet "$(git rev-parse --show-toplevel)#default" -- "$@"
+exec env -u GIT_DIR -u GIT_PREFIX -u GIT_INDEX_FILE -u GIT_WORK_TREE nix run --quiet "$(git rev-parse --show-toplevel)#${BLUE_HOOK_BLUE:-check-blue}" -- "$@"

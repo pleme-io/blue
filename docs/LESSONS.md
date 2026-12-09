@@ -190,7 +190,7 @@ The agent guide (`docs/agents.md`) states each of these in one line.
   `nix run .#regen` (`gen/regen.b`, reading the same lock) rewrites every such
   file in place. Edit the program, run regen, commit both; never copy a store
   path over a committed file. First instance: kigou's character tables
-  (`crates/blue-lang-syntax/gen/kigou.b`, rendered by the `sabi` bidama).
+  (`gen/kigou.b`, rendered by the `sabi` bidama).
   A generator runs alone in the store, so it reads project files only through
   `generate`'s fourth argument: `inputs` names the paths, the engine puts
   exactly those under `$GEN_ROOT` (regen: the project root), and the fresh

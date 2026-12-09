@@ -92,6 +92,7 @@
     "check-tiers"
     "core-inputs"
     "checks-on-stage0"
+    "hooks-on-check-blue"
     "distribution-is-the-binarys"
     "module-surface"
     "node-from-blue"

@@ -1225,11 +1225,30 @@ def regen(bin, root, dir)
   end
 end
 
+@doc """
+head_blue: this tree's own blue, for the generators `nix/ship-tier.json` runs on the head core (`gen/regen.b` `generator_blue`); built only for the root, where the ship tier lives, and empty when it cannot be built.
+"""
+def head_blue(root, dir)
+  if dir != "." or not path_exists(path_join(root, "nix/ship-tier.json"))
+    ""
+  else
+    built = nix_build(["#{root}#default"])
+    if status_of(built) == 0
+      path_join(trim(first(lines_of(stdout_of(built)))), "bin/blue")
+    else
+      ""
+    end
+  end
+end
+
 def regen_with(bin, root, dir, tools)
   was = lines_of(git(%w[status --porcelain --untracked-files=all]))
   before = changed
   run = exec_with_env(
-    [["PATH", "#{tools}#{bin}:#{getenv("PATH")}"]],
+    [
+      ["PATH", "#{tools}#{bin}:#{getenv("PATH")}"],
+      ["BLUE_HEAD", head_blue(root, dir)]
+    ],
     "env",
     "-C",
     dir,

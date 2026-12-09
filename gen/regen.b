@@ -99,6 +99,45 @@ def source_roots(lock_text)
   end
 end
 
+@doc """
+head_checks: the checks `nix/ship-tier.json` runs on this tree's core (`checks.head`); none where the file or the list is absent.
+
+    head_checks("{\"checks\": {\"head\": [\"generated-x-fresh\"]}}") #=> ["generated-x-fresh"]
+    head_checks("{}") #=> []
+"""
+def head_checks(text)
+  checks = json_get(json_parse(text), :checks)
+  if checks.nil? or json_get(checks, :head).nil?
+    []
+  else
+    json_get(checks, :head)
+  end
+end
+
+@doc """
+generator_blue: the blue that runs generator `name`: `head` when its check reads this tree's core (it is in `heads`) and a head blue is given, else `own`.
+
+    generator_blue("obligation-debt", ["generated-obligation-debt-fresh"], "/h/blue", "/s/blue") #=> "/h/blue"
+    generator_blue("docs", ["generated-obligation-debt-fresh"], "/h/blue", "/s/blue") #=> "/s/blue"
+    generator_blue("obligation-debt", ["generated-obligation-debt-fresh"], "", "/s/blue") #=> "/s/blue"
+    generator_blue("obligation-debt", [], "/h/blue", "/s/blue") #=> "/s/blue"
+"""
+def generator_blue(name, heads, head, own)
+  if head != nil and head != "" and member?("generated-#{name}-fresh", heads)
+    head
+  else
+    own
+  end
+end
+
+def tier_heads()
+  if path_exists("nix/ship-tier.json")
+    head_checks(read_file("nix/ship-tier.json"))
+  else
+    []
+  end
+end
+
 # Run one generator with $GEN_OUT set to the output the lock names, so the
 # declaration, not the program's own default, decides where the file goes.
 def regenerate(g)
@@ -106,7 +145,7 @@ def regenerate(g)
     "env",
     "GEN_OUT=#{g[1]}",
     "BLUE_PATH=#{roots_path(json_get(manifest, :packages), cwd, getenv("BLUE_PATH"))}",
-    blue_exe,
+    generator_blue(g[0], tier_heads, getenv("BLUE_HEAD"), blue_exe),
     "run",
     g[2]
   )

@@ -1041,8 +1041,10 @@
             if lib.hasInfix "#\${BLUE_HOOK_BLUE:-check-blue}" (builtins.readFile ./.githooks/blue)
               && self.packages.${system}.check-blue.drvPath == (checkBlueFor system).drvPath
               && lib.hasInfix "mirrored(root, \"namespace-census\")" (builtins.readFile ./gen/prepush.b)
+              && lib.hasInfix "[\"BLUE_HEAD\", head_blue(root, dir)]" (builtins.readFile ./gen/prepush.b)
+              && lib.hasInfix "generator_blue(g[0], tier_heads, getenv(\"BLUE_HEAD\"), blue_exe)" (builtins.readFile ./gen/regen.b)
             then pkgs.runCommand "hooks-on-check-blue" { } "touch $out"
-            else throw ".githooks/blue must run the blue the checks run on (packages.${system}.check-blue, BLUE_HOOK_BLUE selects another): a push or a land that runs this tree's core rebuilds Rust for a .b-only change; and gen/prepush.b's census gate must build checks.namespace-census, because the census ratchets are the head core's tables and the pinned blue holds older ones";
+            else throw ".githooks/blue must run the blue the checks run on (packages.${system}.check-blue, BLUE_HOOK_BLUE selects another): a push or a land that runs this tree's core rebuilds Rust for a .b-only change; and gen/prepush.b's census gate must build checks.namespace-census, because the census ratchets are the head core's tables and the pinned blue holds older ones; and its regen gate runs the generators nix/ship-tier.json checks.head names on the head blue (BLUE_HEAD, gen/regen.b generator_blue)";
 
           core-inputs =
             let

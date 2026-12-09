@@ -279,10 +279,6 @@ def port_refusals(text)
   end
 end
 
-def refusal_kinds(refusals)
-  map((r) -> first(r), refusals)
-end
-
 # The boundary: return the port, or raise naming every refusal.
 def port_of(text)
   refusals = port_refusals(text)
@@ -298,9 +294,9 @@ test "a good port has no refusals"
 end
 
 test "each bad input is refused with its own kind"
-  assert refusal_kinds(port_refusals("http")) == [:not_a_number]
-  assert refusal_kinds(port_refusals("70000")) == [:out_of_range]
-  assert refusal_kinds(port_refusals("0")) == [:out_of_range]
+  assert map(first, port_refusals("http")) == [:not_a_number]
+  assert map(first, port_refusals("70000")) == [:out_of_range]
+  assert map(first, port_refusals("0")) == [:out_of_range]
 end
 
 test "the boundary raises, and a caller can catch it"

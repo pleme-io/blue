@@ -2,7 +2,7 @@
 The documentation forms: `@doc` above a definition, `@moduledoc` first in a
 file. Each example below is a test.
 
-    total([1, 2, 3]) #=> 6
+    area(2, 3) #=> 6
 """
 
 @doc """
@@ -17,20 +17,20 @@ end
 
 # A comment above a doc stays above it: the lossless door holds both.
 @doc """
-total sums a list of numbers.
+area is the area of a rectangle, width by height.
 
-    xs = [inc(0), 2]
-    total(xs) #=> 3
-    total([]) #=> 0
+    w = inc(0)
+    area(w, 3) #=> 3
+    area(0, 5) #=> 0
 """
-def total(xs)
-  reduce((a, b) -> a + b, 0, xs)
+def area(w, h)
+  w * h
 end
 
 @doc """
-ZERO is the sum of nothing.
+ZERO is the area of a rectangle with no width.
 
-    ZERO #=> total([])
+    ZERO #=> area(0, 1)
 """
 ZERO = 0
 

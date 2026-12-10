@@ -158,6 +158,20 @@ Lock: `a_program_larger_than_one_buckets_share_is_recalled_and_a_lost_part_is_re
 A recall then loads those parts together, one thread each, since each part's checksum is
 verified as it loads: 12,000 definitions 372 to 329 ms, 3000 77 to 71 ms, 300 unchanged
 (warm, median of 11; lock: `a_recall_loads_the_parts_of_a_large_program_together`).
+
+A recall reads each tree from a compact binary form, not JSON. The JSON form built a value
+per node, parsed it and dropped it, and that was the largest cost of a warm run. The binary
+form is a tag, a span and the payload, about a quarter of the bytes, so the store also
+reads and checksums less (warm wall time, median of 9, 2026-12-10):
+
+| Definitions | Before | After |
+|---|---|---|
+| 300 | 28.1 ms | 23.5 ms ✅ |
+| 3000 | 174.5 ms | 141.2 ms ✅ |
+| 12000 | 721.8 ms | 579.7 ms ✅ |
+
+An eval-heavy program is unchanged (263 ms). Format v3, so v2 entries are ignored.
+Lock: `a_stored_tree_reads_back_as_it_was_written_in_a_quarter_of_its_json`.
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

@@ -11,7 +11,7 @@ use crate::uses::{Entry, Frontend, Loader, PackageMove, Role};
 
 pub const ENV: &str = "BLUE_PROGRAM_CACHE";
 
-const FORMAT: &[u8] = b"blue program v2";
+const FORMAT: &[u8] = b"blue program v3";
 
 pub fn enabled(value: Option<&str>) -> Result<bool, String> {
     crate::check_cache::switched(ENV, value)
@@ -331,19 +331,160 @@ fn chunked(forms: &[Spanned]) -> Vec<&[Spanned]> {
 }
 
 fn encoded(chunk: &[Spanned]) -> Vec<u8> {
-    let trees: Vec<serde_json::Value> = chunk
-        .iter()
-        .map(blue_lang_proc::trace::form_to_json)
-        .collect();
-    serde_json::to_vec(&trees).unwrap_or_default()
+    let mut out = Vec::new();
+    put_count(&mut out, chunk.len());
+    for form in chunk {
+        put_form(&mut out, form);
+    }
+    out
 }
 
 fn decoded(bytes: &[u8]) -> Option<Vec<Spanned>> {
-    let trees: Vec<serde_json::Value> = serde_json::from_slice(bytes).ok()?;
-    trees
-        .iter()
-        .map(|t| blue_lang_proc::trace::form_from_json(t).ok())
-        .collect()
+    let mut at = Reader { bytes, at: 0 };
+    let n = at.count()?;
+    let forms = (0..n).map(|_| at.form()).collect::<Option<Vec<_>>>()?;
+    (at.at == bytes.len()).then_some(forms)
+}
+
+const SPANNED: u8 = 0x80;
+
+fn put_count(out: &mut Vec<u8>, n: usize) {
+    put_varint(out, n as u64);
+}
+
+fn put_varint(out: &mut Vec<u8>, mut n: u64) {
+    while n >= 0x80 {
+        out.push((n as u8) | 0x80);
+        n >>= 7;
+    }
+    out.push(n as u8);
+}
+
+fn put_text(out: &mut Vec<u8>, text: &str) {
+    put_count(out, text.len());
+    out.extend_from_slice(text.as_bytes());
+}
+
+fn put_form(out: &mut Vec<u8>, f: &Spanned) {
+    use tatara_lisp::{Atom, SpannedForm};
+    let tag = match &f.form {
+        SpannedForm::Nil => 0,
+        SpannedForm::Atom(Atom::Symbol(_)) => 1,
+        SpannedForm::Atom(Atom::Keyword(_)) => 2,
+        SpannedForm::Atom(Atom::Str(_)) => 3,
+        SpannedForm::Atom(Atom::Int(_)) => 4,
+        SpannedForm::Atom(Atom::Float(_)) => 5,
+        SpannedForm::Atom(Atom::Bool(false)) => 6,
+        SpannedForm::Atom(Atom::Bool(true)) => 7,
+        SpannedForm::List(_) => 8,
+        SpannedForm::Quote(_) => 9,
+        SpannedForm::Quasiquote(_) => 10,
+        SpannedForm::Unquote(_) => 11,
+        SpannedForm::UnquoteSplice(_) => 12,
+    };
+    let spanned = f.span != tatara_lisp::Span::synthetic();
+    out.push(if spanned { tag | SPANNED } else { tag });
+    if spanned {
+        put_count(out, f.span.start);
+        put_count(out, f.span.end);
+    }
+    match &f.form {
+        SpannedForm::Atom(Atom::Symbol(t) | Atom::Keyword(t) | Atom::Str(t)) => put_text(out, t),
+        SpannedForm::Atom(Atom::Int(n)) => put_varint(out, ((n << 1) ^ (n >> 63)) as u64),
+        SpannedForm::Atom(Atom::Float(x)) => out.extend_from_slice(&x.to_bits().to_le_bytes()),
+        SpannedForm::List(items) => {
+            put_count(out, items.len());
+            for i in items {
+                put_form(out, i);
+            }
+        }
+        SpannedForm::Quote(x)
+        | SpannedForm::Quasiquote(x)
+        | SpannedForm::Unquote(x)
+        | SpannedForm::UnquoteSplice(x) => put_form(out, x),
+        SpannedForm::Nil | SpannedForm::Atom(Atom::Bool(_)) => {}
+    }
+}
+
+struct Reader<'b> {
+    bytes: &'b [u8],
+    at: usize,
+}
+
+impl Reader<'_> {
+    fn byte(&mut self) -> Option<u8> {
+        let b = *self.bytes.get(self.at)?;
+        self.at += 1;
+        Some(b)
+    }
+
+    fn varint(&mut self) -> Option<u64> {
+        let mut n = 0u64;
+        for shift in (0..64).step_by(7) {
+            let b = self.byte()?;
+            n |= u64::from(b & 0x7f) << shift;
+            if b < 0x80 {
+                return Some(n);
+            }
+        }
+        None
+    }
+
+    fn count(&mut self) -> Option<usize> {
+        usize::try_from(self.varint()?).ok()
+    }
+
+    fn take(&mut self, n: usize) -> Option<&[u8]> {
+        let end = self.at.checked_add(n)?;
+        let out = self.bytes.get(self.at..end)?;
+        self.at = end;
+        Some(out)
+    }
+
+    fn text(&mut self) -> Option<String> {
+        let n = self.count()?;
+        std::str::from_utf8(self.take(n)?).ok().map(str::to_string)
+    }
+
+    fn form(&mut self) -> Option<Spanned> {
+        use tatara_lisp::{Atom, SpannedForm};
+        let tag = self.byte()?;
+        let span = if tag & SPANNED == 0 {
+            tatara_lisp::Span::synthetic()
+        } else {
+            tatara_lisp::Span::new(self.count()?, self.count()?)
+        };
+        let boxed = |r: &mut Self| r.form().map(Box::new);
+        let form = match tag & !SPANNED {
+            0 => SpannedForm::Nil,
+            1 => SpannedForm::Atom(Atom::Symbol(self.text()?)),
+            2 => SpannedForm::Atom(Atom::Keyword(self.text()?)),
+            3 => SpannedForm::Atom(Atom::Str(self.text()?)),
+            4 => {
+                let z = self.varint()?;
+                SpannedForm::Atom(Atom::Int(((z >> 1) as i64) ^ -((z & 1) as i64)))
+            }
+            5 => SpannedForm::Atom(Atom::Float(f64::from_bits(u64::from_le_bytes(
+                self.take(8)?.try_into().ok()?,
+            )))),
+            6 => SpannedForm::Atom(Atom::Bool(false)),
+            7 => SpannedForm::Atom(Atom::Bool(true)),
+            8 => {
+                let n = self.count()?;
+                let mut items = Vec::with_capacity(n.min(self.bytes.len() - self.at));
+                for _ in 0..n {
+                    items.push(self.form()?);
+                }
+                SpannedForm::List(items)
+            }
+            9 => SpannedForm::Quote(boxed(self)?),
+            10 => SpannedForm::Quasiquote(boxed(self)?),
+            11 => SpannedForm::Unquote(boxed(self)?),
+            12 => SpannedForm::UnquoteSplice(boxed(self)?),
+            _ => return None,
+        };
+        Some(Spanned::new(span, form))
+    }
 }
 
 fn framed(blobs: &[&[u8]]) -> Vec<u8> {
@@ -582,6 +723,32 @@ pub fn mark_canonical(text: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stored_tree_reads_back_as_it_was_written_in_a_quarter_of_its_json() {
+        let src = "(define (f x) (let ((y -42) (z 9223372036854775807) (n -9223372036854775808)) `(a ,x ,@y 'q :kw \"s\\n\" 1.5 #t #f nil)))";
+        let mut forms = tatara_lisp::read_spanned(src).expect("reads");
+        forms.push(Spanned::new(
+            tatara_lisp::Span::synthetic(),
+            tatara_lisp::SpannedForm::Atom(tatara_lisp::Atom::Float(f64::NAN)),
+        ));
+        let back = decoded(&encoded(&forms)).expect("decodes");
+        assert_eq!(format!("{back:?}"), format!("{forms:?}"));
+        assert_eq!(decoded(&encoded(&[])), Some(vec![]));
+        let bytes = encoded(&forms);
+        assert_eq!(decoded(&bytes[..bytes.len() - 1]), None);
+        let json: Vec<serde_json::Value> = forms
+            .iter()
+            .map(blue_lang_proc::trace::form_to_json)
+            .collect();
+        let json = serde_json::to_vec(&json).expect("json");
+        assert!(
+            bytes.len() * 4 < json.len(),
+            "{} bytes against {} of json",
+            bytes.len(),
+            json.len()
+        );
+    }
 
     #[test]
     fn the_cache_is_on_unless_named_off_and_a_bad_value_is_refused() {

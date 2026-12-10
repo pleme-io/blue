@@ -7,4 +7,5 @@
 # receipt: correctness: a check cache key hashes each form in one call and walks a path without a child list per step; 12,000 definitions 1,124 to 1,072 ms; stored keys unchanged (golden digest lock)
 # receipt: capability: a program whose stored form passes one bucket's 16 MB share is recalled from 4 MB parts; lin12000 warm 801 to 381 ms median, 300 and 3000 unchanged
 # receipt: capability: a recall loads a large program's parts in parallel; lin12000 warm 372 to 329 ms, lin3000 77 to 71 ms median
-rust-lines: crates 160280
+# receipt: capability: a program cache recall reads trees from a compact binary form, not JSON; warm 12,000 definitions 722 to 580 ms, 3000 175 to 141 ms, 300 28.1 to 23.5 ms
+rust-lines: crates 160447

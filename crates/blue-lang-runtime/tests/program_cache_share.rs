@@ -61,9 +61,10 @@ static STORE: LazyLock<Shared> = LazyLock::new(Shared::default);
 
 fn program(defs: usize) -> String {
     let mut text = String::new();
+    let pad = "p".repeat(600);
     for i in 0..defs {
         text.push_str(&format!(
-            "def step{i}(x)\n  [x + {i}, x * 2, \"s{i}\", :k{i}]\nend\n\n"
+            "def step{i}(x)\n  [x + {i}, x * 2, \"s{i}{pad}\", :k{i}]\nend\n\n"
         ));
     }
     text.push_str("def main()\n  step0(1)\nend\n");

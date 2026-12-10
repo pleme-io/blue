@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use tatara_lisp::Spanned;
 
-use crate::check_cache::{CheckCache, Pass, digest};
+use crate::check_cache::{digest, CheckCache, Pass};
 use crate::def_hash::DefHash;
 use crate::uses::{Entry, Frontend, Loader, PackageMove, Role};
 
@@ -413,6 +413,10 @@ fn stored_chunks(
     entry: &[u8; 32],
     parts: usize,
 ) -> Option<Vec<Vec<u8>>> {
+    let buckets: Vec<DefHash> = (0..3 * CHUNKS)
+        .map(|i| part_bucket(cache, program, entry, parts, i))
+        .collect();
+    cache.prefetch(&buckets);
     (0..3 * CHUNKS)
         .map(|i| {
             let k = chunk_key(cache, entry, i);

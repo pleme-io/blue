@@ -1,5 +1,5 @@
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use blue_lang_syntax::{Atom, Spanned, SpannedForm};
 
@@ -110,7 +110,7 @@ pub fn installed() -> Option<CheckCache<'static>> {
 }
 
 pub struct CheckCache<'s> {
-    store: &'s dyn CheckStore,
+    store: &'s (dyn CheckStore + Sync),
     identity: [u8; 32],
     loaded: RefCell<HashMap<DefHash, Entries>>,
     pending: RefCell<BTreeMap<DefHash, Vec<([u8; 32], Vec<u8>)>>>,
@@ -210,7 +210,7 @@ fn tree_into(form: &Spanned, base: tatara_lisp::Span, h: &mut Vec<u8>) {
 
 impl<'s> CheckCache<'s> {
     #[must_use]
-    pub fn new(store: &'s dyn CheckStore, identity: [u8; 32]) -> Self {
+    pub fn new(store: &'s (dyn CheckStore + Sync), identity: [u8; 32]) -> Self {
         Self {
             store,
             identity,
@@ -264,6 +264,29 @@ impl<'s> CheckCache<'s> {
             out.extend(pending.iter().cloned());
         }
         out
+    }
+
+    pub fn prefetch(&self, buckets: &[DefHash]) {
+        let wanted: BTreeSet<DefHash> = {
+            let loaded = self.loaded.borrow();
+            buckets
+                .iter()
+                .filter(|b| !loaded.contains_key(b))
+                .copied()
+                .collect()
+        };
+        if wanted.len() < 2 {
+            return;
+        }
+        let store = self.store;
+        let found: Vec<(DefHash, Entries)> = std::thread::scope(|scope| {
+            let loads: Vec<_> = wanted
+                .iter()
+                .map(|b| scope.spawn(move || (*b, store.load(b))))
+                .collect();
+            loads.into_iter().filter_map(|h| h.join().ok()).collect()
+        });
+        self.loaded.borrow_mut().extend(found);
     }
 
     pub fn put(&self, bucket: &DefHash, key: [u8; 32], value: Vec<u8>) {

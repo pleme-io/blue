@@ -154,6 +154,10 @@ so a small file reads one file as before (warm, median of 9 or 25, 2026-12-10):
 | 12000 | 801 ms ❌ | 381 ms ✅ |
 
 Lock: `a_program_larger_than_one_buckets_share_is_recalled_and_a_lost_part_is_rewritten`.
+
+A recall then loads those parts together, one thread each, since each part's checksum is
+verified as it loads: 12,000 definitions 372 to 329 ms, 3000 77 to 71 ms, 300 unchanged
+(warm, median of 11; lock: `a_recall_loads_the_parts_of_a_large_program_together`).
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

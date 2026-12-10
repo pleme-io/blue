@@ -45,7 +45,7 @@ fn named(checked: &Checked, at: &[usize]) -> BTreeSet<String> {
         .collect()
 }
 
-fn run(src: &str, store: &dyn CheckStore, identity: [u8; 32]) -> Run {
+fn run(src: &str, store: &(dyn CheckStore + Sync), identity: [u8; 32]) -> Run {
     let cache = CheckCache::new(store, identity);
     let checked = check_entry_cached(
         Entry::anonymous(src),

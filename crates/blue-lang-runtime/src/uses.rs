@@ -319,6 +319,25 @@ pub struct SourceFile {
     /// fall out of scope one line later, which is why an imported type error
     /// had no position to report.
     pub text: String,
+    pub line_starts: std::sync::OnceLock<Vec<usize>>,
+}
+
+impl SourceFile {
+    #[must_use]
+    pub fn line_col(&self, offset: usize) -> (usize, usize) {
+        let starts = self.line_starts.get_or_init(|| {
+            std::iter::once(0)
+                .chain(self.text.match_indices('\n').map(|(i, _)| i + 1))
+                .collect()
+        });
+        let line = starts.partition_point(|&s| s <= offset).max(1);
+        let start = starts[line - 1].min(self.text.len());
+        let mut end = offset.clamp(start, self.text.len());
+        while !self.text.is_char_boundary(end) {
+            end += 1;
+        }
+        (line, self.text[start..end].chars().count() + 1)
+    }
 }
 
 /// The program the pipeline was handed, and what to call it.
@@ -416,6 +435,7 @@ impl ResolvedProgram {
             path,
             package,
             text,
+            line_starts: std::sync::OnceLock::new(),
         });
         id
     }
@@ -662,7 +682,7 @@ impl ResolvedProgram {
             // definition (`observe::Fault`), so the residue is a frame with no
             // named definition, not a wider guard here.
             line_col: (!span.is_synthetic() && span.end <= file.text.len())
-                .then(|| Span::line_col(&file.text, span.start)),
+                .then(|| file.line_col(span.start)),
             message,
         }
     }
@@ -764,6 +784,7 @@ impl ResolvedProgram {
                     path: opt_text(f.get("path")?)?.map(PathBuf::from),
                     package: opt_text(f.get("package")?)?,
                     text: text(f.get("text")?)?,
+                    line_starts: std::sync::OnceLock::new(),
                 })
             })
             .collect::<Option<Vec<SourceFile>>>()?;
@@ -1210,6 +1231,44 @@ fn describe(chain: &[String], name: &str, reason: &str) -> String {
 pub(crate) mod tests {
     use super::*;
     use std::collections::BTreeMap;
+
+    #[test]
+    fn a_file_answers_line_col_as_the_span_scan_does_at_every_offset() {
+        for text in ["", "a", "\n", "ab\ncd\n", "\n\nx", "é🔥\nñ a\r\nb", "🔥"] {
+            let file = SourceFile {
+                id: ResolvedProgram::ENTRY,
+                path: None,
+                package: None,
+                text: text.to_string(),
+                line_starts: std::sync::OnceLock::new(),
+            };
+            for offset in 0..=text.len() {
+                assert_eq!(
+                    file.line_col(offset),
+                    Span::line_col(text, offset),
+                    "{text:?} at {offset}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn locating_many_spans_in_one_file_scans_its_text_once() {
+        let text: String = (0..50)
+            .map(|i| format!("def f{i}(n)\n  n\nend\n"))
+            .collect();
+        let out = resolve(&text, &MemLoader(BTreeMap::new())).expect("resolves");
+        let file = out.file(ResolvedProgram::ENTRY).unwrap();
+        assert!(file.line_starts.get().is_none());
+        let at = |i: usize| {
+            let off = text.match_indices("def").nth(i).unwrap().0;
+            out.locate(i, tatara_lisp::Span::new(off, off + 3), "")
+                .line_col()
+        };
+        assert_eq!(at(0), Some((1, 1)));
+        assert_eq!(at(49), Some((148, 1)));
+        assert_eq!(file.line_starts.get().map(Vec::len), Some(151));
+    }
 
     /// An in-memory distribution — the whole pass runs with no filesystem.
     pub(crate) struct MemLoader(pub(crate) BTreeMap<&'static str, &'static str>);

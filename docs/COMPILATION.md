@@ -104,7 +104,20 @@ of 300 definitions (check stage, best of 7, 2026-12-09):
 
 The first typed definition walked every untyped one at the boundary; now the boundary walks
 only a form that names a typed definition (lock:
-`an_untyped_definition_that_names_no_typed_one_costs_the_boundary_nothing`). The speed suite that measures and ratchets both curves on real bidamas,
+`an_untyped_definition_that_names_no_typed_one_costs_the_boundary_nothing`).
+
+Cost is also linear in file size. Three stages were quadratic, each a scan from the start
+of the file per definition; each is now an index built once (best of 3, 2026-12-09):
+
+| Definitions | Before | After |
+|---|---|---|
+| 300 | 61 ms | 51 ms |
+| 1200 | 369 ms | 181 ms |
+| 3000 | 1610 ms ❌ | 464 ms ✅ |
+
+Locks: `formatting_grows_linearly_with_the_number_of_definitions`,
+`locating_many_spans_in_one_file_scans_its_text_once`,
+`a_bare_call_two_forwards_share_unfolds_to_neither`. The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 
 ## 5. Where to go next

@@ -346,6 +346,7 @@ pub fn syntax_json(path: &Path, text: &str, d: &Diagnostic) -> serde_json::Resul
         path: Some(path.to_path_buf()),
         package: None,
         text: text.to_string(),
+        line_starts: std::sync::OnceLock::new(),
     };
     let rule = d.code.rule();
     let j = JsonDiagnostic {

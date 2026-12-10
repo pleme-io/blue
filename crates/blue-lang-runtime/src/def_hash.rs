@@ -820,25 +820,24 @@ fn substituted(node: &Spanned, with: &HashMap<&str, &Spanned>) -> Spanned {
     }
 }
 
+fn bare(n: &str) -> &str {
+    n.rsplit_once('/').map_or(n, |(_, b)| b)
+}
+
 fn callee<'a>(
     call: &Spanned,
     targets: &'a HashMap<&str, Forward<'a>>,
+    by_bare: &HashMap<&str, Option<&'a Forward<'a>>>,
     own: &str,
 ) -> Option<&'a Forward<'a>> {
     let items = call.as_list()?;
     let head = items.first()?.as_symbol()?;
-    let bare = |n: &str| n.rsplit_once('/').map_or(n, |(_, b)| b).to_string();
     if head == own || bare(head) == bare(own) {
         return None;
     }
     targets
         .get(head)
-        .or_else(|| {
-            targets
-                .iter()
-                .find(|(n, _)| bare(n) == head)
-                .map(|(_, f)| f)
-        })
+        .or_else(|| by_bare.get(head).copied().flatten())
         .filter(|f| f.params.len() + 1 == items.len())
 }
 
@@ -850,6 +849,13 @@ fn unfold_forwards(lowered: &[Spanned], in_scope: &dyn Fn(usize) -> bool) -> Vec
         .filter(|(i, _)| in_scope(*i))
         .filter_map(|(_, f)| forward_of(f))
         .collect();
+    let mut by_bare: HashMap<&str, Option<&Forward<'_>>> = HashMap::new();
+    for (n, f) in &targets {
+        by_bare
+            .entry(bare(n))
+            .and_modify(|slot| *slot = None)
+            .or_insert(Some(f));
+    }
     lowered
         .iter()
         .enumerate()
@@ -860,7 +866,7 @@ fn unfold_forwards(lowered: &[Spanned], in_scope: &dyn Fn(usize) -> bool) -> Vec
             };
             let mut body = body.clone();
             for _ in 0..DEPTH {
-                let Some(target) = callee(&body, &targets, own) else {
+                let Some(target) = callee(&body, &targets, &by_bare, own) else {
                     break;
                 };
                 let args = body.as_list().unwrap_or_default();
@@ -982,6 +988,33 @@ fn numbered(node: &Spanned, pass: &Numbering) -> Spanned {
         other => other.clone(),
     };
     Spanned::new(node.span, form)
+}
+
+#[cfg(test)]
+mod forward_tests {
+    use super::computed_shape_hashes;
+
+    fn shape_of_f(src: &str) -> super::DefHash {
+        let forms = tatara_lisp::read_spanned(src).unwrap();
+        computed_shape_hashes(&forms, &|_| true)
+            .into_iter()
+            .find(|s| &*s.key == "f")
+            .unwrap()
+            .hash
+    }
+
+    #[test]
+    fn a_bare_call_two_forwards_share_unfolds_to_neither() {
+        let alone = shape_of_f("(define (f n) (x n))");
+        let ambiguous = "(define (a/x n) (+ n 1)) (define (b/x n) (* n 2)) (define (f n) (x n))";
+        for _ in 0..16 {
+            assert_eq!(shape_of_f(ambiguous), alone);
+        }
+        assert_ne!(
+            shape_of_f("(define (a/x n) (+ n 1)) (define (f n) (x n))"),
+            alone
+        );
+    }
 }
 
 #[cfg(test)]

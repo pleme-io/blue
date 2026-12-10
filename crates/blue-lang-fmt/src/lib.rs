@@ -479,19 +479,21 @@ impl<'s> Renderer<'s> {
     /// skipped — the header a body follows. A statement written `(a + b)` has
     /// the span of `a + b`; its `(` is not the header.
     fn prev_end(&self, pos: usize) -> usize {
-        self.toks
+        let upto = self.toks.partition_point(|t| t.span.end <= pos);
+        self.toks[..upto]
             .iter()
             .rev()
-            .find(|t| t.span.end <= pos && t.kind != TokenKind::LParen)
+            .find(|t| t.kind != TokenKind::LParen)
             .map_or(0, |t| t.span.end)
     }
 
     /// Start of the first token at or after `pos`, a closing `)` skipped — the
     /// keyword (`end`, `else`, `when`) a body runs up to.
     fn next_start(&self, pos: usize) -> usize {
-        self.toks
+        let from = self.toks.partition_point(|t| t.span.start < pos);
+        self.toks[from..]
             .iter()
-            .find(|t| t.span.start >= pos && t.kind != TokenKind::RParen)
+            .find(|t| t.kind != TokenKind::RParen)
             .map_or(self.src.len(), |t| t.span.start)
     }
 
@@ -2548,6 +2550,59 @@ mod tests {
 
     fn f(src: &str) -> String {
         format_source(src).unwrap_or_else(|e| panic!("{src:?}: {e}"))
+    }
+
+    #[test]
+    fn token_bounds_by_search_match_a_full_scan_at_every_offset() {
+        for src in [
+            "",
+            "def f(x)\n  (x + 1)\nend\n",
+            "x = \"a #{b(c)} d\"\nputs(%w[a b] , %i[c])\n",
+            "if (a)\n  [1, (2)]\nelse\n  {k: (v)}\nend # c\n",
+            "s = \"a\n  #{x(\"(\")}\"\nf((g(h)))\n",
+        ] {
+            let r = Renderer::lossless(src).unwrap();
+            for pos in 0..=src.len() + 1 {
+                let prev = r
+                    .toks
+                    .iter()
+                    .rev()
+                    .find(|t| t.span.end <= pos && t.kind != TokenKind::LParen)
+                    .map_or(0, |t| t.span.end);
+                let next = r
+                    .toks
+                    .iter()
+                    .find(|t| t.span.start >= pos && t.kind != TokenKind::RParen)
+                    .map_or(src.len(), |t| t.span.start);
+                assert_eq!(
+                    (r.prev_end(pos), r.next_start(pos)),
+                    (prev, next),
+                    "{src:?} at {pos}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn formatting_grows_linearly_with_the_number_of_definitions() {
+        let program = |n: usize| -> String {
+            (0..n)
+                .map(|i| format!("def f{i}(x, y)\n  a = x * {i} + y\n  if a > 10\n    a - 1\n  else\n    a + 1\n  end\nend\n\n"))
+                .collect()
+        };
+        let best = |src: &str| {
+            (0..3)
+                .map(|_| {
+                    let t = std::time::Instant::now();
+                    format_source_lossless(src).unwrap();
+                    t.elapsed()
+                })
+                .min()
+                .unwrap()
+        };
+        let (small, large) = (program(500), program(2000));
+        let ratio = best(&large).as_secs_f64() / best(&small).as_secs_f64();
+        assert!(ratio < 6.0, "4x the definitions cost {ratio:.1}x the time");
     }
 
     fn l(src: &str) -> String {

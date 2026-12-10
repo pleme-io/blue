@@ -60,10 +60,11 @@ pub struct Place {
 impl Place {
     fn of(program: &ResolvedProgram, top_level: usize, span: Span) -> Self {
         let at = program.locate(top_level, span, "");
+        let line_col = at.line_col();
         Self {
             file: at.file_name(),
-            line: at.line_col().map(|(l, _)| l),
-            column: at.line_col().map(|(_, c)| c),
+            line: line_col.map(|(l, _)| l),
+            column: line_col.map(|(_, c)| c),
         }
     }
 

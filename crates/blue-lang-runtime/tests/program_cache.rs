@@ -329,3 +329,71 @@ fn a_canonical_layout_is_recalled_until_a_dependency_answers_differently() {
     program_cache::install(true);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+struct Silent;
+
+impl blue_lang_runtime::observe::CallObserver for Silent {
+    fn enter(
+        &self,
+        _call: &blue_lang_runtime::observe::Call<'_>,
+        _args: &[tatara_lisp_eval::Value],
+    ) -> Option<tatara_lisp_eval::Value> {
+        None
+    }
+
+    fn leave(
+        &self,
+        _call: &blue_lang_runtime::observe::Call<'_>,
+        _exit: blue_lang_runtime::observe::Exit<'_>,
+    ) {
+    }
+}
+
+fn identity_of(entry: &Path, text: &str, loader: &dyn Loader) -> Option<[u8; 32]> {
+    let seen = std::cell::Cell::new(None);
+    pipeline::run_observed(
+        Entry {
+            path: Some(entry),
+            text,
+        },
+        Inputs::new(),
+        loader,
+        None,
+        |w| {
+            seen.set(w.identity);
+            std::sync::Arc::new(Silent)
+        },
+    )
+    .expect("runs");
+    seen.get()
+}
+
+#[test]
+fn a_value_derived_from_a_kept_program_is_derived_once_and_read_on_every_recall() {
+    let _held = installed();
+    let root = root_of(
+        "derived",
+        &[bidama("pcdouble", "def twice(x)\n  x * 2\nend\n")],
+    );
+    let entry = root.join("main.b");
+    let lp = blue_lang_pkg::load_path::LoadPath::new([root.clone()]);
+    let derives = std::cell::Cell::new(0);
+    let derive = || {
+        derives.set(derives.get() + 1);
+        b"targets".to_vec()
+    };
+
+    let cold = identity_of(&entry, ENTRY, &lp).expect("a kept program has an identity");
+    let warm = identity_of(&entry, ENTRY, &lp).expect("a recalled program has an identity");
+    assert_eq!(cold, warm);
+    assert_eq!(program_cache::derived(&cold, "t", derive), b"targets");
+    assert_eq!(program_cache::derived(&warm, "t", derive), b"targets");
+    assert_eq!(derives.get(), 1);
+    let _ = program_cache::derived(&warm, "u", derive);
+    assert_eq!(derives.get(), 2);
+
+    let edited = ENTRY.replace("21", "20");
+    let other = identity_of(&entry, &edited, &lp).expect("kept");
+    assert_ne!(other, cold);
+    let _ = std::fs::remove_dir_all(&root);
+}

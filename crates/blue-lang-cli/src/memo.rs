@@ -201,6 +201,56 @@ fn store_holds_anything() -> bool {
     local || store::shared_roots("memo").iter().any(|r| r.is_dir())
 }
 
+fn targets(
+    watched: &blue_lang_runtime::pipeline::Watched<'_>,
+) -> Vec<Option<blue_lang_runtime::def_hash::TreeHash>> {
+    let planned = || {
+        let plan = Plan::of(watched.definitions, watched.lowered, watched.erased);
+        (0..watched.definitions.iter().count())
+            .map(|i| match plan.target(i) {
+                Some(Ok(hash)) => Some(*hash),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let Some(identity) = watched.identity else {
+        return planned();
+    };
+    let kept = blue_lang_runtime::program_cache::derived(&identity, "memo targets", || {
+        let mut out = Vec::new();
+        for t in planned() {
+            match t {
+                Some(hash) => {
+                    out.push(1);
+                    out.extend_from_slice(&hash.0);
+                }
+                None => out.push(0),
+            }
+        }
+        out
+    });
+    let mut read = Vec::new();
+    let mut rest = kept.as_slice();
+    while let Some((&tag, after)) = rest.split_first() {
+        match (tag, after.split_first_chunk::<32>()) {
+            (0, _) => {
+                read.push(None);
+                rest = after;
+            }
+            (1, Some((hash, after))) => {
+                read.push(Some(blue_lang_runtime::def_hash::TreeHash(*hash)));
+                rest = after;
+            }
+            _ => return planned(),
+        }
+    }
+    if read.len() == watched.definitions.iter().count() {
+        read
+    } else {
+        planned()
+    }
+}
+
 /// The store-backed memo `blue run` plans by default (rule R8 of the default
 /// cascade): when the store, or a shared root, already holds a result that
 /// cost [`COSTLY`] or more for one of the program's pure definitions, the run
@@ -214,7 +264,7 @@ pub(crate) fn costly(
     if !slow && !store_holds_anything() {
         return None;
     }
-    let plan = Plan::of(watched.definitions, watched.lowered, watched.erased);
+    let targets = targets(watched);
     let opened = store()?;
     let mut answered = false;
     let mut hashes = Vec::new();
@@ -223,7 +273,7 @@ pub(crate) fn costly(
         .iter()
         .enumerate()
         .filter_map(|(i, d)| {
-            let Some(Ok(hash)) = plan.target(i) else {
+            let Some(Some(hash)) = targets.get(i) else {
                 return None;
             };
             hashes.push(*hash);

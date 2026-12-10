@@ -589,6 +589,7 @@ fn test_file(
                     program: &checked.program,
                     lowered: &lowered,
                     erased: &erased,
+                    identity: None,
                 },
                 observer.clone(),
             )

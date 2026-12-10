@@ -172,6 +172,20 @@ reads and checksums less (warm wall time, median of 9, 2026-12-10):
 
 An eval-heavy program is unchanged (263 ms). Format v3, so v2 entries are ignored.
 Lock: `a_stored_tree_reads_back_as_it_was_written_in_a_quarter_of_its_json`.
+
+A warm run also skips the memo's plan. Once the memo store holds any result, every run
+asked which of its definitions the store could answer, and to know their hashes it hashed
+and walked the whole program again. Those hashes are a fact of the program, so they are
+now kept beside its cache entry (`program_cache::derived`) and read back on a recall
+(warm wall time, median of 9, 2026-12-10):
+
+| Definitions | Before | After |
+|---|---|---|
+| 300 | 25.2 ms | 22.6 ms ✅ |
+| 3000 | 133.2 ms | 104.1 ms ✅ |
+| 12000 | 567.0 ms | 441.7 ms ✅ |
+
+Lock: `a_value_derived_from_a_kept_program_is_derived_once_and_read_on_every_recall`.
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

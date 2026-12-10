@@ -341,6 +341,7 @@ pub fn run_framed_planned(
                     program: &prepared.program,
                     lowered: &prepared.lowered,
                     erased: &prepared.erased,
+                    identity: prepared.identity,
                 },
                 &repeating,
             );
@@ -693,6 +694,7 @@ pub struct Watched<'a> {
     pub program: &'a crate::uses::ResolvedProgram,
     pub lowered: &'a [tatara_lisp::Spanned],
     pub erased: &'a [tatara_lisp::Spanned],
+    pub identity: Option<[u8; 32]>,
 }
 
 /// [`run_in_surface`] with a call observer installed for the evaluation.
@@ -766,6 +768,7 @@ pub fn run_observed_accounted(
         program: &prepared.program,
         lowered: &prepared.lowered,
         erased: &prepared.erased,
+        identity: prepared.identity,
     })));
     let outcome =
         evaluate_held(&mut interp, &prepared, hold, account, Executor::Walker).map(|value| Run {
@@ -793,6 +796,7 @@ pub(crate) struct Prepared {
     typed_decls: usize,
     seams: usize,
     levers: Levers,
+    identity: Option<[u8; 32]>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -804,6 +808,10 @@ pub(crate) struct Levers {
 }
 
 impl Prepared {
+    pub(crate) fn identify(&mut self, key: [u8; 32]) {
+        self.identity = Some(key);
+    }
+
     pub(crate) fn parts(&self) -> Option<(serde_json::Value, [&[tatara_lisp::Spanned]; 3])> {
         let meta = serde_json::json!({
             "program": self.program.to_json()?,
@@ -851,6 +859,7 @@ impl Prepared {
                 indexed: count("indexed")?,
                 built: count("built")?,
             },
+            identity: None,
         })
     }
 
@@ -997,6 +1006,7 @@ pub(crate) fn prepare(
         typed_decls: outcome.stats.typed_decls,
         seams: outcome.seams.len(),
         levers,
+        identity: None,
     })
     .inspect(Prepared::replay_levers)
 }

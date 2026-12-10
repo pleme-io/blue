@@ -620,7 +620,10 @@ fn recalled(
         if !same {
             continue;
         }
-        return prepared_of(meta, trees);
+        return prepared_of(meta, trees).map(|mut p| {
+            p.identify(key);
+            p
+        });
     }
     None
 }
@@ -637,7 +640,7 @@ fn keep(
     program: &[u8; 32],
     asked: &[Asked],
     prepared: &crate::pipeline::Prepared,
-) {
+) -> Option<[u8; 32]> {
     let asked = asked_to_bytes(asked);
     let key = cache.key(Pass::Program, &[program, &asked]);
     let bucket = DefHash(*program);
@@ -648,11 +651,9 @@ fn keep(
         .and_then(|(_, v)| unframed(v)?.get(2).copied().and_then(parts_of))
         .is_some_and(|parts| stored_chunks(cache, program, &key, parts).is_some());
     if whole {
-        return;
+        return Some(key);
     }
-    let Some((meta, chunks)) = payload_of(prepared) else {
-        return;
-    };
+    let (meta, chunks) = payload_of(prepared)?;
     let parts = parts_for(&chunks);
     for (i, chunk) in chunks.into_iter().enumerate() {
         let k = chunk_key(cache, &key, i);
@@ -664,6 +665,7 @@ fn keep(
         framed(&[&asked, &meta, &(parts as u64).to_le_bytes()]),
     );
     cache.flush();
+    Some(key)
 }
 
 pub(crate) fn prepared(
@@ -691,13 +693,33 @@ pub(crate) fn prepared(
         return Ok(prepared);
     }
     let recording = Recording::new(loader);
-    let prepared = prepare(&recording)?;
+    let mut prepared = prepare(&recording)?;
     if recording.faithful.get() {
-        crate::timings::stage(crate::timings::Stage::Erase, || {
-            keep(&cache, &program, &recording.asked.borrow(), &prepared);
+        let kept = crate::timings::stage(crate::timings::Stage::Erase, || {
+            keep(&cache, &program, &recording.asked.borrow(), &prepared)
         });
+        if let Some(key) = kept {
+            prepared.identify(key);
+        }
     }
     Ok(prepared)
+}
+
+/// A value derived from the program a cache entry names, kept beside it: the
+/// bytes `derive` returns for `label` the first time, read back on every later
+/// run of the same program. `identity` is [`crate::pipeline::Watched::identity`].
+pub fn derived(identity: &[u8; 32], label: &str, derive: impl FnOnce() -> Vec<u8>) -> Vec<u8> {
+    let Some(cache) = installed() else {
+        return derive();
+    };
+    let key = cache.key(Pass::Program, &[b"derived", identity, label.as_bytes()]);
+    if let Some(kept) = cache.get(Pass::Program, &DefHash(key), &key) {
+        return kept;
+    }
+    let made = derive();
+    cache.put(&DefHash(key), key, made.clone());
+    cache.flush();
+    made
 }
 
 fn canonical_key(cache: &CheckCache<'_>, text: &str) -> [u8; 32] {

@@ -332,24 +332,40 @@ rec {
       paths = lib.concatMap (b: lib.optional (b ? analysis) b.analysis) (lib.attrValues bidamas);
     };
 
-  mkBlueWithBidamas = { blue, bidamas, name ? "blue-with-bidamas", bin ? "blue", tools ? [ ], analysis ? true, roots ? [ ] }:
+  mkBlueWithBidamas = { blue, bidamas, name ? "blue-with-bidamas", bin ? "blue", tools ? [ ], analysis ? true, roots ? [ ], launch ? (blue.readsLaunchFile or false) }:
     assert wrapperGiven "mkBlueWithBidamas";
     let
       distribution = mkBluePath { inherit bidamas; };
       dist = lib.optional (bidamas != { }) "${distribution}" ++ map toString roots;
+      suffixes =
+        [ { name = "BLUE_DIST"; value = lib.concatStringsSep ":" dist; } ]
+        ++ lib.optional analysis { name = "BLUE_CACHE_SHARED"; value = "${mkAnalysis { inherit bidamas; }}"; }
+        ++ lib.optional (tools != [ ]) { name = "PATH"; value = lib.makeBinPath tools; };
+      launchLines = lib.concatMapStrings (x: "suffix\t${x.name}\t:\t${x.value}\n") suffixes;
     in
-    runCommand name {
-      nativeBuildInputs = [ wrapper.pkg ];
-      meta.mainProgram = bin;
-      passthru = { inherit blue distribution; };
-    } ''
-      mkdir -p $out/bin
-      ${wrapper.fn} ${blue}/bin/blue $out/bin/${bin} ${lib.concatStringsSep " " (
-        [ ''--suffix BLUE_DIST : "${lib.concatStringsSep ":" dist}"'' ]
-        ++ lib.optional analysis ''--suffix BLUE_CACHE_SHARED : "${mkAnalysis { inherit bidamas; }}"''
-        ++ lib.optional (tools != [ ]) ''--suffix PATH : "${lib.makeBinPath tools}"''
-      )}
-    '';
+    if launch then
+      runCommand name {
+        meta.mainProgram = bin;
+        passthru = { inherit blue distribution; readsLaunchFile = true; };
+        inherit launchLines;
+        passAsFile = [ "launchLines" ];
+      } ''
+        mkdir -p $out/bin $out/share/blue
+        cp ${blue}/bin/blue $out/bin/${bin}
+        cp "$launchLinesPath" $out/share/blue/launch
+        if [ -f ${blue}/share/blue/launch ]; then
+          cat ${blue}/share/blue/launch >> $out/share/blue/launch
+        fi
+      ''
+    else
+      runCommand name {
+        nativeBuildInputs = [ wrapper.pkg ];
+        meta.mainProgram = bin;
+        passthru = { inherit blue distribution; };
+      } ''
+        mkdir -p $out/bin
+        ${wrapper.fn} ${blue}/bin/blue $out/bin/${bin} ${lib.concatMapStringsSep " " (x: ''--suffix ${x.name} : "${x.value}"'') suffixes}
+      '';
 
   # Proves the wrapper is a default and not a cage: a root on the caller's
   # BLUE_PATH holding a package with the SAME name as one in the distribution

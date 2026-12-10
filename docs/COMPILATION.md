@@ -330,6 +330,23 @@ on and off, 2026-12-10):
 
 Lock: `a_run_that_leaves_its_trees_frees_less_than_one_that_does_not` (red when the trees are
 freed anyway: both runs free 4,074,638 bytes).
+
+An installed `blue` is one process. nix installed `blue` as a `makeBinaryWrapper`: a small
+program that appended `BLUE_DIST`, `BLUE_CACHE_SHARED` and `PATH`, then started the real binary,
+so every run paid two process starts. The installed `bin/blue` is now the binary itself, and it
+reads the same suffixes from `share/blue/launch` beside it, with the wrapper's rule (a value
+already in the list moves to its end). A core that does not read the file (the pinned stage0)
+keeps the wrapper. Off: `BLUE_LAUNCH=off` reads no file (median of 28, outputs and `BLUE_DIST`
+identical, 2026-12-10):
+
+| Run | Before | After |
+|---|---|---|
+| `blue --version` | 9.1 ms | 7.0 ms ✅ |
+| `blue run` of an empty program | 13.6 ms | 11.6 ms ✅ |
+| `blue run` of typed `fib(27)` on the native tier | 15.2 ms | 13.2 ms ✅ |
+
+Lock: `an_installed_blue_reads_its_launch_file_in_one_process` (red when `main` reads no file:
+`unset` against `/from/launch`), and `a_suffix_appends_as_make_binary_wrapper_does`.
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

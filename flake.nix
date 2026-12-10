@@ -482,7 +482,7 @@
         embedSources = (import ./nix/project.nix { inherit lib; }).embedSources;
       };
       rustTestsFor = rustTestsWith substrate;
-      coreFor = system: base.packages.${system}.default;
+      coreFor = system: base.packages.${system}.default // { readsLaunchFile = true; };
       blueFor = system: standardFor system;
       coreBy = choice: system:
         if choice == "stage0" then stage0.packages.${system}.default

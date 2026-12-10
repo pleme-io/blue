@@ -78,6 +78,7 @@ mod door;
 mod facts;
 mod inputs;
 mod junit;
+mod launch;
 mod memo;
 mod native;
 mod obligations;
@@ -788,6 +789,7 @@ enum Cmd {
 }
 
 fn main() -> ExitCode {
+    launch::apply();
     let _held = blue_lang_runtime::scratch::ReleaseOnDrop;
     blue_lang_pkg::embedded::install_word_shapes();
     // `blue FILE [ARGS]` is `blue run --quiet FILE -- ARGS` (`script`).

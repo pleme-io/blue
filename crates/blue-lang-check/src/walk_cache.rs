@@ -43,7 +43,15 @@ fn node_at<'a>(form: &'a Spanned, path: &[u32]) -> Option<&'a Spanned> {
     let Some((first, rest)) = path.split_first() else {
         return Some(form);
     };
-    node_at(*children(form).get(*first as usize)?, rest)
+    let child = match &form.form {
+        SpannedForm::List(items) => items.get(*first as usize)?,
+        SpannedForm::Quote(i)
+        | SpannedForm::Quasiquote(i)
+        | SpannedForm::Unquote(i)
+        | SpannedForm::UnquoteSplice(i) => (*first == 0).then_some(i.as_ref())?,
+        SpannedForm::Nil | SpannedForm::Atom(_) => return None,
+    };
+    node_at(child, rest)
 }
 
 struct Out(Vec<u8>);
@@ -360,4 +368,37 @@ pub(crate) fn decode(form: &Spanned, top_level: usize, bytes: &[u8]) -> Option<W
         local_reads,
         resolved,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn every_path(form: &Spanned, path: &mut Vec<u32>, out: &mut Vec<(Vec<u32>, usize)>) {
+        out.push((path.clone(), std::ptr::from_ref(form) as usize));
+        for (i, c) in children(form).into_iter().enumerate() {
+            path.push(u32::try_from(i).unwrap());
+            every_path(c, path, out);
+            path.pop();
+        }
+    }
+
+    #[test]
+    fn a_path_reaches_the_node_the_child_lists_name_and_nothing_past_them() {
+        let tree = blue_lang_syntax::parse_program_tree(
+            "def f(x)\n  g = (y) -> [y, :q, x]\n  append(g(x), [1])\nend\n",
+        )
+        .unwrap();
+        let mut paths = Vec::new();
+        every_path(&tree[0], &mut Vec::new(), &mut paths);
+        assert!(paths.len() > 10);
+        for (path, node) in &paths {
+            let found = node_at(&tree[0], path).map(|f| std::ptr::from_ref(f) as usize);
+            assert_eq!(found, Some(*node), "{path:?}");
+            let mut past = path.clone();
+            past.push(u32::MAX);
+            assert!(node_at(&tree[0], &past).is_none(), "{past:?}");
+        }
+        assert!(node_at(&tree[0], &[]).is_some());
+    }
 }

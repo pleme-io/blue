@@ -133,69 +133,76 @@ pub fn digest(parts: &[&[u8]]) -> [u8; 32] {
 
 #[must_use]
 pub fn tree_digest(form: &Spanned) -> [u8; 32] {
+    let mut bytes = Vec::new();
+    tree_into(form, form.span, &mut bytes);
     let mut h = blake3::Hasher::new_derive_key("blue check tree v1");
-    tree_into(form, form.span, &mut h);
+    h.update(&bytes);
     *h.finalize().as_bytes()
 }
 
-fn tree_into(form: &Spanned, base: tatara_lisp::Span, h: &mut blake3::Hasher) {
+fn prefixed(h: &mut Vec<u8>, part: &[u8]) {
+    h.extend_from_slice(&(part.len() as u64).to_le_bytes());
+    h.extend_from_slice(part);
+}
+
+fn tree_into(form: &Spanned, base: tatara_lisp::Span, h: &mut Vec<u8>) {
     if form.span == tatara_lisp::Span::synthetic() {
-        h.update(&[0]);
+        h.extend_from_slice(&[0]);
     } else {
-        h.update(&[1]);
-        h.update(&(form.span.start.wrapping_sub(base.start) as u64).to_le_bytes());
-        h.update(&(form.span.end.wrapping_sub(base.start) as u64).to_le_bytes());
+        h.extend_from_slice(&[1]);
+        h.extend_from_slice(&(form.span.start.wrapping_sub(base.start) as u64).to_le_bytes());
+        h.extend_from_slice(&(form.span.end.wrapping_sub(base.start) as u64).to_le_bytes());
     }
     match &form.form {
         SpannedForm::Nil => {
-            h.update(&[10]);
+            h.extend_from_slice(&[10]);
         }
         SpannedForm::Atom(a) => match a {
             Atom::Symbol(s) => {
-                h.update(&[11]);
-                length_prefixed(h, s.as_bytes());
+                h.extend_from_slice(&[11]);
+                prefixed(h, s.as_bytes());
             }
             Atom::Keyword(s) => {
-                h.update(&[12]);
-                length_prefixed(h, s.as_bytes());
+                h.extend_from_slice(&[12]);
+                prefixed(h, s.as_bytes());
             }
             Atom::Str(s) => {
-                h.update(&[13]);
-                length_prefixed(h, s.as_bytes());
+                h.extend_from_slice(&[13]);
+                prefixed(h, s.as_bytes());
             }
             Atom::Int(n) => {
-                h.update(&[14]);
-                h.update(&n.to_le_bytes());
+                h.extend_from_slice(&[14]);
+                h.extend_from_slice(&n.to_le_bytes());
             }
             Atom::Float(f) => {
-                h.update(&[15]);
-                h.update(&f.to_bits().to_le_bytes());
+                h.extend_from_slice(&[15]);
+                h.extend_from_slice(&f.to_bits().to_le_bytes());
             }
             Atom::Bool(b) => {
-                h.update(&[16, u8::from(*b)]);
+                h.extend_from_slice(&[16, u8::from(*b)]);
             }
         },
         SpannedForm::List(items) => {
-            h.update(&[17]);
-            h.update(&(items.len() as u64).to_le_bytes());
+            h.extend_from_slice(&[17]);
+            h.extend_from_slice(&(items.len() as u64).to_le_bytes());
             for i in items {
                 tree_into(i, base, h);
             }
         }
         SpannedForm::Quote(i) => {
-            h.update(&[18]);
+            h.extend_from_slice(&[18]);
             tree_into(i, base, h);
         }
         SpannedForm::Quasiquote(i) => {
-            h.update(&[19]);
+            h.extend_from_slice(&[19]);
             tree_into(i, base, h);
         }
         SpannedForm::Unquote(i) => {
-            h.update(&[20]);
+            h.extend_from_slice(&[20]);
             tree_into(i, base, h);
         }
         SpannedForm::UnquoteSplice(i) => {
-            h.update(&[21]);
+            h.extend_from_slice(&[21]);
             tree_into(i, base, h);
         }
     }
@@ -318,6 +325,22 @@ impl blue_lang_check::walk_cache::WalkMemo for FormMemo<'_, '_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tree_digest_is_the_one_stored_keys_were_made_with() {
+        let tree = blue_lang_syntax::parse_program_tree(
+            "def f(x, ys)\n  append([x, :k, \"s\", 1.5, true, nil], ys)\nend\n",
+        )
+        .unwrap();
+        let hex: String = tree_digest(&tree[0])
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        assert_eq!(
+            hex,
+            "2abeca1d6a2240ce3bcd248e277cd39fcaf2d483a3ed2ba49e7e7bf9121bf99d"
+        );
+    }
 
     #[test]
     fn the_cache_is_on_unless_named_off() {

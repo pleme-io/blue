@@ -68,6 +68,21 @@ Rules: [agents.md](agents.md), "Blue builds blue".
 A cache hit is the same check, not a skipped one. It is valid only when every input that fed
 the check is identical. Anything less is a stale answer that looks green.
 
+A per-form hit is not free: its key needs the form lowered and hashed, and on cheap forms the
+key costs what the check would. 12,000 untyped definitions, one check, warm store:
+
+| Check cache | check | erase | check + erase |
+|---|---|---|---|
+| on, every form a hit | 345 ms | 75 ms | 420 ms |
+| off | 235 ms | 178 ms | 413 ms |
+
+Read stages as a sum: with the cache on, lowering moves from erase into check, so check alone
+looks 47% slower while the run is unchanged. The cache pays on forms whose check costs more
+than their key: typed forms, the saturation passes. Its key path is now one hash call per
+form and no list per tree step (1,124 → 1,072 ms total); locks:
+`a_tree_digest_is_the_one_stored_keys_were_made_with` (stored keys stay valid),
+`a_path_reaches_the_node_the_child_lists_name_and_nothing_past_them`.
+
 ## 4. Layer 3 — the blueshift dial: pay only for what is shifted
 
 Each **definition** sits on a rung, and its rung sets both its compile cost and its run

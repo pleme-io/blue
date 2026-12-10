@@ -715,7 +715,7 @@
       # Bluefile.lock files have their own command, `blue lock <dir>`.
       apps = lib.mapAttrs (system: existing:
         engine.disjoint "app"
-          (engine.disjoint "app" existing repository.${system}.apps)
+          (engine.disjoint "app" (builtins.removeAttrs existing [ "regen" ]) repository.${system}.apps)
           (iosAppsFor system)
       ) base.apps;
 

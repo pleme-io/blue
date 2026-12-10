@@ -270,6 +270,11 @@ fn program_key(
     let settings = blue_settings();
     let bounds = format!("{:?}", crate::execution_bounds());
     let names = builtins.fingerprint(&|_| None);
+    let priced = if crate::fuse::enabled() && crate::saturation::enabled() {
+        format!("{:?}", crate::cost::installed())
+    } else {
+        String::new()
+    };
     let path = match entry.path {
         Some(p) => format!("path {}", p.to_str()?),
         None => "anonymous".to_string(),
@@ -282,6 +287,7 @@ fn program_key(
             settings.as_bytes(),
             bounds.as_bytes(),
             names.as_bytes(),
+            priced.as_bytes(),
             path.as_bytes(),
             entry.text.as_bytes(),
         ],

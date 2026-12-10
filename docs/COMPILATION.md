@@ -267,6 +267,21 @@ answers no without a read (median of 9, store holding one bucket, 2026-12-10):
 | warm, `evalbench` | 263 ms | 257 ms ✅ |
 
 Lock: `a_store_reads_only_the_buckets_it_holds` (200 questions, 1 read).
+
+The VM's name pool interns in constant time (tatara-lisp 0.4.28). Compiling a program for the
+VM interned every global name through a scan of the names already interned, so a program of N
+globals cost N squared comparisons: three quarters of the warm compile of 12,000 definitions.
+tatara-lisp-eval 0.4.28 indexes the pool by name, and blue requires it (median of 9,
+2026-12-10):
+
+| Run | Before | After |
+|---|---|---|
+| warm, 12,000 definitions | 424 ms | 314 ms ✅ |
+| warm, 3000 definitions | 96 ms | 91 ms ✅ |
+| `k300`, `evalbench` | unchanged | unchanged |
+
+Lock: tatara-lisp-eval's `interning_many_distinct_names_is_linear` (100,000 names under 2 s),
+and blue's floor `tatara-lisp-eval = "0.4.28"`.
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

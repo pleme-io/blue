@@ -10,19 +10,21 @@ const RESPELLED: &[&str] = &[
     "def g(xs)\n  car(xs)\nend\n",
     "def h(xs)\n  map((x) -> inc(x), xs)\nend\n",
     "x = fn(a)\n  # c\n  a\nend\n",
+    "# waive B0036: kept as written\ndef g2(xs)\n  car(xs)\nend\n",
 ];
 
 fn corpus() -> Vec<(PathBuf, String)> {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec");
-    let mut out: Vec<(PathBuf, String)> = std::fs::read_dir(&root)
-        .expect("spec")
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut out: Vec<(PathBuf, String)> = ["spec", "gen"]
+        .iter()
+        .flat_map(|d| std::fs::read_dir(root.join(d)).expect("corpus dir"))
         .filter_map(Result::ok)
         .map(|e| e.path())
         .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("b"))
         .filter_map(|p| std::fs::read_to_string(&p).ok().map(|t| (p, t)))
         .collect();
     out.sort();
-    assert!(out.len() >= 5, "the spec corpus is missing: {}", out.len());
+    assert!(out.len() >= 40, "the corpus is missing: {}", out.len());
     for (i, text) in RESPELLED.iter().enumerate() {
         out.push((
             PathBuf::from(format!("/nonexistent/respelled{i}.b")),

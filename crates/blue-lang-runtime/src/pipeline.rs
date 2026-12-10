@@ -2853,6 +2853,39 @@ pub fn check_entry(
     checked
 }
 
+/// The entry parsed and resolved against the names the check stage would
+/// resolve it against, with no rule run: what [`Checked::entry_layout`] reads
+/// of a text that waives nothing. Its outcome is empty.
+///
+/// # Errors
+///
+/// As [`check_entry`], before its check stage.
+pub fn resolve_entry(
+    entry: Entry<'_>,
+    loader: &dyn crate::uses::Loader,
+) -> Result<Checked, RunError> {
+    let program = parse_and_resolve(entry, loader, None)?;
+    let host = match entry.path {
+        Some(path) => crate::host_surface::near(path)
+            .map_err(|e| RunError::Import(e.to_string()))?
+            .map(|s| s.functions)
+            .unwrap_or_default(),
+        None => Vec::new(),
+    };
+    let interp = runtime(Inputs::new());
+    let builtins = crate::timings::stage(crate::timings::Stage::Names, || {
+        builtin_names_with(&interp, &host)
+    });
+    let names = program_names(&program, &builtins);
+    Ok(Checked {
+        program,
+        outcome: blue_lang_check::Outcome::default(),
+        names,
+        cached: None,
+        lowered: std::sync::OnceLock::new(),
+    })
+}
+
 pub fn check_entry_cached(
     entry: Entry<'_>,
     loader: &dyn crate::uses::Loader,

@@ -235,6 +235,24 @@ text, so an edit renders the file once (median of 5, 2026-12-10):
 Locks: `a_canonical_entry_is_rendered_once_on_its_way_in` and
 `the_layout_of_an_entry_as_written_is_its_tree_rendered`, which holds the new layout to the
 old one over the spec corpus and four respelled entries.
+
+The layout pass resolves names; it does not check. To lay an entry out as resolved, the
+pass needs the entry's name resolution and the diagnostics its waivers silence, and it ran
+the whole check stage for them: rules, contracts, lowering, hashing and the reuse census.
+An entry with no `# waive` comment has no waived diagnostic, so the pass now parses and
+resolves it against the same name table and runs no rule; an entry with a waiver is checked
+as before (median of 5, 2026-12-10):
+
+| Run | Before | After |
+|---|---|---|
+| edit, 3000 definitions | 441 ms | 341 ms ✅ |
+| edit, 12,000 definitions and a map | 2144 ms | 1740 ms ✅ |
+| cold, 12,000 definitions | 1834 ms | 1447 ms ✅ |
+| cold, `k300` | 76 ms | 53 ms ✅ |
+| steady, every workload | unchanged | unchanged |
+
+Locks: `an_entry_that_waives_nothing_is_laid_out_without_the_check_stage`, and the layout
+corpus lock, now over `spec/` and `gen/` and a waived entry.
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

@@ -296,14 +296,17 @@ pub fn format_with(
     path: &Path,
     src: &str,
 ) -> Result<String, blue_lang_fmt::FormatError> {
-    use blue_lang_runtime::pipeline::{check_entry, Checking};
+    use blue_lang_runtime::pipeline::{check_entry, resolve_entry, Checking};
     let entry = blue_lang_runtime::uses::Entry {
         path: Some(path),
         text: src,
     };
-    let tree = check_entry(entry, loader, None, Checking::WithTests)
-        .ok()
-        .and_then(|checked| checked.entry_layout(src));
+    let checked = if src.contains("waive") {
+        check_entry(entry, loader, None, Checking::WithTests)
+    } else {
+        resolve_entry(entry, loader)
+    };
+    let tree = checked.ok().and_then(|checked| checked.entry_layout(src));
     blue_lang_runtime::timings::stage(blue_lang_runtime::timings::Stage::Format, || match tree {
         Some((tree, false)) => blue_lang_fmt::format_tree_lossless(src, &tree),
         Some((_, true)) | None => blue_lang_fmt::format_source_lossless(src),
@@ -397,6 +400,23 @@ mod tests {
         let p = dir.path().join(format!("{name}.b"));
         std::fs::write(&p, text).expect("write");
         (dir, p)
+    }
+
+    #[test]
+    fn an_entry_that_waives_nothing_is_laid_out_without_the_check_stage() {
+        use blue_lang_runtime::timings::{enable, totals, Stage};
+        enable();
+        let checked = || {
+            totals()
+                .iter()
+                .filter(|(s, _)| *s == Stage::Check)
+                .map(|(_, d)| *d)
+                .sum::<std::time::Duration>()
+        };
+        let (_held, p) = scratch("unchecked", "def f(x)\n  x + 1\nend\n\nf(2)\n");
+        let before = checked();
+        read_source(&p, REWRITE).expect("admitted");
+        assert_eq!(checked(), before);
     }
 
     #[test]

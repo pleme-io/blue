@@ -1182,6 +1182,9 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             if timings {
                 blue_lang_runtime::timings::enable();
             }
+            blue_lang_runtime::pipeline::leave_trees(
+                std::env::var("BLUE_LEAVE").as_deref() != Ok("off"),
+            );
             sigint::stop();
             if !record
                 && receipts.is_none()

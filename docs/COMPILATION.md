@@ -313,6 +313,23 @@ program now expands in place and the `main` call after it; the copy is made only
 | `k300`, `evalbench` | unchanged | unchanged |
 
 Lock: `the_vm_door_runs_a_program_without_copying_it` (red with an eager copy: 1 copy against 0).
+
+`blue run` leaves its program for the exit. A run freed every tree of its program (the parsed,
+lowered and erased forms) just before the process exited, where the exit reclaims them anyway.
+`blue run` now turns `pipeline::leave_trees` on for its thread, and the program is left unfreed
+at the end of the run. The interpreter is still dropped, since its drop removes scratch
+directories and closes clients. Every host that runs more than once in a process (`watch`,
+`replay`, `test`, sessions) keeps freeing. Off: `BLUE_LEAVE=off` (median of 9, outputs identical
+on and off, 2026-12-10):
+
+| Run | Before | After |
+|---|---|---|
+| warm, 12,000 definitions | 256 ms | 235 ms ✅ |
+| warm, 3000 definitions | 76.7 ms | 71.0 ms ✅ |
+| `k300`, `evalbench` | unchanged | unchanged |
+
+Lock: `a_run_that_leaves_its_trees_frees_less_than_one_that_does_not` (red when the trees are
+freed anyway: both runs free 4,074,638 bytes).
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

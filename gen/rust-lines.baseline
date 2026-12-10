@@ -17,4 +17,5 @@
 # receipt: capability: tatara-lisp 0.4.28 interns VM names in constant time; warm 12,000 definitions 424 to 314 ms
 # receipt: capability: the door is kept with the program and its asked names; warm 12,000 definitions 337 to 274 ms
 # receipt: capability: the VM door expands the program in place and the main call after it; warm 12,000 definitions 263 to 253 ms
-rust-lines: crates 160892
+# receipt: capability: blue run leaves its program trees for the exit (BLUE_LEAVE=off frees them); warm 12,000 definitions 256 to 235 ms
+rust-lines: crates 160911

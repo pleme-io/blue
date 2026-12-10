@@ -25,6 +25,7 @@ const LEVERS_OFF: &[(&str, &str)] = &[
     ("BLUE_FOLD", "off"),
     ("BLUE_INDEX", "off"),
     ("BLUE_PARMAP", "off"),
+    ("BLUE_LEAVE", "off"),
 ];
 
 fn scratch() -> PathBuf {

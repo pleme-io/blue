@@ -131,3 +131,38 @@ fn each_definition_is_charged_its_own_allocations() {
          small {small:?}, grow {grow:?}"
     );
 }
+
+#[test]
+fn a_run_that_leaves_its_trees_frees_less_than_one_that_does_not() {
+    let text = (0..200)
+        .map(|i| format!("def f{i}(x)\n  x + {i}\nend\n\n"))
+        .collect::<String>()
+        + "def main()\n  f199(1)\nend\n";
+    let freed = |leave| {
+        blue_lang_runtime::pipeline::leave_trees(leave);
+        let before = now();
+        let run = blue_lang_runtime::pipeline::run_framed_on(
+            blue_lang_runtime::uses::Entry {
+                path: None,
+                text: &text,
+            },
+            blue_lang_runtime::inputs::Inputs::new(),
+            &blue_lang_runtime::uses::NoLoader,
+            None,
+            None,
+            &blue_lang_runtime::Account::default(),
+            blue_lang_runtime::pipeline::Executor::Walker,
+        )
+        .expect("runs");
+        drop(run);
+        blue_lang_runtime::pipeline::leave_trees(false);
+        now().since(before).freed
+    };
+    freed(false);
+    let leaving = freed(true);
+    let freeing = freed(false);
+    assert!(
+        leaving + 10_000 < freeing,
+        "leaving freed {leaving} bytes, freeing {freeing}"
+    );
+}

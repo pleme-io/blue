@@ -404,12 +404,27 @@ pub fn run_framed_planned(
         }
         (outcome, _) => outcome?,
     };
-    Ok(Run {
+    let run = Run {
         value,
         visited: prepared.visited,
         typed_decls: prepared.typed_decls,
         seams: prepared.seams,
-    })
+    };
+    if LEAVES.with(std::cell::Cell::get) {
+        std::mem::forget(prepared);
+    }
+    Ok(run)
+}
+
+thread_local! {
+    static LEAVES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether a run on this thread leaves its program's trees unfreed when it
+/// ends: for a host that exits after one run, where freeing them is work the
+/// exit does anyway. Off unless a host turns it on.
+pub fn leave_trees(on: bool) {
+    LEAVES.with(|l| l.set(on));
 }
 
 /// A prepared program's top-level forms, then its `main`, held to

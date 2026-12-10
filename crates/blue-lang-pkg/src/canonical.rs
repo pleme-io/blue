@@ -308,8 +308,19 @@ pub fn format_with(
     };
     let tree = checked.ok().and_then(|checked| checked.entry_layout(src));
     blue_lang_runtime::timings::stage(blue_lang_runtime::timings::Stage::Format, || match tree {
-        Some((tree, false)) => blue_lang_fmt::format_tree_lossless(src, &tree),
-        Some((_, true)) | None => blue_lang_fmt::format_source_lossless(src),
+        Some((tree, true)) if as_parsed(src, &tree) => blue_lang_fmt::format_source_lossless(src),
+        Some((tree, _)) => blue_lang_fmt::format_tree_lossless(src, &tree),
+        None => blue_lang_fmt::format_source_lossless(src),
+    })
+}
+
+fn as_parsed(src: &str, tree: &[tatara_lisp::Spanned]) -> bool {
+    blue_lang_syntax::parse_program_checked(src).is_ok_and(|parsed| {
+        parsed.len() == tree.len()
+            && parsed
+                .iter()
+                .zip(tree)
+                .all(|(p, t)| p.to_sexp() == t.to_sexp())
     })
 }
 

@@ -2712,6 +2712,12 @@ impl Checked {
 
     #[must_use]
     pub fn canonical_entry(&self, src: &str) -> Option<Vec<tatara_lisp::Spanned>> {
+        self.entry_layout(src).map(|(tree, _)| tree)
+    }
+
+    /// [`Self::canonical_entry`], and whether it is the entry as written:
+    /// no call, name or form of it is spelled differently once resolved.
+    pub fn entry_layout(&self, src: &str) -> Option<(Vec<tatara_lisp::Spanned>, bool)> {
         use crate::uses::ResolvedProgram;
         let program = &self.program;
         let entry: Vec<&tatara_lisp::Spanned> = program
@@ -2755,17 +2761,32 @@ impl Checked {
             bare: &bare,
             respell: &respell,
         };
+        let mut written = bare.is_empty() && respell.is_empty();
         let forms: Vec<tatara_lisp::Spanned> = entry.into_iter().map(|f| canon.form(f)).collect();
         let script = program
             .file(ResolvedProgram::ENTRY)
             .is_some_and(|f| f.package.is_none());
+        let mut step = |forms: Vec<tatara_lisp::Spanned>,
+                        rule: Option<Vec<tatara_lisp::Spanned>>| {
+            match rule {
+                Some(changed) => {
+                    written = false;
+                    changed
+                }
+                None => forms,
+            }
+        };
         let forms = if script {
-            blue_lang_check::form_rules::without_prefix(&forms).unwrap_or(forms)
+            let rule = blue_lang_check::form_rules::without_prefix(&forms);
+            step(forms, rule)
         } else {
             forms
         };
-        let forms = blue_lang_check::form_rules::without_main_guard(&forms).unwrap_or(forms);
-        Some(blue_lang_check::form_rules::eta_reduced(&forms).unwrap_or(forms))
+        let rule = blue_lang_check::form_rules::without_main_guard(&forms);
+        let forms = step(forms, rule);
+        let rule = blue_lang_check::form_rules::eta_reduced(&forms);
+        let forms = step(forms, rule);
+        Some((forms, written))
     }
 }
 

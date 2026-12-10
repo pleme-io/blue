@@ -217,6 +217,24 @@ rule R8 alike (12,000 definitions plus a 300,000-element map, one line edited, m
 | steady | 501 ms | 499 ms |
 
 Lock: `settling_asks_the_store_once_for_every_definition`.
+
+A canonical entry is rendered once on its way in. `blue run` admits its entry through the
+formatter, then asks the layout pass whether name resolution spells anything differently
+(a bare nullary call, a synonym, a script prefix). When nothing changes, the layout pass
+rendered the same text a second time. It now reuses the formatter's last result for that
+text, so an edit renders the file once (median of 5, 2026-12-10):
+
+| Run | Before | After |
+|---|---|---|
+| edit, 3000 definitions | 519 ms | 452 ms ✅ |
+| edit, 12,000 definitions and a map | 2495 ms | 2162 ms ✅ |
+| cold, 12,000 definitions | 3028 ms | 1892 ms ✅ |
+| cold, `k300` | 81 ms | 70 ms ✅ |
+| steady, every workload | unchanged | unchanged |
+
+Locks: `a_canonical_entry_is_rendered_once_on_its_way_in` and
+`the_layout_of_an_entry_as_written_is_its_tree_rendered`, which holds the new layout to the
+old one over the spec corpus and four respelled entries.
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

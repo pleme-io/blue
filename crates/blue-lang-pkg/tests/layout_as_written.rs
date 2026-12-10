@@ -1,0 +1,67 @@
+use std::path::{Path, PathBuf};
+
+use blue_lang_pkg::canonical::format_with;
+use blue_lang_pkg::load_path::LoadPath;
+use blue_lang_runtime::pipeline::{check_entry, Checking};
+use blue_lang_runtime::uses::Entry;
+
+const RESPELLED: &[&str] = &[
+    "def f()\n  1\nend\n\ndef main()\n  f()\nend\n",
+    "def g(xs)\n  car(xs)\nend\n",
+    "def h(xs)\n  map((x) -> inc(x), xs)\nend\n",
+    "x = fn(a)\n  # c\n  a\nend\n",
+];
+
+fn corpus() -> Vec<(PathBuf, String)> {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../spec");
+    let mut out: Vec<(PathBuf, String)> = std::fs::read_dir(&root)
+        .expect("spec")
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("b"))
+        .filter_map(|p| std::fs::read_to_string(&p).ok().map(|t| (p, t)))
+        .collect();
+    out.sort();
+    assert!(out.len() >= 5, "the spec corpus is missing: {}", out.len());
+    for (i, text) in RESPELLED.iter().enumerate() {
+        out.push((
+            PathBuf::from(format!("/nonexistent/respelled{i}.b")),
+            (*text).to_string(),
+        ));
+    }
+    out
+}
+
+fn rendered_from_the_tree(path: &Path, src: &str) -> Result<String, String> {
+    let loader = LoadPath::for_entry(path);
+    let entry = Entry {
+        path: Some(path),
+        text: src,
+    };
+    let tree = check_entry(entry, &loader, None, Checking::WithTests)
+        .ok()
+        .and_then(|checked| checked.canonical_entry(src));
+    match tree {
+        Some(tree) => blue_lang_fmt::format_tree_lossless(src, &tree),
+        None => blue_lang_fmt::format_source_lossless(src),
+    }
+    .map_err(|e| e.to_string())
+}
+
+#[test]
+fn the_layout_of_an_entry_as_written_is_its_tree_rendered() {
+    let mut respelled = 0;
+    for (path, src) in corpus() {
+        let loader = LoadPath::for_entry(&path);
+        let ours = format_with(&loader, &path, &src).map_err(|e| e.to_string());
+        let theirs = rendered_from_the_tree(&path, &src);
+        assert_eq!(ours, theirs, "{}", path.display());
+        if theirs
+            .as_ref()
+            .is_ok_and(|t| t.trim_end() != src.trim_end())
+        {
+            respelled += 1;
+        }
+    }
+    assert!(respelled >= 2, "the corpus respells {respelled} entries");
+}

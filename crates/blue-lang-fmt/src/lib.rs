@@ -176,8 +176,28 @@ fn doc_texts(src: &str) -> Vec<String> {
 /// forms, so every comment inside a `def` was refused: 31 of the repository's
 /// 52 files on 2026-09-27.
 pub fn format_source_lossless(src: &str) -> Result<String, FormatError> {
+    if let Some(out) = LAST.with(|l| {
+        l.borrow()
+            .as_ref()
+            .filter(|(text, _)| text == src)
+            .map(|(_, out)| out.clone())
+    }) {
+        return Ok(out);
+    }
     let tree = blue_lang_syntax::parse_program_checked(src)?;
-    format_tree_lossless(src, &tree)
+    let out = format_tree_lossless(src, &tree)?;
+    LAST.with(|l| *l.borrow_mut() = Some((src.to_string(), out.clone())));
+    Ok(out)
+}
+
+thread_local! {
+    static LAST: RefCell<Option<(String, String)>> = const { RefCell::new(None) };
+    static RENDERS: Cell<usize> = const { Cell::new(0) };
+}
+
+/// How many trees this thread has rendered: what a memo saves is counted here.
+pub fn renders() -> usize {
+    RENDERS.with(Cell::get)
 }
 
 /// [`format_source_lossless`] for a caller that already holds `src`'s tree,
@@ -188,6 +208,7 @@ pub fn format_source_lossless(src: &str) -> Result<String, FormatError> {
 /// output that does not carry every doc text of `src` is refused, as a lost
 /// comment is.
 pub fn format_tree_lossless(src: &str, tree: &[Spanned]) -> Result<String, FormatError> {
+    RENDERS.with(|n| n.set(n.get() + 1));
     let written = blue_lang_syntax::try_op::narrow(src, tree.to_vec());
     let tree = blue_lang_syntax::guard::raise(
         src,

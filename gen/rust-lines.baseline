@@ -11,4 +11,5 @@
 # receipt: capability: the memo's targets are kept beside the cached program and read on a recall; warm 12,000 definitions 567 to 442 ms, 3000 133 to 104 ms, 300 25.2 to 22.6 ms
 # receipt: correctness: compiling for the VM is its own stage, so a program is marked slow for running, not compiling; the run after an edit 308 to 99 ms at 3000 definitions
 # receipt: capability: a run opens the memo store once for every costly question, not once per definition; the recording run of 12,000 definitions 1269 to 561 ms
-rust-lines: crates 160621
+# receipt: capability: a canonical entry is rendered once on its way in; the layout pass reuses the formatter's last result when resolution respells nothing; edit 519 to 452 ms at 3000 definitions, cold 3028 to 1892 ms at 12,000
+rust-lines: crates 160671

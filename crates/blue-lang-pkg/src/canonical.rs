@@ -303,10 +303,10 @@ pub fn format_with(
     };
     let tree = check_entry(entry, loader, None, Checking::WithTests)
         .ok()
-        .and_then(|checked| checked.canonical_entry(src));
+        .and_then(|checked| checked.entry_layout(src));
     blue_lang_runtime::timings::stage(blue_lang_runtime::timings::Stage::Format, || match tree {
-        Some(tree) => blue_lang_fmt::format_tree_lossless(src, &tree),
-        None => blue_lang_fmt::format_source_lossless(src),
+        Some((tree, false)) => blue_lang_fmt::format_tree_lossless(src, &tree),
+        Some((_, true)) | None => blue_lang_fmt::format_source_lossless(src),
     })
 }
 
@@ -397,6 +397,14 @@ mod tests {
         let p = dir.path().join(format!("{name}.b"));
         std::fs::write(&p, text).expect("write");
         (dir, p)
+    }
+
+    #[test]
+    fn a_canonical_entry_is_rendered_once_on_its_way_in() {
+        let (_held, p) = scratch("rendered-once", "def f(x)\n  x + 1\nend\n\nf(2)\n");
+        let before = blue_lang_fmt::renders();
+        read_source(&p, REWRITE).expect("admitted");
+        assert_eq!(blue_lang_fmt::renders() - before, 1);
     }
 
     #[test]

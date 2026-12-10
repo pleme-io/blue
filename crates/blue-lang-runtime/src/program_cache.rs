@@ -5,13 +5,13 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use tatara_lisp::Spanned;
 
-use crate::check_cache::{digest, CheckCache, Pass};
+use crate::check_cache::{CheckCache, Pass, digest};
 use crate::def_hash::DefHash;
 use crate::uses::{Entry, Frontend, Loader, PackageMove, Role};
 
 pub const ENV: &str = "BLUE_PROGRAM_CACHE";
 
-const FORMAT: &[u8] = b"blue program v1";
+const FORMAT: &[u8] = b"blue program v2";
 
 pub fn enabled(value: Option<&str>) -> Result<bool, String> {
     crate::check_cache::switched(ENV, value)
@@ -365,14 +365,64 @@ fn unframed(mut bytes: &[u8]) -> Option<Vec<&[u8]>> {
     Some(out)
 }
 
-fn payload_of(prepared: &crate::pipeline::Prepared) -> Option<Vec<u8>> {
+fn payload_of(prepared: &crate::pipeline::Prepared) -> Option<(Vec<u8>, Vec<Vec<u8>>)> {
     let (meta, trees) = prepared.parts()?;
     let meta = serde_json::to_vec(&meta).ok()?;
     let chunks: Vec<&[Spanned]> = trees.iter().flat_map(|t| chunked(t)).collect();
     let encoded = on_workers(chunks.len(), |i| encoded(chunks[i]))?;
-    let mut blobs: Vec<&[u8]> = vec![&meta];
-    blobs.extend(encoded.iter().map(Vec::as_slice));
-    Some(framed(&blobs))
+    Some((meta, encoded))
+}
+
+const PART: usize = 4 << 20;
+
+fn chunk_key(cache: &CheckCache<'_>, entry: &[u8; 32], i: usize) -> [u8; 32] {
+    cache.key(Pass::Program, &[b"chunk", entry, &(i as u64).to_le_bytes()])
+}
+
+fn parts_for(chunks: &[Vec<u8>]) -> usize {
+    chunks
+        .iter()
+        .map(Vec::len)
+        .sum::<usize>()
+        .div_ceil(PART)
+        .clamp(1, 3 * CHUNKS)
+}
+
+fn part_bucket(
+    cache: &CheckCache<'_>,
+    program: &[u8; 32],
+    entry: &[u8; 32],
+    parts: usize,
+    i: usize,
+) -> DefHash {
+    if parts == 1 {
+        return DefHash(*program);
+    }
+    let part = (i * parts / (3 * CHUNKS)) as u64;
+    DefHash(cache.key(Pass::Program, &[b"part", entry, &part.to_le_bytes()]))
+}
+
+fn parts_of(bytes: &[u8]) -> Option<usize> {
+    let parts = usize::try_from(u64::from_le_bytes(bytes.try_into().ok()?)).ok()?;
+    (1..=3 * CHUNKS).contains(&parts).then_some(parts)
+}
+
+fn stored_chunks(
+    cache: &CheckCache<'_>,
+    program: &[u8; 32],
+    entry: &[u8; 32],
+    parts: usize,
+) -> Option<Vec<Vec<u8>>> {
+    (0..3 * CHUNKS)
+        .map(|i| {
+            let k = chunk_key(cache, entry, i);
+            cache.get(
+                Pass::Program,
+                &part_bucket(cache, program, entry, parts, i),
+                &k,
+            )
+        })
+        .collect()
 }
 
 fn prepared_of(
@@ -404,17 +454,22 @@ fn recalled(
         let Some(blobs) = unframed(&value) else {
             continue;
         };
-        let [asked, meta, chunks @ ..] = blobs.as_slice() else {
+        let [asked, meta, parts] = blobs.as_slice() else {
             continue;
         };
-        if chunks.len() != 3 * CHUNKS || key != cache.key(Pass::Program, &[program, asked]) {
+        if key != cache.key(Pass::Program, &[program, asked]) {
             continue;
         }
         let Some(asked) = asked_from_bytes(asked) else {
             continue;
         };
+        let Some(chunks) =
+            parts_of(parts).and_then(|parts| stored_chunks(cache, program, &key, parts))
+        else {
+            continue;
+        };
         let (same, trees) = std::thread::scope(|scope| {
-            let trees = scope.spawn(|| on_workers(chunks.len(), |i| decoded(chunks[i])));
+            let trees = scope.spawn(|| on_workers(chunks.len(), |i| decoded(&chunks[i])));
             (still_answered(&asked, loader), trees.join().ok().flatten())
         });
         if !same {
@@ -441,19 +496,28 @@ fn keep(
     let asked = asked_to_bytes(asked);
     let key = cache.key(Pass::Program, &[program, &asked]);
     let bucket = DefHash(*program);
-    if cache
+    let whole = cache
         .entries(Pass::Program, &bucket)
         .iter()
-        .any(|(k, _)| *k == key)
-    {
+        .find(|(k, _)| *k == key)
+        .and_then(|(_, v)| unframed(v)?.get(2).copied().and_then(parts_of))
+        .is_some_and(|parts| stored_chunks(cache, program, &key, parts).is_some());
+    if whole {
         return;
     }
-    let Some(payload) = payload_of(prepared) else {
+    let Some((meta, chunks)) = payload_of(prepared) else {
         return;
     };
-    let mut value = framed(&[&asked]);
-    value.extend_from_slice(&payload);
-    cache.put(&bucket, key, value);
+    let parts = parts_for(&chunks);
+    for (i, chunk) in chunks.into_iter().enumerate() {
+        let k = chunk_key(cache, &key, i);
+        cache.put(&part_bucket(cache, program, &key, parts, i), k, chunk);
+    }
+    cache.put(
+        &bucket,
+        key,
+        framed(&[&asked, &meta, &(parts as u64).to_le_bytes()]),
+    );
     cache.flush();
 }
 

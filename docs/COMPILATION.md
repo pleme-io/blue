@@ -139,7 +139,22 @@ resolution, which is a full check; the verdict "already canonical" is now kept i
 program cache beside the dependency answers it rests on, and a changed dependency
 re-runs it (`BLUE_PROGRAM_CACHE=off` turns it off). Warm run of 3000 definitions:
 320 ms ❌ before, 78 ms ✅ after (lock:
-`a_canonical_layout_is_recalled_until_a_dependency_answers_differently`). The speed suite that measures and ratchets both curves on real bidamas,
+`a_canonical_layout_is_recalled_until_a_dependency_answers_differently`).
+
+A large file is recalled too. The store holds at most 16 MB in one bucket and drops a larger
+entry without an error, so a program whose stored form passed 16 MB (about 5000 definitions)
+was compiled again on every run, and each run paid to encode an entry it never kept. Its
+trees are now kept in parts of about 4 MB; a program of one part keeps it beside its entry,
+so a small file reads one file as before (warm, median of 9 or 25, 2026-12-10):
+
+| Definitions | Before | After |
+|---|---|---|
+| 300 | 11.3 ms | 11.3 ms |
+| 3000 | 79 ms | 75 ms |
+| 12000 | 801 ms ❌ | 381 ms ✅ |
+
+Lock: `a_program_larger_than_one_buckets_share_is_recalled_and_a_lost_part_is_rewritten`.
+The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 
 ## 5. Where to go next

@@ -362,9 +362,11 @@ pub fn run_framed_planned(
         }
     }
     let door = match executor {
-        Executor::Auto => {
-            crate::door::choose(&prepared.erased, &|n| interp.lookup_global(n).is_some())
-        }
+        Executor::Auto => crate::door::choose_kept(
+            &prepared.erased,
+            &|n| interp.lookup_global(n).is_some(),
+            prepared.identity.as_ref(),
+        ),
         Executor::Vm => crate::door::Door::chosen(crate::door::Ran::Vm, "the run named the vm"),
         Executor::Walker => {
             crate::door::Door::chosen(crate::door::Ran::Walker, "the run named the walker")

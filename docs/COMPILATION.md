@@ -282,6 +282,24 @@ tatara-lisp-eval 0.4.28 indexes the pool by name, and blue requires it (median o
 
 Lock: tatara-lisp-eval's `interning_many_distinct_names_is_linear` (100,000 names under 2 s),
 and blue's floor `tatara-lisp-eval = "0.4.28"`.
+
+A kept program keeps its door. `blue run` chose between the VM and the walker by walking every
+form of the program for the constructs the conformance columns disagree on, on every run: a
+third of a warm run of 12,000 definitions once the name pool was fixed. The door is now kept
+with the program (`door::choose_kept`, the program cache's `door` row): the door, and every
+name the walk asked the interpreter about with its answer. A recall asks those names again
+and takes the kept door only when every answer is the same, so a run that binds other words
+walks again (median of 9, door receipts identical, 2026-12-10):
+
+| Run | Before | After |
+|---|---|---|
+| warm, 12,000 definitions | 337 ms | 274 ms ✅ |
+| warm, 3000 definitions | 98 ms | 83 ms ✅ |
+| `k300`, `evalbench` | unchanged | unchanged |
+
+Lock: `a_kept_program_chooses_its_door_once_while_the_names_it_asked_answer_the_same` (red when
+the door is never kept: two walks; red when the answers are not asked again: the kept VM door
+where the walker is chosen).
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

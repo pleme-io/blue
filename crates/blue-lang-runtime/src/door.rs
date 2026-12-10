@@ -156,8 +156,77 @@ pub fn choose(forms: &[Spanned], bound: &dyn Fn(&str) -> bool) -> Door {
     }
 }
 
+thread_local! {
+    static WALKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many programs [`constructs`] has walked on this thread.
+#[must_use]
+pub fn walks() -> usize {
+    WALKS.with(std::cell::Cell::get)
+}
+
+/// [`choose`], kept with the program `identity` names: the door, and every
+/// name the walk asked `bound` about with its answer. A recall asks those
+/// names again and takes the kept door only when every answer is the same.
+#[must_use]
+pub fn choose_kept(
+    forms: &[Spanned],
+    bound: &dyn Fn(&str) -> bool,
+    identity: Option<&[u8; 32]>,
+) -> Door {
+    let Some(identity) = identity else {
+        return choose(forms, bound);
+    };
+    let fresh = std::cell::Cell::new(None);
+    let kept = crate::program_cache::derived(identity, "door", || {
+        let asked = std::cell::RefCell::new(std::collections::BTreeMap::new());
+        let door = choose(forms, &|n| {
+            let answer = bound(n);
+            asked.borrow_mut().insert(n.to_string(), answer);
+            answer
+        });
+        let bytes = encode(&door, &asked.into_inner());
+        fresh.set(Some(door));
+        bytes
+    });
+    if let Some(door) = fresh.take() {
+        return door;
+    }
+    decode(&kept)
+        .filter(|(_, asked)| asked.iter().all(|(n, answer)| bound(n) == *answer))
+        .map_or_else(|| choose(forms, bound), |(door, _)| door)
+}
+
+fn encode(door: &Door, asked: &std::collections::BTreeMap<String, bool>) -> Vec<u8> {
+    serde_json::json!({
+        "ran": matches!(door.ran, Ran::Vm),
+        "why": door.why,
+        "constructs": door.constructs,
+        "asked": asked,
+    })
+    .to_string()
+    .into_bytes()
+}
+
+fn decode(bytes: &[u8]) -> Option<(Door, std::collections::BTreeMap<String, bool>)> {
+    let v: serde_json::Value = serde_json::from_slice(bytes).ok()?;
+    let door = Door {
+        ran: if v.get("ran")?.as_bool()? {
+            Ran::Vm
+        } else {
+            Ran::Walker
+        },
+        why: v.get("why")?.as_str()?.to_string(),
+        constructs: serde_json::from_value(v.get("constructs")?.clone()).ok()?,
+    };
+    let asked = serde_json::from_value(v.get("asked")?.clone()).ok()?;
+    Some((door, asked))
+}
+
 #[must_use]
 pub fn constructs(forms: &[Spanned], bound: &dyn Fn(&str) -> bool) -> BTreeSet<Construct> {
+    WALKS.with(|w| w.set(w.get() + 1));
     let functions: BTreeSet<String> = forms.iter().filter_map(defined_function).collect();
     let globals: BTreeSet<String> = forms.iter().filter_map(defined_name).collect();
     let mut walk = Walk {

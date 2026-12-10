@@ -397,3 +397,27 @@ fn a_value_derived_from_a_kept_program_is_derived_once_and_read_on_every_recall(
     assert_ne!(other, cold);
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn a_kept_program_chooses_its_door_once_while_the_names_it_asked_answer_the_same() {
+    let _held = installed();
+    let forms = tatara_lisp::read_spanned("(define (f x) (g x)) (f 1)").expect("reads");
+    let identity = [41u8; 32];
+    let asked = std::cell::Cell::new(0);
+    let bound = |n: &str| {
+        asked.set(asked.get() + 1);
+        n == "g"
+    };
+    let first = blue_lang_runtime::door::choose_kept(&forms, &bound, Some(&identity));
+    let walks = blue_lang_runtime::door::walks();
+    let again = blue_lang_runtime::door::choose_kept(&forms, &bound, Some(&identity));
+    assert_eq!(again, first);
+    assert_eq!(blue_lang_runtime::door::walks(), walks);
+    assert_eq!(first, blue_lang_runtime::door::choose(&forms, &bound));
+    assert!(asked.get() > 0);
+
+    let unbound = |_: &str| false;
+    let changed = blue_lang_runtime::door::choose_kept(&forms, &unbound, Some(&identity));
+    assert_eq!(changed, blue_lang_runtime::door::choose(&forms, &unbound));
+    assert_ne!(changed, first);
+}

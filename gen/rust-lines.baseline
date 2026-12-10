@@ -15,4 +15,5 @@
 # receipt: capability: the layout pass resolves an entry that waives nothing instead of checking it; edit 441 to 341 ms at 3000 definitions, 2144 to 1740 ms at 12,000
 # receipt: capability: the memo store reads only buckets its directory listing holds; warm 12,000 definitions 435 to 419 ms
 # receipt: capability: tatara-lisp 0.4.28 interns VM names in constant time; warm 12,000 definitions 424 to 314 ms
-rust-lines: crates 160802
+# receipt: capability: the door is kept with the program and its asked names; warm 12,000 definitions 337 to 274 ms
+rust-lines: crates 160873

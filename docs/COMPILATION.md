@@ -300,6 +300,19 @@ walks again (median of 9, door receipts identical, 2026-12-10):
 Lock: `a_kept_program_chooses_its_door_once_while_the_names_it_asked_answer_the_same` (red when
 the door is never kept: two walks; red when the answers are not asked again: the kept VM door
 where the walker is chosen).
+
+The VM door runs the program it holds. `eval_on_vm` deep-copied every erased form of the program
+on every run, only to append the `main` call before expansion. Expansion is form by form, so the
+program now expands in place and the `main` call after it; the copy is made only to place a fault
+(median of 9, outputs identical, 2026-12-10):
+
+| Run | Before | After |
+|---|---|---|
+| warm, 12,000 definitions | 263 ms | 253 ms ✅ |
+| warm, 3000 definitions | 79.5 ms | 78.3 ms |
+| `k300`, `evalbench` | unchanged | unchanged |
+
+Lock: `the_vm_door_runs_a_program_without_copying_it` (red with an eager copy: 1 copy against 0).
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

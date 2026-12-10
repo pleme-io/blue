@@ -3173,29 +3173,48 @@ fn main_key(prepared: &Prepared) -> Option<String> {
 
 /// The program's forms and, when the entry has one, its `main` call, compiled
 /// to one chunk and run on the VM.
+thread_local! {
+    static PROGRAM_COPIES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many times the VM door copied a whole program on this thread.
+#[must_use]
+pub fn program_copies() -> usize {
+    PROGRAM_COPIES.with(std::cell::Cell::get)
+}
+
+fn program_copy(forms: &[tatara_lisp::Spanned]) -> Vec<tatara_lisp::Spanned> {
+    PROGRAM_COPIES.with(|n| n.set(n.get() + 1));
+    forms.to_vec()
+}
+
 fn eval_on_vm<H: 'static>(
     interp: &mut tatara_lisp_eval::Interpreter<H>,
     prepared: &Prepared,
     host: &mut H,
 ) -> Result<Value, RunError> {
-    let mut forms = prepared.erased.clone();
-    if let Some((_, span, key)) = main_call(prepared) {
-        forms.push(tatara_lisp::Spanned::new(
+    let main = main_call(prepared).map(|(_, span, key)| {
+        tatara_lisp::Spanned::new(
             span,
             tatara_lisp::SpannedForm::List(vec![tatara_lisp::Spanned::new(
                 span,
                 tatara_lisp::SpannedForm::Atom(tatara_lisp::Atom::Symbol(key)),
             )]),
-        ));
-    }
+        )
+    });
     let fault = |e| {
+        let mut forms = program_copy(&prepared.erased);
+        forms.extend(main.clone());
         RunError::Eval(Box::new(crate::observe::Fault::unplaced(
             &crate::memory::named(e),
             &forms,
         )))
     };
     let chunk = crate::timings::stage(crate::timings::Stage::Compile, || {
-        let expanded = interp.expand_program(&forms, host)?;
+        let mut expanded = interp.expand_program(&prepared.erased, host)?;
+        if let Some(main) = &main {
+            expanded.extend(interp.expand_program(std::slice::from_ref(main), host)?);
+        }
         tatara_lisp_eval::vm::compile_program(&expanded).map_err(|e| match e {
             tatara_lisp_eval::vm::CompileError::Bad { at, message } => {
                 tatara_lisp_eval::EvalError::bad_form(

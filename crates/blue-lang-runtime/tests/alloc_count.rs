@@ -166,3 +166,47 @@ fn a_run_that_leaves_its_trees_frees_less_than_one_that_does_not() {
         "leaving freed {leaving} bytes, freeing {freeing}"
     );
 }
+
+struct Passing;
+
+impl CallObserver for Passing {
+    fn enter(&self, _call: &Call<'_>, _args: &[Value]) -> Option<Value> {
+        None
+    }
+    fn leave(&self, _call: &Call<'_>, _exit: Exit<'_>) {}
+}
+
+#[test]
+fn an_observed_run_that_leaves_its_trees_frees_less_than_one_that_does_not() {
+    let text = (0..200)
+        .map(|i| format!("def f{i}(x)\n  x + {i}\nend\n\n"))
+        .collect::<String>()
+        + "def main()\n  f199(1)\nend\n";
+    let freed = |leave| {
+        blue_lang_runtime::pipeline::leave_trees(leave);
+        let before = now();
+        let observed = blue_lang_runtime::pipeline::run_observed_accounted(
+            blue_lang_runtime::uses::Entry {
+                path: None,
+                text: &text,
+            },
+            blue_lang_runtime::inputs::Inputs::new(),
+            &blue_lang_runtime::uses::NoLoader,
+            None,
+            None,
+            &blue_lang_runtime::Account::default(),
+            |_| Arc::new(Passing),
+        )
+        .expect("runs");
+        drop(observed);
+        blue_lang_runtime::pipeline::leave_trees(false);
+        now().since(before).freed
+    };
+    freed(false);
+    let leaving = freed(true);
+    let freeing = freed(false);
+    assert!(
+        leaving + 10_000 < freeing,
+        "leaving freed {leaving} bytes, freeing {freeing}"
+    );
+}

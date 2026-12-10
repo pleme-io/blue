@@ -352,12 +352,14 @@ pub fn run_framed_planned(
                 interp.set_call_observer(Some(observer));
                 let value = evaluate_held(&mut interp, &prepared, hold, account, Executor::Walker);
                 interp.set_call_observer(None);
-                return value.map(|value| Run {
+                let run = value.map(|value| Run {
                     value,
                     visited: prepared.visited,
                     typed_decls: prepared.typed_decls,
                     seams: prepared.seams,
                 });
+                left(prepared);
+                return run;
             }
         }
     }
@@ -410,10 +412,14 @@ pub fn run_framed_planned(
         typed_decls: prepared.typed_decls,
         seams: prepared.seams,
     };
+    left(prepared);
+    Ok(run)
+}
+
+fn left(prepared: Prepared) {
     if LEAVES.with(std::cell::Cell::get) {
         std::mem::forget(prepared);
     }
-    Ok(run)
 }
 
 thread_local! {
@@ -793,6 +799,7 @@ pub fn run_observed_accounted(
             seams: prepared.seams,
         });
     interp.set_call_observer(None);
+    left(prepared);
     Ok(Observed {
         definitions,
         outcome,
@@ -3186,8 +3193,6 @@ fn main_key(prepared: &Prepared) -> Option<String> {
     main_call(prepared).map(|(_, _, key)| key)
 }
 
-/// The program's forms and, when the entry has one, its `main` call, compiled
-/// to one chunk and run on the VM.
 thread_local! {
     static PROGRAM_COPIES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
@@ -3203,6 +3208,8 @@ fn program_copy(forms: &[tatara_lisp::Spanned]) -> Vec<tatara_lisp::Spanned> {
     forms.to_vec()
 }
 
+/// The program's forms and, when the entry has one, its `main` call, compiled
+/// to one chunk and run on the VM.
 fn eval_on_vm<H: 'static>(
     interp: &mut tatara_lisp_eval::Interpreter<H>,
     prepared: &Prepared,

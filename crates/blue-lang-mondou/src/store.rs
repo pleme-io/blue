@@ -650,7 +650,6 @@ impl Bucket {
     }
 }
 
-/// The persistent store of one evaluator identity.
 thread_local! {
     static LOADS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
@@ -661,6 +660,7 @@ pub fn loads() -> usize {
     LOADS.with(std::cell::Cell::get)
 }
 
+/// The persistent store of one evaluator identity.
 pub struct Store {
     root: PathBuf,
     dir: PathBuf,

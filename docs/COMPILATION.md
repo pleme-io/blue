@@ -202,6 +202,21 @@ that found nothing to keep. Compiling for the VM is now its own stage (`compile`
 | steady | 105 ms | 98 ms |
 
 Lock: `compiling_for_the_vm_is_not_evaluation`.
+
+A slow program's recording run asks the store once. The run that records a slow program
+settles its text only when the store holds no costly result for any of its definitions,
+and it asked that once per definition: each question listed the store's directories
+again. The store is now opened once for every question in a run, for settling and for
+rule R8 alike (12,000 definitions plus a 300,000-element map, one line edited, median of
+4, 2026-12-10):
+
+| Run | Before | After |
+|---|---|---|
+| the edit | 2453 ms | 2468 ms |
+| the run that records | 1269 ms ❌ | 561 ms ✅ |
+| steady | 501 ms | 499 ms |
+
+Lock: `settling_asks_the_store_once_for_every_definition`.
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

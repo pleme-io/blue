@@ -36,6 +36,7 @@ pub(crate) fn of(path: &Path, src: &str) -> Result<Vec<Atom>, crate::CliError> {
         checked.program.owner_of(a.top_level)
             == Some(blue_lang_runtime::uses::ResolvedProgram::ENTRY)
     });
+    let costly = crate::memo::Costly::open();
     for a in &mut atoms {
         if !a.function {
             continue;
@@ -46,7 +47,7 @@ pub(crate) fn of(path: &Path, src: &str) -> Result<Vec<Atom>, crate::CliError> {
             }
         }
         if a.pure {
-            let held = crate::memo::costly_results(&a.hash);
+            let held = costly.results(&a.hash);
             if held > 0 && blue_lang_runtime::kitei::fires("R8", &["pure", "stored_costly"]) {
                 a.rules.push((
                     "R8".to_string(),

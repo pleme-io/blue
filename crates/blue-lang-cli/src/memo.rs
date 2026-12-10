@@ -188,14 +188,24 @@ impl Drop for Flushing {
     fn drop(&mut self) {
         let _ = self.recall.flush();
         if let Some((text, hashes)) = &self.settles {
-            if hashes.iter().all(|h| costly_results(h) == 0) {
+            if settles(hashes) {
                 store::settle(text);
             }
         }
     }
 }
 
+thread_local! {
+    static ASKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+fn settles(hashes: &[blue_lang_runtime::def_hash::TreeHash]) -> bool {
+    let costly = Costly::open();
+    hashes.iter().all(|h| costly.results(h) == 0)
+}
+
 fn store_holds_anything() -> bool {
+    ASKED.with(|a| a.set(a.get() + 1));
     let local = store::cache_root()
         .is_some_and(|r| std::fs::read_dir(r.join("memo")).is_ok_and(|mut d| d.next().is_some()));
     local || store::shared_roots("memo").iter().any(|r| r.is_dir())
@@ -340,19 +350,25 @@ pub(crate) fn note_slow(file: &std::path::Path, took: std::time::Duration) -> bo
     std::fs::read(file).is_ok_and(|text| store::mark_slow(&text))
 }
 
-/// How many results the store holds for `hash` that cost [`COSTLY`] or more:
-/// what R8 answers from on the next run.
-pub(crate) fn costly_results(hash: &blue_lang_runtime::def_hash::TreeHash) -> usize {
-    if !store_holds_anything() {
-        return 0;
+/// The store R8 answers from, opened once for any number of questions.
+pub(crate) struct Costly(Option<Arc<Store>>);
+
+impl Costly {
+    pub(crate) fn open() -> Self {
+        Costly(store_holds_anything().then(store).flatten())
     }
-    store().map_or(0, |s| {
-        s.load(&blue_lang_runtime::def_hash::DefHash(hash.0))
-            .entries
-            .values()
-            .filter(|e| e.cost >= COSTLY)
-            .count()
-    })
+
+    /// How many results the store holds for `hash` that cost [`COSTLY`] or
+    /// more: what R8 answers from on the next run.
+    pub(crate) fn results(&self, hash: &blue_lang_runtime::def_hash::TreeHash) -> usize {
+        self.0.as_ref().map_or(0, |s| {
+            s.load(&blue_lang_runtime::def_hash::DefHash(hash.0))
+                .entries
+                .values()
+                .filter(|e| e.cost >= COSTLY)
+                .count()
+        })
+    }
 }
 
 /// Write the run's results to the store. A failure costs the next run its
@@ -438,6 +454,20 @@ pub(crate) fn json(report: &Report) -> serde_json::Value {
 mod tests {
     use super::*;
     use crate::config::BlueConfig;
+
+    #[test]
+    fn settling_asks_the_store_once_for_every_definition() {
+        let hashes: Vec<blue_lang_runtime::def_hash::TreeHash> = (0..500u16)
+            .map(|i| {
+                let mut b = [0u8; 32];
+                b[..2].copy_from_slice(&i.to_le_bytes());
+                blue_lang_runtime::def_hash::TreeHash(b)
+            })
+            .collect();
+        let before = ASKED.with(std::cell::Cell::get);
+        let _ = settles(&hashes);
+        assert_eq!(ASKED.with(std::cell::Cell::get) - before, 1);
+    }
 
     #[test]
     fn the_memo_is_off_unless_the_environment_turns_it_on() {

@@ -10,4 +10,5 @@
 # receipt: capability: a program cache recall reads trees from a compact binary form, not JSON; warm 12,000 definitions 722 to 580 ms, 3000 175 to 141 ms, 300 28.1 to 23.5 ms
 # receipt: capability: the memo's targets are kept beside the cached program and read on a recall; warm 12,000 definitions 567 to 442 ms, 3000 133 to 104 ms, 300 25.2 to 22.6 ms
 # receipt: correctness: compiling for the VM is its own stage, so a program is marked slow for running, not compiling; the run after an edit 308 to 99 ms at 3000 definitions
-rust-lines: crates 160590
+# receipt: capability: a run opens the memo store once for every costly question, not once per definition; the recording run of 12,000 definitions 1269 to 561 ms
+rust-lines: crates 160621

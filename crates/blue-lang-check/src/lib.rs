@@ -823,6 +823,9 @@ fn boundary(
         ) {
             continue;
         }
+        if !names_a_signature(form, decls) {
+            continue;
+        }
         let mut locals = BTreeSet::new();
         contracts::binders_of(std::slice::from_ref(form), true, &mut locals);
         let mut shadowed = decls.defined.clone();
@@ -862,6 +865,20 @@ fn boundary(
                 .filter(|d| d.code == Code::B0005)
                 .map(|d| d.at_top_level(top_level)),
         );
+    }
+}
+
+fn names_a_signature(form: &Spanned, decls: &Decls) -> bool {
+    use tatara_lisp::SpannedForm as F;
+    match &form.form {
+        F::List(items) => items.iter().any(|i| names_a_signature(i, decls)),
+        F::Quote(i) | F::Quasiquote(i) | F::Unquote(i) | F::UnquoteSplice(i) => {
+            names_a_signature(i, decls)
+        }
+        F::Atom(_) => form
+            .as_symbol()
+            .is_some_and(|n| decls.sigs.contains_key(n) || decls.qualified.contains_key(n)),
+        F::Nil => false,
     }
 }
 
@@ -2136,6 +2153,22 @@ mod tests {
         assert_eq!((o.stats.visited, o.stats.boundary_visited), (0, 0));
         let o = check("def inc(n: Int) -> Int\n  n + 1\nend\ninc(\"a\")");
         assert!(o.stats.boundary_visited > 0);
+    }
+
+    #[test]
+    fn an_untyped_definition_that_names_no_typed_one_costs_the_boundary_nothing() {
+        let typed = "def inc(n: Int) -> Int\n  n + 1\nend\n";
+        let call = "def caller()\n  inc(\"a\")\nend\n";
+        let alone = check(&format!("{typed}{call}"));
+        let noise: String = (0..40)
+            .map(|i| format!("def loose{i}(x, y)\n  a = x * {i} + y\n  if a > 10\n    a - 1\n  else\n    a + 1\n  end\nend\n"))
+            .collect();
+        let crowded = check(&format!("{typed}{noise}{call}"));
+        assert_eq!(codes(&crowded), [Code::B0005], "{:?}", msgs(&crowded));
+        assert_eq!(
+            crowded.stats.boundary_visited, alone.stats.boundary_visited,
+            "40 untyped definitions that never name `inc` were walked at the boundary"
+        );
     }
 
     #[test]

@@ -92,8 +92,19 @@ The rules:
    §8). Every lever is a setting with an off switch (`BLUE_FOLD`, `BLUE_NATIVE`,
    `BLUE_DOOR`, …); none is a rewrite.
 
-State: the rungs are typed and reported (`blue shift FILE`); the per-definition cost rule is
-not yet measured. The speed suite that measures and ratchets both curves on real bidamas,
+State: the rungs are typed and reported (`blue shift FILE`). Rule 1 is measured on a file
+of 300 definitions (check stage, best of 7, 2026-12-09):
+
+| Typed of 300 | Before | After |
+|---|---|---|
+| 0 | 25.0 ms | 25.1 ms |
+| 1 | 30.3 ms ❌ | 25.5 ms ✅ |
+| 30 | 30.6 ms | 26.2 ms |
+| 300 | 34.4 ms | 34.2 ms |
+
+The first typed definition walked every untyped one at the boundary; now the boundary walks
+only a form that names a typed definition (lock:
+`an_untyped_definition_that_names_no_typed_one_costs_the_boundary_nothing`). The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 
 ## 5. Where to go next

@@ -280,7 +280,12 @@ pub fn read_layout(path: &Path) -> Result<String, Refusal> {
 ///
 /// As `blue_lang_fmt::format_source_lossless`.
 pub fn format_resolved(path: &Path, src: &str) -> Result<String, blue_lang_fmt::FormatError> {
-    format_with(&crate::load_path::LoadPath::for_entry(path), path, src)
+    blue_lang_runtime::program_cache::resolved_layout(
+        path,
+        src,
+        &crate::load_path::LoadPath::for_entry(path),
+        |loader| format_with(loader, path, src),
+    )
 }
 
 /// # Errors

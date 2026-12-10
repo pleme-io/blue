@@ -117,7 +117,14 @@ of the file per definition; each is now an index built once (best of 3, 2026-12-
 
 Locks: `formatting_grows_linearly_with_the_number_of_definitions`,
 `locating_many_spans_in_one_file_scans_its_text_once`,
-`a_bare_call_two_forwards_share_unfolds_to_neither`. The speed suite that measures and ratchets both curves on real bidamas,
+`a_bare_call_two_forwards_share_unfolds_to_neither`.
+
+An unchanged file also skips its layout pass. `blue run` lays out a file with name
+resolution, which is a full check; the verdict "already canonical" is now kept in the
+program cache beside the dependency answers it rests on, and a changed dependency
+re-runs it (`BLUE_PROGRAM_CACHE=off` turns it off). Warm run of 3000 definitions:
+320 ms ❌ before, 78 ms ✅ after (lock:
+`a_canonical_layout_is_recalled_until_a_dependency_answers_differently`). The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 
 ## 5. Where to go next

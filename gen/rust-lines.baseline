@@ -3,4 +3,5 @@
 # receipt: capability: check-once, the whole-program cache (program_cache.rs and the loader replay in uses.rs); an unchanged program is parsed, resolved, checked and erased once, plantao inbox.b 229.8 ms to 42.5 ms; BLUE_PROGRAM_CACHE=off
 # receipt: correctness: the boundary walks only a form that names a typed definition, so one typed def in a file of 300 no longer walks the 299 untyped ones (check stage 30.3 to 25.5 ms on the shiftprobe corpus)
 # receipt: correctness: three quadratics in file size removed (line_col per definition, a full target scan per forward call, a full token scan per formatter body); a 3000-definition file 1610 to 464 ms
-rust-lines: crates 160051
+# receipt: capability: the resolution-aware layout verdict is kept in the program cache (resolved_layout), so an unchanged file no longer runs a full check for its layout on every run; warm 3000-definition run 320 to 78 ms
+rust-lines: crates 160125

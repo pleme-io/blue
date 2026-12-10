@@ -249,12 +249,7 @@ fn asked_from_bytes(bytes: &[u8]) -> Option<Vec<Asked>> {
         .collect()
 }
 
-fn program_key(
-    cache: &CheckCache<'_>,
-    entry: Entry<'_>,
-    builtins: &blue_lang_check::NameTable,
-    folding: bool,
-) -> Option<[u8; 32]> {
+fn blue_settings() -> String {
     let mut settings: Vec<(String, String)> = std::env::vars_os()
         .filter_map(|(name, value)| {
             let name = name.to_str()?.to_string();
@@ -263,7 +258,16 @@ fn program_key(
         })
         .collect();
     settings.sort();
-    let settings = format!("{settings:?}");
+    format!("{settings:?}")
+}
+
+fn program_key(
+    cache: &CheckCache<'_>,
+    entry: Entry<'_>,
+    builtins: &blue_lang_check::NameTable,
+    folding: bool,
+) -> Option<[u8; 32]> {
+    let settings = blue_settings();
     let bounds = format!("{:?}", crate::execution_bounds());
     let names = builtins.fingerprint(&|_| None);
     let path = match entry.path {
@@ -411,11 +415,7 @@ fn recalled(
         };
         let (same, trees) = std::thread::scope(|scope| {
             let trees = scope.spawn(|| on_workers(chunks.len(), |i| decoded(chunks[i])));
-            let same = asked
-                .iter()
-                .filter(|a| !a.settled)
-                .all(|a| answered(loader, &a.method, &a.args) == Some(a.answer));
-            (same, trees.join().ok().flatten())
+            (still_answered(&asked, loader), trees.join().ok().flatten())
         });
         if !same {
             continue;
@@ -423,6 +423,13 @@ fn recalled(
         return prepared_of(meta, trees);
     }
     None
+}
+
+fn still_answered(asked: &[Asked], loader: &dyn Loader) -> bool {
+    asked
+        .iter()
+        .filter(|a| !a.settled)
+        .all(|a| answered(loader, &a.method, &a.args) == Some(a.answer))
 }
 
 fn keep(
@@ -601,4 +608,66 @@ mod tests {
             Some(sum_of(&true))
         );
     }
+}
+
+fn resolved_canonical_key(cache: &CheckCache<'_>, path: &Path, text: &str) -> Option<[u8; 32]> {
+    let surface = format!("{:?}", crate::host_surface::near(path).ok()?);
+    Some(cache.key(
+        Pass::Program,
+        &[
+            b"resolved canonical",
+            blue_settings().as_bytes(),
+            surface.as_bytes(),
+            path.to_str()?.as_bytes(),
+            text.as_bytes(),
+        ],
+    ))
+}
+
+/// The resolution-aware layout of `text`: `format` runs only when no earlier run
+/// found `text` already canonical against dependencies that still answer the
+/// same, and an unchanged verdict is kept for the next run.
+///
+/// # Errors
+///
+/// As `format`.
+pub fn resolved_layout<E>(
+    path: &Path,
+    text: &str,
+    loader: &dyn Loader,
+    format: impl FnOnce(&dyn Loader) -> Result<String, E>,
+) -> Result<String, E> {
+    let Some((cache, key)) =
+        installed().and_then(|c| resolved_canonical_key(&c, path, text).map(|k| (c, k)))
+    else {
+        return format(loader);
+    };
+    let bucket = DefHash(key);
+    let known = cache.entries(Pass::Program, &bucket).iter().any(|(k, v)| {
+        unframed(v)
+            .and_then(|b| b.first().copied())
+            .filter(|asked| *k == cache.key(Pass::Program, &[&key, asked]))
+            .and_then(asked_from_bytes)
+            .is_some_and(|asked| still_answered(&asked, loader))
+    });
+    if known {
+        crate::timings::count("layout recalled", 1);
+        return Ok(text.to_string());
+    }
+    let recording = Recording::new(loader);
+    let formatted = format(&recording);
+    if recording.faithful.get()
+        && formatted
+            .as_ref()
+            .is_ok_and(|f| f.trim_end() == text.trim_end())
+    {
+        let asked = asked_to_bytes(&recording.asked.borrow());
+        cache.put(
+            &bucket,
+            cache.key(Pass::Program, &[&key, &asked]),
+            framed(&[&asked]),
+        );
+        cache.flush();
+    }
+    formatted
 }

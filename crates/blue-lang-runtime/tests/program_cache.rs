@@ -283,3 +283,49 @@ fn a_program_that_fails_its_check_fails_every_run() {
     assert!(seen.windows(2).all(|w| w[0] == w[1]), "{seen:?}");
     let _ = std::fs::remove_dir_all(&root);
 }
+
+fn laid_out(entry: &Path, text: &str, loader: &dyn Loader, gives: &str) -> bool {
+    let ran = std::cell::Cell::new(false);
+    let out: Result<String, ()> = program_cache::resolved_layout(entry, text, loader, |l| {
+        ran.set(true);
+        let _ = l.load("pcdouble");
+        Ok(gives.to_string())
+    });
+    assert_eq!(out, Ok(if ran.get() { gives } else { text }.to_string()));
+    ran.get()
+}
+
+#[test]
+fn a_canonical_layout_is_recalled_until_a_dependency_answers_differently() {
+    let _held = installed();
+    let root = root_of(
+        "layout",
+        &[bidama("pcdouble", "def twice(x)\n  x * 2\nend\n")],
+    );
+    let entry = root.join("main.b");
+    let lp = blue_lang_pkg::load_path::LoadPath::new([root.clone()]);
+    assert!(laid_out(&entry, ENTRY, &lp, ENTRY));
+    assert!(
+        !laid_out(&entry, ENTRY, &lp, ENTRY),
+        "an unchanged file was laid out again"
+    );
+    write(&root, "pcdouble/pcdouble.b", "def twice(x)\n  x + x\nend\n");
+    assert!(
+        laid_out(&entry, ENTRY, &lp, ENTRY),
+        "a changed dependency was not seen"
+    );
+    assert!(!laid_out(&entry, ENTRY, &lp, ENTRY));
+    let messy = "def main()\n  1\nend\n";
+    assert!(laid_out(&entry, messy, &lp, "def main\n  1\nend\n"));
+    assert!(
+        laid_out(&entry, messy, &lp, "def main\n  1\nend\n"),
+        "a rewrite was kept as canonical"
+    );
+    program_cache::install(false);
+    assert!(
+        laid_out(&entry, ENTRY, &lp, ENTRY),
+        "the cache answered while off"
+    );
+    program_cache::install(true);
+    let _ = std::fs::remove_dir_all(&root);
+}

@@ -651,6 +651,16 @@ impl Bucket {
 }
 
 /// The persistent store of one evaluator identity.
+thread_local! {
+    static LOADS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many buckets [`Store::load`] has read on this thread.
+#[must_use]
+pub fn loads() -> usize {
+    LOADS.with(std::cell::Cell::get)
+}
+
 pub struct Store {
     root: PathBuf,
     dir: PathBuf,
@@ -706,6 +716,20 @@ impl Store {
         self.dir.join(bucket.hex())
     }
 
+    /// The buckets the store and its shared roots hold a file for now: what
+    /// [`Self::load`] can read anything from. A bucket written after this
+    /// call is not in it.
+    #[must_use]
+    pub fn held(&self) -> std::collections::HashSet<String> {
+        std::iter::once(&self.dir)
+            .chain(&self.shared)
+            .filter_map(|dir| std::fs::read_dir(dir).ok())
+            .flatten()
+            .filter_map(Result::ok)
+            .filter_map(|e| e.file_name().into_string().ok())
+            .collect()
+    }
+
     fn header(&self, bucket: &DefHash) -> [u8; HEADER] {
         let mut h = [0u8; HEADER];
         h[..MAGIC.len()].copy_from_slice(MAGIC);
@@ -719,6 +743,7 @@ impl Store {
     /// empty bucket; reading one marks it used.
     #[must_use]
     pub fn load(&self, bucket: &DefHash) -> Bucket {
+        LOADS.with(|n| n.set(n.get() + 1));
         let path = self.path(bucket);
         let mut out = match std::fs::read(&path) {
             Ok(bytes) => {

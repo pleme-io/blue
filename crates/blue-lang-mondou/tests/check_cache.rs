@@ -1,4 +1,3 @@
-use std::cell::RefCell;
 use std::collections::{BTreeSet, HashMap};
 use std::path::PathBuf;
 
@@ -14,16 +13,22 @@ const A: [u8; 32] = [1; 32];
 const B: [u8; 32] = [2; 32];
 
 #[derive(Default)]
-struct Memory(RefCell<HashMap<DefHash, HashMap<[u8; 32], Vec<u8>>>>);
+struct Memory(std::sync::Mutex<HashMap<DefHash, HashMap<[u8; 32], Vec<u8>>>>);
 
 impl CheckStore for Memory {
     fn load(&self, bucket: &DefHash) -> HashMap<[u8; 32], Vec<u8>> {
-        self.0.borrow().get(bucket).cloned().unwrap_or_default()
+        self.0
+            .lock()
+            .expect("store")
+            .get(bucket)
+            .cloned()
+            .unwrap_or_default()
     }
 
     fn append(&self, bucket: &DefHash, entries: &[([u8; 32], Vec<u8>)]) {
         self.0
-            .borrow_mut()
+            .lock()
+            .expect("store")
             .entry(*bucket)
             .or_default()
             .extend(entries.iter().cloned());

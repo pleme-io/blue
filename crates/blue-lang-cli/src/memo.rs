@@ -276,6 +276,7 @@ pub(crate) fn costly(
     }
     let targets = targets(watched);
     let opened = store()?;
+    let held = opened.held();
     let mut answered = false;
     let mut hashes = Vec::new();
     let mut names: Vec<String> = watched
@@ -287,11 +288,13 @@ pub(crate) fn costly(
                 return None;
             };
             hashes.push(*hash);
-            let stored = opened
-                .load(&blue_lang_runtime::def_hash::DefHash(hash.0))
-                .entries
-                .values()
-                .any(|s| s.cost >= COSTLY);
+            let bucket = blue_lang_runtime::def_hash::DefHash(hash.0);
+            let stored = held.contains(&bucket.hex())
+                && opened
+                    .load(&bucket)
+                    .entries
+                    .values()
+                    .any(|s| s.cost >= COSTLY);
             answered |= stored;
             let held: &[&str] = match (stored, slow) {
                 (true, _) => &["pure", "stored_costly"],
@@ -351,18 +354,27 @@ pub(crate) fn note_slow(file: &std::path::Path, took: std::time::Duration) -> bo
 }
 
 /// The store R8 answers from, opened once for any number of questions.
-pub(crate) struct Costly(Option<Arc<Store>>);
+pub(crate) struct Costly(Option<(Arc<Store>, std::collections::HashSet<String>)>);
 
 impl Costly {
     pub(crate) fn open() -> Self {
-        Costly(store_holds_anything().then(store).flatten())
+        Costly(store_holds_anything().then(store).flatten().map(Self::over))
+    }
+
+    fn over(store: Arc<Store>) -> (Arc<Store>, std::collections::HashSet<String>) {
+        let held = store.held();
+        (store, held)
     }
 
     /// How many results the store holds for `hash` that cost [`COSTLY`] or
     /// more: what R8 answers from on the next run.
     pub(crate) fn results(&self, hash: &blue_lang_runtime::def_hash::TreeHash) -> usize {
-        self.0.as_ref().map_or(0, |s| {
-            s.load(&blue_lang_runtime::def_hash::DefHash(hash.0))
+        self.0.as_ref().map_or(0, |(s, held)| {
+            let bucket = blue_lang_runtime::def_hash::DefHash(hash.0);
+            if !held.contains(&bucket.hex()) {
+                return 0;
+            }
+            s.load(&bucket)
                 .entries
                 .values()
                 .filter(|e| e.cost >= COSTLY)
@@ -467,6 +479,30 @@ mod tests {
         let before = ASKED.with(std::cell::Cell::get);
         let _ = settles(&hashes);
         assert_eq!(ASKED.with(std::cell::Cell::get) - before, 1);
+    }
+
+    #[test]
+    fn a_store_reads_only_the_buckets_it_holds() {
+        let root = std::env::temp_dir().join(format!("blue-costly-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let store = Store::open(
+            &root,
+            store::Identity::from_parts(&[b"costly"]),
+            store::DEFAULT_MAX_BYTES,
+        )
+        .expect("opens");
+        let held = blue_lang_runtime::def_hash::DefHash([3; 32]);
+        store
+            .append(&held, &[([1; 32], COSTLY, b"v".to_vec())])
+            .expect("writes");
+        let costly = Costly(Some(Costly::over(Arc::new(store))));
+        let before = store::loads();
+        let answered: usize = (0..200u8)
+            .map(|i| costly.results(&blue_lang_runtime::def_hash::TreeHash([i; 32])))
+            .sum();
+        assert_eq!(answered, 1);
+        assert_eq!(store::loads() - before, 1);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

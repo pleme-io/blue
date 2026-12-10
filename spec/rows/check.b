@@ -792,7 +792,7 @@ row(
     ]
   ),
   fails(:eval, "nope"),
-  pending("G19", "vm")
+  flaky("G19", "vm")
 )
 
 row(

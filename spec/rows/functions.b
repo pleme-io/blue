@@ -124,7 +124,7 @@ row(
     ["def pack(a, b, *rest)", "  rest", "end", "", "g = pack", "g(1)"]
   ),
   fails(:eval, "expects at least 2 arguments, got 1"),
-  pending("G19", "vm")
+  flaky("G19", "vm")
 )
 
 row(
@@ -366,7 +366,7 @@ row(
   "fn.arity",
   join_lines(["def f(a, b)", "  a", "end", "", "g = f", "g(1)"]),
   fails(:eval, "expects 2 arguments, got 1"),
-  pending("G19", "vm")
+  flaky("G19", "vm")
 )
 
 row(

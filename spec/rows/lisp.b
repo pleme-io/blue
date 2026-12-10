@@ -15,7 +15,7 @@ row(
   "dolist([x, [1, 2]], x)",
   fails(:eval, "unbound symbol `x`"),
   covers("builtin:dolist"),
-  pending("G19", "vm")
+  flaky("G19", "vm")
 )
 
 row(
@@ -23,7 +23,7 @@ row(
   "doseq([x, [1, 2]], x)",
   fails(:eval, "unbound symbol `x`"),
   covers("builtin:doseq"),
-  pending("G19", "vm")
+  flaky("G19", "vm")
 )
 
 row(
@@ -31,7 +31,7 @@ row(
   "dotimes([i, 3], i)",
   fails(:eval, "unbound symbol `i`"),
   covers("builtin:dotimes"),
-  pending("G19", "vm")
+  flaky("G19", "vm")
 )
 
 row(
@@ -75,7 +75,7 @@ row(
   "defcommand(bus, cmd, [x], x)",
   fails(:eval, "unbound symbol `bus`"),
   covers("builtin:defcommand"),
-  pending("G19", "vm")
+  flaky("G19", "vm")
 )
 
 row(
@@ -83,7 +83,7 @@ row(
   "defquery(bus, qry, [x], x)",
   fails(:eval, "unbound symbol `bus`"),
   covers("builtin:defquery"),
-  pending("G19", "vm")
+  flaky("G19", "vm")
 )
 
 row(

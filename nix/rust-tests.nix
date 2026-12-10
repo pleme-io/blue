@@ -24,6 +24,7 @@ let
     let crate = baseNameOf member;
     in lib.nameValuePair "rust-test-${crate}" (cache.mkMemberTests pkgs {
       inherit root member seed nativeBuildInputs;
+      seedMode = "copy";
       others = others ++ reads.${crate} or [ ];
       name = "blue";
       skip = map (r: r.test) (rows.testsOff.${crate} or [ ]);
@@ -34,6 +35,7 @@ let
     let
       base = cache.mkMemberTests pkgs {
         inherit root seed nativeBuildInputs;
+        seedMode = "copy";
         name = "blue";
         member = "crates/${r.crate}";
         others = others ++ lib.optionals (r.workspace or false) members;

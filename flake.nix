@@ -301,6 +301,10 @@
       inherit src;
       repo = "pleme-io/blue";
       memberSource = "own";
+      tests.perCrate = {
+        enable = false;
+        reason = "nix/rust-tests.nix declares every rust-test-<crate> check with blue's skip rows, environment and corpus reads";
+      };
 
       # `lld`, because a test needs it and the shell is where that belongs.
       #

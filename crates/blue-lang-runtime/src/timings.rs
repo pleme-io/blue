@@ -27,6 +27,8 @@ pub enum Stage {
     Check,
     /// Lowering and type erasure.
     Erase,
+    /// Expanding and compiling the program to the VM's bytecode.
+    Compile,
     /// Evaluating the top-level forms.
     Eval,
     /// Calling `main`.
@@ -35,7 +37,7 @@ pub enum Stage {
 
 impl Stage {
     /// Every stage, in pipeline order.
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 11] = [
         Self::Read,
         Self::Format,
         Self::Runtime,
@@ -44,6 +46,7 @@ impl Stage {
         Self::Resolve,
         Self::Check,
         Self::Erase,
+        Self::Compile,
         Self::Eval,
         Self::Main,
     ];
@@ -60,6 +63,7 @@ impl Stage {
             Self::Resolve => "resolve",
             Self::Check => "check",
             Self::Erase => "erase",
+            Self::Compile => "compile",
             Self::Eval => "eval",
             Self::Main => "main",
         }

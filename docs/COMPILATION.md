@@ -186,6 +186,22 @@ now kept beside its cache entry (`program_cache::derived`) and read back on a re
 | 12000 | 567.0 ms | 441.7 ms ✅ |
 
 Lock: `a_value_derived_from_a_kept_program_is_derived_once_and_read_on_every_recall`.
+
+An edit no longer costs a second slow run. A run whose evaluation took 20 ms or more is
+marked slow, and the next run records it through the memo on the tree-walker. On the VM,
+evaluation was timed with compilation inside it, so a file of many definitions was marked
+slow for compiling, not for running, and the run after every edit paid for a recording
+that found nothing to keep. Compiling for the VM is now its own stage (`compile` in
+`--timings`), and only running counts (3000 definitions, one function edited, median of 5,
+2026-12-10):
+
+| Run | Before | After |
+|---|---|---|
+| the edit | 569 ms | 532 ms |
+| the run after it | 308 ms ❌ | 99 ms ✅ |
+| steady | 105 ms | 98 ms |
+
+Lock: `compiling_for_the_vm_is_not_evaluation`.
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

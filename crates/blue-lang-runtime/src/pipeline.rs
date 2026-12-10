@@ -430,9 +430,7 @@ fn evaluate_held(
             })?
             .unwrap_or(value))
         }
-        Executor::Vm | Executor::Auto => crate::timings::stage(crate::timings::Stage::Eval, || {
-            eval_on_vm(interp, prepared, &mut ())
-        }),
+        Executor::Vm | Executor::Auto => eval_on_vm(interp, prepared, &mut ()),
     });
     crate::timings::steps(interp.steps_spent());
     if let Some(steps) = &account.steps {
@@ -3134,12 +3132,40 @@ fn eval_on_vm<H: 'static>(
             )]),
         ));
     }
-    interp.eval_program_vm(&forms, host).map_err(|e| {
+    let fault = |e| {
         RunError::Eval(Box::new(crate::observe::Fault::unplaced(
             &crate::memory::named(e),
             &forms,
         )))
+    };
+    let chunk = crate::timings::stage(crate::timings::Stage::Compile, || {
+        let expanded = interp.expand_program(&forms, host)?;
+        tatara_lisp_eval::vm::compile_program(&expanded).map_err(|e| match e {
+            tatara_lisp_eval::vm::CompileError::Bad { at, message } => {
+                tatara_lisp_eval::EvalError::bad_form(
+                    std::sync::Arc::<str>::from("vm:compile"),
+                    message,
+                    at,
+                )
+            }
+        })
     })
+    .map_err(fault)?;
+    crate::timings::stage(crate::timings::Stage::Eval, || {
+        let mut vm = tatara_lisp_eval::vm::Vm::with_budget(interp.budget());
+        vm.run(&chunk, interp, host).map_err(|e| match e {
+            tatara_lisp_eval::vm::VmError::Eval(inner) => inner,
+            budget @ tatara_lisp_eval::vm::VmError::BudgetExhausted { .. } => {
+                budget.budget_as_eval().expect("a budget refusal")
+            }
+            other => tatara_lisp_eval::EvalError::native_fn(
+                std::sync::Arc::<str>::from("vm"),
+                format!("{other}"),
+                tatara_lisp::Span::synthetic(),
+            ),
+        })
+    })
+    .map_err(fault)
 }
 
 pub(crate) fn call_main<H: 'static>(
@@ -3907,6 +3933,36 @@ mod executor_tests {
         );
         let walker = on(Entry::anonymous(src), Executor::Walker);
         assert!(!matches!(walker, Value::Foreign(_)), "{walker:?}");
+    }
+
+    #[test]
+    fn compiling_for_the_vm_is_not_evaluation() {
+        let defs: String = (0..3000)
+            .map(|i| format!("def f{i}(x, y)\n  a = x * {i} + y\n  if a > 10\n    a - 1\n  else\n    a + 1\n  end\nend\n\n"))
+            .collect();
+        let src = format!("{defs}def main()\n  f0(1, 2)\nend\n");
+        crate::timings::enable();
+        let ran = on(
+            Entry {
+                path: Some(std::path::Path::new("m.b")),
+                text: &src,
+            },
+            Executor::Vm,
+        );
+        assert!(matches!(ran, Value::Int(3)), "{ran:?}");
+        let spent = |stage| {
+            crate::timings::totals()
+                .iter()
+                .filter(|(s, _)| *s == stage)
+                .map(|(_, d)| *d)
+                .sum::<std::time::Duration>()
+        };
+        let evaluated = spent(crate::timings::Stage::Eval);
+        let compiled = spent(crate::timings::Stage::Compile);
+        assert!(
+            evaluated < compiled,
+            "evaluation {evaluated:?} was charged the compile {compiled:?}"
+        );
     }
 
     #[test]

@@ -568,6 +568,19 @@ the program and check caches off, 2026-12-11):
 
 Lock: `a_files_use_closure_is_built_once_per_form` (red without the memo).
 
+A name's shadows and its bare facts are read once per walk. Every reference lists the tiers a
+name's definitions sit in, to record which ones its winner shadows, and asks the table twice
+whether its targets are nullary. The walker keeps the shadows per top-level form and name, and the
+nullary and canonically-bare answers per target (median, outputs identical, cold with the program
+and check caches off, 2026-12-11):
+
+| Run | Before | After |
+|---|---|---|
+| `blue check gen/docs.b` | 272.8 ms | 264.5 ms ✅ |
+| `blue check gen/land.b`, lin3000, lin12000, k300 | unchanged | unchanged |
+
+Lock: `a_names_shadows_and_bare_facts_are_read_once_per_walk` (red without the shadows memo).
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

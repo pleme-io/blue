@@ -1079,6 +1079,7 @@ impl NameTable {
 
     #[must_use]
     pub fn nullary(&self, target: &Target) -> bool {
+        NULLARIES.with(|n| n.set(n.get() + 1));
         match target {
             Target::Def(ns, name) => self
                 .scopes
@@ -1192,6 +1193,7 @@ impl NameTable {
         own: &Namespace,
         top_level: usize,
     ) -> Vec<(Tier, Vec<Namespace>)> {
+        TIERS_OF.with(|n| n.set(n.get() + 1));
         let mut out = Vec::new();
         for tier in RESOLUTION_ORDER {
             if captured_by_lowering(name, tier) {
@@ -1720,6 +1722,8 @@ struct Walker<'t> {
     flat_targets: std::cell::RefCell<std::collections::HashMap<String, Target>>,
     use_closures:
         std::cell::RefCell<std::collections::HashMap<usize, std::rc::Rc<BTreeSet<String>>>>,
+    shadows: std::cell::RefCell<std::collections::HashMap<(usize, String), Vec<(Tier, Namespace)>>>,
+    bare_facts: std::cell::RefCell<std::collections::HashMap<Target, (bool, bool)>>,
     /// The namespace of the top-level form being walked: its [`Tier::Own`].
     own: Namespace,
     frames: Vec<Vec<Local>>,
@@ -1842,6 +1846,8 @@ impl<'t> Walker<'t> {
             head_kinds: std::cell::RefCell::default(),
             flat_targets: std::cell::RefCell::default(),
             use_closures: std::cell::RefCell::default(),
+            shadows: std::cell::RefCell::default(),
+            bare_facts: std::cell::RefCell::default(),
             own: Namespace::Local,
             frames: Vec::new(),
             top_level: 0,
@@ -1869,6 +1875,18 @@ impl<'t> Walker<'t> {
             .borrow_mut()
             .insert(name.to_string(), t.clone());
         t
+    }
+
+    fn bare_facts(&self, target: &Target) -> (bool, bool) {
+        if let Some(known) = self.bare_facts.borrow().get(target) {
+            return *known;
+        }
+        let facts = (
+            self.table.nullary(target),
+            self.table.canonically_bare(target),
+        );
+        self.bare_facts.borrow_mut().insert(target.clone(), facts);
+        facts
     }
 
     fn use_closure(&self) -> std::rc::Rc<BTreeSet<String>> {
@@ -2060,9 +2078,9 @@ impl<'t> Walker<'t> {
                 .map(str::to_string)
                 .collect(),
             position,
-            nullary_flat: self.table.nullary(&flat),
-            nullary_ns: self.table.nullary(&ns),
-            canonically_bare: self.table.canonically_bare(&ns),
+            nullary_flat: self.bare_facts(&flat).0,
+            nullary_ns: self.bare_facts(&ns).0,
+            canonically_bare: self.bare_facts(&ns).1,
             flat,
             ns,
             node: std::ptr::from_ref(node) as usize,
@@ -2218,6 +2236,16 @@ impl<'t> Walker<'t> {
         {
             return Vec::new();
         }
+        let key = (self.top_level, name.to_string());
+        if let Some(known) = self.shadows.borrow().get(&key) {
+            return known.clone();
+        }
+        let found = self.shadowed_afresh(name);
+        self.shadows.borrow_mut().insert(key, found.clone());
+        found
+    }
+
+    fn shadowed_afresh(&self, name: &str) -> Vec<(Tier, Namespace)> {
         let tiers = self.table.tiers_of(name, &self.own, self.top_level);
         let Some(win) = tiers.iter().position(|(_, nss)| !nss.is_empty()) else {
             return Vec::new();
@@ -3200,10 +3228,22 @@ impl Scopes for Walker<'_> {
     }
 }
 thread_local! {
+    static TIERS_OF: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static NULLARIES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static USE_CLOSURES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static FLAT_TARGETS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static HEAD_KINDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static RESOLVES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many times this thread listed a name's candidates in every tier, and
+/// asked whether a target is nullary.
+#[must_use]
+pub fn tier_and_nullary_reads() -> (usize, usize) {
+    (
+        TIERS_OF.with(std::cell::Cell::get),
+        NULLARIES.with(std::cell::Cell::get),
+    )
 }
 
 /// How many times this thread built a file's `use` closure.
@@ -3307,6 +3347,28 @@ mod tests {
         let read = head_kind_reads() - before;
         assert!(resolved.respellings.is_empty());
         assert!(read <= 8, "read {read} head kinds");
+    }
+
+    #[test]
+    fn a_names_shadows_and_bare_facts_are_read_once_per_walk() {
+        let calls: String = (0..100).map(|i| format!("  g({i})\n")).collect();
+        let src = format!("def g(x)\n  x + 1\nend\n\ndef main()\n{calls}end\n");
+        let forms = parse_program_tree(&src).expect("parses");
+        let t = table(&forms);
+        let (tiers, nullaries) = tier_and_nullary_reads();
+        let resolved = resolve_program(&forms, &t, &|_| Namespace::File("t.b".into()));
+        let (tiers_after, nullaries_after) = tier_and_nullary_reads();
+        assert!(resolved.respellings.is_empty());
+        assert!(
+            tiers_after - tiers <= 8,
+            "listed tiers {} times",
+            tiers_after - tiers
+        );
+        assert!(
+            nullaries_after - nullaries <= 16,
+            "asked nullary {} times",
+            nullaries_after - nullaries
+        );
     }
 
     #[test]

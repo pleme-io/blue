@@ -2298,7 +2298,7 @@ fn resolve_keys(
     forms: &[tatara_lisp::Spanned],
     fingerprint: &[u8; 32],
 ) -> FormKeys {
-    use crate::check_cache::{digest, tree_digest, Pass};
+    use crate::check_cache::{tree_digest, Pass};
     let mut placed: std::collections::HashMap<Option<crate::uses::FileId>, usize> =
         std::collections::HashMap::new();
     let mut buckets: std::collections::HashMap<

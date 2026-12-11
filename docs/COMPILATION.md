@@ -361,6 +361,23 @@ identical, 2026-12-10):
 
 Lock: `an_installed_blue_reads_its_launch_file_in_one_process` (red when `main` reads no file:
 `unset` against `/from/launch`), and `a_suffix_appends_as_make_binary_wrapper_does`.
+A run parses its entry once for its declarations, or not at all. `blue run` parsed the whole
+entry a second time before every run, only to find its top-level `definput` declarations, even
+when the pipeline then recalled the program from the cache with no parse. A declaration is the
+word `definput` itself, so `inputs::declared_in` parses only a source that names it (median of
+9, outputs and the parse-error message identical, 2026-12-10):
+
+| Run | Before | After |
+|---|---|---|
+| warm, 60,000 definitions | 958 ms | 463 ms ✅ |
+| warm, 12,000 definitions | 201 ms | 102 ms ✅ |
+| warm, 3000 definitions | 62.4 ms | 37.8 ms ✅ |
+| warm, `k300` | 17.8 ms | 14.8 ms ✅ |
+| cold, 12,000 definitions | 1486 ms | 1446 ms ✅ |
+
+Lock: `a_program_that_never_names_definput_is_not_parsed_for_declarations` (red when every source
+is parsed: 1 scan against 0).
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

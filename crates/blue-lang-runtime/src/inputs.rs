@@ -155,6 +155,43 @@ pub fn declarations(forms: &[Sexp]) -> Vec<Declaration> {
     forms.iter().filter_map(as_declaration).collect()
 }
 
+thread_local! {
+    static SCANS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The programs [`declared_in`] has parsed on this thread.
+#[must_use]
+pub fn scans() -> usize {
+    SCANS.with(std::cell::Cell::get)
+}
+
+/// The [`declarations`] of the program `src`, parsed under `max_depth`.
+///
+/// A declaration is a top-level `definput` form, and no spelling reaches it but
+/// the word itself, so a source that never names `definput` declares nothing and
+/// is not parsed. A run's entry is parsed again by the pipeline, or recalled from
+/// the program cache with no parse at all; this scan is the one that remains.
+///
+/// ```
+/// use blue_lang_runtime::inputs::declared_in;
+/// assert!(declared_in("def main()\n  1\nend\n", 64).unwrap().is_empty());
+/// let found = declared_in("definput(\"schema\", \"b3:00\")\n", 64).unwrap();
+/// assert_eq!(found[0].name, "schema");
+/// ```
+///
+/// # Errors
+///
+/// The parse error of a source that names `definput`.
+pub fn declared_in(src: &str, max_depth: usize) -> Result<Vec<Declaration>, crate::RunError> {
+    if !src.contains("definput") {
+        return Ok(Vec::new());
+    }
+    SCANS.with(|c| c.set(c.get() + 1));
+    Ok(declarations(&crate::pipeline::parse_with_depth(
+        src, max_depth,
+    )?))
+}
+
 fn as_declaration(form: &Sexp) -> Option<Declaration> {
     let Sexp::List(items) = form else { return None };
     if items.len() != 3 {
@@ -248,6 +285,24 @@ mod tests {
             name: name.to_string(),
             hash: hash.to_string(),
         }
+    }
+
+    #[test]
+    fn a_program_that_never_names_definput_is_not_parsed_for_declarations() {
+        let program: String = (0..200)
+            .map(|i| format!("def f{i}(x)\n  x + {i}\nend\n\n"))
+            .collect();
+        let before = scans();
+        assert!(declared_in(&program, 64).unwrap().is_empty());
+        assert_eq!(scans(), before);
+        let declared = format!("{program}definput(\"schema\", \"b3:00\")\n");
+        let found = declared_in(&declared, 64).unwrap();
+        assert_eq!(scans(), before + 1);
+        assert_eq!(found, vec![decl("schema", "b3:00")]);
+        assert_eq!(
+            found,
+            declarations(&crate::pipeline::parse_with_depth(&declared, 64).unwrap())
+        );
     }
 
     #[test]

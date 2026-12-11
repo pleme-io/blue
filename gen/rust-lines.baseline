@@ -20,4 +20,5 @@
 # receipt: capability: blue run leaves its program trees for the exit (BLUE_LEAVE=off frees them); warm 12,000 definitions 256 to 235 ms
 # receipt: capability: an installed blue is one process; it reads share/blue/launch where a wrapper exec'd it (BLUE_LAUNCH=off)
 # receipt: measurement: tatara-lisp 0.4.29, the VM shares compiled bodies between a chunk, its runs and closures
-rust-lines: crates 161084
+# receipt: measurement: blue run parsed its entry a second time for definput declarations; a source that never names definput is not parsed
+rust-lines: crates 161138

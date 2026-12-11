@@ -2561,8 +2561,7 @@ fn bind_inputs(
     pairs: &[String],
     cfg: &BlueConfig,
 ) -> Result<blue_lang_runtime::Inputs, CliError> {
-    let forms = parse(src, cfg)?;
-    let declared = blue_lang_runtime::declarations(&forms);
+    let declared = blue_lang_runtime::inputs::declared_in(src, cfg.max_expr_depth)?;
     let mut inputs = blue_lang_runtime::Inputs::new();
 
     for pair in pairs {

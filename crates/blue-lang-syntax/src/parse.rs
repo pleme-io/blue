@@ -410,6 +410,25 @@ pub fn comments(src: &str) -> Vec<Comment> {
         .unwrap_or_default()
 }
 
+/// Whether `a` and `b` are the same form, spans aside: what comparing their
+/// `to_sexp` says, without building either.
+#[must_use]
+pub fn same_form(a: &Spanned, b: &Spanned) -> bool {
+    use tatara_lisp::SpannedForm as F;
+    match (&a.form, &b.form) {
+        (F::Nil, F::Nil) => true,
+        (F::Atom(x), F::Atom(y)) => x == y,
+        (F::List(xs), F::List(ys)) => {
+            xs.len() == ys.len() && xs.iter().zip(ys).all(|(x, y)| same_form(x, y))
+        }
+        (F::Quote(x), F::Quote(y))
+        | (F::Quasiquote(x), F::Quasiquote(y))
+        | (F::Unquote(x), F::Unquote(y))
+        | (F::UnquoteSplice(x), F::UnquoteSplice(y)) => same_form(x, y),
+        _ => false,
+    }
+}
+
 /// [`comments`] read from `toks`, the lex of `src`, for a caller that has
 /// lexed it already.
 pub fn comments_in(src: &str, toks: &[crate::lex::Token]) -> Vec<Comment> {

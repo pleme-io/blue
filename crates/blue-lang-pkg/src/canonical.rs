@@ -320,7 +320,7 @@ fn as_parsed(src: &str, tree: &[tatara_lisp::Spanned]) -> bool {
             && parsed
                 .iter()
                 .zip(tree)
-                .all(|(p, t)| p.to_sexp() == t.to_sexp())
+                .all(|(p, t)| blue_lang_syntax::same_form(p, t))
     })
 }
 

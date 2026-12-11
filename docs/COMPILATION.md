@@ -492,6 +492,24 @@ identical, cold, 2026-12-11):
 Lock: `a_canonical_source_is_lexed_once_to_format_it` (red with the doc texts lexed apart: 4
 lexes against 2, one of them the interpolation the hidden-comment walk reads).
 
+Two trees are compared without building S-expressions. The canonical check compares the parse of
+the entry with its resolved tree twice, and did it by turning both trees into `Sexp` values and
+comparing those. `blue_lang_syntax::same_form` walks the two trees together and allocates nothing;
+it answers what comparing the `Sexp` values answers (median, outputs identical, cold,
+2026-12-11):
+
+| Run | Before | After |
+|---|---|---|
+| 12,000 definitions | 1338 ms | 1304 ms ✅ |
+| 3000 definitions | 332.2 ms | 324.5 ms ✅ |
+| k300 | 52.6 ms | 51.4 ms ✅ |
+
+Lock: `same_form_agrees_with_comparing_sexps_and_builds_nothing` (red when it builds the
+S-expressions).
+
+Measured and dropped (round 31): resolving the canonical layout through the check cache instead of
+afresh. The cache lookups cost what resolving one-line definitions costs: 1288.6 against 1286.7 ms.
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

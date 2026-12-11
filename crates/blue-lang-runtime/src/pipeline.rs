@@ -2780,7 +2780,7 @@ impl Checked {
             && written
                 .iter()
                 .zip(&entry)
-                .all(|(w, e)| w.to_sexp() == e.to_sexp() && w.span == e.span);
+                .all(|(w, e)| blue_lang_syntax::same_form(w, e) && w.span == e.span);
         if !same {
             return None;
         }

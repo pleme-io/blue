@@ -350,7 +350,8 @@ pub fn run_framed_planned(
                     *slot = Some(crate::door::Door::chosen(crate::door::Ran::Walker, reason));
                 }
                 interp.set_call_observer(Some(observer));
-                let value = evaluate_held(&mut interp, &prepared, hold, account, Executor::Walker);
+                let value =
+                    evaluate_held(&mut interp, &mut prepared, hold, account, Executor::Walker);
                 interp.set_call_observer(None);
                 let run = value.map(|value| Run {
                     value,
@@ -388,7 +389,7 @@ pub fn run_framed_planned(
         crate::door::gate(sink, &mut interp);
     }
     let value = match (
-        evaluate_held(&mut interp, &prepared, hold, account, executor),
+        evaluate_held(&mut interp, &mut prepared, hold, account, executor),
         recording,
     ) {
         (Err(RunError::Eval(vm)), Some(sink)) if chosen == Executor::Auto => {
@@ -397,7 +398,7 @@ pub fn run_framed_planned(
                 prepared_on(entry, inputs_again, loader, surface, hold)?;
             hold_to_frame(&mut again, &mut replayed, hold, account)?;
             crate::door::gate(sink, &mut again);
-            let walker = evaluate_held(&mut again, &replayed, hold, account, Executor::Walker);
+            let walker = evaluate_held(&mut again, &mut replayed, hold, account, Executor::Walker);
             let (outcome, why) = crate::door::witnessed(&vm.message, walker, sink);
             if let Ok(mut slot) = account.door.lock() {
                 *slot = Some(crate::door::Door::chosen(crate::door::Ran::Walker, why));
@@ -437,7 +438,7 @@ pub fn leave_trees(on: bool) {
 /// `max_alloc_bytes` ([`crate::memory`]), met with `hold`'s.
 fn evaluate_held(
     interp: &mut tatara_lisp_eval::Interpreter<()>,
-    prepared: &Prepared,
+    prepared: &mut Prepared,
     hold: Option<&crate::Hold>,
     account: &crate::Account,
     executor: Executor,
@@ -792,11 +793,13 @@ pub fn run_observed_accounted(
         identity: prepared.identity,
     })));
     let outcome =
-        evaluate_held(&mut interp, &prepared, hold, account, Executor::Walker).map(|value| Run {
-            value,
-            visited: prepared.visited,
-            typed_decls: prepared.typed_decls,
-            seams: prepared.seams,
+        evaluate_held(&mut interp, &mut prepared, hold, account, Executor::Walker).map(|value| {
+            Run {
+                value,
+                visited: prepared.visited,
+                typed_decls: prepared.typed_decls,
+                seams: prepared.seams,
+            }
         });
     interp.set_call_observer(None);
     left(prepared);
@@ -3232,7 +3235,7 @@ fn program_copy(forms: &[tatara_lisp::Spanned]) -> Vec<tatara_lisp::Spanned> {
 /// to one chunk and run on the VM.
 fn eval_on_vm<H: 'static>(
     interp: &mut tatara_lisp_eval::Interpreter<H>,
-    prepared: &Prepared,
+    prepared: &mut Prepared,
     host: &mut H,
 ) -> Result<Value, RunError> {
     let main = main_call(prepared).map(|(_, span, key)| {
@@ -3244,7 +3247,7 @@ fn eval_on_vm<H: 'static>(
             )]),
         )
     });
-    let fault = |e| {
+    let fault = |prepared: &Prepared, e| {
         let mut forms = program_copy(&prepared.erased);
         forms.extend(main.clone());
         RunError::Eval(Box::new(crate::observe::Fault::unplaced(
@@ -3253,11 +3256,27 @@ fn eval_on_vm<H: 'static>(
         )))
     };
     let chunk = crate::timings::stage(crate::timings::Stage::Compile, || {
-        let mut expanded = interp.expand_program(&prepared.erased, host)?;
-        if let Some(main) = &main {
-            expanded.extend(interp.expand_program(std::slice::from_ref(main), host)?);
-        }
-        tatara_lisp_eval::vm::compile_program(&expanded).map_err(|e| match e {
+        let expands = names_a_macro(interp.expander(), &prepared.erased)
+            || main
+                .as_ref()
+                .is_some_and(|m| names_a_macro(interp.expander(), std::slice::from_ref(m)));
+        let compiled = if expands {
+            EXPANSIONS.with(|n| n.set(n.get() + 1));
+            let mut expanded = interp.expand_program(&prepared.erased, host)?;
+            if let Some(main) = &main {
+                expanded.extend(interp.expand_program(std::slice::from_ref(main), host)?);
+            }
+            tatara_lisp_eval::vm::compile_program(&expanded)
+        } else {
+            let added = main.is_some();
+            prepared.erased.extend(main.clone());
+            let compiled = tatara_lisp_eval::vm::compile_program(&prepared.erased);
+            if added {
+                prepared.erased.pop();
+            }
+            compiled
+        };
+        compiled.map_err(|e| match e {
             tatara_lisp_eval::vm::CompileError::Bad { at, message } => {
                 tatara_lisp_eval::EvalError::bad_form(
                     std::sync::Arc::<str>::from("vm:compile"),
@@ -3267,7 +3286,7 @@ fn eval_on_vm<H: 'static>(
             }
         })
     })
-    .map_err(fault)?;
+    .map_err(|e| fault(prepared, e))?;
     crate::timings::stage(crate::timings::Stage::Eval, || {
         let mut vm = tatara_lisp_eval::vm::Vm::with_budget(interp.budget());
         vm.run(&chunk, interp, host).map_err(|e| match e {
@@ -3282,7 +3301,45 @@ fn eval_on_vm<H: 'static>(
             ),
         })
     })
-    .map_err(fault)
+    .map_err(|e| fault(prepared, e))
+}
+
+thread_local! {
+    static EXPANSIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many times the VM door ran macro expansion over a whole program on
+/// this thread.
+#[must_use]
+pub fn program_expansions() -> usize {
+    EXPANSIONS.with(std::cell::Cell::get)
+}
+
+/// Whether expanding `forms` could change them: a top-level form defines a
+/// macro, or a list outside a quote is headed by a name `expander` holds.
+/// When neither holds, expansion returns the forms as they are.
+fn names_a_macro(expander: &tatara_lisp::SpannedExpander, forms: &[tatara_lisp::Spanned]) -> bool {
+    fn walk(expander: &tatara_lisp::SpannedExpander, form: &tatara_lisp::Spanned) -> bool {
+        match &form.form {
+            tatara_lisp::SpannedForm::List(items) => {
+                items
+                    .first()
+                    .and_then(tatara_lisp::Spanned::as_symbol)
+                    .is_some_and(|head| expander.has(head))
+                    || items.iter().any(|item| walk(expander, item))
+            }
+            tatara_lisp::SpannedForm::Quote(_) => false,
+            tatara_lisp::SpannedForm::Quasiquote(_) => true,
+            _ => false,
+        }
+    }
+    forms.iter().any(|form| {
+        form.as_list()
+            .and_then(|items| items.first())
+            .and_then(tatara_lisp::Spanned::as_symbol)
+            .is_some_and(|head| tatara_lisp::MacroDefHead::from_keyword(head).is_some())
+            || walk(expander, form)
+    })
 }
 
 pub(crate) fn call_main<H: 'static>(
@@ -3577,6 +3634,26 @@ bakuhatsu";
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn expansion_is_skipped_only_when_no_form_could_change() {
+        let mut expander = tatara_lisp::SpannedExpander::new();
+        let def = tatara_lisp::read_spanned("(defmacro twice (x) `(+ ,x ,x))").expect("reads");
+        assert!(expander.try_register_macro(&def[0]).expect("registers"));
+        let says = |src: &str| {
+            super::names_a_macro(&expander, &tatara_lisp::read_spanned(src).expect("reads"))
+        };
+        assert!(!says("(define (f x) (+ x 1)) (f 2)"));
+        assert!(says("(define (f x) (twice x))"));
+        assert!(says("(f (g (twice 1)))"));
+        assert!(!says("(f '(twice 1))"));
+        assert!(says("(f `(a ,(b)))"));
+        assert!(says("(defmacro other (x) x)"));
+        assert!(!super::names_a_macro(
+            &tatara_lisp::SpannedExpander::new(),
+            &def[..0]
+        ));
+    }
+
     use super::*;
 
     fn int(src: &str) -> i64 {

@@ -472,3 +472,28 @@ fn the_vm_door_runs_a_program_without_copying_it() {
     assert_eq!(run_on(pipeline::Executor::Vm), walked);
     assert_eq!(pipeline::program_copies(), before);
 }
+
+#[test]
+fn the_vm_door_compiles_a_program_that_names_no_macro_without_expanding_it() {
+    let run_on = |executor| {
+        pipeline::run_framed_on(
+            Entry {
+                path: None,
+                text: "def f(x)\n  x + 1\nend\n\ndef main()\n  [f(41), f(1)]\nend\n",
+            },
+            Inputs::new(),
+            &blue_lang_runtime::uses::NoLoader,
+            None,
+            None,
+            &blue_lang_runtime::Account::default(),
+            executor,
+        )
+        .expect("runs")
+        .value
+        .to_string()
+    };
+    let walked = run_on(pipeline::Executor::Walker);
+    let before = pipeline::program_expansions();
+    assert_eq!(run_on(pipeline::Executor::Vm), walked);
+    assert_eq!(pipeline::program_expansions(), before);
+}

@@ -459,6 +459,23 @@ once for each of the two cases (median, outputs identical, warm, 2026-12-11):
 Lock: `the_memo_asks_its_rules_once_per_run_however_many_definitions_it_names` (red when each
 definition asks: 1002 asks against 2).
 
+The VM compiles a program in place when no form names a macro. Before compiling, the VM door
+ran macro expansion over the whole program, which rebuilds every tree even when no macro
+applies, and then dropped the copy. When no top-level form defines a macro and no list outside
+a quote is headed by a macro name, expansion returns the forms as they are, so the door now
+compiles them in place; any other program expands as before (median, outputs identical, warm,
+2026-12-11):
+
+| Run | Before | After |
+|---|---|---|
+| 64,000 definitions | 466 ms | 390 ms ✅ |
+| 12,000 definitions | 101.8 ms | 88.2 ms ✅ |
+| 3000 definitions | 37.6 ms | 34.7 ms ✅ |
+| evalbench, k300 | unchanged | unchanged |
+
+Locks: `the_vm_door_compiles_a_program_that_names_no_macro_without_expanding_it` (red when the
+door always expands) and `expansion_is_skipped_only_when_no_form_could_change`.
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

@@ -1111,6 +1111,7 @@ impl NameTable {
     /// name is lowered to its bare name first, as the flat runtime saw it.
     #[must_use]
     pub fn flat_target(&self, name: &str) -> Target {
+        FLAT_TARGETS.with(|n| n.set(n.get() + 1));
         let bare = blue_lang_syntax::qualified(name).map_or(name, |(_, n)| n);
         if blue_lang_syntax::LOWERED_HEADS.contains(&bare) && self.builtin(bare) {
             return Target::Builtin(bare.to_string());
@@ -1715,6 +1716,7 @@ fn rewrite(form: &Spanned, map: &std::collections::HashMap<usize, (String, bool)
 struct Walker<'t> {
     table: &'t NameTable,
     head_kinds: std::cell::RefCell<std::collections::HashMap<String, Option<HeadKind>>>,
+    flat_targets: std::cell::RefCell<std::collections::HashMap<String, Target>>,
     /// The namespace of the top-level form being walked: its [`Tier::Own`].
     own: Namespace,
     frames: Vec<Vec<Local>>,
@@ -1835,6 +1837,7 @@ impl<'t> Walker<'t> {
         Walker {
             table,
             head_kinds: std::cell::RefCell::default(),
+            flat_targets: std::cell::RefCell::default(),
             own: Namespace::Local,
             frames: Vec::new(),
             top_level: 0,
@@ -1851,6 +1854,17 @@ impl<'t> Walker<'t> {
             missing_uses: Vec::new(),
             suggested: BTreeMap::new(),
         }
+    }
+
+    fn flat_target(&self, name: &str) -> Target {
+        if let Some(t) = self.flat_targets.borrow().get(name) {
+            return t.clone();
+        }
+        let t = self.table.flat_target(name);
+        self.flat_targets
+            .borrow_mut()
+            .insert(name.to_string(), t.clone());
+        t
     }
 
     fn suggestions(&mut self, name: &str) -> Vec<Candidate> {
@@ -1958,7 +1972,7 @@ impl<'t> Walker<'t> {
     }
 
     fn record_as(&mut self, node: &Spanned, name: &str, opaque: bool, ns: Target) {
-        let flat = self.table.flat_target(name);
+        let flat = self.flat_target(name);
         // B0012: another bidama's definition, reached bare only because the
         // one global environment holds it.
         if let Target::Def(Namespace::Bidama(owner), n) = &flat {
@@ -2285,7 +2299,7 @@ impl<'t> Walker<'t> {
         }
         // Another bidama defines it, and the file neither lists nor
         // qualifies it: that is B0012's, reported with its fix in `record`.
-        if let Target::Def(Namespace::Bidama(owner), _) = self.table.flat_target(name) {
+        if let Target::Def(Namespace::Bidama(owner), _) = self.flat_target(name) {
             if self.table.use_closure(self.top_level).contains(&owner) {
                 return;
             }
@@ -2420,7 +2434,7 @@ impl Walker<'_> {
         let builtin = Target::Builtin(name.to_string());
         !self.locals_in_scope().contains(&name)
             && self.table.ns_target(name, &self.own, self.top_level) == builtin
-            && self.table.flat_target(name) == builtin
+            && self.flat_target(name) == builtin
     }
 
     fn chain_call(&mut self, node: &Spanned, whole: &Spanned, name: &str, argc: usize) {
@@ -2581,7 +2595,7 @@ impl Walker<'_> {
                 self.resolved += 1;
                 let builtin = Target::Builtin(n.to_string());
                 if self.table.ns_target(n, &self.own, self.top_level) == builtin
-                    && self.table.flat_target(n) == builtin
+                    && self.flat_target(n) == builtin
                 {
                     self.redundant(span, pkg, n, "the bare name is the builtin here");
                 }
@@ -3085,7 +3099,7 @@ impl Scopes for Walker<'_> {
                 span: node.span,
                 written: name.to_string(),
                 opaque: true,
-                flat: self.table.flat_target(name),
+                flat: self.flat_target(name),
                 ns,
                 shadowed: Vec::new(),
                 locals: Vec::new(),
@@ -3172,8 +3186,15 @@ impl Scopes for Walker<'_> {
     }
 }
 thread_local! {
+    static FLAT_TARGETS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static HEAD_KINDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static RESOLVES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many times this thread worked out a name's flat target.
+#[must_use]
+pub fn flat_target_reads() -> usize {
+    FLAT_TARGETS.with(std::cell::Cell::get)
 }
 
 /// How many times this thread read a head's kind from every scope.
@@ -3265,6 +3286,19 @@ mod tests {
         let read = head_kind_reads() - before;
         assert!(resolved.respellings.is_empty());
         assert!(read <= 8, "read {read} head kinds");
+    }
+
+    #[test]
+    fn a_flat_target_is_worked_out_once_per_name_per_walk() {
+        let calls: String = (0..100).map(|i| format!("  g({i})\n")).collect();
+        let src = format!("def g(x)\n  x + 1\nend\n\ndef main()\n{calls}end\n");
+        let forms = parse_program_tree(&src).expect("parses");
+        let t = table(&forms);
+        let before = flat_target_reads();
+        let resolved = resolve_program(&forms, &t, &|_| Namespace::File("t.b".into()));
+        let read = flat_target_reads() - before;
+        assert!(resolved.respellings.is_empty());
+        assert!(read <= 8, "worked out {read} flat targets");
     }
 
     fn codes(src: &str) -> Vec<(Code, String)> {

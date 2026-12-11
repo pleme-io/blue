@@ -32,4 +32,5 @@
 # receipt: measurement: the name walker resolved each bare reference two or three times; once, check gen/docs.b 415 to 378 ms
 # receipt: measurement: the name walker read each call head's kind from every scope; memo per walk, check gen/docs.b 383 to 311 ms
 # receipt: measurement: the name walker read each call head's kind from every scope; memo per walk, check gen/docs.b 383 to 311 ms
-rust-lines: crates 161615
+# receipt: measurement: the name walker worked out each reference's flat target by scanning every scope; memo per walk, check gen/docs.b 312.8 to 278.6 ms
+rust-lines: crates 161649

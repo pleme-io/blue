@@ -541,6 +541,19 @@ program and check caches off, 2026-12-11):
 
 Lock: `a_head_kind_is_read_from_the_scopes_once_per_walk` (red without the memo).
 
+A name's flat target is worked out once per walk. Every reference records where the flat world
+bound it, and `NameTable::flat_target` answered by scanning every scope for an open bridge. The
+walker keeps each name's answer, as it keeps head kinds (median, outputs identical, cold with the
+program and check caches off, 2026-12-11):
+
+| Run | Before | After |
+|---|---|---|
+| `blue check gen/docs.b` | 312.8 ms | 278.6 ms ✅ |
+| `blue check gen/land.b` | 802.1 ms | 781.6 ms ✅ |
+| lin3000, lin12000 | 300.7, 1198 ms | 295.6, 1178 ms |
+
+Lock: `a_flat_target_is_worked_out_once_per_name_per_walk` (red without the memo).
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

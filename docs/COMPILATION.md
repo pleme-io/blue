@@ -596,6 +596,20 @@ identical, cold, 2026-12-11):
 
 Lock: `readers_of_one_text_share_its_documented_parse` (red with doctests copying the parse).
 
+A named definition compiles from borrowed parts. tatara-lisp-eval 0.4.30 compiles a `define`
+from its parameter list and body as they stand, where 0.4.29 built a whole lambda form for each
+definition first, copying its body, and copied the parameters again (median of 9, outputs
+identical, 2026-12-11):
+
+| Run | Before | After |
+|---|---|---|
+| warm, 12,000 definitions | 88.1 ms | 79.6 ms ✅ |
+| warm, 3000 definitions | 35.2 ms | 32.6 ms ✅ |
+| cold runs, `k300`, `evalbench`, `blue check gen/land.b` | unchanged | unchanged |
+
+Lock: tatara-lisp-eval's `a_named_definition_compiles_with_no_more_allocation_than_its_lambda`
+and the version floor in `Cargo.toml`.
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

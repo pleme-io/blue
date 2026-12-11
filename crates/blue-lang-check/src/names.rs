@@ -3389,7 +3389,7 @@ mod tests {
         uses.add("lib", ["h".to_string()]);
         t.attach_files(vec![0, 1], BTreeMap::from([(1, uses)]));
         let before = use_closure_builds();
-        resolve_program(&forms, &t, &ns);
+        let _ = resolve_program(&forms, &t, &ns);
         let built = use_closure_builds() - before;
         assert!((1..=2).contains(&built), "built {built} use closures");
     }

@@ -36,4 +36,5 @@
 # receipt: measurement: the name walker rebuilt a file's use closure for every bidama reference; memo per form, check gen/land.b 782.9 to 754.2 ms
 # receipt: measurement: the name walker listed a name's tiers and asked nullary per reference; memo per walk, check gen/docs.b 272.8 to 264.5 ms
 # receipt: measurement: readers of one text share its documented parse, no copy per reader
+# receipt: measurement: tatara-lisp 0.4.30, a named definition compiles from borrowed parts
 rust-lines: crates 161778

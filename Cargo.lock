@@ -2310,9 +2310,9 @@ dependencies = [
 
 [[package]]
 name = "monosashi"
-version = "0.4.29"
+version = "0.4.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d1591763ea125edb7a18f11a5d1099de29bbe6152b3010feb7219fcfe63091ee"
+checksum = "a2a60720a8f133f188a8f920b13cf790f2ca4fd1833ffd05de743107933cec9c"
 
 [[package]]
 name = "notify"
@@ -3681,18 +3681,18 @@ dependencies = [
 
 [[package]]
 name = "tatara-closed-set"
-version = "0.4.29"
+version = "0.4.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "28f8a16664c1fc61dedd6d9c8823a5d292b80e502cfd7cfbc458bf01878b3afb"
+checksum = "1ed91f33b786209685b7dce7332a3e3c6e8fed056e6e358e7e83c2652ab2a127"
 dependencies = [
  "tatara-closed-set-derive",
 ]
 
 [[package]]
 name = "tatara-closed-set-derive"
-version = "0.4.29"
+version = "0.4.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "41eb26b865a5b81ba08e2509932d61f0e15686652afd2f646de75f59555bcfad"
+checksum = "74870e77a9c0603b143e3a2b81c377d10f4d382eeb72eda3be8c48ef81db2d79"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3701,9 +3701,9 @@ dependencies = [
 
 [[package]]
 name = "tatara-lisp"
-version = "0.4.29"
+version = "0.4.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "66e4e1909a0d389bcbc0dccb47d12de8a1937a852a6efbbc739d71632c642c5f"
+checksum = "d2b02abbc60351bf505d5917ee6876a24ab2a7ba9f7bc1c701c6e0ea6d839940"
 dependencies = [
  "blake3",
  "serde",
@@ -3715,9 +3715,9 @@ dependencies = [
 
 [[package]]
 name = "tatara-lisp-derive"
-version = "0.4.29"
+version = "0.4.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d22932549a0426c0e9a0b7d33a32e0072938e684c16d6190e7f424277a3fc7f5"
+checksum = "3792c64eef0f708bbace79338380da7c907c06ef4eb8a3c223b73ce2df9cd00c"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3726,9 +3726,9 @@ dependencies = [
 
 [[package]]
 name = "tatara-lisp-eval"
-version = "0.4.29"
+version = "0.4.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "872a9eb606a4f6f19ddd422b71cc7c46b851d2ff1cab4d18c1e1511480b95da9"
+checksum = "47b42ae3192d2fc86800f4a573875d9fa2b42c5b27915977276b9cb0e085c767"
 dependencies = [
  "arc-swap",
  "blake3",

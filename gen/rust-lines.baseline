@@ -21,4 +21,5 @@
 # receipt: capability: an installed blue is one process; it reads share/blue/launch where a wrapper exec'd it (BLUE_LAUNCH=off)
 # receipt: measurement: tatara-lisp 0.4.29, the VM shares compiled bodies between a chunk, its runs and closures
 # receipt: measurement: blue run parsed its entry a second time for definput declarations; a source that never names definput is not parsed
-rust-lines: crates 161138
+# receipt: measurement: redocument searched every documented form for each form (n^2); an index by span
+rust-lines: crates 161170

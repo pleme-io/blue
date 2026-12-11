@@ -378,6 +378,22 @@ word `definput` itself, so `inputs::declared_in` parses only a source that names
 Lock: `a_program_that_never_names_definput_is_not_parsed_for_declarations` (red when every source
 is parsed: 1 scan against 0).
 
+The formatter finds each documented form once. `doc::redocument` puts a file's `@doc` text back
+on its formatted forms, and it searched every documented form for each form it placed: n²
+comparisons, 3.6 billion for 60,000 definitions, run by the format gate on every edited file.
+It now indexes the documented forms by span, the first match winning as before (median, outputs
+identical, cold with `BLUE_PROGRAM_CACHE=off`, 2026-12-10):
+
+| Run | Before | After |
+|---|---|---|
+| cold, 60,000 definitions | 10.3 s | 8.7 s ✅ |
+| cold, 12,000 definitions | 1487 ms | 1373 ms ✅ |
+| cold, 3000 definitions | 359 ms | 351 ms ✅ |
+| warm runs | unchanged | unchanged |
+
+Lock: `redocument_finds_each_wrapper_once_however_many_forms_there_are` (red with the search: 74,950
+comparisons against 300 for 300 forms).
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

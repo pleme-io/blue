@@ -172,6 +172,16 @@ pub fn strip(forms: Vec<Spanned>) -> Vec<Spanned> {
         .collect()
 }
 
+thread_local! {
+    static WRAPPER_PROBES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The documented forms [`redocument`] has compared a form against, on this thread.
+#[must_use]
+pub fn wrapper_probes() -> usize {
+    WRAPPER_PROBES.with(std::cell::Cell::get)
+}
+
 /// Put the documentation of `src` back on `forms`, a stripped parse of it
 /// (or a tree built from one whose top-level spans are the parse's): a form
 /// whose span is a documented definition's is wrapped again, its own span
@@ -191,11 +201,15 @@ pub fn redocument(src: &str, forms: Vec<Spanned>) -> Vec<Spanned> {
             out.push(f.clone());
         }
     }
+    let mut wrappers: std::collections::HashMap<Span, &Spanned> = std::collections::HashMap::new();
+    for d in &documented_forms {
+        if documented(d).is_some() || waive(d).is_some() {
+            wrappers.entry(d.span).or_insert(d);
+        }
+    }
     for f in forms {
-        let wrapper = documented_forms
-            .iter()
-            .find(|d| d.span == f.span && (documented(d).is_some() || waive(d).is_some()));
-        match wrapper {
+        WRAPPER_PROBES.with(|n| n.set(n.get() + 1));
+        match wrappers.get(&f.span).copied() {
             Some(w) => out.push(rewrapped(w, f)),
             None => out.push(f),
         }
@@ -490,6 +504,24 @@ mod tests {
         assert_eq!(plain.len(), 1);
         assert_eq!(plain[0].to_sexp().to_string(), "(define (f n) (+ n 1))");
         assert_eq!(plain[0].span, doc[1].span);
+    }
+
+    #[test]
+    fn redocument_finds_each_wrapper_once_however_many_forms_there_are() {
+        let src: String = (0..300)
+            .map(|i| {
+                if i % 3 == 0 {
+                    format!("@doc \"\"\"\nf{i} adds.\n\"\"\"\ndef f{i}(n)\n  n + {i}\nend\n\n")
+                } else {
+                    format!("def f{i}(n)\n  n + {i}\nend\n\n")
+                }
+            })
+            .collect();
+        let doc = crate::parse_program_documented(&src).unwrap();
+        let plain = crate::parse_program_tree(&src).unwrap();
+        let before = wrapper_probes();
+        assert_eq!(redocument(&src, plain), doc);
+        assert_eq!(wrapper_probes() - before, 300);
     }
 
     #[test]

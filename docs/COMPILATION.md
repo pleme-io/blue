@@ -525,6 +525,22 @@ identical, `blue check` cold with the check cache off, 2026-12-11):
 Lock: `each_bare_reference_is_resolved_through_the_tiers_once` (red with `chain_call` asking
 again: 201 resolutions for 101 references).
 
+A head's kind is read from the scopes once per walk. The name walker asks, for every call head,
+whether the name is a special form, a macro or a value, and `NameTable::head_kind` answered by
+looking the name up in every scope the program loaded. The table does not change while a program
+is walked, so the walker keeps each head's answer (median, outputs identical, cold with the
+program and check caches off, 2026-12-11):
+
+| Run | Before | After |
+|---|---|---|
+| `blue check gen/docs.b` | 383 ms | 311 ms ✅ |
+| `blue check gen/land.b` | 859 ms | 796 ms ✅ |
+| lin3000 | 310.5 ms | 301.1 ms ✅ |
+| lin12000 | 1232 ms | 1201 ms ✅ |
+| k300, evalbench | unchanged | unchanged |
+
+Lock: `a_head_kind_is_read_from_the_scopes_once_per_walk` (red without the memo).
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

@@ -1301,6 +1301,7 @@ impl NameTable {
     /// special form, then macro, then value.
     #[must_use]
     pub fn head_kind(&self, name: &str) -> Option<ScopeKind> {
+        HEAD_KINDS.with(|n| n.set(n.get() + 1));
         let kinds: Vec<ScopeKind> = self
             .scopes
             .iter()
@@ -1713,6 +1714,7 @@ fn rewrite(form: &Spanned, map: &std::collections::HashMap<usize, (String, bool)
 /// What the walker reports into.
 struct Walker<'t> {
     table: &'t NameTable,
+    head_kinds: std::cell::RefCell<std::collections::HashMap<String, Option<HeadKind>>>,
     /// The namespace of the top-level form being walked: its [`Tier::Own`].
     own: Namespace,
     frames: Vec<Vec<Local>>,
@@ -1832,6 +1834,7 @@ impl<'t> Walker<'t> {
     fn new(table: &'t NameTable, unused_for: &'t dyn Fn(usize) -> bool) -> Self {
         Walker {
             table,
+            head_kinds: std::cell::RefCell::default(),
             own: Namespace::Local,
             frames: Vec::new(),
             top_level: 0,
@@ -2937,7 +2940,12 @@ impl Scopes for Walker<'_> {
     /// same name, for a head as for any reference: keyed per namespace, the
     /// definition can exist beside the macro, and the runtime calls it.
     fn head_kind(&self, name: &str) -> Option<HeadKind> {
-        let kind = self.table.head_kind(name);
+        let known = self.head_kinds.borrow().get(name).copied();
+        let kind = known.unwrap_or_else(|| {
+            let kind = self.table.head_kind(name);
+            self.head_kinds.borrow_mut().insert(name.to_string(), kind);
+            kind
+        });
         if kind == Some(HeadKind::Macro)
             && matches!(
                 self.table.ns_target(name, &self.own, self.top_level),
@@ -3164,7 +3172,14 @@ impl Scopes for Walker<'_> {
     }
 }
 thread_local! {
+    static HEAD_KINDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static RESOLVES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many times this thread read a head's kind from every scope.
+#[must_use]
+pub fn head_kind_reads() -> usize {
+    HEAD_KINDS.with(std::cell::Cell::get)
 }
 
 /// How many times this thread resolved a bare name through the tiers.
@@ -3237,6 +3252,19 @@ mod tests {
         let asked = resolves() - before;
         assert!(resolved.respellings.is_empty());
         assert!((101..=110).contains(&asked), "resolved {asked} bare names");
+    }
+
+    #[test]
+    fn a_head_kind_is_read_from_the_scopes_once_per_walk() {
+        let calls: String = (0..100).map(|i| format!("  g({i})\n")).collect();
+        let src = format!("def g(x)\n  x + 1\nend\n\ndef main()\n{calls}end\n");
+        let forms = parse_program_tree(&src).expect("parses");
+        let t = table(&forms);
+        let before = head_kind_reads();
+        let resolved = resolve_program(&forms, &t, &|_| Namespace::File("t.b".into()));
+        let read = head_kind_reads() - before;
+        assert!(resolved.respellings.is_empty());
+        assert!(read <= 8, "read {read} head kinds");
     }
 
     fn codes(src: &str) -> Vec<(Code, String)> {

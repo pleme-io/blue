@@ -192,17 +192,18 @@ pub fn redocument(src: &str, forms: Vec<Spanned>) -> Vec<Spanned> {
     if forms.iter().any(is_doc_node) {
         return forms;
     }
-    let Ok(documented_forms) = crate::parse_program_documented(src) else {
+    let shared = crate::parse::documented_shared(src, crate::MAX_EXPR_DEPTH);
+    let Ok(documented_forms) = shared.as_ref() else {
         return forms;
     };
     let mut out = Vec::with_capacity(forms.len() + 1);
-    for f in &documented_forms {
+    for f in documented_forms {
         if moduledoc_text(f).is_some() {
             out.push(f.clone());
         }
     }
     let mut wrappers: std::collections::HashMap<Span, &Spanned> = std::collections::HashMap::new();
-    for d in &documented_forms {
+    for d in documented_forms {
         if documented(d).is_some() || waive(d).is_some() {
             wrappers.entry(d.span).or_insert(d);
         }
@@ -331,9 +332,10 @@ pub fn is_doctest(form: &Spanned) -> bool {
 ///
 /// `src` does not parse, or an example's line does not.
 pub fn doctests(src: &str) -> Result<Vec<Spanned>, ParseError> {
-    let forms = crate::parse_program_documented(src)?;
+    let shared = crate::parse::documented_shared(src, crate::MAX_EXPR_DEPTH);
+    let forms = shared.as_ref().as_ref().map_err(Clone::clone)?;
     let mut out = Vec::new();
-    for form in &forms {
+    for form in forms {
         let (subject, text, text_span) = if let Some((text, def)) = documented(form) {
             let Some(name) = defined_name(def) else {
                 continue;

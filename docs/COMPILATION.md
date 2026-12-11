@@ -581,6 +581,21 @@ and check caches off, 2026-12-11):
 
 Lock: `a_names_shadows_and_bare_facts_are_read_once_per_walk` (red without the shadows memo).
 
+Readers of one text share its documented parse. The parser keeps the documented parse of the
+last texts it read, and handed each reader its own deep copy: on the way in, and again for the
+doctests and the redocumenting that only look at the forms. The kept parse is now shared, those
+two readers borrow it, and only a reader that lowers the forms copies them (median, outputs
+identical, cold, 2026-12-11):
+
+| Run | Before | After |
+|---|---|---|
+| 12,000 definitions | 1224 ms | 1193 ms ✅ |
+| 3000 definitions | 293.8 ms | 287.1 ms ✅ |
+| k300 | 47.1 ms | 46.1 ms ✅ |
+| `blue check gen/land.b`, `gen/docs.b` | unchanged | unchanged |
+
+Lock: `readers_of_one_text_share_its_documented_parse` (red with doctests copying the parse).
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

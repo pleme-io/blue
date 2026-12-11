@@ -207,30 +207,49 @@ pub fn parse_program_documented_with_depth(
     src: &str,
     max_depth: usize,
 ) -> Result<Vec<Spanned>, ParseError> {
+    COPIES.with(|n| n.set(n.get() + 1));
+    (*documented_shared(src, max_depth)).clone()
+}
+
+/// The documented parse of `src`, shared with every other reader of the same
+/// text on this thread: a reader that only looks at the forms copies nothing.
+pub(crate) fn documented_shared(
+    src: &str,
+    max_depth: usize,
+) -> std::rc::Rc<Result<Vec<Spanned>, ParseError>> {
     if let Some(hit) = RECENT.with(|r| {
         r.borrow()
             .iter()
             .find(|(d, s, _)| *d == max_depth && s.as_str() == src)
-            .map(|(_, _, t)| t.clone())
+            .map(|(_, _, t)| std::rc::Rc::clone(t))
     }) {
         return hit;
     }
     PARSES.with(|n| n.set(n.get() + 1));
-    let parsed = lex(src)
-        .map_err(|e| ParseError::from(e).located(src))
-        .and_then(|toks| {
-            Parser::over(src, toks, max_depth)
-                .program()
-                .map_err(|e| e.located(src))
-        });
+    let parsed = std::rc::Rc::new(
+        lex(src)
+            .map_err(|e| ParseError::from(e).located(src))
+            .and_then(|toks| {
+                Parser::over(src, toks, max_depth)
+                    .program()
+                    .map_err(|e| e.located(src))
+            }),
+    );
     RECENT.with(|r| {
         let mut r = r.borrow_mut();
         if r.len() == RECENT_TEXTS {
             drop(r.remove(0));
         }
-        r.push((max_depth, src.to_string(), parsed.clone()));
+        r.push((max_depth, src.to_string(), std::rc::Rc::clone(&parsed)));
     });
     parsed
+}
+
+/// How many times this thread copied a documented parse out of the shared
+/// one.
+#[must_use]
+pub fn documented_copies() -> u64 {
+    COPIES.with(std::cell::Cell::get)
 }
 
 /// A doc example's expression or statement: part of its text's parse, so
@@ -248,9 +267,10 @@ pub(crate) fn parse_snippet(src: &str) -> Result<Vec<Spanned>, ParseError> {
 /// doctests, the doc rules); they share one parse.
 const RECENT_TEXTS: usize = 4;
 
-type Recent = Vec<(usize, String, Result<Vec<Spanned>, ParseError>)>;
+type Recent = Vec<(usize, String, std::rc::Rc<Result<Vec<Spanned>, ParseError>>)>;
 
 thread_local! {
+    static COPIES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     static RECENT: std::cell::RefCell<Recent> = const { std::cell::RefCell::new(Vec::new()) };
 }
 

@@ -443,6 +443,22 @@ the first bucket keeps the key it had, so a file of up to 2048 definitions is st
 Lock: `a_large_file_spreads_its_check_results_over_buckets_of_bounded_size` (red with one bucket per
 file: 10,002 results in one bucket).
 
+The memo asks its rules once per run. Before a run, the memo names the definitions it would
+answer from the store, and for every definition it asked rules R8 and R14 whether they fire,
+each answer reading the rules' off switches from the environment again. The answer depends only
+on whether the store holds a costly result and whether the program is slow, so it is now asked
+once for each of the two cases (median, outputs identical, warm, 2026-12-11):
+
+| Run | Before | After |
+|---|---|---|
+| 64,000 definitions | 493 ms | 461 ms ✅ |
+| 12,000 definitions | 107.1 ms | 103.8 ms ✅ |
+| 3000 definitions | 38.8 ms | 37.8 ms ✅ |
+| evalbench, k300 | unchanged | unchanged |
+
+Lock: `the_memo_asks_its_rules_once_per_run_however_many_definitions_it_names` (red when each
+definition asks: 1002 asks against 2).
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

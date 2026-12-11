@@ -204,6 +204,42 @@ fn settles(hashes: &[blue_lang_runtime::def_hash::TreeHash]) -> bool {
     hashes.iter().all(|h| costly.results(h) == 0)
 }
 
+struct Named {
+    stored: bool,
+    unstored: bool,
+}
+
+impl Named {
+    fn for_run(slow: bool) -> Self {
+        Self {
+            stored: Self::fires(true, slow),
+            unstored: Self::fires(false, slow),
+        }
+    }
+
+    fn fires(stored: bool, slow: bool) -> bool {
+        RULE_ASKS.with(|a| a.set(a.get() + 1));
+        let held: &[&str] = match (stored, slow) {
+            (true, _) => &["pure", "stored_costly"],
+            (false, true) => &["pure", "slow_program"],
+            (false, false) => &["pure"],
+        };
+        blue_lang_runtime::kitei::fires("R8", held) || blue_lang_runtime::kitei::fires("R14", held)
+    }
+
+    fn of(&self, stored: bool) -> bool {
+        if stored {
+            self.stored
+        } else {
+            self.unstored
+        }
+    }
+}
+
+thread_local! {
+    static RULE_ASKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 fn store_holds_anything() -> bool {
     ASKED.with(|a| a.set(a.get() + 1));
     let local = store::cache_root()
@@ -279,6 +315,7 @@ pub(crate) fn costly(
     let held = opened.held();
     let mut answered = false;
     let mut hashes = Vec::new();
+    let named = Named::for_run(slow);
     let mut names: Vec<String> = watched
         .definitions
         .iter()
@@ -296,14 +333,7 @@ pub(crate) fn costly(
                     .values()
                     .any(|s| s.cost >= COSTLY);
             answered |= stored;
-            let held: &[&str] = match (stored, slow) {
-                (true, _) => &["pure", "stored_costly"],
-                (false, true) => &["pure", "slow_program"],
-                (false, false) => &["pure"],
-            };
-            (blue_lang_runtime::kitei::fires("R8", held)
-                || blue_lang_runtime::kitei::fires("R14", held))
-            .then(|| d.name.clone())
+            named.of(stored).then(|| d.name.clone())
         })
         .collect();
     if names.is_empty() {
@@ -466,6 +496,21 @@ pub(crate) fn json(report: &Report) -> serde_json::Value {
 mod tests {
     use super::*;
     use crate::config::BlueConfig;
+
+    #[test]
+    fn the_memo_asks_its_rules_once_per_run_however_many_definitions_it_names() {
+        let before = RULE_ASKS.with(std::cell::Cell::get);
+        let named = Named::for_run(false);
+        let chosen: Vec<bool> = (0..1000).map(|i| named.of(i % 3 == 0)).collect();
+        assert_eq!(RULE_ASKS.with(std::cell::Cell::get) - before, 2);
+        for stored in [true, false] {
+            for slow in [true, false] {
+                assert_eq!(Named::for_run(slow).of(stored), Named::fires(stored, slow));
+            }
+        }
+        assert_eq!(chosen[0], Named::fires(true, false));
+        assert_eq!(chosen[1], Named::fires(false, false));
+    }
 
     #[test]
     fn settling_asks_the_store_once_for_every_definition() {

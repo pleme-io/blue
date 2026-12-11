@@ -394,6 +394,22 @@ identical, cold with `BLUE_PROGRAM_CACHE=off`, 2026-12-10):
 Lock: `redocument_finds_each_wrapper_once_however_many_forms_there_are` (red with the search: 74,950
 comparisons against 300 for 300 forms).
 
+The check cache finds a result it has not yet written in one probe. Results waiting for the
+store sat in one list per file, and each lookup scanned that list: n² comparisons for a file of n
+definitions, in the check stage of every cold run. The cache now indexes the waiting results by
+key; the list, and the order the store writes it in, is unchanged (median, outputs identical, cold
+with `BLUE_PROGRAM_CACHE=off`, 2026-12-10):
+
+| Run | Before | After |
+|---|---|---|
+| cold, 60,000 definitions | 8825 ms | 7771 ms ✅ |
+| cold, check stage, 60,000 definitions | 3282 ms | 2912 ms ✅ |
+| cold, 200,000 definitions, check stage | about 60 s | 9.2 s ✅ |
+| 12,000 definitions and warm runs | unchanged | unchanged |
+
+Lock: `a_pending_result_is_found_in_one_probe_however_many_share_its_bucket` (red with the scan:
+125,250 probes against 500).
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

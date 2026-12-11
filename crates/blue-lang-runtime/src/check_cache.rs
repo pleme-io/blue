@@ -109,11 +109,23 @@ pub fn installed() -> Option<CheckCache<'static>> {
     Some(CheckCache::new(*store, identity))
 }
 
+thread_local! {
+    static PENDING_PROBES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// The entries [`CheckCache::get`] has compared a key against among the
+/// results not yet flushed, on this thread.
+#[must_use]
+pub fn pending_probes() -> usize {
+    PENDING_PROBES.with(std::cell::Cell::get)
+}
+
 pub struct CheckCache<'s> {
     store: &'s (dyn CheckStore + Sync),
     identity: [u8; 32],
     loaded: RefCell<HashMap<DefHash, Entries>>,
     pending: RefCell<BTreeMap<DefHash, Vec<([u8; 32], Vec<u8>)>>>,
+    pending_at: RefCell<HashMap<DefHash, HashMap<[u8; 32], usize>>>,
     tally: RefCell<BTreeMap<Pass, Tally>>,
 }
 
@@ -216,6 +228,7 @@ impl<'s> CheckCache<'s> {
             identity,
             loaded: RefCell::new(HashMap::new()),
             pending: RefCell::new(BTreeMap::new()),
+            pending_at: RefCell::new(HashMap::new()),
             tally: RefCell::new(BTreeMap::new()),
         }
     }
@@ -234,13 +247,14 @@ impl<'s> CheckCache<'s> {
     #[must_use]
     pub fn get(&self, pass: Pass, bucket: &DefHash, key: &[u8; 32]) -> Option<Vec<u8>> {
         self.tally.borrow_mut().entry(pass).or_default().asked += 1;
-        if let Some(v) = self
-            .pending
+        PENDING_PROBES.with(|n| n.set(n.get() + 1));
+        let at = self
+            .pending_at
             .borrow()
             .get(bucket)
-            .and_then(|p| p.iter().find(|(k, _)| k == key))
-        {
-            return Some(v.1.clone());
+            .and_then(|p| p.get(key).copied());
+        if let Some(at) = at {
+            return self.pending.borrow().get(bucket).map(|p| p[at].1.clone());
         }
         let mut loaded = self.loaded.borrow_mut();
         loaded
@@ -290,11 +304,15 @@ impl<'s> CheckCache<'s> {
     }
 
     pub fn put(&self, bucket: &DefHash, key: [u8; 32], value: Vec<u8>) {
-        self.pending
+        let mut pending = self.pending.borrow_mut();
+        let entries = pending.entry(*bucket).or_default();
+        self.pending_at
             .borrow_mut()
             .entry(*bucket)
             .or_default()
-            .push((key, value));
+            .entry(key)
+            .or_insert(entries.len());
+        entries.push((key, value));
     }
 
     pub fn checked(&self, pass: Pass, top_level: usize) {
@@ -313,6 +331,7 @@ impl<'s> CheckCache<'s> {
 
     pub fn flush(&self) {
         let pending = std::mem::take(&mut *self.pending.borrow_mut());
+        self.pending_at.borrow_mut().clear();
         for (bucket, entries) in pending {
             self.store.append(&bucket, &entries);
             if let Some(l) = self.loaded.borrow_mut().get_mut(&bucket) {
@@ -375,6 +394,31 @@ mod tests {
             assert_eq!(parse(off), Some(false), "{off}");
         }
         assert!(enabled(Some("store")).is_err());
+    }
+
+    #[test]
+    fn a_pending_result_is_found_in_one_probe_however_many_share_its_bucket() {
+        struct Nothing;
+        impl CheckStore for Nothing {
+            fn load(&self, _: &DefHash) -> HashMap<[u8; 32], Vec<u8>> {
+                HashMap::new()
+            }
+            fn append(&self, _: &DefHash, _: &[([u8; 32], Vec<u8>)]) {}
+        }
+        let cache = CheckCache::new(&Nothing, [1; 32]);
+        let bucket = DefHash([7; 32]);
+        let keys: Vec<[u8; 32]> = (0..500u32)
+            .map(|i| cache.key(Pass::Names, &[&i.to_le_bytes()]))
+            .collect();
+        for (i, k) in keys.iter().enumerate() {
+            cache.put(&bucket, *k, vec![i as u8]);
+        }
+        cache.put(&bucket, keys[3], vec![9]);
+        let before = pending_probes();
+        for (i, k) in keys.iter().enumerate() {
+            assert_eq!(cache.get(Pass::Names, &bucket, k), Some(vec![i as u8]));
+        }
+        assert_eq!(pending_probes() - before, keys.len());
     }
 
     #[test]

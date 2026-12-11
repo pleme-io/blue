@@ -510,6 +510,21 @@ S-expressions).
 Measured and dropped (round 31): resolving the canonical layout through the check cache instead of
 afresh. The cache lookups cost what resolving one-line definitions costs: 1288.6 against 1286.7 ms.
 
+A bare name is resolved through the tiers once. The name walker resolved each reference in
+`reference_at`, then again in `record` through `ns_target`, and a one-argument call a third time
+in `chain_call` through `bare_builtin`. `reference_at` now resolves once and hands the target to
+`record_as`, and `chain_call` reads the target the reference just recorded (median, outputs
+identical, `blue check` cold with the check cache off, 2026-12-11):
+
+| Run | Before | After |
+|---|---|---|
+| gen/land.b | 905 ms | 860 ms ✅ |
+| gen/docs.b | 415 ms | 378 ms ✅ |
+| lin3000, lin12000, k300, evalbench | unchanged | unchanged |
+
+Lock: `each_bare_reference_is_resolved_through_the_tiers_once` (red with `chain_call` asking
+again: 201 resolutions for 101 references).
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

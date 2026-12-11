@@ -29,4 +29,5 @@
 # receipt: measurement: the VM door expanded a copy of every program before compiling; when no form names a macro it compiles in place, warm 64k 466 to 390 ms
 # receipt: measurement: the formatter lexed a source five times to check it is canonical; it lexes once, cold 12k 1398 to 1312 ms
 # receipt: measurement: the canonical check compared trees by building S-expressions; same_form walks them, cold 12k 1338 to 1304 ms
-rust-lines: crates 161551
+# receipt: measurement: the name walker resolved each bare reference two or three times; once, check gen/docs.b 415 to 378 ms
+rust-lines: crates 161587

@@ -1161,7 +1161,11 @@ impl NameTable {
                 None => Target::Unbound,
             };
         }
-        match self.resolve_from(name, own, top_level) {
+        Self::target_of(name, &self.resolve_from(name, own, top_level))
+    }
+
+    fn target_of(name: &str, resolution: &Resolution<'_>) -> Target {
+        match resolution {
             Resolution::Found {
                 tier: Tier::Builtin,
                 ..
@@ -1170,7 +1174,7 @@ impl NameTable {
                 Target::Def(scope.namespace_of_name(name), binding.name.clone())
             }
             Resolution::Ambiguous { namespaces, .. } => {
-                Target::Ambiguous(namespaces.into_iter().cloned().collect())
+                Target::Ambiguous(namespaces.iter().copied().cloned().collect())
             }
             Resolution::Unbound => Target::Unbound,
         }
@@ -1231,6 +1235,7 @@ impl NameTable {
     /// is [`Resolution::Ambiguous`].
     #[must_use]
     pub fn resolve_from(&self, name: &str, own: &Namespace, top_level: usize) -> Resolution<'_> {
+        RESOLVES.with(|n| n.set(n.get() + 1));
         for tier in RESOLUTION_ORDER {
             if captured_by_lowering(name, tier) {
                 continue;
@@ -1945,8 +1950,12 @@ impl<'t> Walker<'t> {
 
     /// Record a non-local reference under both rules.
     fn record(&mut self, node: &Spanned, name: &str, opaque: bool) {
-        let flat = self.table.flat_target(name);
         let ns = self.table.ns_target(name, &self.own, self.top_level);
+        self.record_as(node, name, opaque, ns);
+    }
+
+    fn record_as(&mut self, node: &Spanned, name: &str, opaque: bool, ns: Target) {
+        let flat = self.table.flat_target(name);
         // B0012: another bidama's definition, reached bare only because the
         // one global environment holds it.
         if let Target::Def(Namespace::Bidama(owner), n) = &flat {
@@ -2200,12 +2209,15 @@ impl<'t> Walker<'t> {
             self.resolved += 1;
             return;
         }
-        self.record(node, name, opaque);
         if let Some((pkg, n)) = blue_lang_syntax::qualified(name) {
+            self.record(node, name, opaque);
             self.qualified_reference(span, pkg, n);
             return;
         }
-        match self.table.resolve_from(name, &self.own, self.top_level) {
+        let table = self.table;
+        let resolution = table.resolve_from(name, &self.own, self.top_level);
+        self.record_as(node, name, opaque, NameTable::target_of(name, &resolution));
+        match resolution {
             Resolution::Found { .. } => {
                 self.resolved += 1;
                 return;
@@ -2409,7 +2421,11 @@ impl Walker<'_> {
     }
 
     fn chain_call(&mut self, node: &Spanned, whole: &Spanned, name: &str, argc: usize) {
-        if argc != 1 || !self.bare_builtin(name) {
+        let resolved_builtin = self.references.last().is_some_and(|r| {
+            matches!(&r.ns, Target::Builtin(b) if b == name)
+                && matches!(&r.flat, Target::Builtin(b) if b == name)
+        });
+        if argc != 1 || !resolved_builtin || self.locals_in_scope().contains(&name) {
             return;
         }
         let Some(arg) = whole.as_list().and_then(|items| items.get(1)) else {
@@ -3147,6 +3163,16 @@ impl Scopes for Walker<'_> {
         }
     }
 }
+thread_local! {
+    static RESOLVES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many times this thread resolved a bare name through the tiers.
+#[must_use]
+pub fn resolves() -> usize {
+    RESOLVES.with(std::cell::Cell::get)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3198,6 +3224,19 @@ mod tests {
         let forms = parse_program_tree(src).unwrap_or_else(|e| panic!("{src:?}: {e}"));
         let t = table(&forms);
         check_names(&forms, &t, &|_| Namespace::File("t.b".into()), &|_| true).0
+    }
+
+    #[test]
+    fn each_bare_reference_is_resolved_through_the_tiers_once() {
+        let calls: String = (0..100).map(|i| format!("  g({i})\n")).collect();
+        let src = format!("def g(x)\n  x + 1\nend\n\ndef main()\n{calls}end\n");
+        let forms = parse_program_tree(&src).expect("parses");
+        let t = table(&forms);
+        let before = resolves();
+        let resolved = resolve_program(&forms, &t, &|_| Namespace::File("t.b".into()));
+        let asked = resolves() - before;
+        assert!(resolved.respellings.is_empty());
+        assert!((101..=110).contains(&asked), "resolved {asked} bare names");
     }
 
     fn codes(src: &str) -> Vec<(Code, String)> {

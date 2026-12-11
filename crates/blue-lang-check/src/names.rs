@@ -866,6 +866,7 @@ impl NameTable {
     /// file of the program did.
     #[must_use]
     pub fn use_closure(&self, top_level: usize) -> BTreeSet<String> {
+        USE_CLOSURES.with(|n| n.set(n.get() + 1));
         let mut out = BTreeSet::new();
         let mut todo: Vec<String> = self
             .imports_of(top_level)
@@ -1717,6 +1718,8 @@ struct Walker<'t> {
     table: &'t NameTable,
     head_kinds: std::cell::RefCell<std::collections::HashMap<String, Option<HeadKind>>>,
     flat_targets: std::cell::RefCell<std::collections::HashMap<String, Target>>,
+    use_closures:
+        std::cell::RefCell<std::collections::HashMap<usize, std::rc::Rc<BTreeSet<String>>>>,
     /// The namespace of the top-level form being walked: its [`Tier::Own`].
     own: Namespace,
     frames: Vec<Vec<Local>>,
@@ -1838,6 +1841,7 @@ impl<'t> Walker<'t> {
             table,
             head_kinds: std::cell::RefCell::default(),
             flat_targets: std::cell::RefCell::default(),
+            use_closures: std::cell::RefCell::default(),
             own: Namespace::Local,
             frames: Vec::new(),
             top_level: 0,
@@ -1865,6 +1869,17 @@ impl<'t> Walker<'t> {
             .borrow_mut()
             .insert(name.to_string(), t.clone());
         t
+    }
+
+    fn use_closure(&self) -> std::rc::Rc<BTreeSet<String>> {
+        if let Some(c) = self.use_closures.borrow().get(&self.top_level) {
+            return std::rc::Rc::clone(c);
+        }
+        let c = std::rc::Rc::new(self.table.use_closure(self.top_level));
+        self.use_closures
+            .borrow_mut()
+            .insert(self.top_level, std::rc::Rc::clone(&c));
+        c
     }
 
     fn suggestions(&mut self, name: &str) -> Vec<Candidate> {
@@ -1980,7 +1995,7 @@ impl<'t> Walker<'t> {
             // OTHER file of the program brought in says nothing about what
             // this file meant, and must not make its builtin call an error.
             let foreign = &Namespace::Bidama(owner.clone()) != &self.own
-                && self.table.use_closure(self.top_level).contains(owner);
+                && self.use_closure().contains(owner);
             let bridged = match &ns {
                 Target::Unbound => true,
                 Target::Builtin(_) => {
@@ -2300,7 +2315,7 @@ impl<'t> Walker<'t> {
         // Another bidama defines it, and the file neither lists nor
         // qualifies it: that is B0012's, reported with its fix in `record`.
         if let Target::Def(Namespace::Bidama(owner), _) = self.flat_target(name) {
-            if self.table.use_closure(self.top_level).contains(&owner) {
+            if self.use_closure().contains(&owner) {
                 return;
             }
         }
@@ -2318,8 +2333,7 @@ impl<'t> Walker<'t> {
             return;
         }
         let renamed: Vec<(String, Alias)> = self
-            .table
-            .use_closure(self.top_level)
+            .use_closure()
             .iter()
             .filter_map(|p| {
                 let a = self.table.bidama(p)?.alias_of(name)?;
@@ -3186,9 +3200,16 @@ impl Scopes for Walker<'_> {
     }
 }
 thread_local! {
+    static USE_CLOSURES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static FLAT_TARGETS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static HEAD_KINDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static RESOLVES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// How many times this thread built a file's `use` closure.
+#[must_use]
+pub fn use_closure_builds() -> usize {
+    USE_CLOSURES.with(std::cell::Cell::get)
 }
 
 /// How many times this thread worked out a name's flat target.
@@ -3286,6 +3307,29 @@ mod tests {
         let read = head_kind_reads() - before;
         assert!(resolved.respellings.is_empty());
         assert!(read <= 8, "read {read} head kinds");
+    }
+
+    #[test]
+    fn a_files_use_closure_is_built_once_per_form() {
+        let calls: String = (0..100).map(|i| format!("  h({i})\n")).collect();
+        let src = format!("def h(x)\n  x + 1\nend\n\ndef main()\n{calls}end\n");
+        let forms = parse_program_tree(&src).expect("parses");
+        let ns = |i: usize| {
+            if i == 0 {
+                Namespace::Bidama("lib".into())
+            } else {
+                Namespace::File("t.b".into())
+            }
+        };
+        let mut t = table(&[]);
+        t.add_program(&forms, ns);
+        let mut uses = FileImports::default();
+        uses.add("lib", ["h".to_string()]);
+        t.attach_files(vec![0, 1], BTreeMap::from([(1, uses)]));
+        let before = use_closure_builds();
+        resolve_program(&forms, &t, &ns);
+        let built = use_closure_builds() - before;
+        assert!((1..=2).contains(&built), "built {built} use closures");
     }
 
     #[test]

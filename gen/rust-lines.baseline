@@ -33,4 +33,5 @@
 # receipt: measurement: the name walker read each call head's kind from every scope; memo per walk, check gen/docs.b 383 to 311 ms
 # receipt: measurement: the name walker read each call head's kind from every scope; memo per walk, check gen/docs.b 383 to 311 ms
 # receipt: measurement: the name walker worked out each reference's flat target by scanning every scope; memo per walk, check gen/docs.b 312.8 to 278.6 ms
-rust-lines: crates 161649
+# receipt: measurement: the name walker rebuilt a file's use closure for every bidama reference; memo per form, check gen/land.b 782.9 to 754.2 ms
+rust-lines: crates 161693

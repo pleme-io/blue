@@ -554,6 +554,20 @@ program and check caches off, 2026-12-11):
 
 Lock: `a_flat_target_is_worked_out_once_per_name_per_walk` (red without the memo).
 
+A file's `use` closure is built once per top-level form. A reference to another bidama's
+definition asks whether the file's imports reach that bidama (B0012), and
+`NameTable::use_closure` rebuilt the transitive set of every bidama the file uses for each such
+reference. The walker keeps the set for the form it walks (median, outputs identical, cold with
+the program and check caches off, 2026-12-11):
+
+| Run | Before | After |
+|---|---|---|
+| `blue check gen/land.b` | 782.9 ms | 754.2 ms ✅ |
+| `blue check gen/docs.b` | 286.3 ms | 276.5 ms ✅ |
+| lin3000, lin12000, k300 | unchanged | unchanged |
+
+Lock: `a_files_use_closure_is_built_once_per_form` (red without the memo).
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

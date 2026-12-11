@@ -427,10 +427,6 @@ impl<'s> Renderer<'s> {
         }
     }
 
-    fn lossless(src: &'s str) -> Result<Self, ParseError> {
-        Ok(Self::lossless_in(src, &lexed(src)?))
-    }
-
     fn lossless_in(src: &'s str, lexed: &[blue_lang_syntax::Token]) -> Self {
         let toks = lexed
             .iter()
@@ -2621,7 +2617,8 @@ mod tests {
             "if (a)\n  [1, (2)]\nelse\n  {k: (v)}\nend # c\n",
             "s = \"a\n  #{x(\"(\")}\"\nf((g(h)))\n",
         ] {
-            let r = Renderer::lossless(src).unwrap();
+            let toks = lexed(src).unwrap();
+            let r = Renderer::lossless_in(src, &toks);
             for pos in 0..=src.len() + 1 {
                 let prev = r
                     .toks

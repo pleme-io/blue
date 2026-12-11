@@ -2299,8 +2299,10 @@ fn resolve_keys(
     fingerprint: &[u8; 32],
 ) -> FormKeys {
     use crate::check_cache::{digest, tree_digest, Pass};
+    let mut placed: std::collections::HashMap<Option<crate::uses::FileId>, usize> =
+        std::collections::HashMap::new();
     let mut buckets: std::collections::HashMap<
-        Option<crate::uses::FileId>,
+        (Option<crate::uses::FileId>, usize),
         crate::def_hash::DefHash,
     > = std::collections::HashMap::new();
     forms
@@ -2308,10 +2310,13 @@ fn resolve_keys(
         .enumerate()
         .map(|(i, f)| {
             let owner = program.owner_of(i);
-            let bucket = *buckets.entry(owner).or_insert_with(|| {
+            let at = placed.entry(owner).or_insert(0);
+            let shard = *at / SHARD;
+            *at += 1;
+            let bucket = *buckets.entry((owner, shard)).or_insert_with(|| {
                 let file = owner.and_then(|id| program.file(id));
                 let label = file.map_or_else(String::new, bucket_label);
-                crate::def_hash::DefHash(digest(&[b"bucket", fingerprint, label.as_bytes()]))
+                bucket_of(fingerprint, &label, shard)
             });
             let ns = format!("{:?}", namespace_of(program, i));
             let key = cache.key(
@@ -2326,6 +2331,21 @@ fn resolve_keys(
             (key, bucket)
         })
         .collect()
+}
+
+const SHARD: usize = 2048;
+
+fn bucket_of(fingerprint: &[u8; 32], label: &str, shard: usize) -> crate::def_hash::DefHash {
+    use crate::check_cache::digest;
+    if shard == 0 {
+        return crate::def_hash::DefHash(digest(&[b"bucket", fingerprint, label.as_bytes()]));
+    }
+    crate::def_hash::DefHash(digest(&[
+        b"bucket",
+        fingerprint,
+        label.as_bytes(),
+        &(shard as u64).to_le_bytes(),
+    ]))
 }
 
 fn bucket_label(f: &crate::uses::SourceFile) -> String {

@@ -428,6 +428,21 @@ Locks: `a_chunk_larger_than_a_part_is_stored_in_pieces_that_each_fit_and_read_ba
 an entry over 16 MB, as the real one does; red with either split removed), and
 `a_program_whose_chunks_fit_keeps_the_layout_bytes_it_had`.
 
+A large file keeps its check results. The check cache kept every result of a file in one bucket,
+and the store holds a bucket file to 16 MB, so past about 35,000 definitions a file's results were
+skipped and checked again on every run. A file's results now go in buckets of 2048 definitions;
+the first bucket keeps the key it had, so a file of up to 2048 definitions is stored as before
+(median, outputs identical, cold with `BLUE_PROGRAM_CACHE=off`, 2026-12-10):
+
+| Run | Before | After |
+|---|---|---|
+| 64,000 definitions | 8134 ms (check 2490) | 7613 ms (check 2025) ✅ |
+| 200,000 definitions | 27.5 s (check 8.9 s) | 24.7 s (check 6.4 s) ✅ |
+| 3000 and 12,000 definitions, real bidamas | unchanged | unchanged |
+
+Lock: `a_large_file_spreads_its_check_results_over_buckets_of_bounded_size` (red with one bucket per
+file: 10,002 results in one bucket).
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

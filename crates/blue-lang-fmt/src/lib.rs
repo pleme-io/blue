@@ -146,16 +146,28 @@ a rendering must lower to the tree it prints"
 }
 
 fn doc_texts(src: &str) -> Vec<String> {
-    blue_lang_syntax::lex(src)
-        .map(|toks| {
-            toks.into_iter()
-                .filter_map(|t| match t.kind {
-                    TokenKind::Doc { text, .. } => Some(text),
-                    _ => None,
-                })
-                .collect()
-        })
+    lexed(src)
+        .map(|toks| doc_texts_in(&toks))
         .unwrap_or_default()
+}
+
+fn doc_texts_in(toks: &[blue_lang_syntax::Token]) -> Vec<String> {
+    toks.iter()
+        .filter_map(|t| match &t.kind {
+            TokenKind::Doc { text, .. } => Some(text.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn lexed(src: &str) -> Result<Vec<blue_lang_syntax::Token>, blue_lang_syntax::LexError> {
+    LEXES.with(|n| n.set(n.get() + 1));
+    blue_lang_syntax::lex(src)
+}
+
+/// How many times this thread's formatter lexed a text.
+pub fn lexes() -> usize {
+    LEXES.with(Cell::get)
 }
 
 /// Format, preserving comments and the author's blank lines.
@@ -193,6 +205,7 @@ pub fn format_source_lossless(src: &str) -> Result<String, FormatError> {
 thread_local! {
     static LAST: RefCell<Option<(String, String)>> = const { RefCell::new(None) };
     static RENDERS: Cell<usize> = const { Cell::new(0) };
+    static LEXES: Cell<usize> = const { Cell::new(0) };
 }
 
 /// How many trees this thread has rendered: what a memo saves is counted here.
@@ -219,16 +232,21 @@ pub fn format_tree_lossless(src: &str, tree: &[Spanned]) -> Result<String, Forma
             )),
         ),
     );
-    let r = Renderer::lossless(src)?;
+    let toks = lexed(src).map_err(ParseError::from)?;
+    let r = Renderer::lossless_in(src, &toks);
     let out = r.program(&tree);
-    if doc_texts(src) != doc_texts(&out) {
+    if out != src && doc_texts_in(&toks) != doc_texts(&out) {
         return Err(FormatError::LostDocumentation);
     }
     let mut at: std::collections::BTreeSet<usize> =
         r.unplaced().iter().map(|c| c.span.start).collect();
     at.extend(r.dropped(&out).iter().map(|c| c.span.start));
     let mut lost: Vec<usize> = at.iter().map(|a| line_of(src, *a)).collect();
-    lost.extend(hidden_comments(src).into_iter().map(|a| line_of(src, a)));
+    lost.extend(
+        hidden_comments_in(&toks)
+            .into_iter()
+            .map(|a| line_of(src, a)),
+    );
     if lost.is_empty() {
         if out != src {
             keeps_meaning(src, &written, &out)?;
@@ -310,16 +328,21 @@ pub fn comment_count(src: &str) -> usize {
 }
 
 fn hidden_comments(src: &str) -> Vec<usize> {
-    fn walk(src: &str, at: Option<usize>, out: &mut Vec<usize>) {
-        let Ok(toks) = blue_lang_syntax::lex(src) else {
-            return;
-        };
+    lexed(src)
+        .map(|toks| hidden_comments_in(&toks))
+        .unwrap_or_default()
+}
+
+fn hidden_comments_in(toks: &[blue_lang_syntax::Token]) -> Vec<usize> {
+    fn walk(toks: &[blue_lang_syntax::Token], at: Option<usize>, out: &mut Vec<usize>) {
         for t in toks {
-            match t.kind {
+            match &t.kind {
                 TokenKind::Comment(_) => out.extend(at),
                 TokenKind::InterpolatedStr { exprs, .. } => {
-                    for e in &exprs {
-                        walk(e, Some(at.unwrap_or(t.span.start)), out);
+                    for e in exprs {
+                        if let Ok(inner) = lexed(e) {
+                            walk(&inner, Some(at.unwrap_or(t.span.start)), out);
+                        }
                     }
                 }
                 _ => {}
@@ -327,7 +350,7 @@ fn hidden_comments(src: &str) -> Vec<usize> {
         }
     }
     let mut out = Vec::new();
-    walk(src, None, &mut out);
+    walk(toks, None, &mut out);
     out
 }
 
@@ -405,18 +428,23 @@ impl<'s> Renderer<'s> {
     }
 
     fn lossless(src: &'s str) -> Result<Self, ParseError> {
-        let toks = blue_lang_syntax::lex(src)?
-            .into_iter()
+        Ok(Self::lossless_in(src, &lexed(src)?))
+    }
+
+    fn lossless_in(src: &'s str, lexed: &[blue_lang_syntax::Token]) -> Self {
+        let toks = lexed
+            .iter()
             .filter(|t| !t.is_trivia() && t.kind != TokenKind::Eof)
+            .cloned()
             .collect();
-        let comments = blue_lang_syntax::comments(src);
-        Ok(Renderer {
+        let comments = blue_lang_syntax::comments_in(src, lexed);
+        Renderer {
             src,
             used: RefCell::new(vec![false; comments.len()]),
             comments,
             toks,
             quoted: Cell::new(false),
-        })
+        }
     }
 
     fn dropped(&self, out: &str) -> Vec<&Comment> {
@@ -2567,6 +2595,17 @@ fn unquoted(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_canonical_source_is_lexed_once_to_format_it() {
+        let raw = "# a note\n\n@doc \"\"\"\nAdds one.\n\"\"\"\ndef f(x)\n  x + 1 # after\nend\n\ndef main()\n  f(\"#{1}\")\nend\n";
+        let src = super::format_source_lossless(raw).expect("formats");
+        let tree = blue_lang_syntax::parse_program_checked(&src).expect("parses");
+        let before = super::lexes();
+        let out = super::format_tree_lossless(&src, &tree).expect("formats");
+        assert_eq!(out, src);
+        assert_eq!(super::lexes() - before, 2);
+    }
+
     use super::*;
 
     fn f(src: &str) -> String {

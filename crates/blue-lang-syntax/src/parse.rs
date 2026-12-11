@@ -406,19 +406,23 @@ pub fn parse_program_spanned_with_depth(
 /// wrong row.
 pub fn comments(src: &str) -> Vec<Comment> {
     lex(src)
-        .map(|toks| {
-            toks.iter()
-                .filter_map(|t| match &t.kind {
-                    TokenKind::Comment(text) => Some(Comment {
-                        text: text.clone(),
-                        span: t.span,
-                        own_line: line_before_is_blank(src, t.span.start),
-                    }),
-                    _ => None,
-                })
-                .collect()
-        })
+        .map(|toks| comments_in(src, &toks))
         .unwrap_or_default()
+}
+
+/// [`comments`] read from `toks`, the lex of `src`, for a caller that has
+/// lexed it already.
+pub fn comments_in(src: &str, toks: &[crate::lex::Token]) -> Vec<Comment> {
+    toks.iter()
+        .filter_map(|t| match &t.kind {
+            TokenKind::Comment(text) => Some(Comment {
+                text: text.clone(),
+                span: t.span,
+                own_line: line_before_is_blank(src, t.span.start),
+            }),
+            _ => None,
+        })
+        .collect()
 }
 
 /// A comment, and where it sat.

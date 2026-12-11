@@ -476,6 +476,22 @@ compiles them in place; any other program expands as before (median, outputs ide
 Locks: `the_vm_door_compiles_a_program_that_names_no_macro_without_expanding_it` (red when the
 door always expands) and `expansion_is_skipped_only_when_no_form_could_change`.
 
+The formatter lexes a source once. A cold run checks that its entry is canonical by formatting
+it, and the formatter lexed the source five times: for its tokens, its comments, its doc texts,
+its hidden comments, and the doc texts of the output, which equal the source's when the output
+is the source. It now lexes the source once and reads all four from those tokens (median, outputs
+identical, cold, 2026-12-11):
+
+| Run | Before | After |
+|---|---|---|
+| 12,000 definitions | 1398 ms | 1312 ms ✅ |
+| 3000 definitions | 343 ms | 326 ms ✅ |
+| k300 | 52.3 ms | 50.0 ms ✅ |
+| warm runs, evalbench | unchanged | unchanged |
+
+Lock: `a_canonical_source_is_lexed_once_to_format_it` (red with the doc texts lexed apart: 4
+lexes against 2, one of them the interpolation the hidden-comment walk reads).
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

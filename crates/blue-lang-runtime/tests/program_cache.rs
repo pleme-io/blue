@@ -31,9 +31,11 @@ impl CheckStore for Memory {
             .unwrap()
             .entry(*bucket)
             .or_default()
-            .extend(entries.iter().cloned());
+            .extend(entries.iter().filter(|(_, v)| v.len() <= SHARE).cloned());
     }
 }
+
+const SHARE: usize = 16 << 20;
 
 static STORE: LazyLock<Memory> = LazyLock::new(Memory::default);
 
@@ -152,6 +154,30 @@ fn an_unchanged_program_with_imports_is_recalled_whole_and_runs_the_same() {
     assert_eq!(first, Ok("Int(42)".to_string()));
     assert_eq!(second, first);
     let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn a_program_larger_than_one_stored_entry_is_kept_in_pieces_and_recalled() {
+    let _held = installed();
+    let root = tree("large", &[]);
+    let entry = root.join("main.b");
+    let text = format!(
+        "# {}\ndef main()\n  41 + 1\nend\n",
+        "x".repeat(SHARE + (1 << 20))
+    );
+    let lp = blue_lang_pkg::load_path::LoadPath::new([root.clone()]);
+    let (cold, cold_hit) = compiled(&entry, &text, &lp);
+    let (warm, warm_hit) = compiled(&entry, &text, &lp);
+    assert!(!cold_hit);
+    assert!(
+        warm_hit,
+        "a program whose source is larger than one stored entry was not recalled"
+    );
+    assert_eq!(warm.erased, cold.erased);
+    assert_eq!(
+        format!("{:?}", warm.program.files()),
+        format!("{:?}", cold.program.files())
+    );
 }
 
 #[test]

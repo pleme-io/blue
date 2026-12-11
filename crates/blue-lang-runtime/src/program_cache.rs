@@ -512,21 +512,89 @@ fn unframed(mut bytes: &[u8]) -> Option<Vec<&[u8]>> {
     Some(out)
 }
 
-fn payload_of(prepared: &crate::pipeline::Prepared) -> Option<(Vec<u8>, Vec<Vec<u8>>)> {
+fn payload_of(prepared: &crate::pipeline::Prepared) -> Option<(Vec<u8>, Vec<Vec<u8>>, [usize; 3])> {
     let (meta, trees) = prepared.parts()?;
     let meta = serde_json::to_vec(&meta).ok()?;
     let chunks: Vec<&[Spanned]> = trees.iter().flat_map(|t| chunked(t)).collect();
-    let encoded = on_workers(chunks.len(), |i| encoded(chunks[i]))?;
-    Some((meta, encoded))
+    let fitted = on_workers(chunks.len(), |i| fitted(chunks[i]))?;
+    let mut counts = [0usize; 3];
+    for (i, blobs) in fitted.iter().enumerate() {
+        counts[i / CHUNKS] += blobs.len();
+    }
+    Some((meta, fitted.into_iter().flatten().collect(), counts))
 }
 
 const PART: usize = 4 << 20;
+
+fn fitted(chunk: &[Spanned]) -> Vec<Vec<u8>> {
+    let blob = encoded(chunk);
+    if blob.len() <= PART || chunk.len() < 2 {
+        return vec![blob];
+    }
+    let (left, right) = chunk.split_at(chunk.len() / 2);
+    let mut out = fitted(left);
+    out.extend(fitted(right));
+    out
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Layout {
+    parts: usize,
+    trees: [usize; 3],
+    meta: usize,
+}
+
+impl Layout {
+    fn blobs(self) -> usize {
+        self.trees.iter().sum::<usize>() + self.meta
+    }
+
+    fn bytes(self) -> Vec<u8> {
+        let mut out = (self.parts as u64).to_le_bytes().to_vec();
+        let mut words: Vec<usize> = Vec::new();
+        if self.trees != [CHUNKS; 3] || self.meta > 0 {
+            words.extend(self.trees);
+        }
+        if self.meta > 0 {
+            words.push(self.meta);
+        }
+        for n in words {
+            out.extend_from_slice(&(n as u64).to_le_bytes());
+        }
+        out
+    }
+
+    fn of(bytes: &[u8]) -> Option<Self> {
+        let word = |i: usize| -> Option<usize> {
+            usize::try_from(u64::from_le_bytes(
+                bytes.get(i * 8..i * 8 + 8)?.try_into().ok()?,
+            ))
+            .ok()
+        };
+        let (trees, meta) = match bytes.len() {
+            8 => ([CHUNKS; 3], 0),
+            32 => ([word(1)?, word(2)?, word(3)?], 0),
+            40 => ([word(1)?, word(2)?, word(3)?], word(4)?),
+            _ => return None,
+        };
+        let layout = Self {
+            parts: word(0)?,
+            trees,
+            meta,
+        };
+        (trees.iter().all(|&n| n >= 1) && (1..=layout.blobs()).contains(&layout.parts))
+            .then_some(layout)
+    }
+}
 
 fn chunk_key(cache: &CheckCache<'_>, entry: &[u8; 32], i: usize) -> [u8; 32] {
     cache.key(Pass::Program, &[b"chunk", entry, &(i as u64).to_le_bytes()])
 }
 
 fn parts_for(chunks: &[Vec<u8>]) -> usize {
+    if chunks.len() != 3 * CHUNKS {
+        return chunks.len();
+    }
     chunks
         .iter()
         .map(Vec::len)
@@ -540,18 +608,14 @@ fn part_bucket(
     program: &[u8; 32],
     entry: &[u8; 32],
     parts: usize,
+    total: usize,
     i: usize,
 ) -> DefHash {
     if parts == 1 {
         return DefHash(*program);
     }
-    let part = (i * parts / (3 * CHUNKS)) as u64;
+    let part = (i * parts / total) as u64;
     DefHash(cache.key(Pass::Program, &[b"part", entry, &part.to_le_bytes()]))
-}
-
-fn parts_of(bytes: &[u8]) -> Option<usize> {
-    let parts = usize::try_from(u64::from_le_bytes(bytes.try_into().ok()?)).ok()?;
-    (1..=3 * CHUNKS).contains(&parts).then_some(parts)
 }
 
 fn stored_chunks(
@@ -559,39 +623,36 @@ fn stored_chunks(
     program: &[u8; 32],
     entry: &[u8; 32],
     parts: usize,
+    total: usize,
 ) -> Option<Vec<Vec<u8>>> {
-    let buckets: Vec<DefHash> = (0..3 * CHUNKS)
-        .map(|i| part_bucket(cache, program, entry, parts, i))
+    let buckets: Vec<DefHash> = (0..total)
+        .map(|i| part_bucket(cache, program, entry, parts, total, i))
         .collect();
     cache.prefetch(&buckets);
-    (0..3 * CHUNKS)
-        .map(|i| {
-            let k = chunk_key(cache, entry, i);
-            cache.get(
-                Pass::Program,
-                &part_bucket(cache, program, entry, parts, i),
-                &k,
-            )
-        })
+    buckets
+        .iter()
+        .enumerate()
+        .map(|(i, bucket)| cache.get(Pass::Program, bucket, &chunk_key(cache, entry, i)))
         .collect()
 }
 
 fn prepared_of(
     meta: &[u8],
     trees: Option<Vec<Option<Vec<Spanned>>>>,
+    counts: [usize; 3],
 ) -> Option<crate::pipeline::Prepared> {
     let meta: serde_json::Value = serde_json::from_slice(meta).ok()?;
     let mut trees = trees?.into_iter();
-    let mut tree = || -> Option<Vec<Spanned>> {
+    let mut tree = |n: usize| -> Option<Vec<Spanned>> {
         let mut out = Vec::new();
-        for _ in 0..CHUNKS {
+        for _ in 0..n {
             out.extend(trees.next()??);
         }
         Some(out)
     };
-    let forms = tree()?;
-    let lowered = tree()?;
-    let erased = tree()?;
+    let forms = tree(counts[0])?;
+    let lowered = tree(counts[1])?;
+    let erased = tree(counts[2])?;
     crate::pipeline::Prepared::from_parts(&meta, [forms, lowered, erased])
 }
 
@@ -614,10 +675,18 @@ fn recalled(
         let Some(asked) = asked_from_bytes(asked) else {
             continue;
         };
-        let Some(chunks) =
-            parts_of(parts).and_then(|parts| stored_chunks(cache, program, &key, parts))
+        let Some(layout) = Layout::of(parts) else {
+            continue;
+        };
+        let Some(mut chunks) = stored_chunks(cache, program, &key, layout.parts, layout.blobs())
         else {
             continue;
+        };
+        let pieces = chunks.split_off(layout.blobs() - layout.meta);
+        let meta: Vec<u8> = if layout.meta == 0 {
+            meta.to_vec()
+        } else {
+            pieces.concat()
         };
         let (same, trees) = std::thread::scope(|scope| {
             let trees = scope.spawn(|| on_workers(chunks.len(), |i| decoded(&chunks[i])));
@@ -626,7 +695,7 @@ fn recalled(
         if !same {
             continue;
         }
-        return prepared_of(meta, trees).map(|mut p| {
+        return prepared_of(&meta, trees, layout.trees).map(|mut p| {
             p.identify(key);
             p
         });
@@ -654,22 +723,37 @@ fn keep(
         .entries(Pass::Program, &bucket)
         .iter()
         .find(|(k, _)| *k == key)
-        .and_then(|(_, v)| unframed(v)?.get(2).copied().and_then(parts_of))
-        .is_some_and(|parts| stored_chunks(cache, program, &key, parts).is_some());
+        .and_then(|(_, v)| unframed(v)?.get(2).copied().and_then(Layout::of))
+        .is_some_and(|layout| {
+            stored_chunks(cache, program, &key, layout.parts, layout.blobs()).is_some()
+        });
     if whole {
         return Some(key);
     }
-    let (meta, chunks) = payload_of(prepared)?;
+    let (mut meta, mut chunks, trees) = payload_of(prepared)?;
+    let mut pieces = 0;
+    if meta.len() > PART {
+        let split: Vec<Vec<u8>> = meta.chunks(PART).map(<[u8]>::to_vec).collect();
+        pieces = split.len();
+        chunks.extend(split);
+        meta = Vec::new();
+    }
     let parts = parts_for(&chunks);
+    let layout = Layout {
+        parts,
+        trees,
+        meta: pieces,
+    };
+    let total = chunks.len();
     for (i, chunk) in chunks.into_iter().enumerate() {
         let k = chunk_key(cache, &key, i);
-        cache.put(&part_bucket(cache, program, &key, parts, i), k, chunk);
+        cache.put(
+            &part_bucket(cache, program, &key, parts, total, i),
+            k,
+            chunk,
+        );
     }
-    cache.put(
-        &bucket,
-        key,
-        framed(&[&asked, &meta, &(parts as u64).to_le_bytes()]),
-    );
+    cache.put(&bucket, key, framed(&[&asked, &meta, &layout.bytes()]));
     cache.flush();
     Some(key)
 }
@@ -751,6 +835,55 @@ pub fn mark_canonical(text: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_chunk_larger_than_a_part_is_stored_in_pieces_that_each_fit_and_read_back_whole() {
+        let text = "x".repeat(4096);
+        let src: String = (0..2000)
+            .map(|i| format!("(define (f{i}) \"{text}\")\n"))
+            .collect();
+        let forms = tatara_lisp::read_spanned(&src).expect("reads");
+        assert!(encoded(&forms).len() > PART);
+        let pieces = fitted(&forms);
+        assert!(pieces.len() > 1);
+        assert!(pieces.iter().all(|p| p.len() <= PART));
+        let back: Vec<Spanned> = pieces
+            .iter()
+            .flat_map(|p| decoded(p).expect("decodes"))
+            .collect();
+        assert_eq!(back, forms);
+    }
+
+    #[test]
+    fn a_program_whose_chunks_fit_keeps_the_layout_bytes_it_had() {
+        let fits = Layout {
+            parts: 5,
+            trees: [CHUNKS; 3],
+            meta: 0,
+        };
+        assert_eq!(fits.bytes(), 5u64.to_le_bytes().to_vec());
+        assert_eq!(Layout::of(&fits.bytes()), Some(fits));
+        for layout in [
+            Layout {
+                parts: 40,
+                trees: [9, 20, 11],
+                meta: 0,
+            },
+            Layout {
+                parts: 29,
+                trees: [CHUNKS; 3],
+                meta: 5,
+            },
+        ] {
+            assert_eq!(Layout::of(&layout.bytes()), Some(layout));
+            let over = Layout {
+                parts: layout.blobs() + 1,
+                ..layout
+            };
+            assert_eq!(Layout::of(&over.bytes()), None);
+        }
+        assert_eq!(Layout::of(&[]), None);
+    }
 
     #[test]
     fn a_stored_tree_reads_back_as_it_was_written_in_a_quarter_of_its_json() {

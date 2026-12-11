@@ -410,6 +410,24 @@ with `BLUE_PROGRAM_CACHE=off`, 2026-12-10):
 Lock: `a_pending_result_is_found_in_one_probe_however_many_share_its_bucket` (red with the scan:
 125,250 probes against 500).
 
+A large program is kept by the program cache. The store holds each bucket file to 16 MB and skips
+an entry that does not fit, without an error. The cache cut every tree into 8 chunks whatever its
+size, and the program record carried the whole source text, so from about 130,000 definitions a
+chunk or the record was skipped and every run was cold. Now no stored piece is larger than 4 MB: a
+chunk over that is split at a form boundary, and a record over it is stored as pieces beside the
+chunks. A program that fit before keeps the same layout bytes (median, outputs identical,
+2026-12-10):
+
+| Run | Before | After |
+|---|---|---|
+| warm, 200,000 definitions | 14.0 s (never recalled) | 1.53 s ✅ |
+| 3000 to 64,000 definitions, warm and cold | unchanged | unchanged |
+
+Locks: `a_chunk_larger_than_a_part_is_stored_in_pieces_that_each_fit_and_read_back_whole` and
+`a_program_larger_than_one_stored_entry_is_kept_in_pieces_and_recalled` (the test store refuses
+an entry over 16 MB, as the real one does; red with either split removed), and
+`a_program_whose_chunks_fit_keeps_the_layout_bytes_it_had`.
+
 The speed suite that measures and ratchets both curves on real bidamas,
 per rung and per backend, is the next track.
 

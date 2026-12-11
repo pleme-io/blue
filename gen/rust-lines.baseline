@@ -23,4 +23,5 @@
 # receipt: measurement: blue run parsed its entry a second time for definput declarations; a source that never names definput is not parsed
 # receipt: measurement: redocument searched every documented form for each form (n^2); an index by span
 # receipt: measurement: check cache pending lookups scanned a bucket's list (n^2); an index by key, cold 60k 8.8 to 7.8 s
-rust-lines: crates 161214
+# receipt: capability: program cache keeps a program of any size; no stored piece over 4 MB (chunks split at form boundaries, an oversize record stored as pieces); warm 200k definitions 14.0 to 1.53 s
+rust-lines: crates 161347

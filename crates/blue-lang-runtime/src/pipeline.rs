@@ -2775,7 +2775,8 @@ impl Checked {
             .map(|(_, f)| f)
             .filter(|f| !blue_lang_syntax::doc::is_doctest(f))
             .collect();
-        let written = blue_lang_syntax::parse_program_tree(src).ok()?;
+        let shared = blue_lang_syntax::parse_program_tree_shared(src);
+        let written = shared.as_ref().as_ref().ok()?;
         let same = written.len() == entry.len()
             && written
                 .iter()

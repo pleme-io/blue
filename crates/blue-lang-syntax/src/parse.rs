@@ -42,6 +42,8 @@
 //!   interpolation needs the lexer to record each part's offset in the outer
 //!   source, which it does not.
 
+use std::rc::Rc;
+
 use tatara_lisp::{Atom, Sexp, Spanned, SpannedForm};
 
 use crate::lex::{lex, Span, Token, TokenKind};
@@ -156,8 +158,29 @@ pub fn parse_program_tree_with_depth(
     src: &str,
     max_depth: usize,
 ) -> Result<Vec<Spanned>, ParseError> {
-    parse_program_documented_with_depth(src, max_depth)
-        .and_then(|forms| lowered(forms, crate::try_op::widen).map_err(|e| e.located(src)))
+    (*tree_shared(src, max_depth)).clone()
+}
+
+/// [`parse_program_tree`], shared with every other reader of the same text on
+/// this thread: a reader that only looks at the tree copies nothing, and the
+/// text is lowered once.
+#[must_use]
+pub fn parse_program_tree_shared(src: &str) -> Rc<Result<Vec<Spanned>, ParseError>> {
+    tree_shared(src, MAX_EXPR_DEPTH)
+}
+
+fn tree_shared(src: &str, max_depth: usize) -> Rc<Result<Vec<Spanned>, ParseError>> {
+    kept(&TREES, src, max_depth, || {
+        LOWERINGS.with(|n| n.set(n.get() + 1));
+        parse_program_documented_with_depth(src, max_depth)
+            .and_then(|forms| lowered(forms, crate::try_op::widen).map_err(|e| e.located(src)))
+    })
+}
+
+/// How many times this thread lowered a parsed text into its tree.
+#[must_use]
+pub fn tree_lowerings() -> u64 {
+    LOWERINGS.with(std::cell::Cell::get)
 }
 
 pub fn parse_program_written(src: &str) -> Result<Vec<Spanned>, ParseError> {
@@ -216,33 +239,45 @@ pub fn parse_program_documented_with_depth(
 pub(crate) fn documented_shared(
     src: &str,
     max_depth: usize,
-) -> std::rc::Rc<Result<Vec<Spanned>, ParseError>> {
-    if let Some(hit) = RECENT.with(|r| {
-        r.borrow()
-            .iter()
-            .find(|(d, s, _)| *d == max_depth && s.as_str() == src)
-            .map(|(_, _, t)| std::rc::Rc::clone(t))
-    }) {
-        return hit;
-    }
-    PARSES.with(|n| n.set(n.get() + 1));
-    let parsed = std::rc::Rc::new(
+) -> Rc<Result<Vec<Spanned>, ParseError>> {
+    kept(&RECENT, src, max_depth, || {
+        PARSES.with(|n| n.set(n.get() + 1));
         lex(src)
             .map_err(|e| ParseError::from(e).located(src))
             .and_then(|toks| {
                 Parser::over(src, toks, max_depth)
                     .program()
                     .map_err(|e| e.located(src))
-            }),
-    );
-    RECENT.with(|r| {
+            })
+    })
+}
+
+/// The result `make` gives for `src` at `max_depth`, kept in `memo` beside
+/// the last few texts this thread read, so a second reader of one text shares
+/// the first one's.
+fn kept(
+    memo: &'static std::thread::LocalKey<std::cell::RefCell<Recent>>,
+    src: &str,
+    max_depth: usize,
+    make: impl FnOnce() -> Result<Vec<Spanned>, ParseError>,
+) -> Rc<Result<Vec<Spanned>, ParseError>> {
+    if let Some(hit) = memo.with(|r| {
+        r.borrow()
+            .iter()
+            .find(|(d, s, _)| *d == max_depth && s.as_str() == src)
+            .map(|(_, _, t)| Rc::clone(t))
+    }) {
+        return hit;
+    }
+    let made = Rc::new(make());
+    memo.with(|r| {
         let mut r = r.borrow_mut();
         if r.len() == RECENT_TEXTS {
             drop(r.remove(0));
         }
-        r.push((max_depth, src.to_string(), std::rc::Rc::clone(&parsed)));
+        r.push((max_depth, src.to_string(), Rc::clone(&made)));
     });
-    parsed
+    made
 }
 
 /// How many times this thread copied a documented parse out of the shared
@@ -267,11 +302,13 @@ pub(crate) fn parse_snippet(src: &str) -> Result<Vec<Spanned>, ParseError> {
 /// doctests, the doc rules); they share one parse.
 const RECENT_TEXTS: usize = 4;
 
-type Recent = Vec<(usize, String, std::rc::Rc<Result<Vec<Spanned>, ParseError>>)>;
+type Recent = Vec<(usize, String, Rc<Result<Vec<Spanned>, ParseError>>)>;
 
 thread_local! {
     static COPIES: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     static RECENT: std::cell::RefCell<Recent> = const { std::cell::RefCell::new(Vec::new()) };
+    static TREES: std::cell::RefCell<Recent> = const { std::cell::RefCell::new(Vec::new()) };
+    static LOWERINGS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
 /// Whether `x[key]` reads `key` as a map key, `get(x, key)`: a keyword or

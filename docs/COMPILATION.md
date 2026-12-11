@@ -331,6 +331,20 @@ on and off, 2026-12-10):
 Lock: `a_run_that_leaves_its_trees_frees_less_than_one_that_does_not` (red when the trees are
 freed anyway: both runs free 4,074,638 bytes).
 
+The VM shares its compiled bodies. tatara-lisp-eval 0.4.29 holds each compiled function of a
+chunk once, behind a shared pointer: a run, the closures it makes and a parked process take the
+same body, where 0.4.28 copied the whole body into every closure and every run (median of 9,
+outputs identical, 2026-12-10):
+
+| Run | Before | After |
+|---|---|---|
+| warm, 12,000 definitions | 228.7 ms | 200.1 ms ✅ |
+| warm, 3000 definitions | 68.2 ms | 62.1 ms ✅ |
+| `k300`, `evalbench`, typed `fib(27)` | unchanged | unchanged |
+
+Lock: tatara-lisp-eval's `a_run_and_its_closures_share_the_compiled_bodies_of_the_chunk` and the
+version floor in `Cargo.toml`.
+
 An installed `blue` is one process. nix installed `blue` as a `makeBinaryWrapper`: a small
 program that appended `BLUE_DIST`, `BLUE_CACHE_SHARED` and `PATH`, then started the real binary,
 so every run paid two process starts. The installed `bin/blue` is now the binary itself, and it

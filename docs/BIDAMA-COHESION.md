@@ -20,6 +20,30 @@ each other where they meet (retry under supervision, rate limits in the request
 path). A domain every service needs has a bidama before a second service writes it
 by hand. The near-duplicate pin only falls.
 
+### 1.1 Verbs per problem — the diminishing-returns signal
+
+Refactor, redistribute and re-use compound until the vocabulary says stop. The
+ontology is the instrument that makes "diminishing returns" a measurement
+instead of a feeling: it is the list of words, each with one meaning, that a
+problem's solution can be counted against.
+
+| Signal | Reading | Move |
+|---|---|---|
+| a def written without a search | the first debt | search first: `blue arika word NAME`, the `bidama` skill |
+| two independent derivations of one shape | under-merged | extract at the second, into the lowest bidama that can own it (§1) |
+| a second name for a held meaning | under-merged | the concept merge (`COHESION.md` §10.2); the gate fails on a second way (§10.3) |
+| a word extracted for one caller | over-merged | inline it and wait for the pattern to ripen |
+| a problem needing more words than its ontology holds meanings | drift | a merge row here, before new engineering |
+
+Worked example (2026-12-12): kirikae hand-rolled its verdict circles, its ink
+values and its handoff voice; the distribution already held
+`gamen::verdict_marks`, `gamen::tone` and the step marks. The compounding move
+was search → re-use → one addition where the vocabulary lacked the meaning
+(`defer`, 🤝, in `shisutemu::step_marks`), landing as three version bumps
+(shisutemu 0.1.2, gamen 0.1.3, kakehashi 0.1.3) and no new bidama —
+redistribution to the point of diminishing returns, measured in verbs per
+problem, not lines saved.
+
 ## 2. Merges, ranked by reuse
 
 | # | Group (definitions / packages) | One word | Owner |

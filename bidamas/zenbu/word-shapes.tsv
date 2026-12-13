@@ -12,6 +12,7 @@
 006214f6ba28df32	shinsuu::roman_value_of	false
 00886c09fae09c10	kueri::type	false
 00890cd63e0d052a	kaaneru/bpf::source_at	false
+008940d373017992	settei/control::op	false
 00a2bd7d01eb74fd	khipu::question	false
 00a49107daeaac2f	kaaneru/bpf::jump32	false
 00a4ffaaaeeecb44	hashiru::rc_function	false
@@ -37,6 +38,7 @@
 012dfcccd837c8ee	ukai::endpoint_host	false
 0136f94a78df5a5d	kaaneru/btf::ext_header_layout	false
 01397754106ea558	kiwari::gbnf_char	false
+013a70860acbb1c2	kakehashi/kirikae::handoff_note	false
 016d883cf1eecaaf	mokuroku::definition_owners	false
 017e90799e5e2eaa	ukai::restart_plan	false
 0184179cc7cf9b12	gamen::styled	false
@@ -85,6 +87,7 @@
 0324674dbf86a2f9	kuzushi::atom?	false
 032486444bb841ec	seikika::gen	false
 0334a196fe246bee	sabi::struct	false
+0344d0852a5629e4	settei/control::gaps	false
 0368b4dd39be14e4	yomi::arrow_lambda	false
 037aa775152eae6f	deeta::text_of	true
 03b8796e61002905	ugoki::settled?	false
@@ -108,10 +111,13 @@
 0485ddaab5dbf924	isshou/anaritikusu::n	false
 0489e9bde5b21a6b	hashiru::string_data	false
 0497889f729c1059	toriyose/kyasshu::fake	false
+04a173110aadb51b	settei/control::agent_writable?	false
+04a9f560acde9cf7	settei/control::admitted_grants	false
 04aa5e95caf417fe	hashiru::skip_dns_name	false
 04bf740a5e6957c7	kaaneru/bpf::load_ind	false
 04cd0c645dfe5d95	kansuu::maybe	true
 04d3a836585c347c	hashiru::function_code	false
+04d7a96cd51cb800	settei/control::refuse	false
 04e4076c2969b733	kakehashi/tehai::was_busy?	false
 04e4d33c2bd30e69	todokede/kinko::grant_refusals	false
 04e970bfa79ac7cf	isshou/anaritikusu::link_state_names	false
@@ -120,6 +126,8 @@
 0511f593a13971f6	khipu::digit?	false
 051282901e6e467e	kaaneru/erufu::linked_only	false
 051a944773226ae8	kaaneru/bpf::literal_path	false
+051b6e020093cd73	settei/gate::skipped_dir	false
+051f4ec570daa443	seikai/flows/runner::memo_check	false
 052b5f44e1ea1d14	gamen::style_words	false
 0546b32279e6a103	hon::with_facts_of	false
 054af6bc8848ad4f	todokede/empresa::team_whys	false
@@ -149,6 +157,7 @@
 06133707fb8d5caa	todokede/kinko::closure_whys	false
 061b8acc4a67faf4	kuzushi::cc_term	false
 061b933934891985	eigyou/tsuushin::query_or	false
+063a4e4d73509dd2	settei/live::submit	false
 063da544f0c61fbf	kakehashi/kirikae::log_line	false
 064617e7cb80d686	koubou/kakou::wire	false
 064b0749800ea56a	bunsho::interrupts?	false
@@ -189,6 +198,7 @@
 07a69367d4b67f3e	eigyou/bougyo::page?	false
 07a9c0679ea5f536	kueri::reach_refusals	false
 07b9e494fa2a2952	hashiru::into_programs	false
+07bd903d5fc06c18	seikai/flows/reconciliation::count_verdict	false
 07be04ab6b6fba72	eigyou/haibi::files	false
 07bfb3f81f28aeb7	eigyou/shihyou::objectives	false
 07c065e99452b988	isshou/raifusaikuru::observed_text	false
@@ -252,6 +262,7 @@
 0a1606c8ae07973a	kaaneru/bpf::loop_fold	false
 0a21cf260d23a627	hon::rebased_links	false
 0a2f658d83f7669b	kaaneru/bpf::frame_bytes	false
+0a3e857cfbd0db40	settei/live::enqueue	false
 0a4e363d1d6f17c7	hikisuu::run_with	false
 0a4f3c7d564dfd5f	kaaneru/bpf::core_tree	false
 0a4f404c4cb91c22	sodan/bedrock::vanilla	false
@@ -263,6 +274,7 @@
 0a82d3c52a0e283f	deeta::parse	true
 0a9d1406d03be2d8	shomei::merkle_up	false
 0aa27e55fd6003e7	kaaneru/bpf::proven	false
+0aada039b7f84d81	settei/live::refusal_problems	false
 0afc0b4570998fa0	mitoshi/keisoku::increasing?	false
 0afd7159bc9fa3ec	kansuu::iterated	true
 0b04e80479ad7629	ukai::axes	false
@@ -303,6 +315,7 @@
 0c784d7875850a9d	kueri::nested_agg?	false
 0c9c3f0737185e73	toriyose/danpen::fixtures	false
 0ca0955d03994c7d	yomi::param_name	false
+0ca1f1091f3ac660	seikai/flows/reconciliation::delta_between	false
 0cae97d74dd4ecfa	toride::arp_row	false
 0cb56279eb748270	kaaneru/bpf::low32_for	false
 0cc6002d17e791ba	eigyou/heddaa::indexed_field	false
@@ -313,6 +326,7 @@
 0d1f452a58289fe7	junjo::dedupe_sorted	true
 0d2a18c561150007	moji::env_key	true
 0d2e19ded99b9370	suugaku/gyouretsu::rowwise	false
+0d2f024084c9edfe	seikai/flows/reconciliation::count_junction	false
 0d36c686c0afaac7	eigyou/shisei::tag	false
 0d480d5eed7d8259	yomi::merged	false
 0d60216c920e62fc	kueri::set	false
@@ -342,6 +356,7 @@
 0e4c42c169ce7ebf	gamen::scale_value	false
 0e523ae3a7bec0c6	kuzushi::returns_var?	false
 0e53a7ecd5042e47	toriyose/outou::view_fields	false
+0e5491a57467084f	settei/live::runner	false
 0e56c30990dbfa88	kaaneru/bpf::source_text	false
 0e5bfc526b416541	shuusei::claim_of	false
 0e66431cdcf25070	kakehashi/nikkusu::option_declarations	false
@@ -349,6 +364,7 @@
 0e78a8cf0dee1af8	kuzushi::src_term	false
 0e8392b68b845fea	isshou/raifusaikuru::show	false
 0e84cc17710e2e62	kaaneru/erufu::data_maps_of	false
+0e8ba442975d3051	ukai::route_delete_argv	false
 0eab96cb066b7322	kaaneru::close_object	false
 0eb2bb8c37070d32	kazu::gcd_of	true
 0ec0bb313a7b880f	shisutemu::read_or	false
@@ -431,10 +447,12 @@
 11d4d267321a74fb	heni::verdict	false
 11eb110a486bb12f	koubou/kikagaku::line_through	false
 1207ac4b1dc20318	kaaneru::map_btf_fields	false
+1216edc79ab11ae4	settei/gate::rules	false
 122e560185e8d721	shomei::chunk_cv	false
 123ff7415ca71624	kaaneru/btf::walk	false
 125e1d10b26841ab	shinchoku::bucket	false
 126c6888c22de8b9	shinsatsu::gcp_login	false
+1273597f07d271f3	ukai::delete_refusals	false
 12755578bf03511a	kueri::stage_exprs	false
 1284fd69a490fcb8	kaaneru/bpf::call	false
 128867efb3e7ba01	kaaneru/bpf::checked_count	false
@@ -446,10 +464,13 @@
 12d4bd86b6decb3a	chozou/teeburu::key_type	false
 12d7033a00fcb343	suugaku/gyouretsu::vector_near	false
 12ed85201710af95	deeta::xml_markup	true
+12f1736fc1abb4ff	sodan/socket::stub	false
 12f406cfe1daedbd	isshou/nisshi::record	false
 13134e319c3b9027	settei::form_step	false
+13273addfee339a7	kakehashi/kirikae::gitops_verdict	false
 13299d2b0ceca6ce	utsushi::parse_one	false
 1341b3e3e23170a6	kakehashi/tehai::le_bytes	false
+1346e6347cad702e	settei/gate::waivers	false
 13483d2f7ff1620f	yomi::nil_test	false
 1351a4f09462817b	kaaneru/bpf::write_bytes_at	false
 135573c7b3259c08	chozou/teeburu::sources_of	false
@@ -465,11 +486,13 @@
 13ab09b635ee6b4a	kikaigo::byte8	false
 13b9f8a044c83792	todokede/empresa::repo_slug	false
 13bea8c1bfd5359f	toriyose/outou::from_model	false
+13c282920af323ee	settei::tick	false
 13c63404195f82e1	kaaneru/bpf::access_name	false
 13dee29d41bbc66e	kuzushi::closure_convert	false
 13e7250473f81588	kuzushi::norm_args	false
 13f2112396396bc9	bunsho::numbered_headings	false
 13f50c33b5bbd74f	toriyose/danpen::one_selection_problems	false
+13f5122ec289a145	sodan/bedrock::uri_part	false
 140090d94d91c7e3	gamen::filled	false
 140b63dad025424e	eigyou/haibi::written_mounts	false
 140d22f0dc5dffc6	chozou/sutoriimu::drain_select	false
@@ -491,11 +514,12 @@
 147f461e4f318aab	kaaneru/bpf::alu_at	false
 1485255cc354a93e	kodou::read_body	false
 14901cba6bbb8102	kazu::near_within	true
-149640f1c78cf77e	kakehashi/kirikae::finding	false
+1494457873ac4d7d	settei/control::step_run	false
 1499ea21c1651294	eigyou/tajuu::conn	false
 149a28e07a64f2db	hon::included_text	false
 14bd0653e3940c25	eigyou/kyuuji::json	false
 14c81f635fba6fb1	toride::read_site	false
+14d3e107651d9cdb	settei/live::class_named	false
 14db32967af0b56d	ibuki::newest	false
 14dbde5f75978f5f	suugaku/kinji::nm_move	false
 14e3e4c29eda30a6	suugaku/ryouiki::peeled_edge	false
@@ -519,6 +543,7 @@
 15782383a14cb40a	kazu::int_sqrt_fix	true
 1585161f388ebe96	kakehashi/kijun::dir_units	false
 1591907853738752	kakehashi/tehai::load_bounds	false
+159aec03fa97c89b	settei/live::order_of	false
 15a8f3142d235cc2	hon::outside_fences	false
 15ae350952a09dac	koubou/kikagaku::midpoint	false
 15b93a2f266a20f7	nezame::ledger_row	false
@@ -529,7 +554,6 @@
 15d4350877c00b16	eigyou/tajuu::headers_frame	false
 15d5b0ce5bd5d755	todokede/jitaku::local_refusals	false
 15f325ba4f6bcdd5	mokuroku::finds_edges	false
-15ff2cd287d80db6	ukai::ip_route_del_argv	false
 16026b0ffc0d28bd	angou::mod_pow	false
 160d017c5117583c	seikai::scored	false
 1612af2db779118e	koubou/kakou::flange_section	false
@@ -564,6 +588,7 @@
 173c202d5be2517c	ongaku::blues_scale	false
 17454d0ec313899c	yomi::declared	false
 174b506b491305f9	moji::last_char_index	true
+174e66b00bc1f3ce	settei/live::machine_effects	false
 175d9886f8e8beac	settei::knob_rows	false
 176a620ad8634cc5	kueri::coalesce	false
 1776c60121329ba5	isshou/anaritikusu::needs_number?	false
@@ -575,6 +600,7 @@
 179045b02566328e	kyohi::ok?	true
 179a006efc46ef9b	shomei::compress	false
 179b2551756e2050	shuusei::delete	false
+179ca6d5d5436941	sodan/bedrock::stream_events	false
 17a9781f46266e5f	seikai/flows/test_generation::generate_test	false
 17ad9db3851c668f	mokuroku::pkg_summary_row	false
 17ba77fb859b5b60	ongaku::note_name_for_key	false
@@ -589,6 +615,7 @@
 182c06ee3570276d	kuzushi::short_name	false
 18308f3a3fc8b2ea	kakehashi/nikkusu::withs	false
 185462338775aa9e	mitoshi/tsuiseki::ship	false
+186ae95aa2c87659	seikai/flows/memo::generate_with_memo	false
 187229ff82a442a3	hashiru::native_names	false
 187c438fcbeb31c3	kaaneru::division_refusal	false
 188092dd4487a0b9	kakehashi/nikkusu::nix_ref	false
@@ -599,6 +626,7 @@
 189701eba0c16613	koubou/rittai::mesh_refusals	false
 18a799164e6de33d	ibuki::records	false
 18b5cabb44ff732f	kaaneru::link_layout	false
+18ba4d46d16c0c71	settei/live::due?	false
 18dd2111c896a0de	isshou/anaritikusu::count_keys	false
 18e925100d86664d	shinsuu::bits_of	false
 18fc050fe545a685	hashiru::slot_or	false
@@ -612,6 +640,7 @@
 19639a06a3526265	yomi::type_expr	false
 196772d64a60dd1c	shomei::merkle_pair_by	false
 196da8ea61588a02	todokede/kinko::vault	false
+196e833a0c7c72e9	settei/live::tried	false
 1970829c6c87bb88	hon::kind_refusals	false
 1973b3d3ae774083	deeta::nix_entries	true
 19775a90403b06f9	kueri::targets	false
@@ -620,6 +649,7 @@
 198737c1895d0d26	mitoshi/keisoku::handle	false
 1987ed6fee1be0c3	junjo::index_of_sorted	true
 199448ea19b561a3	gitto::branch_of	false
+19b76b2c8a68f2e0	settei/control::fields_problems	false
 19bc14ff299b5a55	hadome::recorded	false
 19dba38a29f5cb5e	todokede/kinko::reads	false
 19e5e8de7eee4f64	hon::page_body_at	false
@@ -661,7 +691,6 @@
 1b4ae42374b731d0	seimei::life_step	false
 1b57307206da772e	toriyose/outou::with_resolvers	false
 1b57dfd83bb87ece	ibuki::reach	false
-1b66568a1d7fcbd6	kakehashi/kirikae::main	false
 1b6b99934e82573b	hon::llms_full_text	false
 1b6ebd23ddabec38	hashiru::global_arities	false
 1b72d17c78168279	kueri::render	false
@@ -673,7 +702,6 @@
 1b920597c8f9b8b6	toriyose/outou::person	false
 1b9927cb56e7d7cd	toriyose/danpen::argument_problems	false
 1ba4f0c82b5eb5c4	kiwari::parts	false
-1ba6f3ebb763434a	kakehashi/kirikae::run	false
 1ba727bfd0ec8554	todokede/jitaku::settle	false
 1bb8f6df72d761cf	hashiru::bare_calls	false
 1bbc0de0e824ee26	hon::front_matter	false
@@ -699,6 +727,8 @@
 1c7a0e99939a5799	isshou/anaritikusu::example_tighten_rule	false
 1c8e4beee15c8745	bunsho::leading_spaces	false
 1c990cd7689b7a0f	kaaneru/bpf::ctx_int	false
+1c9a9c7936b7c597	seikai/flows/runner::hardened_prompt	false
+1c9bcd3aeafd6075	settei/control::applied	false
 1ca2af21e2b19e08	hashiru::mon_addr	false
 1cc93fe0eed94922	todokede/jitaku::entity	false
 1ce987f550c36918	settei::resolve	false
@@ -726,11 +756,13 @@
 1da3c1ae6cc9c4be	shisutemu::duration_text	false
 1dbd832ca9b672fa	hashiru::nanos_in_rax	false
 1dbde89ab4e71e3c	toride::decide	false
+1dc68d93b50aa996	settei/gate::worktree?	false
 1dcdb01eaab83670	bunsho::list_text	false
 1dd7e8a53e9490d4	hashiru::rc_op	false
 1de986e1255fb040	eigyou/haibi::values_schema	false
 1e10c2c46445ca24	seikika::float_bits	false
 1e1467499857a61e	isshou/nisshi::identity_step	false
+1e2ce0d709088e54	sodan/bedrock::read_converse	false
 1e2f8bc70b817280	shuusei::drop_keys	false
 1e3c1b2d30740256	mitoshi/keisoku::name_ok?	false
 1e3ccf2f964737ea	kakeibo/store::filed_query	false
@@ -744,6 +776,7 @@
 1e99024116e82db1	eigyou/kyuuji::bind	false
 1ec5f8e492de376b	mokuroku::name_collisions_touching	false
 1ee0c4f5aad90721	kakeibo/store::doc_query	false
+1ee88ad208227fca	ukai::ownership_faults	false
 1ee95d1311ef3bec	gamen::labels	false
 1f0a505ba2c62166	deeta::nix_open	true
 1f0d763e729a75d0	bunsho::scheme_of	false
@@ -752,6 +785,7 @@
 1f1d775795bbd808	kazu::min_of	true
 1f23de490374e222	settei::model_clashes	false
 1f2ec090e9060a2b	isshou/raifusaikuru::pb_declared	false
+1f31fc8ae2d200d9	ukai::run	false
 1f35e9642446906f	ran::seeds	false
 1f36501dd4815ba1	shinsuu::is_canonical_roman	false
 1f3d1a720d56a417	bunsho::heading_open	false
@@ -778,11 +812,15 @@
 1fe102457d98e144	heni::survivors	false
 1fe116bc0a0b8e67	bunsho::inline_step	false
 1ff457b33b419385	isshou/anaritikusu::field_type	false
+1ff9cef20900f365	settei/gate::repo	false
 201acfd12eb22adb	kyohi::enforce	true
 201e516467a69993	hon::readme_text	false
+201e8bdd075e4309	settei/live::deps_of	false
+2020f2b6e26a4781	seikai/flows/rejection::must_escalate?	false
 2025e8795daad7e9	kaaneru/bpf::swap	false
 203c16c39b65861e	gamen::check	false
 203ce2491e99764e	retsu::size	true
+2057bfd88a3a9e50	settei/live::reducer	false
 205896410ee25164	eigyou/haibi::files_with	false
 2059d03910d6416c	kaaneru::netfilter_layout	false
 2069db951f744e56	ronri::xor	true
@@ -791,6 +829,7 @@
 209d7f6df6d3cc17	chozou/kiibariu::password	false
 20a93930243ae2fc	gurafu::neighbors	false
 20b63ed772b22786	koubou/kakou::default_rules	false
+20b684e88dd7085c	ukai::destinations_of	false
 20bcabec91769ce2	shisutemu::writer	false
 20c18198a490fd46	settei::command	false
 20c56a905f3caa16	toriyose/kyasshu::entity_type?	false
@@ -814,7 +853,7 @@
 21d6057aaeba77f9	kiwari::re_rep	false
 21daba564ce1767b	toriyose/danpen::hash	false
 21f0c51916c3acc6	heni::hn_test	false
-21f2d93c96ceec06	seikai/flows/test_generation::stub_ok	false
+21f2d93c96ceec06	seikai/flows/memo::stub_ok	false
 21fe114851f04da5	yomi::pattern_binding_ahead	false
 21fef35b66d24f66	angou::no_factor_from	false
 2200b65c0f5a2f1e	mokuroku::graph_shrunk	false
@@ -854,11 +893,13 @@
 2339d202c2e0ee67	mokuroku::graph_duplicates	false
 233a91c62f85fc89	toriyose/kyasshu::snapshot	false
 23571fde4e4d00e9	shinsuu::to_hex_width	false
+235a4083e4a7d05c	settei/control::ceiling_of	false
 235cee7920791ac8	kakehashi/kijun::or_list	false
 2360db9f4e20469f	isshou/nisshi::canon_member	false
 2370fea0e14f48ee	toriyose/outou::field_def	false
 237dfb1501ec60aa	mitoshi/tsuiseki::attributes	false
 237e4177b47b59ee	toriyose/danpen::schema_problems	false
+238ea069706f8ee8	settei/gate::rust_restart_store	false
 23b4273243b952a1	kyohi::standing	true
 23bb2f4d455df440	khipu::pattern	false
 23bc1eb93dd06690	hashiru::output_programs	false
@@ -893,7 +934,7 @@
 247d8c894cb493de	chozou/teeburu::keyset_loop	false
 24869f6db427ac1c	mitoshi/tsuiseki::exporter	false
 248b4e2bf7b43b0c	kakehashi/nikkusu::literal_string?	false
-24ab6187df1108db	sodan/bedrock::converse	false
+24a5203c935a772d	ukai::fed	false
 24b584e73ac5dd99	suugaku/kumiawase::lattice_paths	false
 24b73a29efe193dc	angou::sieve_from	false
 24cf0e6a13c653b4	moji::glob_chars?	true
@@ -933,6 +974,7 @@
 2661c664075b9f92	angou::substitution_decrypt	false
 266d79dcc0b1b964	isshou/raifusaikuru::pb_names	false
 266d8fc7574dd670	kaaneru/bpf::bump	false
+2677f77c9f8b43cf	ukai::must_own	false
 2685330424904f7f	settei::quietly_given	false
 268b6a538c8b0f9c	toriyose/danpen::argument	false
 269686990992fd58	kaaneru::refused_load	false
@@ -966,7 +1008,6 @@
 27a69a9b938737e5	hon::plain_scalar?	false
 27aa51b9b6cdeb45	kaaneru/bpf::packet_len	false
 27b170af37530510	kaaneru/bpf::decode	false
-27b85ea26d291aec	gamen::mark	false
 27c5d0131ea6e50f	sabi::invalid_names	false
 27c85565e45b94e7	kikaigo::encode	false
 27d4c74d38fbf439	settei::flag_word	false
@@ -1004,11 +1045,11 @@
 28ed5c469f308b67	eigyou/bougyo::hashed	false
 28f1bfad29589186	kiwari::tree_sitter_json	false
 28f35941ea312d5d	kousei::names_in	true
+28f3663b6647de9e	settei/gate::tree	false
 28f75baa0504d4e7	kaaneru/bpf::helper	false
 28fca0160b158547	toriyose/danpen::block	false
 2914354c60a3a28a	hashiru::names_bound	false
 291cec7a566e63af	yomi::bracket_close	false
-29290bc8c949a9b9	kakehashi/kirikae::demo_lines	false
 292c13a03012d8b1	utsushi::at_fixed_time	false
 292f714f9726ccbd	suugaku/tokumei::private_count	false
 2943cc384b5cd1c9	kaaneru/bpf::source_path_in	false
@@ -1054,6 +1095,7 @@
 2a6ee73015690109	angou::frequency	false
 2a7ae4514b118bdd	khipu::label_end	false
 2a8062028e0c87de	hashiru::proc_programs	false
+2aabcd6e8a42005e	settei/gate::totals	false
 2add06c175aa74f0	eigyou/kyuuji::serve_metered_loop	false
 2adf9a9e88afe0f9	hizuke::add_years	false
 2af1bbba00b4755c	ugoki::mix	false
@@ -1072,6 +1114,7 @@
 2b77a42778f07dde	hashiru::cons_code	false
 2b7e4e1f12eb4581	saiban::order_pair	false
 2b82a0bdfc528003	kaaneru/erufu::linked_section	false
+2b98660c50a9ba8a	ukai::ownership_of	false
 2ba43df4b0dcce0f	suugaku/toukei::q3	false
 2bb06aea543222a9	toriyose/danpen::member_problems	false
 2bb37dd27b80a679	junni::postings_of	false
@@ -1115,6 +1158,7 @@
 2d3a6e040b6dcfcd	isshou/anaritikusu::tasks_model	false
 2d50804b6a3e5fa7	mokuroku::verb_contract_default	false
 2d5ebcb9b6a33064	mokuroku::untested_probe	false
+2d6806f9e55d7dbe	settei/control::admits	false
 2d86da4e00307639	chozou/kiibariu::put	false
 2db1d43046ce6537	shinchoku::defaults	false
 2db3accced3a40e4	bunsho::heading_text	false
@@ -1147,7 +1191,6 @@
 2f5eac0128d84c0c	gurafu::add_node	false
 2f6225138e933559	settei::knobs	false
 2f62a5c51f21f7c8	kakehashi/nikkusu::render	false
-2f6387c5bc9ac8e2	kakehashi/kirikae::lesson	false
 2f6f4da41b53bb5b	gitto::out_or	false
 2f8880a60b01149f	isshou/nisshi::example_events	false
 2f90588e39269b56	deeta::toml_section	true
@@ -1162,6 +1205,7 @@
 302bc7dc53d96e4a	kakehashi/nikkusu::module_function?	false
 304839d580ae8ba0	isshou/anaritikusu::check_names	false
 304d37748d2302d9	eigyou/bougyo::limits_posture	false
+306b1128c9666861	settei::start	false
 306caed092196b23	kaaneru::placed_at	false
 3074385bedccdc4c	junjo::lower_bound	true
 3092776ea36849a6	junjo::compare_lists	true
@@ -1198,6 +1242,7 @@
 320d5db3a56fbba9	isshou/anaritikusu::write_history	false
 320dcfe579d0ea07	eigyou/haibi::kernel_reach?	false
 322a48e7d447a338	kiwari::nullable?	false
+322b0a13ef90b843	settei/control::mismatch	false
 323abd69be2f262d	deeta::nix_has	true
 324327a585486b98	hashiru::path_bounds	false
 324923d552740f3e	chozou/kiibariu::upgrade_eager	false
@@ -1226,6 +1271,7 @@
 332c5ce06128bcfc	yomi::arrow_ahead?	false
 33308152b933fa9d	ran::choice	false
 3358700a9038d6e5	kaaneru/bpf::label_name	false
+335b7e825fa7195d	ukai::next_applied_gw	false
 336803b74fea0a23	hon::lead_and_sections	false
 337e0ef9ba7171bf	kuzushi::count_get	false
 3399d0cae6fd250d	hon::run_command	false
@@ -1237,7 +1283,6 @@
 33bdf6cf397b83b0	kiwari::pipe_spellings	false
 33c417d6c4731088	hashiru::times8	false
 33c555704768abe3	ronri::nor	true
-33daf7380d974b94	kakehashi/kirikae::phase	false
 33e0ba9f0ad7208e	ukai::parse_netstat	false
 33e7fd549bdff9e3	shinsuu::pad_digits	false
 33ef30b6e1c83bf7	heni::run_all	false
@@ -1266,9 +1311,10 @@
 349e82380e1d0034	jisho::get_any	true
 34a0746a6c7723f4	genan::refusals_of	false
 34b0903dff557839	shinsatsu::aws_login	false
-34d0856525d69b95	ukai::plan	false
+34bd0e89a0fb5b87	settei/control::gate_fault	false
 34dbb095b6f23b55	okite::law_full_path_reaches_every_depth	false
 34dc459502109e43	kueri::render_agg	false
+34dcb7999d63441a	settei/control::install_fault	false
 34e7e69ae752d3c5	seimei::cell_at	false
 34f4f2aceb5539f0	ukai::parse_public_ip	false
 34f5be78e4d6af97	yomi::sequence	false
@@ -1306,6 +1352,7 @@
 36330d193ff18890	hashiru::binders	false
 364703446c0cc06c	ukai::held_after	false
 3647b12abd7340bd	deeta::xml_add_text	true
+364a7d2cb11f0cc2	settei/gate::rust_env	false
 36521eba98010d75	settei::group_schema	false
 366cecd4ca07d7bc	chozou/teeburu::kv_findings	false
 366f364868a6d32a	suugaku/kumiawase::tetrahedral	false
@@ -1328,7 +1375,6 @@
 36de5f5d7f067b56	eigyou/haibi::cache_values	false
 36f0c2f1405e7013	hashiru::gen	false
 36f1a6156ea24e61	tesuto::spy	false
-36f1bc30c4def387	ukai::main	false
 36f4d626d863885c	toriyose/outou::plural_of	false
 36f55bc87d65be7e	kakehashi/tehai::fields	false
 36fa5f7bacbbe2e1	toriyose/outou::default_value_text	false
@@ -1339,6 +1385,7 @@
 372e61f0ea40c1fd	kakehashi/souji::frame	false
 37373894f994d389	ongaku::diminished_seventh	false
 3738eb9c118854d3	okite::law_equal_reflexive	false
+374764a7880ae063	kakehashi/kirikae::finding	false
 375562726bc7cd21	suugaku/gyouretsu::vdistance	false
 376295f025f953a1	ongaku::scale_triad	false
 3780f48ec50f80d4	kansuu::on	true
@@ -1346,6 +1393,7 @@
 37a1e3b2e5b76c1d	kueri::lit	false
 37ad71d621e4a136	kaaneru/bpf::ctx_pointer	false
 37af51184167272c	eigyou/kyuuji::allowed	false
+37b0d7cccb6f715d	chozou/sutoriimu::subject_token	false
 37bc8cae0686c92c	mitoshi/rogu::vector_endpoint	false
 37deb63e42c9d311	deeta::nix_if	true
 37df9038dabccdda	saiban/sodan_transport::consult	false
@@ -1363,13 +1411,15 @@
 38558029702fd126	kueri::lower	false
 38701d24d4ab01fd	kuzushi/front::recursive_defs	false
 3884f37376be1562	shisutemu::terminal?	false
-388b350b424e3780	kakehashi/kirikae::follow	false
+3899193f4340bdde	settei/live::under?	false
 389931cbb6230c4f	toride::parse_ip_neigh	false
 389a7c73da1087f9	kakehashi/nikkusu::kids	false
 38aa531532d731f6	yomi::call_args	false
 38bcc27cde3b9a60	tesuto::matrix_rows	false
+38cf49e083f62b01	sodan/bedrock::converse_stream	false
 38d26165f79c5840	shomei::merkle_path	false
 38d609d7357a9994	kakehashi/kirikae::tell	false
+38d885c3c38d3235	settei/live::secret?	false
 38edf09973034dd1	kueri::add	false
 3900eba2d612588d	seikika::same?	false
 390eb5a667ebbd0e	kueri::render_lit	false
@@ -1428,6 +1478,7 @@
 3b1988e7f02de48a	kueri::stage_output	false
 3b39e0a10e6c866f	eigyou/kyuuji::supervised_child	false
 3b477e88320a559f	deeta::nix_brace	true
+3b543350e1a0afaf	settei/gate::file_findings	false
 3b5ffd9a278d5f34	deeta::nix_expr	true
 3b603b0356b9273a	shinsuu::is_palindrome_number	false
 3b612de1fb3466c5	gamen::tree	false
@@ -1441,10 +1492,12 @@
 3bd1aa625366ca1f	utsushi::person	false
 3bd73f7de59a0c40	kaaneru::entry_offset_of	false
 3bf1556fd6c7c252	kousei::int_in	true
+3bf931b1c9d99c8a	ukai::owned_route	false
 3c067a3d6ebcb09c	ronri::take_until	true
 3c06e9eb6396cfbe	mokuroku::render_markdown	false
 3c1002bce89646fd	mitoshi/keisoku::apply_to	false
 3c1129e824ab6f35	shinsuu::digits36	false
+3c1b5ecdbf66b72d	settei/live::effects_fixture	false
 3c20538f677922f3	kaaneru/bpf::ctx_ready	false
 3c3404af815d3a0f	kousei::targets?	true
 3c447dc518edfda4	kakehashi/nikkusu::under?	false
@@ -1460,7 +1513,9 @@
 3ca754af8d8cd72f	toriyose/outou::parse	false
 3cb3784622f534f6	retsu::filter_where	true
 3cbdce7818f5c404	toriyose/danpen::root_fields	false
+3ccfee9287a20953	settei/control::receipt_event	false
 3cd3835fe554196c	yomi::spliced	false
+3cd55285a93c4369	settei/live::rule	false
 3cd8dec9337be9ca	toriyose/outou::view_enum_values	false
 3cd9714ed665ab4b	koubou/kakou::wire_refusals	false
 3ced07e64fed3ad9	junjo::lower_bound_from	true
@@ -1481,6 +1536,7 @@
 3d7212725df6ffa2	gitto::fetch	false
 3d74cd4350372706	hadome::keys_of	false
 3d84fb419e5ad97d	hashiru::path_programs	false
+3d890a5749a924a9	settei/control::key_verifier	false
 3d9085310c4636c2	hashiru::call_bare	false
 3d9476921687a286	kyohi::host_handle	true
 3da1a8af31f4027f	koubou/zumen::title_rows	false
@@ -1527,6 +1583,7 @@
 3f4341e4663a2b6d	toriyose/kyasshu::blank	false
 3f48be407ca9c58d	toride::assemble	false
 3f4a1d2c3d8c3fa9	isshou/nisshi::open	false
+3f4ca2929387e465	sodan/bedrock::read_stream	false
 3f5cd7b0df76cf40	hashiru::rest_arities	false
 3f64a3e5b7c5f220	hashiru::lend_natively	false
 3f65f4ad75b5f0d6	toriyose/danpen::byte_length	false
@@ -1595,9 +1652,11 @@
 4223be7eb35a5c84	gurafu::remove_node	false
 4225beb19c315eb7	settei::reads	false
 423ae81e1a3d6fe9	kyohi::value	true
+4247e018f3da3c80	ukai::live_start	false
 4248d5222d3bbc04	kakehashi/kirikae::fast_forwardable?	false
 425ed6fc2b3c0ef9	kuzushi/front::front	false
 426575938d15c38c	kaaneru/erufu::info_of	false
+4289098d0da33e59	settei/control::gates	false
 429b4a150e3c1b9e	kodou::part_body	false
 42a7e0a57379570b	kuzushi::ir_refusal	false
 42b8378d1bdaf047	yomi::doc_at	false
@@ -1644,6 +1703,7 @@
 43ef327742d8d767	suugaku/ryouiki::prim_box	false
 4403e45ab318b59d	touroku::sui_workflow	false
 440d271d66129c01	deeta::yaml_inline	true
+4410eb19b3f3f437	seikai/flows/rejection::to_json	false
 44146a2d2f926e87	kaaneru/bpf::load_abs	false
 4419b5a1c4a29b4c	ibuki::written	false
 44250ead3a2a76b6	gamen::open_tag	false
@@ -1680,6 +1740,7 @@
 45b1651704ef400b	eigyou/shihyou::dashboard	false
 45c3385abb02161f	toriyose/outou::root_or	false
 45caf8f68e8aefac	eigyou/kyuuji::content_type_of	false
+45d2cd8edb496907	seikai/flows/rejection::word_of	false
 45da82f29bd0fdc8	ukai::outcome_label	false
 4608d920c9d412cd	toride::object?	false
 4613e0e77af85127	gamen::padded	false
@@ -1687,6 +1748,7 @@
 463885aa6cc40e24	toriyose/danpen::default_value	false
 4646d92cae83fc71	ronri::every	true
 46478e91f3a04e31	angou::order_from	false
+464b63002af55d6c	settei/live::class_of	false
 46526d7e16146ba9	koubou/zumen::arc	false
 4659f6b80053bf87	kakehashi/hyouka::installable	false
 465ba2a7c4cf0806	maakuappu::escape	false
@@ -1694,6 +1756,7 @@
 46660ac8657dee10	kiwari::refused	false
 46691c51fd676a9a	deeta::hex4	true
 46769c8ea65dfbff	koubou/kikagaku::perimeter	false
+467f4be20d543ed9	settei/control::declaration	false
 46805283de6892ae	kiwari::closer	false
 4683cb6ce24778a5	koubou/kikagaku::ccw_polygon	false
 468a7f0f82861471	todokede/kinko::teams_refusals	false
@@ -1716,17 +1779,21 @@
 47097fe81fbd3ac2	ronri::partition_by	true
 47242d872b4e5052	kakeibo/store::outcome_insert	false
 472906a1763e081a	seikika::kind	false
+4739d79e4adc3a6c	settei/control::admitted	false
 473b889ba5d656c7	isshou/anaritikusu::flows_of_key	false
 474d3ea30f900218	eigyou/haibi::files_self	false
 47527248da58f1de	yomi::list_literal	false
 4766f835ccc94bab	moji::strip_prefix	true
 4770e7fe5a23391b	heni::bluefile_at_or_above	false
+477cda69e97fbffc	kakehashi/kirikae::lesson	false
 47869452b138e651	suugaku/kumiawase::partitions_with_max	false
 47872bb514f92a6f	eigyou/haibi::defaults	false
 47a188b2ea13ee58	shisutemu::short_rev	false
 47af976967628559	toriyose/kyasshu::persisted_body	false
 47b319e5398e28c7	todokede/empresa::site	false
 47b683d4dae310f3	kaaneru/bpf::refusal_of	false
+47b8487febc5f0fd	ukai::retract_cases	false
+47be8e86ad0b2994	seikai/flows/sibling::sibling_exists?	false
 47d7a3c0cc86cdf5	junjo::compare_values	true
 47e467a17e8cb086	seikika::encode_record	false
 47e751c192008061	hon::pins_of	false
@@ -1762,8 +1829,10 @@
 497a66de524757cb	ibuki::base_update	false
 497c84b8447c0797	todokede/jitaku::name_text	false
 49a4e5da494781a2	koubou/kakou::flange_run	false
+49a5b9b879e2d5c8	ukai::owning	false
 49a833ffec38cd9c	eigyou/tajuu::code_of	false
 49c38cb2347e8f5a	deeta::nix_binary	true
+49cf0a6bf251ccb8	settei/live::keyed_text	false
 49d3bb6f0745a1c5	kuzushi::rc_rhs	false
 49dbbec54c08d10c	toriyose/danpen::commas	false
 49f2440237fe6341	kiwari::opens_with?	false
@@ -1810,6 +1879,7 @@
 4bfae0fbd166bfaf	kaaneru::refused_data	false
 4c01906492f91d83	moji::repeated	true
 4c22b7a1dbc6d4a7	eigyou/tsuushin::join	false
+4c2653f36f3d1b8f	settei/control::build	false
 4c27190cc515c25b	kaaneru/bpf::fp_at	false
 4c279075056172ef	gaisou::pair_key	false
 4c450fd261a8fe31	toriyose/danpen::number_at	false
@@ -1861,6 +1931,9 @@
 4df69330aa288048	bunsho::html_open	false
 4e01f392a936ae88	shinchoku::trailing_since	false
 4e21a1dfbf42d1d1	mokuroku::row_problems	false
+4e22ce0c4320134c	settei/gate::findings	false
+4e2b046578f4e67e	settei/live::order	false
+4e341c36e1dadf54	settei/live::within_band?	false
 4e3c6972ab322c38	shinchoku::split_target	false
 4e4ac5cc397a3f53	mokuroku::locked_reach	false
 4e52d06b4da54251	eigyou/haibi::resources_of	false
@@ -1935,8 +2008,10 @@
 513a17d04ed80308	eigyou/kyuuji::serve_metered	false
 51437e36e9446cf6	toriyose/kyasshu::touched	false
 5146a9cfd3ee101d	isshou/anaritikusu::check_unique	false
+514aff53ee1640f6	settei/gate::files_under	false
 515c908a03b62082	shomei::chain_at	false
 515f079f386592ef	shuusei::put	false
+516de3cb7a365a80	settei/gate::source_file	false
 5175a7ec4fc2972a	kaaneru/bpf::typed	false
 5185b669f7186636	kaaneru/bpf::size_of_keys	false
 518be78d2c09caf7	kodou::publish	false
@@ -1958,6 +2033,7 @@
 5233c4d4ef0305a6	koubou/kakou::tray	false
 523cd67d0f98aee2	kiwari::py_re	false
 523db980e856d403	fuuin::generate	false
+525a09e9fb111602	settei/control::acted	false
 5271558f44924613	isshou/nisshi::example_event	false
 5272011d59e63979	chozou/teeburu::latest	false
 527481b3fbf48dd7	kiwari::node_name	false
@@ -1992,6 +2068,7 @@
 536dae79f8dc177e	kuzushi::norm	false
 5371b25671bc3859	ukai::remembered	false
 53756da769d53b47	moji::after_cut	true
+537c27547529ff67	settei/control::tiny	false
 53892d94967ab709	kaaneru/erufu::refused_unlinked	false
 538e177598ff78ea	bunsho::table_at?	false
 53a26262180f6a3a	angou::rail_order	false
@@ -2048,6 +2125,7 @@
 5588c3d496b43542	mokuroku::finds_cycle	false
 55890a1eb974e9f6	kaaneru/bpf::line_strings	false
 558b7f9714e6dce3	ukai::lost_of	false
+55a1932435f99dce	sodan/bedrock::read_assumed	false
 55a81510a266ef90	gitto::changed_generated	false
 55c27bb6167bce3b	kiwari::word_node	false
 55c437f725e78e8f	kakehashi/kirikae::state_file	false
@@ -2077,6 +2155,7 @@
 56c9ffebd2876716	isshou/raifusaikuru::pb_clause	false
 56ceda3f1c6a9577	isshou/raifusaikuru::admit	false
 56dcfdf04dad6bee	chokkan::question_problems	false
+56de82a6b73f22ee	settei/live::logged	false
 56df62ee4ad09db8	shinsatsu::incomplete	false
 5706dbf36bb96615	toriyose/danpen::schema_named	false
 57083ea484901788	kuzushi/front::nonneg_params	false
@@ -2111,13 +2190,14 @@
 57bcb4406de66415	kakehashi/tehai::parse_load	false
 57c5cde1e067fe22	kaaneru/bpf::compiled_source	false
 57ccfe5f90ebee03	yomi::lower_branching	false
+57d0da4e59f99ef1	seikai/flows/memo::to_json	false
 57d16d4d39a65275	okite::law_membership_is_equality	false
 57d8772d38315e4e	kaaneru/bpf::packet_int	false
 57db8f861bf97d8f	mokuroku::finds_meaning	false
+57f2b62797212787	sodan/socket::refused	false
 57fd21a3bb0ae394	toriyose/danpen::documents_named	false
 58154f9edb1fe0d3	kueri::row_values	false
 581af59392fc84a2	mitoshi/tsuiseki::emit	false
-5822c78ab8417750	kakehashi/kirikae::gitops_verdict	false
 582a2187d2b05822	genan::to_openapi	false
 582b2df4ba73e0a3	shomei::chain_verify	false
 583c889cda5968e2	deeta::get_number	true
@@ -2140,6 +2220,7 @@
 5947a989f423fe2f	moji::fill_to	true
 59539baa2c97bd7e	isshou/nisshi::control_verdict	false
 595486bb01e0a098	bunsho::punct?	false
+595916a190860b12	settei::reload_rules	false
 5959d914fdd12ffd	eigyou/kyuuji::cors_table	false
 596b4aaa0e123b99	mokuroku::pkg_optional	false
 59786badc9244016	sodan/bedrock::credentials	false
@@ -2149,11 +2230,13 @@
 59cfe910d482f4b9	yomi::case_lowered	false
 59f37e36e4cb58c5	todokede/jitaku::with	false
 59f4f5ca5b0e29bb	isshou/raifusaikuru::pb_edge	false
+59f733bc3b22519c	ukai::retract_plan	false
 5a0ced75dbf066c7	eigyou/tsuushin::recorder	false
 5a15aee93011221e	toriyose/danpen::utf16_escape	false
 5a22569587a0e869	shomei::merkle_climb_by	false
 5a2830219aa70ba6	kuzushi::ir_live	false
 5a29456210037624	kodou::immunity_add	false
+5a294d9a8fd97f8a	settei/control::proposed	false
 5a296ea44d3a4800	kueri::duckdb	false
 5a31ac427b1885f3	okite::chain_rule_holds	false
 5a35cae2c02bbf22	isshou/anaritikusu::example_event	false
@@ -2199,7 +2282,6 @@
 5bdd422b44391b86	toriyose/kyasshu::settle	false
 5bdf6e4b4cd21003	eigyou/kyuuji::metered	false
 5bf0557e318c4dc2	koubou/rittai::rot_axis	false
-5bfeebc39b5ae42a	kakehashi/kirikae::switch_skip	false
 5c06f436a3bb8c5d	kakehashi/kirikae::settle	false
 5c0f1fc5c929f75e	toriyose/kyasshu::entity_keys	false
 5c2d36d54f62cf5a	koubou/rittai::face_normal	false
@@ -2265,6 +2347,7 @@
 5e96dc2f12e36d7d	shomei::block_words	false
 5e9b6e3700ca46d9	kiwari::block	false
 5ebaf8ab7384d1d8	isshou/nisshi::el_pair?	false
+5ebdd99773a9235c	sodan/socket::blind	false
 5ebfeef27e185cc8	bunsho::same_list?	false
 5ec4a2abfbfb274c	kueri::double	false
 5ed107b31120aa76	hon::project_at	false
@@ -2273,6 +2356,7 @@
 5ee6a63717446eff	kaaneru/bpf::gen_if	false
 5ef54ff81f62d9ab	seimei::life_cell	false
 5f112fa76ea83e1f	saiban/core::verdict_row?	false
+5f1720f9044f69fd	sodan/bedrock::sts_query	false
 5f1c248f5634f359	mitoshi/rogu::rank	false
 5f21118db15106ab	touroku::entry_refusals	false
 5f29d857e5c75e9a	kakehashi/souji::perform	false
@@ -2296,14 +2380,18 @@
 5fe3e216150d09ef	todokede/jitaku::mood_needs	false
 6002d0794fb65057	toriyose/outou::output_kind?	false
 60043994dce8d15c	yomi::ensure_clause	false
+600aa7e9773d0174	settei/control::killed_by_config?	false
 6014bbb478b4bc65	koubou/zumen::svg_arc	false
 6023e8469d1a8597	todokede/kinko::accepted	false
 602e13d102958405	ibuki::atom_named	false
 603b6e9d82ee9d5b	yomi::words_from	false
+603dfa8d54c05932	seikai/flows/rejection::pre_strip_instructions	false
 604cae31a0d9a20e	shuusei::merge	false
 604fde86c0813de5	hashiru::put_text	false
+6054842824949e5b	settei/gate::rust_parse	false
 605b6783368cfa53	mokuroku::row_forms	false
 60630b4a3e866150	deeta::nix_uri_char?	true
+60672f73832919ba	settei/live::refuse	false
 6075fd0462364d08	ukai::corp_of	false
 607a589853f1621f	kueri::gt	false
 607e139748d13273	seikai::ratchet_row	false
@@ -2327,6 +2415,7 @@
 611d092720891b78	umu::expect	true
 61203ac83f733a50	shinsuu::bits_not	false
 6122524856d3c4b0	suugaku/kumiawase::pascal_row	false
+6138685c93080cbd	settei/control::receipt_problems	false
 613a87cb9f3e1a39	hashiru::live_or	false
 614d83fb39919ce7	settei::strays	false
 615a5a7029a23eba	kueri::q_if	false
@@ -2358,6 +2447,7 @@
 62701d4e9336d10f	ongaku::fifth_up	false
 627744373c6be544	kakehashi/kijun::spec_names	false
 6285db68046a0efd	mokuroku::html_code_line	false
+628ccb9aed926590	settei/gate::scratch	false
 628f439343af1de5	koubou/kakou::section	false
 629730bd59bb1c18	kaaneru::prog_load_layout	false
 629fb8b39824f332	toride::read_service	false
@@ -2378,7 +2468,6 @@
 632706f19289a67f	kakehashi/kijun::waived?	false
 632b7eb8ea3fc693	yomi::infix	false
 63377e3a124a31ad	kaaneru/bpf::fresh_btf	false
-6338484a16f9d02d	kakehashi/kirikae::closing	false
 633dd70159e6b177	kueri::desc	false
 634660c6ee124a1c	suugaku/kinji::finite?	false
 636ff282b0d313bc	kakehashi/hyouka::work_step	false
@@ -2429,6 +2518,7 @@
 652d9a9576b1996d	shuusei::deep_merge	false
 6540ff60f61fca1e	kakehashi/kijun::tier_of	false
 6546d13c39c17438	shinchoku::active_phase?	false
+65522823b82e74a6	settei/live::probe_text	false
 656ee2d667241348	hizuke::day_of_week	false
 6571b31c26c81c12	deeta::toml	true
 659dd6da89d811c5	mitoshi/tsuiseki::opened	false
@@ -2454,9 +2544,9 @@
 667bd6a4831d6827	koubou/zumen::polyline	false
 668303c6f639683c	isshou/raifusaikuru::example_base	false
 66b1193f6edee6a9	hashiru::save_envp	false
-66db7a6fae3d7e81	kakehashi/kirikae::after_wait	false
 66eae0095c96e6b4	kaaneru::attach	false
 66f0c69f81895863	kaaneru/bpf::packet_put	false
+66f2c6fe7fbbb8a3	settei/control::kensa_checks	false
 6702c653bda8c713	touroku::render	false
 67070830c98509a6	yomi::record_form	false
 67247aaadbfbcba2	todokede/empresa::org_refusals	false
@@ -2530,6 +2620,7 @@
 69c2ce83082d86d1	khipu::skip_ws	false
 69c3e4881b8f1e1b	deeta::ryu_text	true
 69ca1e8723cb116f	kaaneru/erufu::types_with_section	false
+69f76c839a0d6203	sodan/bedrock::converse_usage	false
 69f78485723b16d5	shomei::merkle_leaf	false
 69fa53605b420424	yomi::call_at	false
 69fc282ec437413b	kakehashi/kirikae::fast_forward	false
@@ -2591,6 +2682,8 @@
 6c39b7f488e95e35	toriyose/outou::validate	false
 6c3bc4d294ef4178	toriyose/danpen::curly	false
 6c492e3685341d9e	hikisuu::command_names	false
+6c585bd01a800aa3	settei/gate::applies	false
+6c61175ddb658a03	settei/gate::fleet	false
 6c7225b80fabb20d	ugoki::elapsed	false
 6c7af3e161d1bd47	hon::yaml_unquote	false
 6c7bcf324a41f145	gitto::change_of	false
@@ -2611,7 +2704,6 @@
 6d54f7f03eacb111	isshou/nisshi::read	false
 6d5bd0fabd8b11a2	kaaneru/bpf::signed_div	false
 6d5beaca91913cb8	deeta::nix_apply	true
-6d628b7b01406588	ukai::run	false
 6d6cf83f4d228d4e	hashiru::native_lent	false
 6d8aed01612beb9d	kaaneru::load	false
 6da123a3e5671f02	gamen::focusable?	false
@@ -2632,6 +2724,7 @@
 6e4ff51d3b0b16f5	kaaneru/bpf::gen_bit_and	false
 6e5fca8a5d60ec04	seikika::field_value	false
 6e63ba63a912da2c	deeta::json_text	true
+6e650bd4f238b19e	sodan/socket::call	false
 6e723aeabba55760	junjo::bound_from	true
 6e7a3707f8fe0b0f	mitoshi/rogu::ship	false
 6e85c162605fac69	suugaku/gyouretsu::cofactor_sign	false
@@ -2657,10 +2750,12 @@
 6f845dd9f5a8ac91	mokuroku::vocab_by_verb	false
 6f85283b825b0046	bunsho::walk	false
 6f8ba8a1495799cb	kakeibo::docs_of	false
+6f8e455cd1b8e181	settei/live::vector_schema	false
 6f8edd11363ebc63	koubou/kakou::hole_refusals	false
 6f9c30ed3a3217e2	settei::frame_fixture	false
 6fa1c989f5cb31f8	todokede/jitaku::record_check	false
 6fa9775187e3af3d	isshou/raifusaikuru::on	false
+6fae08ff5b5fe623	settei/gate::read_text	false
 6fb3634f836e2558	yomi::tried_statement	false
 6fc95702999854cc	hashiru::env_programs	false
 6fd83a585611fb7e	kiwari::pruned	false
@@ -2668,10 +2763,13 @@
 6fef5d2c47789706	suugaku/kinji::final	false
 6fef8ad9aa77f26e	utsushi::out_root	false
 6ffb2454cf0dbb95	kaaneru/bpf::with_map	false
+700026fa2b9718ee	seikai/flows/reconciliation::reconcile	false
 700105d1694324eb	suugaku/kinji::bisect_tick	false
 700435880996cb55	eigyou/tajuu::after_recv	false
+700664d15d952224	settei::switch_model	false
 701d7df53551f590	bunsho::html_end?	false
 70225dc227543ac9	yomi::rescue_clauses	false
+704c4dc05d506d05	seikai/flows/exemplar::by_size_desc	false
 704d4552a81f6cab	suugaku/kinji::rk4	false
 705b41d0e8e82d5e	bunsho::can_close?	false
 70612064e8aaadcf	sodan::listed	false
@@ -2719,20 +2817,24 @@
 71ce4f36cd3d2bd0	eigyou/heddaa::resize	false
 71d8c65682694121	ukai::next_peers	false
 71dae46c96b1e0c9	eigyou/haibi::persistence_schema	false
+71e5790bf0e5e875	settei/control::message	false
 71f202005a6f9451	toriyose/outou::query_only?	false
 71fce198a793cbbb	todokede/jitaku::flat	false
 71fd821a8fb6f36b	yomi::case_form	false
+71fe35272682e86b	settei/gate::finding	false
 720584d4f45ca4f1	kueri::script_rows	false
 720b7446a2cc06c9	kaaneru/bpf::sub_recorded	false
 720c4c823f1b4e20	isshou/raifusaikuru::pb_permit_terms	false
 721448da8e9e1cb4	kaaneru::with_program_btf	false
 72284024950bb638	kaaneru/bpf::helper_loop	false
+7234db4aa1360bfa	seikai/flows/rejection::from_json	false
 723ef48146fd0ef4	mokuroku::ut_package	false
 724b8aa6efa0c176	junjo::top_n	true
 727834fab510ab73	isshou/raifusaikuru::permit_spec_for	false
 7281e277b4db409d	ran::random_walk	false
 728a2f1d1fd25bdb	kuzushi::last_uses	false
 7294b7e9e4e607b4	toriyose/danpen::fragment	false
+72b66b2b2c374a2b	settei/control::tier_fits?	false
 72b8d9c880b54457	toriyose/danpen::digits_end	false
 72ca5669cde55f34	todokede/kinko::terraform	false
 72d652da5183b1dd	angou::is_deficient	false
@@ -2742,9 +2844,12 @@
 7311eab839a5fd04	touroku::flakehub_visibility	false
 7319c84113d27d0d	suugaku/kumiawase::compositions_total	false
 731b85c6cc8cc3a6	chozou/sutoriimu::ensure_stream	false
+7334cdc4234bb027	seikai/flows/sibling::cascade_position_for	false
 73427f91fed6eba2	eigyou/heddaa::continuation	false
 7342b914b78b5793	kaaneru/bpf::map_value_ref	false
 7349d5d163dcf149	hon::heading_level	false
+7354b94ccd5d7357	settei/live::prepare	false
+735d65296e0ae673	ukai::held_back	false
 735ee6a186c9d906	toriyose/outou::braced_lines	false
 73659fe18312418d	suugaku/ryouiki::prim	false
 736df268d6c11aaf	hannou::faults	false
@@ -2753,6 +2858,7 @@
 737d6e063bade143	yomi::patterned	false
 7394978188db2c56	bunsho::target_text	false
 73a0e9a45614769a	hadome::judge	false
+73b087e9216ec0f5	settei/live::prepared_steps	false
 73b2c9bd2de8e937	todokede/kinko::grant_block	false
 73b33814404c477c	toriyose/outou::value_from_ast	false
 73bc4f1dc7501da3	kakehashi/kijun::finding	false
@@ -2764,6 +2870,7 @@
 73faafef22e41dad	chozou/sutoriimu::work	false
 7400771ca7ad6138	yomi::unioned	false
 741bc86b41181897	kakehashi/nikkusu::sample	false
+741dd8272a665085	seikai/flows/memo::hit	false
 7420d1dc282dbc87	deeta::nix_peek	true
 7428bd77e5536ff7	kiwari::highlights	false
 743c250a7d1dc924	yomi::string_from	false
@@ -2810,13 +2917,17 @@
 75f776622f494b03	ongaku::wrap_index	false
 76171997b4fc355b	chozou/kiibariu::field_types	false
 761d327d501ed679	kaaneru/bpf::map_add	false
+761e5eb3ed45e9ad	sodan/socket::outcome_of	false
 7637a7040a7111b0	suugaku/tokumei::laplace	false
+763ae9c2c5bf99ec	settei/live::options_of	false
 76530858fd535f53	bunsho::quote_content	false
 7665d9f636268d02	deeta::nix_path	true
+766b3336135fe92a	seikai/flows/memo::word_of	false
 7679c5b067e7c2c7	eigyou/tajuu::decode	false
 767a61a7356dd013	settei::defaults	false
 76829e051c3c58e3	yomi::quotings	false
 76882ec9b37a1eee	junjo::bottom_n	true
+76a1cef9b5d65854	sodan/bedrock::converse	false
 76a3ecdcfac39b21	isshou/anaritikusu::task_evidence_rel	false
 76a5801e40370e13	kueri::posture_of	false
 76b32f3afe4b3a4c	shinchoku::failed?	false
@@ -2840,12 +2951,15 @@
 777fad569ee25b9a	chozou/sutoriimu::answer	false
 77ae8984645e21b9	koubou/kakou::nest_count	false
 77b2532bd3eac346	kakehashi/kirikae::attr_for	false
+77b3c7bffc250cd3	kakehashi/kirikae::phase	false
 77c55fad08a64fee	kaaneru/bpf::entered_frame	false
 77dee06ced6c5510	tesuto::coverage_red?	false
 77eb1fa9f442462b	hashiru::concat_code	false
 77f59740ba4c478b	burauza::worker	false
 77fa1a19fe2d3181	sabi::derive_line	false
+780728f525242ca1	settei/control::surface_faults	false
 781284163a825868	kiwari::point_char	false
+781f5de6a97596d0	settei/live::component_of	false
 7834291e165189c2	toriyose/danpen::selection_problems	false
 78436a67ccd201f2	toriyose/danpen::field	false
 7844187eb05ac6d0	todokede/kinko::vault_block	false
@@ -2883,6 +2997,7 @@
 79b2014969111c2f	toriyose/outou::http_answer	false
 79b37f8935a99a08	isshou/raifusaikuru::pb_permit_logs	false
 79b612807024600a	kakehashi/kijun::platform_path?	false
+79c838b4d15c9cb4	kakehashi/kirikae::following	false
 79e498fa2c99c27c	todokede/jitaku::hand_over_table	false
 79f9a48870e82d55	isshou/anaritikusu::history_text	false
 7a0adcbd78a411c5	koubou/kakou::fits	false
@@ -2894,6 +3009,7 @@
 7a2290293a8f7133	burauza::place_seam	false
 7a30702ab63a20ca	kiwari::gbnf	false
 7a3618b4fd5cf691	suugaku/gyouretsu::submatrix	false
+7a3ecc7f8a09695a	settei/live::registered	false
 7a53f4075b6a4bdc	hon::address_refusals	false
 7a596eec151206b5	chozou/sutoriimu::nak	false
 7a59eb65a547c5a1	kansuu::iterate_while	true
@@ -2904,7 +3020,6 @@
 7a8d2a801af65401	shuugou::power_set_of	true
 7a9700a1a9ecf91b	toriyose/danpen::field_definition	false
 7a9df81a3c393c05	deeta::nix_expect	true
-7aaf9769f481f46b	ukai::config	false
 7acf1b75515df68d	todokede/kinko::main	false
 7adb6112e086ce76	jisho::from_entries	true
 7ae39bcd5778436c	kiwari::surface	false
@@ -2932,6 +3047,7 @@
 7b89de4d99866984	seimei::grid_step	false
 7b9469d8f753a36f	isshou/raifusaikuru::pred_fields	false
 7ba8c41190cc4826	todokede/empresa::flake?	false
+7bc0dded3df88c79	settei/gate::env_exempt	false
 7bc0e4627880faa5	yomi::expect	false
 7bcea1d7118ac17c	toride::routes_argv	false
 7bdeff827426831d	toriyose/outou::roots_sdl	false
@@ -2941,6 +3057,7 @@
 7bf559f85f038ddd	koubou/rittai::triangulate	false
 7bfad8fd3eb5264a	mokuroku::bare_signature	false
 7bfd49889d65c180	isshou/anaritikusu::chains_from	false
+7c03d9d3bf8a3ac5	ukai::destination?	false
 7c0a5071c1eeed51	retsu::insert	true
 7c13a70d2e77ffb5	todokede/jitaku::entry_id	false
 7c180df5e763c5db	gamen::branch	false
@@ -2965,6 +3082,7 @@
 7cbc3704f9b51927	shinsatsu::diagnose	false
 7cd0083e26560e1c	kueri::lj_model	false
 7cebfbbf9575eddd	kaaneru/btf::sized_type	false
+7d0d610542bc0a7e	settei/live::stepped	false
 7d1bd356443e2444	toriyose/outou::complete_raw	false
 7d536989c2e00708	toride::read_node	false
 7d56bbfc1e1b4b55	todokede/empresa::kind_whys	false
@@ -3016,9 +3134,11 @@
 7f326982844b77e7	yomi::param_values	false
 7f3a356708b132bc	kakehashi/hyouka::info_pairs	false
 7f3e16980199aadf	kakehashi/souji::nix_argv	false
+7f3f5935583ad496	seikai/flows/rejection::save	false
 7f54da0e218dac83	kaaneru/bpf::packet_view	false
 7f565483d4ad3764	shomei::ct_proof	false
 7f5b2586cb63216d	koubou/kakou::side_setback	false
+7f6227c60e0985cf	settei/control::vector_schema	false
 7f628b9b4597a4d4	todokede/jitaku::missing	false
 7f74572fd2c79c24	gamen::style_faults	false
 7f94d0ad1c2f273f	deeta::pretty_at	true
@@ -3035,7 +3155,6 @@
 7fe182eabf3e8c9b	isshou/raifusaikuru::pb_permits	false
 7ff2d09d4a38e8c9	isshou/anaritikusu::state_names	false
 7ff39470f6e0588c	kueri::rel	false
-7ff74c753e445e30	shisutemu::step	false
 7ff77671ff0a716f	suugaku/toukei::sum_of_squares	false
 800ef3b738fffbe6	deeta::find_bytes	true
 8018779d1d93d648	kaaneru/bpf::in_region?	false
@@ -3125,6 +3244,7 @@
 8376b96ea3ee5470	toriyose/danpen::separated_names	false
 8378462c300b0088	ibuki::floor_window	false
 838b14c0ad5b9337	kakehashi/kijun::script_body	false
+839bc82ec5febc77	settei/control::shown	false
 83a55f389ca4d179	kuzushi::reads_at	false
 83b6d26da6d93f73	kueri::raw	false
 83c02eba31fd5d55	isshou/anaritikusu::source_names	false
@@ -3138,6 +3258,8 @@
 8415c8991ba18029	gurafu::reachable	false
 8428c56a504573c8	hizuke::iso_week	false
 8435aabd69945a06	isshou/nisshi::names	false
+843732b9cb66a636	settei/gate::repos	false
+8440d15eaa67c221	settei/gate::any_of	false
 844328537a7c8706	todokede/jitaku::phone?	false
 84518e8d17365f40	deeta::json_array	true
 84654086e255a302	isshou/nisshi::line_text	false
@@ -3190,7 +3312,7 @@
 8661bb0291c27a70	eigyou/heddaa::decode_from	false
 8669e5769ebe0556	hon::without_title	false
 866c0f4796215f05	mokuroku::token_gaps	false
-8687c5d6a5989a8e	shisutemu::show_step	false
+866e436e41960b83	settei/live::case_problems	false
 868c7022f28b6433	kikaigo::base_of	false
 868cb333d3c9c644	settei::defaults_of	false
 869741830ba208a1	kakeibo::production_outcome_doc	false
@@ -3224,7 +3346,6 @@
 87b3bd1ee12dcc4c	koubou/zumen::zu_count	false
 87be9e89236f81d2	eigyou/kyuuji::upgrade	false
 87c4c12b2950749f	toriyose/kyasshu::policy	false
-87c7c1a538c76a3f	kakehashi/kirikae::switched	false
 87cb1c0ec6f3d82c	suugaku/toukei::percentile	false
 87d6a3998ad4642b	angou::rail_fence_decrypt	false
 87d791e02da97551	kuzushi::tailcalls_in	false
@@ -3253,6 +3374,7 @@
 88a01f675f10520f	shisutemu::color_default	false
 88bcd4c0e5bb690b	suugaku/toukei::geometric_mean	false
 88bd5768c6076cb8	ongaku::seventh_shapes	false
+88c7bf109500fd5f	ukai::refused_deletes	false
 88cdce8d8e6fb241	eigyou/shisei::layers	false
 88ce0f477ad3ba70	mitoshi/rogu::level_of	false
 88e4c52a01c2729b	koubou/zumen::line	false
@@ -3275,7 +3397,6 @@
 8986909436a31fb8	hizuke::format_iso	false
 8988b603dc59203c	ran::roll_sum	false
 899b1d1a7e1136d4	kodou::node	false
-899ba66af299d2a6	kakehashi/kirikae::answer	false
 89aaeb4349ae1e5c	mokuroku::unquoted	false
 89ae9788832457cc	eigyou/heddaa::evict	false
 89b2625a264d9b2c	kueri::q_min	false
@@ -3300,7 +3421,6 @@
 8a791f96d3727912	ongaku::mode_names	false
 8aa99427ee9aeaf7	touroku::world_whys	false
 8aaf4552545876da	kousei::reserved_marks	true
-8aaf9d3974b8a563	kakehashi/kirikae::judged	false
 8ad4517d02258847	koubou/rittai::onto_mitre	false
 8ad9351a75809a16	kaaneru/btf::ext_step	false
 8ae5eb728f3ecc8a	toride::entry_state	false
@@ -3313,6 +3433,7 @@
 8b413d32bc039a24	jisho::append_at	true
 8b43a4c841cc91a0	hizuke::iso_weeks_in_year	false
 8b460a17304bcf10	settei::explain_of	false
+8b4df41c3884aa1a	ukai::moved_deletes	false
 8b5815372949d627	koubou/kikagaku::vertex_centroid	false
 8b585f5f3735d69f	toriyose/kyasshu::types_with	false
 8b5bcc51cf402fb2	hikisuu::slot_label	false
@@ -3327,10 +3448,10 @@
 8bbb88862666579e	saishikou::flaky	false
 8bbcda295768bc1c	toriyose/danpen::rules_found	false
 8bbfa854730fb650	shinsatsu::url_like?	false
+8bd250a74a1897b1	settei/control::kensa_op	false
 8bd645674b38dbc4	gamen::answered	false
 8be06d9368b6a125	shinsuu::isbn10_ok_chars	false
 8bf48269863a8f66	seikika::encode_map	false
-8c03b600419af750	shisutemu::step_marks	false
 8c03e0e88f2e2f8f	toriyose/outou::object_from_ast	false
 8c1317c27e2e0188	kakehashi/kijun::timing_line	false
 8c1bc63fb7a60a6a	touroku::workflow	false
@@ -3344,8 +3465,11 @@
 8c7db39f10f791d9	deeta::nix_attr	true
 8c95d2d50c4161d8	okite::chain_covered	false
 8c975a0050aeed5a	eigyou/kyuuji::ranged	false
+8c981595235feaad	ukai::plan	false
+8c9a43b6f9f8add7	settei/live::hits?	false
 8c9ae4f67e02adfc	koubou/rittai::inverse	false
 8cb4e164f5727249	kiwari::js_string	false
+8cc3695e07d92794	kakehashi/kirikae::demo_lines	false
 8ccbc96a3c149c55	deeta::object_like?	true
 8ceced62e370b46d	kakehashi/kirikae::exit_status_of	false
 8cfa129783ada12a	kaaneru/bpf::gen_map_add	false
@@ -3375,6 +3499,7 @@
 8e20d57c36173c19	toriyose/danpen::named_value_problems	false
 8e26ecc820ebaac7	angou::alphabet	false
 8e289da2ed77696a	eigyou/tajuu::goaway_frame	false
+8e2e42d3ab11468b	settei/control::granted?	false
 8e3216cd5b321341	mokuroku::row_of	false
 8e322c1341656d65	ukai::capture	false
 8e386b314d33797a	kakehashi/tehai::sample	false
@@ -3383,11 +3508,13 @@
 8e597f54ebc0353f	gamen::props_of	false
 8e5e88d7dfc2b2dc	mitoshi/tsuiseki::closed	false
 8e5fbe474535e3d3	suugaku/gyouretsu::is_orthogonal	false
+8e62ac1ce62b4e23	settei/gate::waiver	false
 8e658111aa91d1ee	hashiru::envp_with	false
 8e6fbf0cc6f2b874	yomi::bodies	false
 8e6fece9e6c19a7b	utsushi::project	false
 8e7651f924c97ce0	tesuto::changes?	false
 8e78a0660d45a3e8	mitoshi/keisoku::attempt	false
+8e79eab91e966980	settei/live::probe_state	false
 8e8959bcfb47c3c3	suugaku/kinji::fit_line	false
 8e898bc8fbaa27dc	nezame::wake_name	false
 8e95ee3927b7ad18	kiwari::injection_nodes	false
@@ -3396,6 +3523,7 @@
 8edae77d2ffb0129	kaaneru/bpf::need_int	false
 8ef2eb70385eae30	kaaneru/bpf::slot_bytes	false
 8ef4e9a823e4bca2	chozou/kiibariu::read_upgrading	false
+8f00f17ae711d4e2	settei/control::nonempty?	false
 8f0c0f6671bdb5a2	kaaneru/bpf::helper_names	false
 8f24cbbbdcd0d6fe	todokede/jitaku::project	false
 8f26bf3b28d45097	toriyose/danpen::add_definition	false
@@ -3432,6 +3560,7 @@
 900ef24ee1f30f6f	isshou/raifusaikuru::conjuncts	false
 90108a891d195de8	mitoshi/keisoku::measure	false
 9015a8ddd216d4ae	isshou/nisshi::break_canon	false
+901bce05b522c5b1	shisutemu::step	false
 901bcea92fbe487b	keiyu::run_via	false
 9038195b9d7c3db2	shinchoku::latest	false
 903fccba888c3c1a	toriyose/danpen::extends_something?	false
@@ -3483,6 +3612,7 @@
 918a3ff8ddc7ef94	todokede/motenashi::restored	false
 919476b75569d970	deeta::drop_zeros	true
 9195d81b93a72d84	kuzushi::lent	false
+9197e06b6474f3ac	settei/live::probe	false
 919f895a12350d75	kaaneru::netfilter_hook	false
 91a77e5ba8c3d6cc	yomi::each_param	false
 91bc016ff82c8ccc	ukai::table_from	false
@@ -3499,8 +3629,10 @@
 924747d0188386e5	toriyose/danpen::by_name	false
 9247597c1dfda224	settei::settled	false
 924c2b78f1c45f27	kaaneru::fields_bound	false
+925152af9b0127a7	settei/live::plan_problems	false
 925d062eae225893	settei::stopped	false
 926fbe143d790dd5	isshou/anaritikusu::binding	false
+927569942267ea60	settei/control::negated_in	false
 9284f9722cb42e84	eigyou/heddaa::huffman_size	false
 929795ea423e3eb9	retsu::remove_at	true
 92988d948b403582	isshou/nisshi::absorb_bad	false
@@ -3537,6 +3669,7 @@
 938e19ac3caf2219	khipu::uchar	false
 938fc4f7fdd5b9a4	eigyou/shisei::schema	false
 939ef2c86241076d	ukai::parse_dscacheutil	false
+93a62f40b7530420	settei/control::action_of	false
 93ad71c9c85b1724	deeta::flow_space	true
 93bd3bfc64606757	toriyose/outou::execute	false
 93bdec9b863fb107	ugoki::rotation?	false
@@ -3544,6 +3677,7 @@
 93c6bbee19a350e7	ronri::indexes_where	true
 93db54808de8d77a	yomi::reading	false
 93de2d8bdbc977e9	okite::law_split_keeps_every_field	false
+93e386156cac493a	ukai::record_gateway_of	false
 93eab9b9f0509cb4	todokede/jitaku::field_why	false
 93fd22a1aa55fa82	mokuroku::package_text	false
 940117694a26c9b4	deeta::refuse_document	true
@@ -3577,11 +3711,13 @@
 9530c74d0ef02415	eigyou/haibi::kernel_mount_rows	false
 9543801fa7b59d4d	toriyose/kyasshu::normalize	false
 9546f24af734bcb3	suugaku/gyouretsu::solve2x2	false
+9550bffb0abde387	settei/live::held_transaction	false
 955f16f6cfb3d5fc	deeta::explicit_document	true
 9566ec4612804d68	seimei::seed_row	false
 9577d58b15054ba2	suugaku/toukei::harmonic_mean	false
 957f439ae55a7415	kaaneru/erufu::slot_after_drop	false
 95871c8b5c51df9e	henkan::head_of	false
+958841a920b1b203	seikai/flows/exemplar::context_lines	false
 958d2eb67684b6ed	eigyou/heddaa::insert	false
 959991ae47abb1c7	bunsho::start_of	false
 95bcb03b9ba5cf33	hashiru::heap_start	false
@@ -3601,6 +3737,7 @@
 96558e58ff55367f	gitto::fail	false
 9657edd8abc4d919	jisho::push_at	true
 9658d54ac16139e3	koubou/rittai::extrude_wall_faces	false
+9662d74f78057852	settei::live_on?	false
 967525bf7b776ec0	bunsho::render	false
 96798c10bf927c22	kuzushi::names_of	false
 9679f5c77e7966f7	yomi::return_form	false
@@ -3609,6 +3746,7 @@
 968c51ba00822df7	toride::outcome_label	false
 969afbbf98403508	toriyose/outou::args_text	false
 96a7cecd4b4b1f8b	shinchoku::progress_paths	false
+96c0e5815487ea12	seikai/flows/rejection::seed_table	false
 96c8d1591d83892e	kaaneru/bpf::map_btf	false
 96d6c67a2e01fd4e	ongaku::note_to_hz	false
 96de75100ce6debf	chozou/teeburu::change	false
@@ -3631,6 +3769,7 @@
 9786773a05ae86be	isshou/nisshi::refusal_shape?	false
 979ea1618364bf71	kaaneru/bpf::join_types	false
 97b29d17f7781eee	mokuroku::catalog_def_count	false
+97b34f8ffc5ead76	settei/live::log_problems	false
 97b41244f01050ae	retsu::all_but_last	true
 97bbe30e855bd8c7	todokede/jitaku::three_of	false
 97cf3f1c9170fe1c	yomi::op_end	false
@@ -3706,6 +3845,7 @@
 9a2de5265b99d7de	kueri::asof_left_join	false
 9a3a4565ae8f6b70	mokuroku::namespace_duplicates	false
 9a5165eaddac660d	suugaku/tokumei::forced_response	false
+9a5ce0acd67ae3c6	settei::flat_fields	false
 9a5ce9a555029dd3	eigyou/kyuuji::segment	false
 9a62d5a9e12569e1	eigyou/haibi::service_values	false
 9a756f2cbd1a53ee	yomi::interpolation	false
@@ -3741,6 +3881,7 @@
 9b9943f3b6f558f1	eigyou/kyuuji::serve_supervised	false
 9b9ee2214dd7afd8	okite::law_enforce_is_the_old_refuse	false
 9baf00724be53255	okite::law_record_equality_includes_the_name	false
+9bb8608650a4d4a9	seikai/flows/reconciliation::exemplar_of	false
 9bbeb602365fe9d2	deeta::nix_interpol	true
 9bbfe05273c0e97a	shisutemu::show	false
 9bc383f99ae2a592	kousei::store_rules	true
@@ -3751,6 +3892,7 @@
 9bf70e88234d86d9	kiwari::painted_kinds	false
 9c171069034fe362	kuzushi::prefix_labels	false
 9c2b2112f65b02ca	bunsho::code_span_end	false
+9c2b3441aea2f5ed	kakehashi/kirikae::plan_now	false
 9c3f020f87f14809	toriyose/outou::shop_model	false
 9c431f954cd1f71f	yomi::optional?	false
 9c4523868b1e5933	shinsuu::to_binary_width	false
@@ -3773,6 +3915,7 @@
 9d33a4d6983cb742	shinsuu::isbn10_chars	false
 9d3b29580f20ebdb	toriyose/outou::kind_of_view	false
 9d44e199a109db1a	chokkan::confident	false
+9d49b46271d6e45d	settei/live::drain	false
 9d4aa2047ed8b6b0	kaaneru/bpf::wide_ref	false
 9d6758c0be52298d	kueri::raws	false
 9d6903bd81b97365	isshou/anaritikusu::test_dir	false
@@ -3796,6 +3939,7 @@
 9e3fbc27eca1383a	kaaneru/bpf::env_with	false
 9e592c4fe4deb162	koubou/kakou::shape_refusals	false
 9e69a87c687c2d59	hashiru::front_erased	false
+9e711ffa1174ee81	seikai/flows/reconciliation::empty_stores	false
 9e7a571606e76068	kakehashi/souji::targets	false
 9e951bcfdb2a5fb5	toriyose/danpen::slice	false
 9e96b86cb4a5b012	hadome::parse	false
@@ -3827,6 +3971,7 @@ a0079af39253d410	chozou/kiibariu::rewrite_commands	false
 a008117db7fdb296	kakeibo::task_doc	false
 a00eec4987fa54e0	mokuroku::graph_baseline	false
 a0123edc262ad049	koubou/kakou::flat_base	false
+a02786f1fb66be9e	kakehashi/kirikae::closing	false
 a03211d7af1419c1	kiwari::aliases_of	false
 a03aed394b333889	eigyou/tajuu::ends	false
 a03e3fd899f5ec9d	ibuki::random_state	false
@@ -3840,6 +3985,7 @@ a0bc58bffb456927	kazu::divides	true
 a0db77107027c631	kiwari::doc_rules	false
 a0e35efbfd8d7f9a	kaaneru/bpf::entry_of	false
 a0eb7bc19ac0d973	seikika::bad	false
+a0f519325990c776	kakehashi/kirikae::main	false
 a101a6dbcea3480d	retsu::unzip	true
 a1155d02280537a9	hashiru::divide	false
 a11ceb9e40379543	gurafu::edges	false
@@ -3870,7 +4016,9 @@ a231ee7af1693a1e	moji::lines	true
 a242b42950fe5bd7	saiban::context_refusals	false
 a24bd331e2fdc75f	kaaneru/btf::name_of	false
 a251c88da5ad762d	hashiru::exec_child	false
+a255893dfecabb23	gamen::mark	false
 a2564007d683c06f	hashiru::board_use?	false
+a268314bb5922d80	ukai::live_tick	false
 a26dea9481eaa55d	kyohi::raised	true
 a27d4ef6e579b30a	yomi::repeats?	false
 a281ad4adcd890c2	kakehashi/kijun::own_source	false
@@ -3886,6 +4034,7 @@ a2df673d425dfc13	toriyose/outou::request	false
 a2e396c65c409ff1	kakehashi/nikkusu::render_list	false
 a2e8d83a58a12a8e	mokuroku::level_entries	false
 a2f2394d472210d5	isshou/anaritikusu::effect_type	false
+a2f367de273cd4eb	settei/control::present	false
 a2f75c2012a435dd	yomi::expr	false
 a2fc66a3831e2f6d	gamen::kids	false
 a313422b9f799b38	kaaneru/bpf::read_mem	false
@@ -3902,7 +4051,9 @@ a38aacd349516430	deeta::nix_singles	true
 a3a594923391842f	baito::layout	false
 a3a5ddd4df0e17e7	suugaku/ryouiki::in_box?	false
 a3b62edacc07240f	ukai::assemble	false
+a3bce9b0e920052f	kakehashi/kirikae::judged	false
 a3c705439a317e41	suugaku/kinji::ode_tick	false
+a3cbbfe74e48217b	settei/control::tick	false
 a3d444c3d710ef57	koubou/rittai::loop_sides	false
 a3d601d9eaeed314	suugaku/kumiawase::permutations	false
 a3dba36a6384600a	kueri::rows	false
@@ -3926,6 +4077,7 @@ a45fa4f28965dc34	ongaku::dominant_seventh	false
 a47803a22ea864b9	burauza::loader	false
 a485ceb588af5d23	shinchoku::motion_paths	false
 a495ca6006fac1d9	ongaku::scale_seventh_qualities	false
+a4a27d840a9aeaa3	settei/control::negated_op	false
 a4b59e3e6d8c8fa8	chozou/kiibariu::settings	false
 a4c740085e32595a	isshou/nisshi::nonempty_string?	false
 a4d9e17221b5bcfa	eigyou/kyuuji::answer_wire	false
@@ -3964,12 +4116,14 @@ a633bc326f345eac	toriyose/danpen::definition_problems	false
 a6365ef8dc297de8	mokuroku::row_entries	false
 a637e22ca7678dc6	mitoshi/tsuiseki::lineage	false
 a6469e4bf603c2f4	deeta::flow_indicator?	true
+a647c702c6492234	settei/live::outcome_kind	false
 a64c16c2cc02ef9e	mokuroku::shape_head	false
 a65c440f7ba88198	koubou/kakou::density	false
 a66ea665f3a94689	toriyose/outou::view_name	false
 a67703b1bdffed99	ran::weighted_choice	false
 a6799d8f80acbae2	mokuroku::graph_findings_live	false
 a67a15c31b392c8c	eigyou/haibi::config_schema	false
+a68e073d1fb067df	ukai::live_record	false
 a695fa5dd8a9641e	hikisuu::usage_line	false
 a6a3cfe93fe36438	kaaneru/bpf::target_offset	false
 a6a718a7abae731f	todokede/jitaku::key_names	false
@@ -4015,6 +4169,7 @@ a80736d7cb06b9dc	kaaneru/erufu::object	false
 a81e4254216512e9	todokede/kurashi::bind	false
 a83e5eb9e649e7e3	kaaneru::only_attach	false
 a8507df6a429c022	seimei::is_oscillator_toroidal	false
+a85bf5092c055831	sodan/socket::bedrock	false
 a85c91c1bd133fd7	isshou/anaritikusu::link_rows_model	false
 a8685ff170407581	todokede/jitaku::home_assistant	false
 a89ac5280909488d	koubou/kakou::sheet_mass_g	false
@@ -4106,6 +4261,7 @@ ace9704a1786157d	gamen::elements	false
 acece1c926dd774f	khipu::at	false
 acf9cd334ff4cdc3	shomei::merkle_root	false
 acfc13274ece5a8a	settei::form_pending	false
+ad03764259c3f72c	seikai/flows/runner::generate_hardened	false
 ad06d44e37c7a2a0	eigyou/kyuuji::recover_statuses	false
 ad0fa3c7816b15ff	hashiru::op_code	false
 ad0faa1977f6e3bd	junjo::is_sorted_by	true
@@ -4118,6 +4274,7 @@ ad498a58f1a40859	kaaneru/bpf::r	false
 ad4ce5c1d8d9a96f	kaaneru::commands	false
 ad4f4415b993f52b	junjo::nth_by	true
 ad5351ad04ceedd2	todokede/jitaku::base_url	false
+ad539ae7eb27cd4b	sodan/socket::priced	false
 ad5cc950b300b8ca	kaaneru/bpf::gen_define	false
 ad65158f6212855a	toriyose/outou::params_of	false
 ad6ed3b284123652	yomi::map_entry	false
@@ -4183,6 +4340,7 @@ afa88d94e9357490	todokede/kinko::has_bit?	false
 afae2613cf06d1d2	kuzushi::global_ref_ops	false
 afb4f3374f893008	toriyose/outou::fragments_of	false
 afb972adb5dfc846	utsushi::overlap?	false
+afbd0ec65f1da194	sodan/socket::envelope	false
 afccadb7f1317fd8	koubou/kakou::side_out	false
 afee7cc338ae0ac4	shinsuu::isbn10_check_char	false
 afeecb7e8bbad03b	kakehashi/souji::rust_report	false
@@ -4201,6 +4359,7 @@ b07c724f4451daab	toriyose/outou::directive_value	false
 b0960b1a9b3d75a1	shinsuu::bytes_base64	false
 b09ecfe1d0cb0e59	junjo::count_sorted	true
 b09f27bb69f93b7d	eigyou/shihyou::panel	false
+b0a36db6144f40ba	sodan/bedrock::assume_role	false
 b0ae181ada74bb09	eigyou/kyuuji::mcp_fixture	false
 b0b0b06e4ef4c2ae	shinchoku::after_dashes	false
 b0c023d4d98b82d6	kakeibo/store::task_insert	false
@@ -4242,18 +4401,19 @@ b25ea8d8a794c684	mokuroku::graph_assemble	false
 b289db2ad3fe6d99	saiban/core::value?	false
 b2907f444d2b20ec	toriyose/outou::type_whys	false
 b293cca456af71b0	kakeibo/store::texts_of	false
-b2a1b9f93ea10a48	kakehashi/kirikae::finish	false
 b2a3e8ba30f8bc4e	deeta::nix_path_more	true
 b2aeab6dbe71da1b	kaaneru/bpf::insn	false
 b2aead68859c0a94	junjo::insert_lex	true
 b2dabdf13c99e8bc	kaaneru/erufu::header_layout	false
 b2e987c1a1ab1b8a	isshou/nisshi::body_of	false
 b2f184a458bb8854	yomi::shown_pattern	false
+b323bdfd3b12ef34	kakehashi/kirikae::run	false
 b33734840b575260	kueri::render_key	false
 b338820b0878f461	sabi::render_fn	false
 b33a05fd716ab9de	isshou/raifusaikuru::pb_shape	false
 b33cb09e474338f0	koubou/rittai::stl_facet	false
 b34ae98395cbeade	todokede/empresa::domain?	false
+b363ed5263807f8b	settei/live::probe_reentry	false
 b37618df0ddedd85	deeta::yaml	true
 b392aa34a37d229c	kuzushi::whole	false
 b39688706904a34f	koubou/kikagaku::boundary_gap	false
@@ -4307,6 +4467,7 @@ b543b4a1e635ba0b	shinchoku::reconcile_liveness	false
 b54677d30cd5d51a	sabi::derived_item	false
 b54f104bd1e4d0b5	suugaku/kinji::trapezoid	false
 b55204fe63bd273d	bunsho::fence_close?	false
+b55751b7cd7fbc72	kakehashi/kirikae::answer	false
 b5600472e818953a	eigyou/heddaa::literal_name	false
 b5630fe93ee597be	shuugou::intersection	true
 b574cdcf37406d3e	toriyose/danpen::hand_schema	false
@@ -4326,6 +4487,7 @@ b6003cf1a3e0e471	kakehashi/kirikae::writer_line?	false
 b600ac1b8cea91e6	suugaku/ryouiki::inside_of	false
 b61166a8bd82cf69	todokede/kinko::resources	false
 b6118706f40665c5	eigyou/tsuushin::with_tail	false
+b6237640081cf7ea	settei/live::effect_text	false
 b63684e21698e72f	kueri::window	false
 b6393af4c3d2d6d0	gamen::char_cells	false
 b63a5913e5b08511	kiwari::folds	false
@@ -4342,9 +4504,11 @@ b6744ee129990823	deeta::xml_doctype	true
 b6748fea7d7a060f	settei::renames	false
 b677a530d4a87a69	kakehashi/kijun::check_pleme_declarations	false
 b678fbfc075b9b90	yomi::token_at	false
+b69028e718108aaf	sodan/socket::problems	false
 b695afaf4939664e	kaaneru::take_until_nul	false
 b6991fb4be7df45d	seimei::density	false
 b69d160015d9cd07	junni::split_tokens	false
+b6a155862e687ec8	settei/control::signed_action	false
 b6a9123efa8285b0	kitei::fires?	false
 b6a9f61327e4849e	toriyose/danpen::name_at	false
 b6b9d5c19f3feb1c	koubou/kikagaku::sector_area	false
@@ -4355,6 +4519,7 @@ b6e35b857243f786	toriyose/danpen::lexer	false
 b6eff94d28a74152	hon::doc_pages	false
 b6f3340ef103f07d	kaaneru/bpf::encode_insn	false
 b70523719350aebe	todokede/kinko::token?	false
+b709fc4ab13ffd52	settei/live::rule_for	false
 b70ac3d4997e212c	kaaneru/btf::trailing_words	false
 b7231a898f498a29	kakehashi/tehai::config_model	false
 b72dfb0f7399fa04	okite::card	false
@@ -4374,17 +4539,20 @@ b797f5c36d52fc71	baito::array_bytes	false
 b79de61ea82d205a	kueri::ordered	false
 b7a1fa56be71dc53	kakehashi/kijun::check_profile_identity	false
 b7b2595c60a237d1	deeta::plain_start?	true
+b7b7f5a440876c18	settei/live::shown	false
 b7bab0da88ff83cc	kaaneru::attach_kprobe	false
 b7c0feeba89380f8	kueri::walk_stage	false
 b7c9c457a0fcb4aa	kuzushi::norm_try	false
 b7cd4f324d13eb2b	kaaneru::open_cgroup	false
 b7d992e180d929f4	kaaneru/bpf::map_put	false
+b7db7d14a3eeb776	ukai::config	false
 b7dc829f5cc6ab2d	todokede/jitaku::role_lights	false
 b7dcd62b2e7a9b11	kakehashi/kirikae::config_model	false
 b7e062b5098ede87	toriyose/danpen::known_type_problems	false
 b7e7f5c7ee54405d	kakehashi/hyouka::first_out	false
 b7f6a6d6acf91727	shomei::chain_head	false
 b7f7e7fbe9209836	moji::common_prefix_from	true
+b7fa857223905629	sodan/socket::cell_ledger	false
 b81a209a7469746a	isshou/nisshi::link_text	false
 b81ab5a94c7a5365	hashiru::path_part	false
 b81e84a0880b48ff	kousei::config	true
@@ -4410,7 +4578,9 @@ b8ad9c0d08d1ad9b	koubou/rittai::blocks_ear	false
 b8b50a0056a30ad8	ukai::overlay_of	false
 b8c3d2b5a374e2c5	hashiru::program	false
 b8c60dd6c82913df	kyohi::ledger	true
+b8ccbe1e478864ca	settei/live::stepped_problems	false
 b8cec5cb452e3cea	eigyou/kyuuji::query_params	false
+b8d3962bf53c31c9	settei/live::state_problems	false
 b8e1b1a1af7c1cfe	toriyose/outou::fixture	false
 b8f0264f8ff4ebbd	kaaneru/bpf::head_name	false
 b8f2764e2f99eb5f	tesuto::variants	false
@@ -4514,7 +4684,9 @@ bcc236c893464548	kakehashi/nikkusu::segment	false
 bcd3df36593fb922	yomi::keyword_words	false
 bcd77d16b3bd4aae	saiban/sodan_transport::verdict_of_text	false
 bcda5254b6bfa033	toriyose/danpen::as_document	false
+bcdad3b743d39183	settei/control::check_on?	false
 bcde4ef91e0fddeb	kansuu::tap	true
+bce12ffa2cc97496	ukai::owned?	false
 bcec11660de32d00	koubou/kikagaku::rotate_point	false
 bcfe7d3ebf288f9d	kakehashi/kijun::config_refusals	false
 bd2d3cb18c0ac4a2	kueri::join_refusals	false
@@ -4525,6 +4697,7 @@ bd53c30224e613ba	mokuroku::row_scalar	false
 bd574a1ae8969bea	suugaku/kinji::bracket_refusals	false
 bd603c458ad13781	angou::factor	false
 bd67a2c904270553	kueri::render_expr	false
+bd6dc4d3d005ab12	settei/control::kill_or_revive	false
 bd6f81ff1aca08d2	kakehashi/kirikae::node_step	false
 bd761c876bb0da46	shinsuu::roman_symbols	false
 bd85679bb842340b	todokede/jitaku::lights_conflicts	false
@@ -4555,8 +4728,8 @@ be916dbab1b9564a	kueri::duckdb_node?	false
 beb4388250fac632	utsushi::josh_fixture	false
 beb78ccc3b9df253	bunsho::setext_depth	false
 bebbb572620ee974	kakehashi/nikkusu::nix_ref?	false
-bed000e726e67afa	ukai::retract_plan	false
 bed24efad47838ce	mokuroku::graph_writes	false
+bedd13b7d24aa44b	ukai::with_ownership	false
 bef4855e1d39afdc	eigyou/heddaa::huffman_decode	false
 befa128c5e63ec66	hashiru::rc_global	false
 bf009ea37c964452	toriyose/outou::model_scalar	false
@@ -4628,8 +4801,10 @@ c1b2738f5b219408	todokede/empresa::host_step	false
 c1c1b66314f4b376	ukai::churn_beat	false
 c1ce65792730dfec	touroku::credential_hint	false
 c1cf91417e2d127b	todokede/kurashi::open_fields	false
+c1e216e986d78157	ukai::kept_good	false
 c1ee484e3fbef823	suugaku/toukei::cumulative_sum	false
 c1f17243249f11e5	retsu::partition_at	true
+c2089218f71ba7e1	sodan/bedrock::be_int	false
 c2182126004f7270	kakehashi/kirikae::settings_for	false
 c2182850568a386e	kodou::emit	false
 c21e22381e4cd0b6	koutei::diagnostic_annotation	false
@@ -4638,6 +4813,7 @@ c224b955bb20cd1f	chozou/teeburu::ident	false
 c22d84f036c54cad	kuzushi::named	false
 c246f2ebe3cedf4f	toriyose/kyasshu::user_view	false
 c250317f8c48a80b	kaaneru/bpf::subtracted_range	false
+c257b7754b7019ae	sodan/socket::content_of	false
 c2584c51bbd662dc	kakehashi/kijun::route_files	false
 c26c9b2788a096ff	koutei::annotation	false
 c27d6266a2d050bf	koubou/kakou::flange	false
@@ -4665,6 +4841,7 @@ c397c2c0c4a2c2bc	tesuto::matrix_text	false
 c3a059b2f86ed81b	kuzushi/front::definition?	false
 c3a18ade3214e81c	touroku::entries_of	false
 c3ab3ca10133a4f2	kuzushi::eval_program	false
+c3b0b8e9517a7af9	settei/control::check_fails	false
 c3b385da38240a28	isshou/raifusaikuru::resume	false
 c3c3e8da909f5ef5	suugaku/kinji::oscillator	false
 c3cee7f0591a0c4d	angou::most_common_letter	false
@@ -4676,6 +4853,7 @@ c40d63092ee897fd	settei::locates	false
 c41d1b6eace11e22	kaaneru/bpf::call_local	false
 c4257709cada6345	deeta::nix_inherited	true
 c425f348d36e2495	eigyou/tajuu::ping_frame	false
+c43fa35b85baf6c9	settei/live::transact	false
 c441454328a99072	toride::converge	false
 c4514c7da9ded7d6	kakehashi/tehai::state	false
 c45211445de577c3	khipu::question_sql	false
@@ -4686,6 +4864,8 @@ c4638f25df92a557	yomi::alias_of	false
 c466ea7c92c33255	shuusei::apply_op	false
 c4682bdba69b6407	ongaku::key_note_names	false
 c468302fe1548d98	gitto::changed_generated_in	false
+c482f6f1b5df1897	seikai/flows/rejection::applies_to	false
+c48aa8651118c399	settei/live::vector_options	false
 c4909ab2303bb7a4	seimei::period_with	false
 c499d72dd55e7af7	kaaneru/bpf::bind	false
 c4a8cd5513acff49	toriyose/danpen::keyword_of	false
@@ -4704,7 +4884,6 @@ c52683b601073900	eigyou/haibi::table_sql_in	false
 c529c097d265c4d3	kousei::duplicate_marks	true
 c531e9afe8ea94d9	isshou/nisshi::seq_step	false
 c5385d8679a9ed3d	ran::stream_seed	false
-c548d9ea239f2119	sodan/bedrock::converse_body	false
 c5501fca8425f38f	isshou/anaritikusu::edges_rel	false
 c55dc16377897a24	isshou/nisshi::key_named	false
 c56d3bd0a794591b	utsushi::log_of	false
@@ -4763,6 +4942,7 @@ c7be39d5e0c648ca	kaaneru/erufu::map_of_var	false
 c7bfb86b218a0bc6	ongaku::transpose	false
 c7c5d5df6e5b9f69	khipu::lang	false
 c7d00184ead7d2dd	toriyose/outou::kind_in?	false
+c7e9163634aa2480	seikai/flows/runner::escalate_check	false
 c7eda52a171823f0	moji::text_of	true
 c7f67897ab7a2352	kaaneru/bpf::patched_at	false
 c7fcafeed414065d	deeta::nix_path_check	true
@@ -4788,6 +4968,7 @@ c8dbfd47ab723e38	koubou/zumen::trim_zeros	false
 c8e382291972d4cf	kaaneru/bpf::core_sections	false
 c8f77e55fdbe0de5	yomi::guard_branches	false
 c902db1436b4a097	gamen::interactive	false
+c90608a00d14ece9	settei::host_read	false
 c908b6046b5b8a60	mokuroku::test_corpus	false
 c90bce8d510e314f	ongaku::just_ratio_parts	false
 c90e9600d28e92e4	kaaneru/erufu::coded	false
@@ -4807,7 +4988,6 @@ c997ca2327436e57	kuzushi::borrow_sigs	false
 c99ed1c87dec8a1e	ongaku::transpose_note	false
 c9bf80f977c1be14	kaaneru::install_struct_ops	false
 c9c7c599189865d8	retsu::is_suffix_of	true
-c9ccf78445a7c167	ukai::tunables	false
 c9d8377a741b25dc	ongaku::midi_pitch_class	false
 c9e3440148c67e73	sabi::render_rust	false
 c9e51e0ce5e418ab	kueri::join_line	false
@@ -4826,6 +5006,7 @@ caaa55d0d34ab7bb	kakehashi/nikkusu::scalar?	false
 cab3ab3f03356850	todokede/jitaku::component_json	false
 cab978586314efb0	kaaneru/bpf::packet_ready	false
 cabd9da8fc9f58ab	eigyou/kyuuji::metrics_empty	false
+cac534ae1494c37c	sodan/socket::call_id_for	false
 cac93bcfa26f36d0	kakehashi/kijun::tracked	false
 cac9cee21145ac88	bunsho::hand_corpus	false
 cacd77bcf8162a61	toriyose/outou::included?	false
@@ -4837,6 +5018,7 @@ caf50c681711e6db	settei::coincidences	false
 cb009f087657fe82	kuzushi/front::node_of	false
 cb26d5a2b849be89	angou::key_shifts	false
 cb2bb1a9b5167a63	toriyose/danpen::block_suffix	false
+cb3999568fd6a655	ukai::settings_model	false
 cb3ae86aaf51016f	hizuke::week_of_year	false
 cb3c7ce0d724f1d3	kansuu::pipe	true
 cb3ebf3c27b8bd64	angou::dedupe_letters	false
@@ -4844,11 +5026,13 @@ cb411e7042eb07b9	kaaneru/erufu::fields_patchable	false
 cb5373c8137f47ac	toride::ip_int	false
 cb57311a6577c676	kaaneru/bpf::reg_of	false
 cb5e14ef811b1b75	kakehashi/kijun::check_shell	false
+cb5e52825d0c82e6	settei/live::selected	false
 cb61b87729dbacd9	toriyose/danpen::input_value_text	false
 cb7f82bd82d662e4	suugaku/kumiawase::surjections	false
 cb88f0845ef236a4	ibuki::flash	false
 cb890b6b951eae7c	suugaku/kinji::brent	false
 cb91ed26d5ead13a	koutei::fitting_tail	false
+cb9c7100725cdc23	seikai/flows/memo::from_json	false
 cba628d3f6fffe23	deeta::inline_node	true
 cbaa7acb82cabe19	mokuroku::with_doc_meanings	false
 cbbadd1add2fe7fd	kueri::write_sql	false
@@ -4865,6 +5049,7 @@ cc59451d9614bc8e	isshou/raifusaikuru::pb_guards	false
 cc5a63474d179e04	koubou/kakou::outside_setback	false
 cc5b0226ba3aaf62	kaaneru::insn_line?	false
 cc5b2718acf55a41	kakehashi/kijun::trio_calls	false
+cc68897a9cd5c742	sodan/bedrock::event	false
 cc68982f019a67d4	deeta::nix_word	true
 cc69c4d1287ed5ee	hashiru::socket_open	false
 cc713c3c6c9fa036	gaisou::registry_edges	false
@@ -4882,14 +5067,18 @@ ccf8e99e4a447dfd	chozou/sutoriimu::in_transaction	false
 ccfc67ab2967c201	kaaneru::field_slot	false
 cd0d96d35d815542	kodou::step	false
 cd100a52c103d054	kakehashi/kijun::check_fetch	false
+cd166f9ca5e30692	settei/live::recent	false
 cd1a6984d6ffbbba	kaaneru/bpf::gen_shift	false
 cd22afb0337689a1	suugaku/kumiawase::coprime	false
+cd370978aaa83227	settei::split_doc	false
 cd3b4361428700d1	shisutemu::strip_ansi_from	false
 cd3c0bd70bb2831e	baito::raw_bytes_padded	false
+cd4bc6218ec4a240	settei/live::number_of	false
 cd4cd9a7e04380b0	toriyose/outou::entry_of	false
 cd5138693c9086f8	kakehashi/kijun::platform_prefixes	false
 cd7f476abd3e34cc	eigyou/shisei::veto	false
 cd87ff75eb738224	settei::code_cell	false
+cd8ad2af27dee429	seikai/flows/memo::lookup	false
 cd98add01cd5fd54	kaaneru/bpf::gen_call	false
 cda50e4800cae276	kakehashi/kirikae::interrupted_status?	false
 cda925ae03a97807	settei::knob?	false
@@ -4936,6 +5125,7 @@ cf5a5d58ea5131b2	ongaku::invert_chord	false
 cf6fa543a4788c07	settei::unread	false
 cf748f4f0c3cb91c	junjo::bsearch	true
 cf750c956116d671	settei::derived	false
+cf75db1b011d1882	settei/control::first_failing	false
 cf784c61c83b73de	toriyose/outou::type_sdl	false
 cf78f1ab59133c24	shomei::chain	false
 cf9e5fcda5099d20	toriyose/outou::directive	false
@@ -4982,6 +5172,7 @@ d0f6a44922646aa4	deeta::plain_continued	true
 d0f904d9180224b5	toriyose/kyasshu::fetched	false
 d108382372418019	isshou/raifusaikuru::edge_for	false
 d126631697fdc3f8	eigyou/heddaa::apply_update	false
+d1295595268fbf62	settei/live::key_text	false
 d138c1864a2ae3e6	hon::chapters	false
 d144aa92433141c4	hashiru::fs_programs	false
 d154aa2fa34aecdc	kakehashi/kijun::binding_finding	false
@@ -5016,6 +5207,7 @@ d23a4f18cb506dcf	deeta::toml_key	true
 d23b832e333b9738	kaaneru/bpf::skb_kinds	false
 d23b84f99d587df9	fairu::fixture	false
 d23f2c15ab82c723	seikika::scale	false
+d24b92d914801483	settei/live::release	false
 d24d18d9569a5545	angou::power_mod	false
 d256c2ef89949d84	saishikou::attempt	false
 d26c4654b2972c56	toride::run	false
@@ -5035,7 +5227,6 @@ d313ba049a9c4567	mokuroku::graph_load	false
 d313dbee8f2d225f	koubou/zumen::table_row	false
 d32a8a067d5cbc5c	seikika::caught	false
 d330e4dc4849addf	mokuroku::gloss_of_text	false
-d346119583806d67	sodan/bedrock::read_converse	false
 d348fc2dd4e85ed2	deeta::xml_attach	true
 d360533690464b5d	toriyose/danpen::usages	false
 d366f513e6bf8105	seimei::diff_grid	false
@@ -5060,6 +5251,7 @@ d3dc01b77dfa167c	kaaneru/bpf::sized_word	false
 d3ea0fd2b15f11e7	toriyose/danpen::fragment_problems	false
 d3ff5365fc7d1acc	eigyou/shihyou::recording	false
 d401b000e99e61ef	okite::law_record_update_is_a_copy	false
+d401e9d6e2588532	settei/control::compiled_assertion	false
 d4084e8e5d295a33	todokede/motenashi::open_fields	false
 d4135cdfe36d8d3d	kazu::sign	true
 d414bc16ca8a1708	eigyou/tsuushin::without_final_empty	false
@@ -5067,6 +5259,8 @@ d43ba020c48d3c34	mokuroku::probe_source	false
 d447ce12fa921b16	settei::root?	false
 d44de76afe88965e	isshou/nisshi::refusal_of	false
 d453709dd1d75dd1	kaaneru/erufu::has_lock?	false
+d454a73d531af877	settei/live::generation_of	false
+d45f70ac26d279ec	seikai/flows/memo::save	false
 d4655f74954b7414	tesuto::entry_refusal	false
 d466111a13a77c5b	kueri::nodes_of	false
 d4883b9b10cd3368	shinsuu::bits_xor	false
@@ -5076,6 +5270,7 @@ d4ca149da68dd36a	moji::take_chars	true
 d4d15eb7fe522d73	suugaku/toukei::moving_average	false
 d4e121b04f72531d	okite::law_text_names_take_either	false
 d4fbbce19f6e36a4	okite::pairs	false
+d50b6e10f8e0be3c	ukai::layer_rank	false
 d50d684d94f6a5c7	todokede/kurashi::command	false
 d5103e94e11e1879	eigyou/kyuuji::response	false
 d512dc1f6ff96c07	isshou/nisshi::states	false
@@ -5107,6 +5302,7 @@ d61bd41a6f233264	mitoshi/keisoku::wanted?	false
 d621f744d55698dc	kakehashi/kirikae::guard	false
 d62c51fe021eac09	kaaneru/bpf::narrowing	false
 d62da18008bbd0e8	yomi::ident_start?	false
+d63461180d2c0023	sodan/socket::with_context	false
 d639307174354080	toriyose/outou::coerce_arguments	false
 d63954543698a298	hon::generated_outputs	false
 d64450a51862b9e4	gaisou::loose	false
@@ -5119,17 +5315,20 @@ d6b5658e9cb11f26	kiwari::positional	false
 d6bd16d8dd1bf73a	seikika::u32	false
 d6c0b08838903696	kaaneru::source_words	false
 d6dd77ff488ca85c	kikaigo::cond_row	false
+d6de295f8658990a	seikai/flows/reconciliation::slo_for	false
 d6e8d54f224ef817	eigyou/tsuushin::wire	false
 d6ec6c6405111018	shomei::sha512_schedule	false
 d6f1d510b86e4837	kaaneru/btf::strings_of	false
 d6fae5d244672dba	yomi::span_of	false
 d700bcda1891881b	kakehashi/hyouka::targets	false
+d703c24f61c85bb0	kakehashi/kirikae::after_wait	false
 d70e9301ddc625fc	junni::analyze	false
 d723970ef59f0546	suugaku/kumiawase::derangements_onward	false
 d72d11e68063042a	eigyou/heddaa::decode_string	false
 d73509ca706f6877	toriyose/danpen::builtin_sdl	false
 d7421881f5ab4e58	deeta::nix_tokens	true
 d74651f57c65aec5	kakehashi/kijun::nix_string	false
+d749c3d25fd4648b	settei/control::control_named	false
 d765a0607536d147	hizuke::days_in	false
 d7778861db2c649f	hikisuu::flag	false
 d791e709184894f1	isshou/raifusaikuru::judge	false
@@ -5195,6 +5394,7 @@ da266c7de62f8854	eigyou/tajuu::stream_of	false
 da31ee5678d5ee1c	toriyose/outou::field	false
 da383729498cca49	settei::number_check	false
 da48ba8c5f5ef22e	koutei::output	false
+da4a3b158b74ef6e	sodan/bedrock::frame	false
 da4ea30632e258d3	ukai::next_rewrites	false
 da52a0199849160a	hashiru::with_runtime_keywords	false
 da53fa6f8290278c	kiwari::literal_role_names	false
@@ -5211,6 +5411,7 @@ dad52298f8f5840b	suugaku/tokumei::private_share	false
 daf01ab0905ea31c	koubou/rittai::bridge	false
 daf8151178ad41be	gurafu::depth	false
 db0a6ba04707d5e9	hon::front_matter_text	false
+db0cd3371895627a	ukai::ip_route_del_argv	false
 db1197c85fd47751	sabi::rs_const	false
 db1e0a75dd3b0adf	koutei::fail	false
 db3c11b6486c5a07	eigyou/haibi::ddl	false
@@ -5237,6 +5438,7 @@ dc1acb9dbbb29a57	kakehashi/kirikae::node_arg	false
 dc2216fa1fa10b41	kakehashi/kirikae::assoc_all	false
 dc2b1a239e2ac4af	ukai::parse_netcheck	false
 dc2c4d7614188140	yomi::tried	false
+dc2c62a69cc40807	settei/live::effect_rank	false
 dc35ca7dae08e547	kakehashi/kijun::file_facts	false
 dc3c12e4eb7dc738	kueri::q_not	false
 dc3d8198a729d889	isshou/raifusaikuru::permit_for	false
@@ -5250,6 +5452,7 @@ dc9aa3f0dd47c9e7	kueri::pushable?	false
 dc9d67f970a193c6	toride::match_site	false
 dcaceafb7368584c	kakehashi/kirikae::writer_rev	false
 dcba865d2c2671ab	kuzushi::ref_ops	false
+dccd7225b2aba9d6	settei/live::changes_of	false
 dccfab2db4143a00	koubou/kikagaku::arc_cosine_between	false
 dcd95ff2bccb16e5	todokede/empresa::dkim_rows	false
 dcd994ec99317d58	moji::is_space	true
@@ -5267,6 +5470,7 @@ dd49aae539f06053	deeta::bare?	true
 dd51160f63e0ba15	seimei::brain_step	false
 dd575fe42a0d87f4	kuzushi::call_lifted	false
 dd57aedafe147659	junni::invert	false
+dd66ed3a50e0860b	seikai/flows/rejection::consult	false
 dd88ceba81334737	toriyose/kyasshu::echoed	false
 dd8b7d4f5d3a2c7e	isshou/raifusaikuru::ev_has?	false
 dd8e695ca7e03adb	mokuroku::row_fits	false
@@ -5315,6 +5519,7 @@ df8ba9e8d53906eb	kueri::render_script	false
 dfaf57296f9c2d37	ibuki::strand	false
 dfb60853bde15094	hon::fact_pages	false
 dfb958abd2cbeb8e	khipu::read_node	false
+dfbc81b307578321	kakehashi/kirikae::respected	false
 dfbf1b47c1dd77bd	kueri::lag	false
 dfc225cf2229cf2c	suugaku/ryouiki::box_around	false
 dfd69d7cd0286848	ukai::ip_rule_add_argv	false
@@ -5326,8 +5531,10 @@ e00dc5199aee842a	settei::file_tier	false
 e01462be2c3245ea	angou::next_prime	false
 e0199a39537b0b0e	deeta::count_leading	true
 e01d7a7feaafb67d	toriyose/danpen::compose	false
+e02fa9d494379df0	sodan/bedrock::stream_headers	false
 e041ec9c1754d421	kaaneru/bpf::global_program	false
 e055c60bb3c45921	kaaneru/bpf::func_ref	false
+e055f03fa6a907bf	settei/control::act	false
 e05daa7bd1cd77ca	toriyose/outou::teeburu_scalars	false
 e06ceca074055c1e	kakehashi/kijun::check_lib_data	false
 e06f7c81bbb98508	kaaneru/bpf::nil_test_of	false
@@ -5368,12 +5575,14 @@ e18c973f51e26d9b	settei::bindings	false
 e191f69f243b99b0	kueri::example_records	false
 e1ad53fe402f065b	shuusei::patch_table	false
 e1b4a8dfe692b14c	ongaku::scale_note	false
+e1b69aca8905e99c	settei/control::control_faults	false
 e1c0c4707c59fbd6	todokede/empresa::alias_rows	false
 e1cff93d1aa133c2	kueri::render_query	false
 e1d340789b40b85c	chozou/teeburu::meets?	false
 e1e1297d470aebf2	okite::chain_case_counterexamples	false
 e1ec2f7d98e51a4d	isshou/raifusaikuru::judge_row	false
 e1f880f996481268	mitoshi/keisoku::instrument_lines	false
+e20b383781022ef2	seikai/flows/memo::superseded?	false
 e2104676c272974c	bunsho::path_join_rel	false
 e2138f476ab84837	toriyose/danpen::inline_fragment	false
 e21946e9cef10251	gurafu::cycle	false
@@ -5388,6 +5597,7 @@ e26d880f82401021	kaaneru/btf::line_step	false
 e270e2abbf644aff	deeta::toml_value	true
 e272852d52d309d6	kueri::render_conj	false
 e291d0fabae28a38	henkan::problems	false
+e29aa252d9718d66	settei/control::observe	false
 e2b275ef1ad8cce9	yomi::code_string_end	false
 e2b2a55c01ef7016	ugoki::advance	false
 e2b98f7d723c11bb	mokuroku::package_roots	false
@@ -5408,6 +5618,7 @@ e38830631434bd2e	kaaneru/btf::int_type	false
 e38c283f0721cd1c	koubou/rittai::is_ear	false
 e39b939bd3c76ca3	toriyose/outou::scalar_type	false
 e3a42b10b25c244b	toriyose/outou::coerce_named_input	false
+e3a88ec1adbcd2eb	settei/live::run_step	false
 e3b0daafeabe89d3	sabi::rs_fn	false
 e3c1119ad75df50c	deeta::stringify	true
 e3dc6e79d0f3c131	kousei::loosened	true
@@ -5422,6 +5633,8 @@ e42ecc0158a9586b	utsushi::wrap	false
 e436d762bf37e628	kueri::sub	false
 e43c517016fd897d	kiwari::inject	false
 e44f743e8f3e5ca3	todokede/kinko::name_whys	false
+e4557c761084cb0f	kakehashi/kirikae::finish	false
+e45e1c4cdbfa5b2d	settei/gate::rule_counts	false
 e461783c074a206e	kiwari::if_like	false
 e4650d9fc116fec8	toriyose/kyasshu::sdl	false
 e4694a50968ccf77	henkan::rewrite	false
@@ -5434,16 +5647,17 @@ e482631642b38087	eigyou/tajuu::error_name	false
 e499744096c50d3f	junjo::is_sorted_desc	true
 e49a68fca7207ae5	hikisuu::value	false
 e4ac41b3eb06b8b8	mokuroku::doc_meaning	false
+e4af0d8069950d70	settei/control::case_problems	false
 e4b91916b733d0bd	koubou/zumen::num	false
 e4c5aa05d2f3d540	okite::kinds	false
 e4cbf227a39604df	suugaku/gyouretsu::cross	false
 e4e70c43d0487fa7	kueri::q_or	false
 e4e7ab91d0cde8f3	eigyou/haibi::schema_of	false
 e4eb9ddfed45acbd	shinchoku::usage	false
+e4f65805c915e85e	seikai/flows/runner::run_batch	false
 e5019dbdf3917224	sodan/bedrock::env_from	false
 e508026b7f2deeb8	eigyou/heddaa::huffman_bit	false
 e517e0540694f4e5	seikai::refusals_of	false
-e51835a9c3335395	kakehashi/kirikae::following	false
 e5263f856b246789	kiwari::control_escape	false
 e5302f7f77d1ebdc	kueri::agg	false
 e53da317a7d7e46e	gitto::read	false
@@ -5468,6 +5682,7 @@ e5d0157f35a023d4	kuzushi::src_atom	false
 e5fb657f543bbe1a	kansuu::stable_steps	true
 e602cf4e8dddeba3	gamen::shell_url	false
 e615b2864a1e19e2	gaisou::candidates	false
+e61d7d4c8f7c38e0	settei/control::holds?	false
 e63dac7a0ed51d10	deeta::nix_plain	true
 e641111cb82dee9f	koubou/zumen::view	false
 e648ecd4fe4c3151	isshou/anaritikusu::lifecycle_models	false
@@ -5475,6 +5690,7 @@ e64b9fcc066c73cb	kueri::rel_columns	false
 e64f12a81d865a6c	ronri::find_index_from	true
 e656f1ee09d9ef46	shisutemu::ink_code	false
 e66582fcc51b3f66	kansuu::fork	true
+e66df503532bbde6	seikai/flows/reconciliation::sum_costs	false
 e66fc69a3217c239	koutei::input_lines	false
 e66ffd796f9abd65	todokede/kinko::key?	false
 e67aa7d872cf4967	kuzushi::holds_head?	false
@@ -5511,6 +5727,7 @@ e7a80e93364a908e	gamen::wide_ranges	false
 e7bb62ba1b6dc972	eigyou/kyuuji::client_holds?	false
 e7bcbbc763d487f5	yomi::def_params	false
 e7c681bf6e3db283	koubou/zumen::cell	false
+e807b66d3f581fa0	settei/control::killed?	false
 e810bef236445bc4	shomei::zeros	false
 e81dcf626c3e1518	toriyose/kyasshu::walk	false
 e81f2f2b724e2c7b	toriyose/kyasshu::schema	false
@@ -5519,8 +5736,10 @@ e827d70dc1a0d9ae	gamen::slotted	false
 e82b801b10da70cc	eigyou/haibi::values	false
 e831f66f16872c3a	eigyou/heddaa::literal_bytes	false
 e8339f28e438251b	kaaneru::prog_info	false
+e8425905aac6eaa6	kakehashi/kirikae::switched	false
 e853e03bda73fe3b	isshou/anaritikusu::atoms	false
 e859b66ce8fcf533	hashiru::rc_gen	false
+e861ba03705bfee8	settei/live::rank	false
 e8685cde620a4a6a	suugaku/gyouretsu::diagonal	false
 e86eb397ec9732eb	eigyou/kyuuji::address	false
 e8701efdcba2b295	tesuto::coverage_arms	false
@@ -5537,6 +5756,7 @@ e8ee40c60517eab8	chozou/teeburu::open	false
 e8f1989d29067e24	eigyou/haibi::writes_mounts	false
 e8f97b8b92565a05	gamen::rgb	false
 e8fa3af5d14c8419	hashiru::process_programs	false
+e8fd874b2cf30c98	kakehashi/kirikae::follow	false
 e90be3338e86b338	toriyose/danpen::output_kind?	false
 e914cef7ad94e0a5	kuzushi::minus	false
 e9167aa8e9d85740	kueri::group_item_refusals	false
@@ -5552,6 +5772,7 @@ e948b95a7cb84b8a	isshou/raifusaikuru::k_or	false
 e94c20620aa673f1	sabi::escape_str	false
 e94c778ad2f6f77b	kaaneru/erufu::functions_of	false
 e95ab661c8006326	kueri::script_rows_at	false
+e95da15be12141d6	seikai/flows/rejection::load	false
 e962d75bd1f52c7b	eigyou/kyuuji::recover	false
 e977799b556de033	kakehashi/kijun::evaluate_timed	false
 e986e17bf69b5a4a	kakehashi/kirikae::writers	false
@@ -5561,6 +5782,7 @@ e98d98ee550ae0d5	todokede/empresa::grant_refusals	false
 e9979eb70864099d	eigyou/heddaa::encode	false
 e99e18a106dcf3e0	hikisuu::kind_of	false
 e99e1b91121ec8ec	gaisou::history_rows	false
+e9a29f55005561b4	sodan/socket::role_of	false
 e9a6ae745cbc829d	kikaigo::reg	false
 e9a8ca26fd1af4a0	todokede/empresa::port?	false
 e9bd901581bf051a	gamen::attr_text	false
@@ -5575,6 +5797,7 @@ ea106ae841a25787	isshou/nisshi::group_add	false
 ea10e40da7938731	isshou/anaritikusu::unpermitted_models	false
 ea12b88f87ae2259	shuugou::most_common	true
 ea314b17b6187315	kakehashi/kirikae::policy	false
+ea341db1e92dc249	ukai::main	false
 ea3866ae25b144c7	toriyose/danpen::mark	false
 ea417fab1f506457	eigyou/heddaa::lookup	false
 ea57d1e8a2bc633e	todokede/jitaku::record_field	false
@@ -5620,7 +5843,6 @@ ec26a9a0e01530ad	saiban/sodan_transport::prompt_for	false
 ec2d91d83e7cb9ed	kakehashi/kijun::declaration_findings	false
 ec4596fc2b3f3820	shomei::sha_block	false
 ec5368bfbf1c3bc9	kueri::subst	false
-ec5f816f7fda80b8	kakehashi/kirikae::handoff_note	false
 ec6aa9cffedf40d8	deeta::is_doc_pair?	true
 ec6fcec2f05f843d	toriyose/kyasshu::outcome_event	false
 ec72c3434a0d5699	isshou/anaritikusu::field_evidence	false
@@ -5671,14 +5893,15 @@ eec47fa34b3a5975	gamen::attributes	false
 eec93261e8c65e89	kazu::pow	true
 eed6a522b6e700f5	kiwari::operator_spellings	false
 eedb65c9c6bb05fe	kaaneru/bpf::take_slot	false
-eee2d9ffc6e05d30	kakehashi/kirikae::plan_now	false
 eef96c11044bdf4c	kikaigo::byte_base	false
 ef04b2f64cb01419	kakehashi/kijun::at	false
+ef05f370e943ab46	settei/control::signal	false
 ef0cc49e385635ea	kaaneru/bpf::literal_of	false
 ef135200818f8d68	kaaneru/bpf::op_table	false
 ef16c23e22e91277	kaaneru/erufu::rel_bytes	false
 ef17a534b8ae5b8b	yomi::scan	false
 ef1e4c63c7c2ac68	kuzushi::reads_only?	false
+ef228b85792e98e5	settei/control::sorted_refusals	false
 ef2d9f0c954ad06d	hizuke::zero_pad	false
 ef73632a75fd9a8b	toriyose/danpen::keyword	false
 ef78686c47441972	hashiru::call_code	false
@@ -5686,6 +5909,7 @@ ef83fe069ca49de5	isshou/anaritikusu::build_history	false
 ef8650beb0ac7081	hashiru::save_stack_floor	false
 ef938b8a8b4b6e8c	todokede/jitaku::singleton_checks	false
 ef9576e3729bfda8	koubou/kikagaku::region_centroid	false
+ef95d173124ad8b7	settei/control::reverted	false
 ef9c446505b93c24	hashiru::path_on_stack	false
 efa7680c4c3e3292	kueri::reserved_words	false
 efccb21851df1011	chozou/sutoriimu::deliveries	false
@@ -5714,6 +5938,7 @@ f09891a3f9307d43	baito::kind_width	false
 f098e0337b290eda	ongaku::half_diminished_seventh	false
 f0aeda89c1ac6407	kuzushi::cond_to_if	false
 f0b40421b330a471	degrau::budget_problems	false
+f0c15a23496c2772	settei/control::tier_how	false
 f0c625216c8db335	kueri::named_expr	false
 f0cb0f3a457209c7	kaaneru/erufu::reference_target	false
 f0e96bbb72cc35ce	khipu::ask	false
@@ -5751,6 +5976,7 @@ f20e64c6d82d291b	gaisou::render	false
 f21e7eb5b3331d64	hashiru::rhs_code	false
 f221054b069441b3	angou::nth_prime_from	false
 f228f286daee1f05	toriyose/danpen::variable_problems	false
+f22a005234688414	settei::source_of	false
 f23dbe071dd3baea	todokede/empresa::mail_rows	false
 f2498324696e1273	yomi::word_list_at?	false
 f24e100090b8b4d9	toriyose/danpen::rule_of	false
@@ -5762,7 +5988,9 @@ f276097d405d9b5d	suugaku/kinji::value	false
 f277413ebb0938ac	kuzushi/front::use_count	false
 f277ca54c66f4f92	yomi::pattern_of	false
 f27e8be84b523a59	eigyou/tajuu::oversize_scope	false
+f2908b778be0544d	settei/live::dry_run_of	false
 f2914154bd6a4795	kaaneru/bpf::map_member	false
+f2944775e8b973db	settei/control::promote_fault	false
 f295603659191b17	shisutemu::load_and_cores	false
 f29a3a75fdff0571	kakehashi/kijun::settings	false
 f29abce68055f2b8	toriyose/outou::distinct_members	false
@@ -5774,6 +6002,7 @@ f2e85adcb4588a92	hon::front_matter_lines	false
 f3031a2d07b9edd0	ongaku::minor_major_seventh	false
 f30683db3ec24987	settei::name_rows	false
 f30f318d93d5261b	mokuroku::edges_tsv	false
+f31a4165ae9f13ec	seikai/flows/memo::load	false
 f31eeb3c977c5e96	mokuroku::finds_wave	false
 f32c199260c28906	hadome::render	false
 f33655c24d94258c	kaaneru::map_elem_layout	false
@@ -5798,6 +6027,7 @@ f3d709a37de3ee6e	toride::ports?	false
 f3f18ad8b0c7f84b	kaaneru/bpf::gen_emit	false
 f3f29caa60f2efc3	yomi::mentions_subject?	false
 f4027ce8c49febca	moji::swap_case	true
+f415b36c55930b73	settei/live::register	false
 f417bcb951c9dc72	mokuroku::graph_home	false
 f45e15e3b438a027	toriyose/outou::teeburu_field	false
 f461e565abb950f7	kaaneru::attach_raw_tracepoint	false
@@ -5813,6 +6043,7 @@ f4de00ef9117ee83	todokede/kinko::vault_whys	false
 f4e84fe84e0f0bfb	toriyose/danpen::block_end	false
 f4eae3e752f045c5	isshou/nisshi::canon_float	false
 f4ff57df91b26190	eigyou/heddaa::decode_one	false
+f51757ae4c90f9ac	settei/control::committed_by	false
 f51eaf6349067196	ongaku::note_name	false
 f528cb57d935d7e1	deeta::indented_line?	true
 f536695a1c7c3294	shinsuu::to_base	false
@@ -5824,6 +6055,7 @@ f551d9d278b89b68	touroku::spec_whys	false
 f563e1db06580b13	eigyou/haibi::listed_rows	false
 f566d05bd5d5eb8d	shinsuu::from_roman	false
 f56f73b6a11cd154	eigyou/tsuushin::header_pairs	false
+f5773ad0cd6c1b73	settei/control::scalar_text	false
 f58d8c555c4ccff5	kodou::link	false
 f5acac0fd0e5c55a	deeta::is_doc	true
 f5acf752b0b32c91	eigyou/kyuuji::text	false
@@ -5834,12 +6066,14 @@ f5ba84cc01c0f40b	shinsuu::bitwise	false
 f5c0648f0fc435d5	seimei::is_oscillator	false
 f5c348362d6ad7cb	gaisou::settings	false
 f5d1ffdd36eaa99c	eigyou/heddaa::huffman_encode	false
+f5dee696cc2cac39	settei/gate::blinds	false
 f5e030c11bbff803	kueri::names_of	false
 f5eccd660e7957cf	ongaku::mode_of_major	false
 f5ff39b8a5933f46	kaaneru::unique_by_name	false
 f623a39ca5e9f416	toride::site_named	false
 f627cf703a212390	isshou/raifusaikuru::k_absorb	false
 f62cdb844bba05bc	kueri::clause	false
+f62e8214185b6d7f	settei/control::recorded	false
 f6392bfcfb3c7ac6	kueri::lt	false
 f64449c02ac67b6f	bunsho::closing_run	false
 f664bf8067bf7a40	gamen::show	false
@@ -5861,6 +6095,7 @@ f72c2ee2d97d8f22	todokede/jitaku::needs	false
 f736e706109d54bd	tesuto::before?	false
 f739def815802e3e	touroku::settle	false
 f73ddd590f1d5801	isshou/nisshi::require_writable	false
+f73f02e01a2bab66	sodan/socket::estimate	false
 f7476f6eb998b91a	chozou/kiibariu::prefix	false
 f7498885ef5bdab1	mokuroku::ux_graph	false
 f7510961e94fb90c	eigyou/heddaa::literal	false
@@ -5886,6 +6121,7 @@ f84edec5cff7a3a7	kuzushi::prim	false
 f852438b0f912656	eigyou/tsuushin::port_of	false
 f8527c957e4b9785	isshou/nisshi::bytes_on_disk	false
 f854ab97bed9dccb	hashiru::tail_jump	false
+f85c8560cd219d61	sodan/socket::ledger_row	false
 f85f50029468d0a9	yomi::not_form	false
 f863785a57e9c9da	ongaku::circle_of_fifths	false
 f868f897b699ea44	gamen::branches	false
@@ -5915,6 +6151,7 @@ f9191b98522a603e	kaaneru/erufu::replaced	false
 f919d42afb8cb15f	shinsatsu::failure	false
 f922c54564e2a83f	koutei::digest	false
 f9230624a46ec5ef	mokuroku::meaning_tokens	false
+f92749a4f6165ba9	sodan/bedrock::signed_post	false
 f92b0066174ecd8b	toriyose/danpen::drop_blank	false
 f92c23b2f7bfb722	gitto::exists?	false
 f92e7099b76f6156	toriyose/danpen::backslashes	false
@@ -5962,6 +6199,7 @@ fb3b57e17adc4eae	suugaku/kumiawase::combinations_with_repetition	false
 fb3ccc55a48d0b1f	isshou/raifusaikuru::pb_graph_of	false
 fb3d17eaf4fb88cb	mokuroku::graph_file_name	false
 fb3e929e33e37971	deeta::float_value	true
+fb5eb2987c3f8a7a	sodan/bedrock::converse_body	false
 fb605aaead40599e	gitto::push	false
 fb62aaf125a8beec	kaaneru::load_btf	false
 fb632aa41e8fcd48	mokuroku::counted?	false
@@ -5970,6 +6208,7 @@ fb7750d8fe0a0c8d	kiwari::re_named	false
 fb90d36215da2d9f	hashiru::signal_programs	false
 fba1185c39a67ccc	suugaku/gyouretsu::matmul	false
 fbabc766dc438ba5	kaaneru/btf::names_in	false
+fbb604d266b6f8ab	shisutemu::step_marks	false
 fbba408fb0313f43	chozou/teeburu::quoted	false
 fbc66de0f47fd585	kakehashi/kijun::key_of	false
 fbd5b149f22c10e7	kaaneru/bpf::interned	false
@@ -5986,9 +6225,11 @@ fc20f16e36c85364	hashiru::rc_rhs	false
 fc255bcd78148e4e	shinsuu::to_roman_from	false
 fc28e3c6ffb3d901	isshou/anaritikusu::keys	false
 fc2a056608822810	isshou/raifusaikuru::pb_graph	false
+fc2adf91722b167b	settei/live::step_problems	false
 fc3cb2145e612b8b	kaaneru::linked	false
 fc59e662a9db49d5	kakehashi/kirikae::record	false
 fc6de64a61177545	eigyou/haibi::cache_mounts	false
+fc7d0a5a8b1e0344	settei/live::plan_of	false
 fc887c7f3b456a68	eigyou/bougyo::policy_for	false
 fca437b4cde48119	settei::env_names	false
 fca7431ec08339fc	bunsho::bracket_close	false
@@ -6013,6 +6254,7 @@ fd1b4a39e712bbe9	ran::take_ints	false
 fd382cf7b675583c	hashiru::show_programs	false
 fd3b5a50e9ab9fda	koubou/rittai::mass_g	false
 fd3dbffb5fd4ab22	settei::knob_whys	false
+fd3e5e38163947ab	kakehashi/kirikae::switch_skip	false
 fd7287b139d9709f	gaisou::history_edges	false
 fd7feb0713222f28	eigyou/shisei::stance	false
 fd8a57d881c5cb14	chokkan::example_questions	false
@@ -6021,6 +6263,7 @@ fda630d22e990009	todokede/empresa::value_refusals	false
 fdb7069ad0153eea	isshou/nisshi::list_of?	false
 fdcc924c6d24b60f	gurafu::leaves	false
 fdd0b55aec4ee0df	kaaneru/bpf::atomic	false
+fddcd8efb7c683dd	shisutemu::show_step	false
 fde4530801aaefb1	kakehashi/kirikae::summary	false
 fde4f135f404d2d7	kiwari::canonical	false
 fdf2a0bc192b6483	hashiru::rest_calls	false

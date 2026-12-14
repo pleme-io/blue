@@ -1065,9 +1065,9 @@
     },
     "bidama-hadome": {
       "url": "github:pleme-io/bidama-hadome",
-      "rev": "8edadaed2869fe4762ed8da065912e00b7dbc996",
-      "narHash": "sha256-T4tCR2P86QMfUiRvDe3susH0GlZzEloXZGjyE0z4sX4=",
-      "storePath": "/nix/store/q6g0vh5nm46lafcbkmyssm7l8ic7v6a9-source"
+      "rev": "0fe9e58afead0bbc83a31c46fa6bf3308409eeb2",
+      "narHash": "sha256-k5FMfVBpQiJVhLrRBBd/SdsZE5FoqdKY+aSE2XcjPwE=",
+      "storePath": "/nix/store/w8shp20jnvl86kaly95g5r949lmwkm9d-source"
     },
     "bidama-hannou": {
       "url": "github:pleme-io/bidama-hannou",

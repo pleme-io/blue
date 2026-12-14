@@ -444,7 +444,7 @@ Lock: `a_large_file_spreads_its_check_results_over_buckets_of_bounded_size` (red
 file: 10,002 results in one bucket).
 
 The memo asks its rules once per run. Before a run, the memo names the definitions it would
-answer from the store, and for every definition it asked rules R8 and R14 whether they fire,
+answer from the store, and for every definition it asked rules COMPILE-TIME R8 and COMPILE-TIME R14 whether they fire,
 each answer reading the rules' off switches from the environment again. The answer depends only
 on whether the store holds a costly result and whether the program is slow, so it is now asked
 once for each of the two cases (median, outputs identical, warm, 2026-12-11):

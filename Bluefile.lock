@@ -1293,9 +1293,9 @@
     },
     "bidama-retsu": {
       "url": "github:pleme-io/bidama-retsu",
-      "rev": "d406cc7ef72cc926bf34bd18303f062bdfb80e64",
-      "narHash": "sha256-s1ivuc5+YXFX3JGpHVF69RPQF9af0Oq4GJN0w46HU5E=",
-      "storePath": "/nix/store/cz0idiv5qc48aj4fi5bz761zy2jm3wm9-source"
+      "rev": "0be8766166d7b46b1985e3023f96e10153d94ce8",
+      "narHash": "sha256-EHrzdkWB4UFqn6SbwtH2nxdDdBB2G5AkAVDFmG43Df0=",
+      "storePath": "/nix/store/8fwdx4sdvgzga1h272n4pkxdjv6nsq9p-source"
     },
     "bidama-ronri": {
       "url": "github:pleme-io/bidama-ronri",

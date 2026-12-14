@@ -2,7 +2,7 @@ use("hadome", %i[blind failures measurement parse row])
 use("hikisuu", [:flag])
 use("hon", [:generated_outputs])
 use("junjo", [:sort_by])
-use("kyohi", %i[kinds ok ok? refusal refusal_of refused value why])
+use("kyohi", %i[kinds ok ok? refusal refusal_of refused value])
 use("moji", [:includes])
 use("retsu", %i[is_empty size])
 use("shisutemu", [:read_or])
@@ -132,7 +132,7 @@ def measured(root)
       totals(paths, map((p) -> file_size(path_join(root, p)), paths))
     )
   else
-    [blind(KIND, LOCK, why(refusal_of(made)))]
+    [blind(KIND, LOCK, second(refusal_of(made)))]
   end
 end
 
@@ -168,7 +168,7 @@ def record(receipt)
       unlines(["recorded #{to_s(value(got))} crate(s) in #{BASELINE}"])
     )
   else
-    write_stderr(unlines([why(refusal_of(got)), "usage: #{RECORD}"]))
+    write_stderr(unlines([second(refusal_of(got)), "usage: #{RECORD}"]))
     exit_with(1)
   end
 end

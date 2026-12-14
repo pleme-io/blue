@@ -174,7 +174,7 @@ test "every bidama in the distribution answers through this one import"
   assert kousei::name_of(kousei::entry(:plane, "edge", {})) == "edge"
   assert kueri::ident("order") == "\"order\""
   assert toriyose::kyasshu::key(["User", 7]) == "User:7"
-  assert kyohi::kind(kyohi::refusal(:late, "why")) == :late
+  assert retsu::first(kyohi::refusal(:late, "why")) == :late
   assert kurasuta::greeter.spec.replicas == 2
   assert combinations(52, 5) == 2_598_960
   assert eigyou::kyuuji::address({"listen" => {"host" => "h", "port" => 1}}) ==

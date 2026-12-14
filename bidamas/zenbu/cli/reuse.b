@@ -3,8 +3,6 @@ use(
   %i[failures judge measurement orphans parse receipted render shrunk]
 )
 
-use("kyohi", [:why])
-
 use("retsu", %i[first flat_map is_empty size])
 use("shisutemu", [:read_or])
 use("shuugou", [:group_by])
@@ -103,7 +101,7 @@ def record(path, root, ms, receipt)
     write_stdout(
       unlines(
         append(
-          map(why, raises),
+          map(second, raises),
           [
             "blue census: a raised or new row needs a reason: blue census --reuse #{root} --record --receipt \"<why>\""
           ]
@@ -155,7 +153,7 @@ def judge_rows(rows, path, root, cs, ms, every)
     write_stdout(unlines(["bank it: blue census --reuse #{root} --record"]))
   end
   if size(bad) > 0
-    write_stdout(unlines(map(why, bad)))
+    write_stdout(unlines(map(second, bad)))
     if not every
       scopes = map((s) -> s[:scope], broken)
       write_stdout(unlines(map(finding_line, in_scopes(cs, scopes))))

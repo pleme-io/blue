@@ -17,7 +17,7 @@ use(
 use("hikisuu", [:flag])
 use("kazu", [:max])
 use("kuzushi", [:REFUSED_EXIT])
-use("kyohi", %i[refusal why])
+use("kyohi", [:refusal])
 use("moji", %i[after_first before_first includes lines trim])
 use("retsu", %i[first is_empty size])
 use("shisutemu", %i[read_or status_of stderr_of])
@@ -743,7 +743,7 @@ def record_costs(old, rows, costs, host, flags)
   up = raises(rows, costs, host)
   refused = receipt_refusal(receipt)
   if not refused.nil?
-    write_stdout(unlines(["bench: #{why(refused)}"]))
+    write_stdout(unlines(["bench: #{second(refused)}"]))
     false
   elsif member?("--quick", flags)
     write_stdout(
@@ -754,7 +754,7 @@ def record_costs(old, rows, costs, host, flags)
     write_stdout(
       unlines(
         append(
-          map(why, up),
+          map(second, up),
           ["bench: a raised or new row needs a reason: blue bench/bench.b cost BLUE WORKDIR --record --receipt \"<kind>: <why>\""]
         )
       )
@@ -789,7 +789,7 @@ def check_costs(rows, costs, host, n)
     write_stdout(
       unlines(
         append(
-          map(why, bad),
+          map(second, bad),
           [
             "fix: make it cheaper, or raise the row: blue bench/bench.b cost BLUE WORKDIR --record --receipt \"<kind>: <why>\" against #{BASELINE}"
           ]
@@ -1305,7 +1305,7 @@ def native_verdict(rows, results, host, machine)
     ]
   end
   bad = native_judged(rows, results, host, machine)
-  {lines: append(advice, map((b) -> why(b), bad)), held: is_empty(bad)}
+  {lines: append(advice, map((b) -> second(b), bad)), held: is_empty(bad)}
 end
 
 def native_command(blue, work, flags)
@@ -1369,7 +1369,7 @@ def native_command(blue, work, flags)
       )
       true
     else
-      write_stdout(unlines(["bench: #{why(refused)}"]))
+      write_stdout(unlines(["bench: #{second(refused)}"]))
       false
     end
   else
@@ -1473,12 +1473,12 @@ def lever_command(blue, work, flags)
       )
       true
     else
-      write_stdout(unlines(["bench: #{why(refused)}"]))
+      write_stdout(unlines(["bench: #{second(refused)}"]))
       false
     end
   else
     bad = failures_within(rows, "lever-ratio", measures, 500)
-    map((b) -> write_stdout(unlines([why(b)])), bad)
+    map((b) -> write_stdout(unlines([second(b)])), bad)
     is_empty(bad)
   end
 end
@@ -1605,13 +1605,16 @@ end
 test "steps past their tolerance name the workload and the delta"
   j = judged(example_rows, [example_cost(1200, 500, 9000)], "darwin")
   assert size(j[:refusals]) == 1
-  assert why(j[:refusals][0]) ==
+  assert second(j[:refusals][0]) ==
     "bench-steps: fib measures 1200, past its recorded 1000 by 200, beyond its 5 per mille tolerance"
 end
 
 test "allocations are judged against this host's row only"
   j = judged(example_rows, [example_cost(1000, 530, 9000)], "darwin")
-  assert includes(why(j[:refusals][0]), "bench-allocs: fib darwin measures 530")
+  assert includes(
+    second(j[:refusals][0]),
+    "bench-allocs: fib darwin measures 530"
+  )
   held = judged(example_rows, [example_cost(1000, 530, 9000)], "linux")
   assert held[:unhosted] == ["bench-bytes"]
   assert held[:refusals] == []
@@ -1657,7 +1660,7 @@ test "a record banks a fall, keeps the row for a rise within tolerance, and refu
   assert raises(example_rows, [example_cost(1004, 500, 9000)], "darwin") == []
   up = raises(example_rows, [example_cost(1100, 500, 9000)], "darwin")
   assert size(up) == 1
-  assert includes(why(up[0]), "past its recorded 1000 by 100")
+  assert includes(second(up[0]), "past its recorded 1000 by 100")
 end
 
 test "a timings report reads by key, so a moved row does not shift a count"
@@ -1674,7 +1677,7 @@ test "a raised row needs a typed reason, and an untyped one is refused by name"
   assert receipt_refusal(nil).nil?
   assert receipt_refusal("capability: hex words").nil?
   assert includes(
-    why(receipt_refusal("slower is fine")),
+    second(receipt_refusal("slower is fine")),
     "got \"slower is fine\""
   )
   assert not receipt_refusal("speed: why").nil?

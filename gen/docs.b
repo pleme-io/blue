@@ -13,7 +13,6 @@ use(
   ]
 )
 
-use("kyohi", [:why])
 use("retsu", [:flat_map])
 use("tesuto", [:needs_blue])
 
@@ -28,7 +27,7 @@ end
 test "every page under docs/ declares one Diátaxis kind"
   found = kind_refusals(pages)
   if found != []
-    write_stderr(unlines(map(why, found)))
+    write_stderr(unlines(map(second, found)))
   end
   assert length(pages) > 30
   assert found == []
@@ -37,7 +36,7 @@ end
 test "every page's front matter is YAML that reads back as the text it shows"
   found = front_matter_refusals(pages)
   if found != []
-    write_stderr(unlines(map(why, found)))
+    write_stderr(unlines(map(second, found)))
   end
   assert found == []
 end
@@ -45,7 +44,7 @@ end
 test "every hon block of every page names a fact hon renders, and every include finds its section"
   found = fact_refusals(project_at(project_root))
   if found != []
-    write_stderr(unlines(map(why, found)))
+    write_stderr(unlines(map(second, found)))
   end
   assert found == []
 end
@@ -77,7 +76,7 @@ test "no page and no generated file links where a reader cannot follow"
   files = append(pages, map((p) -> [p, read_file(path_join(root, p))], seen))
   found = address_refusals(files)
   if found != []
-    write_stderr(unlines(map(why, found)))
+    write_stderr(unlines(map(second, found)))
   end
   assert length(rendered) > 20
   assert unseen == []

@@ -8,10 +8,8 @@ use(
     pkg_dir
     pkg_entries
     pkg_gloss
-    pkg_name
     pkg_needs
     pkg_tests
-    pkg_version
     test_blocks_of_text
   ]
 )
@@ -144,7 +142,7 @@ end
 # package `pkg` (a mokuroku record, or nil for the file's own script).
 def derived_of(pkg, name)
   r = run_blue(
-    ["doc", name, "--file", "#{pkg_dir(pkg)}/#{pkg_name(pkg)}.b", "--derived"]
+    ["doc", name, "--file", "#{pkg_dir(pkg)}/#{first(pkg)}.b", "--derived"]
   )
   if r[0][1] == 0
     json_parse(r[1][1])
@@ -156,14 +154,14 @@ def def_entry(pkg, e, text, tier)
   qualifier = if pkg.nil?
     ""
   else
-    "#{pkg_name(pkg)}::"
+    "#{first(pkg)}::"
   end
   {
     name: "#{qualifier}#{name}",
     namespace: if pkg.nil?
       nil
     else
-      pkg_name(pkg)
+      first(pkg)
     end,
     tier:,
     kind: "definition",
@@ -281,11 +279,11 @@ def lookup(name, file, records)
     )
   end
   from_bidamas = flat_map(
-    filter((r) -> qualifier.nil? or qualifier == pkg_name(r), records),
+    filter((r) -> qualifier.nil? or qualifier == first(r), records),
     fn(r)
       text = package_text(pkg_dir(r))
       map(
-        (e) -> def_entry(r, e, text, tier_in(ctx, pkg_name(r), bare)),
+        (e) -> def_entry(r, e, text, tier_in(ctx, first(r), bare)),
         filter((e) -> first(e) == bare, pkg_entries(r))
       )
     end
@@ -336,8 +334,8 @@ end
 
 def package_entry(r)
   {
-    package: pkg_name(r),
-    version: pkg_version(r),
+    package: first(r),
+    version: second(r),
     needs: pkg_needs(r),
     gloss: pkg_gloss(r),
     tests: pkg_tests(r),
@@ -395,7 +393,7 @@ def main(args)
   records = catalog_of(
     blue_path_roots("#{getenv("BLUE_PATH", "")}:#{getenv("BLUE_DIST", "")}")
   )
-  packages = filter((r) -> pkg_name(r) == name, records)
+  packages = filter((r) -> first(r) == name, records)
   if not contains?(name, "::") and not empty?(packages)
     p = package_entry(first(packages))
     if json?

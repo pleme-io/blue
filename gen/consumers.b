@@ -725,7 +725,7 @@ def report_lines(judged, cs, refused)
         end
         head = "#{symbol(v[:state])} #{v[:name]}#{pins}: #{to_s(v[:state])}"
         join_lines(
-          concat_lists([head], map((f) -> "    #{kyohi::why(f)}", v[:failures]))
+          concat_lists([head], map((f) -> "    #{second(f)}", v[:failures]))
         )
       end,
       judged[:verdicts]

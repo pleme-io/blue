@@ -2,7 +2,7 @@ use("hadome", %i[blind failures parse row])
 use("hikisuu", [:flag])
 use("junjo", [:sort_by])
 use("kuzushi", [:head_is?])
-use("kyohi", %i[kinds ok ok? refusal refusal_of refused value why])
+use("kyohi", %i[kinds ok ok? refusal refusal_of refused value])
 use("moji", %i[includes lines])
 use("retsu", %i[first is_empty size])
 use("shisutemu", %i[read_or status_of stderr_of stdout_of])
@@ -136,7 +136,7 @@ def rows_of(path, read)
       end
     )
   else
-    map((k) -> blind(k, path, why(refusal_of(read))), KINDS)
+    map((k) -> blind(k, path, second(refusal_of(read))), KINDS)
   end
 end
 
@@ -167,7 +167,7 @@ def record(receipt)
       unlines(["recorded #{to_s(value(got))} row(s) in #{BASELINE}"])
     )
   else
-    write_stderr(unlines([why(refusal_of(got)), "usage: #{RECORD}"]))
+    write_stderr(unlines([second(refusal_of(got)), "usage: #{RECORD}"]))
     exit_with(1)
   end
 end

@@ -6,7 +6,7 @@ rust-lines: the Rust ratchet, every line of every `crates/*/src/**/*.rs`, held b
 
 use("hadome", %i[failures measurement parse row shrunk])
 use("hikisuu", [:flag])
-use("kyohi", %i[ok? refusal_of value why])
+use("kyohi", %i[ok? refusal_of value])
 use("moji", %i[includes lines])
 use("retsu", %i[first is_empty last size])
 use("shisutemu", [:read_or])
@@ -107,7 +107,7 @@ def record(receipt)
       unlines(["recorded #{to_s(value(got))} row(s) in #{BASELINE}"])
     )
   else
-    write_stderr(unlines([why(refusal_of(got)), "usage: #{RECORD}"]))
+    write_stderr(unlines([second(refusal_of(got)), "usage: #{RECORD}"]))
     exit_with(1)
   end
 end

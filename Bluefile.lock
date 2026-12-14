@@ -1047,9 +1047,9 @@
     },
     "bidama-genan": {
       "url": "github:pleme-io/bidama-genan",
-      "rev": "b1f3da473adb4956480b07af425116ce6f4450e5",
-      "narHash": "sha256-Bvr2e3XDaZjax5dej6LAsAQ2XkFgmJt9IVgtF/fII3k=",
-      "storePath": "/nix/store/g0gd208qyr9l27hqx2qv4aza8gz6z6yx-source"
+      "rev": "90212ace7648953f49bb21136387ca5359f3eb12",
+      "narHash": "sha256-2+Yx5//gvzbTRXKUQKuIIo2PaS/RkYymvZQALthP7KM=",
+      "storePath": "/nix/store/pyywlg303gdi79m36r0vw12k7xn2hy0z-source"
     },
     "bidama-gitto": {
       "url": "github:pleme-io/bidama-gitto",

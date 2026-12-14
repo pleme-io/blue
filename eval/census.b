@@ -3,7 +3,6 @@ use("hadome", %i[measurement parse receipted recorded render])
 use("moji", [:trim])
 use("retsu", %i[first flat_map is_empty last])
 use("shisutemu", [:read_or])
-use("shuugou", [:group_by])
 
 KIND = "model-eval-passed"
 
@@ -74,7 +73,7 @@ def latest_runs(scores)
           newest = last(sort_keyed((r) -> r[:rank], e[1]))
           {key: e[0], dir: newest[:dir]}
         end,
-        map_entries(group_by(runs, (r) -> r[:key]))
+        map_entries(blue::group_by(runs, (r) -> r[:key]))
       )
     )
   end

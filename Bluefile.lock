@@ -1113,9 +1113,9 @@
     },
     "bidama-isshou": {
       "url": "github:pleme-io/bidama-isshou",
-      "rev": "750a47355523e062f6855655e9cf06ff11020fd0",
-      "narHash": "sha256-L3QcwP0ZgFAABsMoSFuFyFNLHz4nawWtF0Z5O6KDhew=",
-      "storePath": "/nix/store/s281nzhmcpxh5z9i4l03qvw567jnzf9i-source"
+      "rev": "ca9093d7e818598779f7b06ade2600142f23cb2a",
+      "narHash": "sha256-d6+NKkdyRtR843txPrJmxH0pbDoNfn4vTKsJcMIfl/g=",
+      "storePath": "/nix/store/k5cwv9fcjac82z07vfd7ak0q1krqyapr-source"
     },
     "bidama-jisho": {
       "url": "github:pleme-io/bidama-jisho",

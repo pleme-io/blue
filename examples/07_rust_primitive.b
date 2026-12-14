@@ -5,6 +5,7 @@
 # wraps them with names that say what they are for and checks their inputs.
 # There is no entropy source: a keypair comes from a seed the caller supplies.
 use("moji", [:repeated])
+use("retsu", [:first])
 
 use(
   "shomei",
@@ -14,8 +15,6 @@ use(
     chain_verify
     hash_message
     is_hash_hex
-    keypair_public
-    keypair_secret
     sign_message
     signing_keypair
     verify_message
@@ -37,9 +36,9 @@ end
 
 test "sign with the secret half, verify with the public half"
   kp = signing_keypair(seed)
-  sig = sign_message(keypair_secret(kp), "ship it")
-  assert verify_message(keypair_public(kp), "ship it", sig)
-  assert not verify_message(keypair_public(kp), "ship it later", sig)
+  sig = sign_message(first(kp), "ship it")
+  assert verify_message(second(kp), "ship it", sig)
+  assert not verify_message(second(kp), "ship it later", sig)
 end
 
 test "a hash chain detects an edited entry"

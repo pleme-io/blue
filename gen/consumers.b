@@ -1,5 +1,4 @@
 use("hadome", %i[failures orphans parse shrunk])
-use("kyohi")
 use("moji", %i[after_first after_last before_first trim])
 use("retsu", %i[concat_lists flat_map is_empty reject size])
 use("shisutemu", %i[status_of stderr_of stdout_of])

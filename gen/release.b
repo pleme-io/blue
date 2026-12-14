@@ -8,8 +8,6 @@ use(
     content_root_of
     hash_message
     is_hash_hex
-    keypair_public
-    keypair_secret
     release_note
     release_refusal
     release_tag
@@ -56,13 +54,7 @@ end
 def sign(dir, seed)
   kp = signing_keypair(seed)
   id = identity(dir)
-  release_note(
-    first(id),
-    id[1],
-    content_root(dir),
-    keypair_secret(kp),
-    keypair_public(kp)
-  )
+  release_note(first(id), id[1], content_root(dir), first(kp), second(kp))
 end
 
 def trusted_in(text)
@@ -194,7 +186,7 @@ end
 test "a signed bidama verifies, an altered file is refused, and restoring it verifies again"
   dir = fixture_bidama("release-alter")[1]
   seed = test_seed("alter")
-  trusted = [keypair_public(signing_keypair(seed))]
+  trusted = [second(signing_keypair(seed))]
   note = sign(dir, seed)
   assert verify(dir, note, trusted).nil?
   original = read_file(path_join(dir, "zed.b"))
@@ -217,7 +209,7 @@ test "an unprovisioned key file trusts nothing, and a note signed by another key
   dir = fixture_bidama("release-keys")[1]
   note = sign(dir, test_seed("keys"))
   assert first(verify(dir, note, trusted_at("/no/such/keys"))) == :untrusted
-  other = [keypair_public(signing_keypair(test_seed("other")))]
+  other = [second(signing_keypair(test_seed("other")))]
   assert first(verify(dir, note, other)) == :untrusted
   assert trusted_in(unlines(["# a comment", other[0], "not-a-key"])) == other
 end
@@ -257,7 +249,7 @@ test "a release tag carries its note, and the tag verifies against the tree it n
   git(repo, %w[add .])
   git(repo, %w[commit -q -m zed])
   seed = test_seed("tag")
-  trusted = [keypair_public(signing_keypair(seed))]
+  trusted = [second(signing_keypair(seed))]
   made = tag(repo, "zed", seed, "HEAD")
   assert made == "bidama/zed/v0.1.0"
   assert verify_tag(repo, "zed", made, trusted).nil?

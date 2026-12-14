@@ -3,6 +3,7 @@ use("hadome", %i[measurement parse receipted recorded render])
 use("moji", [:trim])
 use("retsu", %i[first flat_map is_empty last])
 use("shisutemu", [:read_or])
+use("shuugou", [:group_by])
 
 KIND = "model-eval-passed"
 

@@ -254,7 +254,7 @@ as before (median of 5, 2026-12-10):
 Locks: `an_entry_that_waives_nothing_is_laid_out_without_the_check_stage`, and the layout
 corpus lock, now over `spec/` and `gen/` and a waived entry.
 
-The memo store opens only the buckets it holds. R8 asks the store, for every pure definition,
+The memo store opens only the buckets it holds. COMPILE-TIME R8 asks the store, for every pure definition,
 whether it holds a costly result, and each question opened that definition's bucket file: a
 warm run of 12,000 definitions tried 12,000 files against a store holding one. The store now
 lists its directory and its shared roots once (`Store::held`), and a bucket it does not hold

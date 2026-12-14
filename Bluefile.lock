@@ -1203,9 +1203,9 @@
     },
     "bidama-koubou": {
       "url": "github:pleme-io/bidama-koubou",
-      "rev": "0c4fc48d8d3d6e8e1a231d49822ac24658cd1f32",
-      "narHash": "sha256-/v5uyFVj51ZXK9oHfR9A1WLsNrHEUI5UZotJ0X6KKPQ=",
-      "storePath": "/nix/store/af7r7x8fx911npzrllnwx43l2vnaid78-source"
+      "rev": "f45b196241d7d807355922fd2c8ec8ad6b900a21",
+      "narHash": "sha256-s35HGeawGHsBso/HSKxfVgk3q+KqiD8/eeWhxsZVick=",
+      "storePath": "/nix/store/nrgikbwi9h3hn4hpi5idkgxvib5ibxzk-source"
     },
     "bidama-kousei": {
       "url": "github:pleme-io/bidama-kousei",

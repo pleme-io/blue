@@ -14,7 +14,7 @@ allows. `terraform` projects what stands for the `opadmin` and
 use("deeta", [:pretty])
 use("kyohi", %i[kinds refusal standing])
 use("moji", [:made_of])
-use("retsu", %i[contains first flat_map is_empty size])
+use("retsu", %i[contains first flat_map is_empty list_or_empty size])
 use("ronri", [:every])
 use("shuugou", [:ordered])
 
@@ -273,17 +273,12 @@ def fault(cond, r)
   end
 end
 
-def listed(ns)
-  if list?(ns)
-    ns
-  else
-    []
-  end
-end
-
 def teams_refusals(tier, at, ns)
   if tier == "teams"
-    map((w) -> refusal(:teams_bundle, "#{at}: #{w}"), teams_whys(listed(ns)))
+    map(
+      (w) -> refusal(:teams_bundle, "#{at}: #{w}"),
+      teams_whys(list_or_empty(ns))
+    )
   else
     []
   end
@@ -360,7 +355,7 @@ def grant_refusals(tier, keys, gs)
         ),
         map(
           (w) -> refusal(:bad_permissions, "#{at}: #{w}"),
-          closure_whys(listed(ns))
+          closure_whys(list_or_empty(ns))
         ),
         teams_refusals(tier, at, ns),
         fault(

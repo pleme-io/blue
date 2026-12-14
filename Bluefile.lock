@@ -1341,9 +1341,9 @@
     },
     "bidama-settei": {
       "url": "github:pleme-io/bidama-settei",
-      "rev": "d5283a11d798a513cb5e88b35734a39b3d315fc9",
-      "narHash": "sha256-5y+wtQigZElWw4I+V4YwhxwqldUXXBWw75P5Lm51CkQ=",
-      "storePath": "/nix/store/fjbvycd9rqglfvm0gkx9wk84ayd5s82l-source"
+      "rev": "0aac027a6ecf55396a3578c801efbd3e24789a9a",
+      "narHash": "sha256-+rCxrJ81TkGTpLSDxRRaTaIQGrpP1PqCft/+lSGdUgA=",
+      "storePath": "/nix/store/rjll2lybassyc5blmmqcw2r0px80dhzm-source"
     },
     "bidama-shinchoku": {
       "url": "github:pleme-io/bidama-shinchoku",

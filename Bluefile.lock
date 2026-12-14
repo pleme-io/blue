@@ -1275,9 +1275,9 @@
     },
     "bidama-okite": {
       "url": "github:pleme-io/bidama-okite",
-      "rev": "17ab9b798463a45f4cb9596ee4d8be4ce1423bb1",
-      "narHash": "sha256-SWqh/bNVOrxlM0l7V7qs6mKP8vkIhnChA2bZyOWayXs=",
-      "storePath": "/nix/store/9vaiz9pj66pd4aw5gi6qg6hzx3a1s547-source"
+      "rev": "dccc933a6adbc2ddfcc5ecf27a0a763f2ac7b92d",
+      "narHash": "sha256-gjguJEWUS5qG9UbGg6W3HwWab9fjzL2+0x7Fr9If8jo=",
+      "storePath": "/nix/store/dgyhwiy2vm5p5n90nr4nn32a3myb7rh9-source"
     },
     "bidama-ongaku": {
       "url": "github:pleme-io/bidama-ongaku",

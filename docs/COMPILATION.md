@@ -207,7 +207,7 @@ A slow program's recording run asks the store once. The run that records a slow 
 settles its text only when the store holds no costly result for any of its definitions,
 and it asked that once per definition: each question listed the store's directories
 again. The store is now opened once for every question in a run, for settling and for
-rule R8 alike (12,000 definitions plus a 300,000-element map, one line edited, median of
+rule COMPILE-TIME R8 alike (12,000 definitions plus a 300,000-element map, one line edited, median of
 4, 2026-12-10):
 
 | Run | Before | After |

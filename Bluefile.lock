@@ -1143,9 +1143,9 @@
     },
     "bidama-kakehashi": {
       "url": "github:pleme-io/bidama-kakehashi",
-      "rev": "fe66d14a59a24ea425ae3479ec933858b0d65e91",
-      "narHash": "sha256-/MawIdivjZNz4sfmFRuCteiwOimgwFMPSlBzbb/2f88=",
-      "storePath": "/nix/store/d1viyhnnsavhnbv5wr03wgj8ap9yznsr-source"
+      "rev": "a9683c19408eb6006f9041f645e2c34eff954505",
+      "narHash": "sha256-MFjh9iXkVljsViVub+lkf+6XA6GIodggKPdJkh8Vhc8=",
+      "storePath": "/nix/store/q7jk99dw521y3h4p2ynak1v4sgx268j4-source"
     },
     "bidama-kakeibo": {
       "url": "github:pleme-io/bidama-kakeibo",

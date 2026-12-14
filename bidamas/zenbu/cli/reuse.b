@@ -4,8 +4,10 @@ use(
 )
 
 use("kyohi", [:why])
+
 use("retsu", %i[first flat_map is_empty size])
 use("shisutemu", [:read_or])
+use("shuugou", [:group_by])
 
 KIND = "reuse-copy"
 

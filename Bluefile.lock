@@ -1041,9 +1041,9 @@
     },
     "bidama-gamen": {
       "url": "github:pleme-io/bidama-gamen",
-      "rev": "a56a29f05d276d8479277396f849229618d2596f",
-      "narHash": "sha256-CgeJaLKkD7WhTG66gBkOkOnoro7P9XPFxq973uiqZAQ=",
-      "storePath": "/nix/store/g5ywyy82y5bxkb8c0n600ylr4q5hh1k7-source"
+      "rev": "74a6e41eda12addb771e953192d9518b4fed2f23",
+      "narHash": "sha256-7G4xywYuHZYjmi12EAPr6TXnFfk4m8Dx7xlmWTpV31w=",
+      "storePath": "/nix/store/db01lph5hj6xpyr0ghj35kn11hprmyx9-source"
     },
     "bidama-genan": {
       "url": "github:pleme-io/bidama-genan",
@@ -1221,9 +1221,9 @@
     },
     "bidama-kueri": {
       "url": "github:pleme-io/bidama-kueri",
-      "rev": "4f2f18e0e88613bfadc9738b5e6a47acd160ff90",
-      "narHash": "sha256-D0X5P9tXuLhZ77mA7pZY9GaeeItpxgfSasCyJTPU5+g=",
-      "storePath": "/nix/store/jqa4570v7pj0y0mjsaai139w5h35xqqq-source"
+      "rev": "5bd14082d398282a3ba40da69a88ca945320a4f0",
+      "narHash": "sha256-Wrs3HnvJ/8iTwN127vfNdYtqTDTqOhQehdq4MsbgcWc=",
+      "storePath": "/nix/store/vrww0gslx2d7832jz5a46w0k3vyfi12i-source"
     },
     "bidama-kurasuta": {
       "url": "github:pleme-io/bidama-kurasuta",

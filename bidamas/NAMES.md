@@ -109,11 +109,7 @@ replacement (`docs/COMPOUNDING.md`).
 | `toriyose/outou` | `render_ast` | `toriyose::danpen::render_value` | 0.1.2 |
 | `suugaku/kinji` | `opt` | `deeta::get_or` | 0.1.2 |
 | `suugaku/kinji` | `refusal` | `kyohi::refusal` | 0.1.2 |
-| `suugaku/kinji` | `refusal_kind` | `kyohi::kind` | 0.1.2 |
-| `suugaku/kinji` | `refusal_why` | `kyohi::why` | 0.1.2 |
 | `suugaku/kumiawase` | `lucas_onward` | `suugaku::kumiawase::fib_onward` | 0.1.1 |
-| `isshou/nisshi` | `refusal_detail` | `kyohi::why` | 0.1.2 |
-| `isshou/nisshi` | `refusal_kind` | `kyohi::kind` | 0.1.2 |
 | `koubou/rittai` | `index_edges` | `koubou::kikagaku::polygon_edges` | 0.1.2 |
 | `kakehashi/souji` | `sum` | `kazu::sum` | 0.1.2 |
 | `kakehashi/kirikae` | `keep_last` | `retsu::take_last_n` | 0.1.2 |

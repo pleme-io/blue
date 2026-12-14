@@ -1221,9 +1221,9 @@
     },
     "bidama-kueri": {
       "url": "github:pleme-io/bidama-kueri",
-      "rev": "5bd14082d398282a3ba40da69a88ca945320a4f0",
-      "narHash": "sha256-Wrs3HnvJ/8iTwN127vfNdYtqTDTqOhQehdq4MsbgcWc=",
-      "storePath": "/nix/store/vrww0gslx2d7832jz5a46w0k3vyfi12i-source"
+      "rev": "a6a9a200aee1ad5e03a27885c6c3d37ba2590f7d",
+      "narHash": "sha256-VGU0YJvZBQzO9AZnwxyR/sGkX7zXhF1eh7XaEzqMaO4=",
+      "storePath": "/nix/store/rf5qs0awss3c2pffxjn6sym251166wdr-source"
     },
     "bidama-kurasuta": {
       "url": "github:pleme-io/bidama-kurasuta",

@@ -1263,9 +1263,9 @@
     },
     "bidama-mokuroku": {
       "url": "github:pleme-io/bidama-mokuroku",
-      "rev": "99834e8d6b83885db1b7704a27d6d55a1b168fdf",
-      "narHash": "sha256-YP780QI1oT+UXOpCPqoaBC2098mrSmFLAyMsxgZsiJM=",
-      "storePath": "/nix/store/086q16gx53ipizy3l1gvbaa3jw2g0ip8-source"
+      "rev": "5a7481581b88b3258edc06504c32eba67bf2ae20",
+      "narHash": "sha256-oMuVowB1/zTWil282hkkw92SDeUXdhE3CFKPtjrcUVA=",
+      "storePath": "/nix/store/by6822z9fh2s10n42578b8av4rmzyaac-source"
     },
     "bidama-nezame": {
       "url": "github:pleme-io/bidama-nezame",

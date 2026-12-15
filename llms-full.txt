@@ -257,7 +257,7 @@ rendered:
 <details>
 <summary>Every bidama, with the purpose its <code>@moduledoc</code> states</summary>
 
-84 packages, 7396 definitions, 2641 tests.
+84 packages, 7384 definitions, 2763 tests.
 
 - [angou](https://github.com/pleme-io/bidama-angou) (暗号) — number theory and the classical ciphers built on it.
 - [baito](https://github.com/pleme-io/bidama-baito) (バイト) — bytes as data: integers at a declared width and order, and record layouts that say where each field sits.
@@ -266,7 +266,7 @@ rendered:
 - [chokkan](https://github.com/pleme-io/bidama-chokkan) (直感) — System One judgment: typed questions in, calibrated answers out.
 - [chozou](https://github.com/pleme-io/bidama-chozou) (貯蔵, storage) — what a service keeps and reads back.
 - [deeta](https://github.com/pleme-io/bidama-deeta) (データ) — JSON data, read safely.
-- [degrau](https://github.com/pleme-io/bidama-degrau) (one stair step) — the tier ladder's escalation policy.
+- [degrau](https://github.com/pleme-io/bidama-degrau) (one stair step) — the escalation policy over model grades.
 - [eigyou](https://github.com/pleme-io/bidama-eigyou) (営業, open for business) — what a running service answers, guards and reports.
 - [fairu](https://github.com/pleme-io/bidama-fairu) (ファイル) — files: paths and the files they name.
 - [fuuin](https://github.com/pleme-io/bidama-fuuin) (封印) — k-of-n threshold signing: a group whose key no one share holds, signed by any k of its n shares in two rounds, RFC 9591 FROST over Ed25519.

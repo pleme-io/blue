@@ -229,10 +229,10 @@ Higher binding power binds tighter.
 | `repeatedly` | `repeatedly(f, n)` | 2 | — | A list of n calls to the zero-argument function f. The FUNCTION comes first. |
 | `rest` | `rest(xs)` | 1 | native | All but the first; raises on []. retsu's rest answers []. Also defined by `retsu` (`retsu::rest`): a file that lists it gets that one. |
 | `reverse` | `reverse(seq)` | 1 | native | The list or string backwards. Raises on nil. Also defined by `gurafu` (`gurafu::reverse`): a file that lists it gets that one. |
-| `second` | `second(xs)` | 1 | — | The second element; raises when there is none. |
+| `second` | `second(xs)` | 1 | — | The second element; raises when there is none. Also defined by `retsu` (`retsu::second`): a file that lists it gets that one. |
 | `sort_keyed` | `sort_keyed(key, xs)` | 2 | — | A stable sort by key(x), under compare's rules; native, so safe at any length. Mixed key kinds raise. |
 | `take` | `take(n, xs)` | 2 | — | The first n elements, or all of them. The COUNT comes first. Also defined by `kodou` (`kodou::take`): a file that lists it gets that one. |
-| `third` | `third(xs)` | 1 | — | The third element; raises when there is none. |
+| `third` | `third(xs)` | 1 | — | The third element; raises when there is none. Also defined by `retsu` (`retsu::third`): a file that lists it gets that one. |
 | `zip` | `zip(xs, ys)` | 2 | — | [[x1, y1], [x2, y2], …], as long as the shorter list. Also defined by `retsu` (`retsu::zip`), `umu` (`umu::zip`): a file that lists it gets that one. |
 
 ### Maps

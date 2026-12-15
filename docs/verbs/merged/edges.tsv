@@ -1504,14 +1504,12 @@ hizuke::holidays	pairs	hizuke::holiday?	list and membership
 hizuke::iso_week	pairs	hizuke::weekday_of	week and day
 hizuke::iso_week	requires	hizuke::weekday_of	weeks start on Monday
 hizuke::leap?	guards	hizuke::days_in	february length
-hizuke::month_of	pairs	jikan::month	date form and instant form
 hizuke::nth_weekday	composes	hizuke::weekday_of	find the first, then step
 hizuke::quarter	composes	jikan::month	month divided by three
 hizuke::quarter	pairs	hizuke::iso_week	two ways to group a year
 hizuke::weekday_of	pairs	jikan::weekday	date form and instant form
 hizuke::weekend?	composes	hizuke::weekday_of	saturday or sunday
 hizuke::weekend?	pairs	hizuke::business_day?	rest and work
-hizuke::year_of	pairs	jikan::year	date form and instant form
 hosuto?::converge	composes	hyouka::copy	closure sent first
 hosuto?::converge	composes	kirikae::run	switch the host
 hosuto?::converge	requires	hosuto?::reach?	host must answer
@@ -1615,7 +1613,6 @@ jikan::milliseconds	pairs	jikan::sleep	smallest sleep unit
 jikan::minute	composes	jikan::unix_seconds	seconds modulo 3600
 jikan::minute	pairs	jikan::second	clock fields
 jikan::minutes	composes	jikan::seconds	60 seconds each
-jikan::month	composes	hizuke::month_of	calendar field of an instant
 jikan::month	pairs	jikan::day	calendar fields
 jikan::month	requires	jikan::zone	field depends on the zone
 jikan::months	requires	hizuke::days_in	month lengths vary
@@ -1656,7 +1653,6 @@ jikan::until	composes	jikan::between	between(now, instant)
 jikan::until	composes	jikan::now	an instant minus now
 jikan::weekday	composes	hizuke::weekday_of	weekday of the date
 jikan::weeks	composes	jikan::days	7 days each
-jikan::year	composes	hizuke::year_of	calendar field of an instant
 jikan::year	pairs	jikan::month	calendar fields
 jikan::year	requires	jikan::zone	field depends on the zone
 jikan::years	requires	hizuke::leap?	year lengths vary
@@ -2554,14 +2550,9 @@ kyohi::check	pairs	kyohi::enforce	enforce is the raising form of check
 kyohi::check	requires	kyohi::refusal	a finding is a refusal
 kyohi::enforce	composes	core::check	the findings come from the master check
 kyohi::exit_status	requires	kyohi::ledger	reads the status column
-kyohi::kind	requires	kyohi::refusal	reads a refusal
-kyohi::kinds	lifts	kyohi::kind	kind of each refusal
-kyohi::ledger	generalizes	kyohi::kind	kinds with status and retry
 kyohi::ledger	guards	kengen?::permit	denied is a ledger kind
-kyohi::refusal	pairs	kyohi::kind	a refusal has a kind
 kyohi::retryable?	requires	kyohi::ledger	reads the retry column
 kyohi::standing	refines	kyohi::check	entries left standing
-kyohi::why	requires	kyohi::refusal	reads a refusal
 kyoui?::alert	composes	nisshi::audit	alerts also reach the audit log
 kyoui?::alert	requires	kyoui?::match	alert on a hit
 kyoui?::baseline	pairs	kyoui?::deviates?	learned then compared

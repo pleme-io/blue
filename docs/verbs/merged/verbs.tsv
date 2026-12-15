@@ -869,12 +869,10 @@ A	hizuke	holiday?	pure	holiday?(date, calendar) -> Bool	-	-	absent	whether the d
 A	hizuke	holidays	pure	holidays(calendar, year) -> [date]	-	-	absent	public holidays of a calendar for a year	3		na
 A	hizuke	iso_week	pure	iso_week(date) -> record	-	-	exists:hizuke	ISO week number and week year	0		na
 A	hizuke	leap?	pure	leap?(year) -> Bool	-	-	exists:hizuke	whether the year has 366 days	0		na
-A	hizuke	month_of	pure	month_of(date) -> int	-	-	exists:hizuke	calendar month of a date	0		na
 A	hizuke	nth_weekday	pure	nth_weekday(year, month, weekday, n) -> date	-	-	exists:hizuke	the n-th given weekday of a month	0		na
 A	hizuke	quarter	pure	quarter(date) -> int	-	-	exists:hizuke	calendar quarter, 1 to 4	0		na
 A	hizuke	weekday_of	pure	weekday_of(date) -> symbol	-	-	partial:hizuke	day of the week of a date	0		na
 A	hizuke	weekend?	pure	weekend?(date) -> Bool	-	-	partial:hizuke	whether the date is Saturday or Sunday	0		na
-A	hizuke	year_of	pure	year_of(date) -> int	-	-	exists:hizuke	Named accessors, so a caller never has to remember that month is index 1	0		na
 E	hosuto?	converge	effect	converge(host, opts) -> outcome	log,process,switch	kirikae	partial:kirikae	bring a host to its declared system	1		na
 E	hosuto?	drain	effect	drain(host, opts) -> nil	deadline,idempotent,switch	-	absent	move work off a host	3	drain(host, opts) -> nil	yes
 E	hosuto?	drift	effect	drift(host) -> [difference]	validate	-	absent	declared system against the running one	2	drift(host) -> [difference]	yes
@@ -1514,13 +1512,11 @@ I	kyasshu	write	effect	write(store, change) -> store	cache,idempotent	-	exists:k
 D	kyohi	check	pure	check(subject, rules) -> [finding]	error,validate	-	exists:kyohi	findings of a subject against rules; empty when sound	0	check(subject, rules) -> [finding]	yes
 H	kyohi	enforce	effect	enforce(subject, rules, opts) -> nil	error	-	exists:kyohi	raise one error carrying every finding of check; nil when sound	0	enforce(subject, rules, opts) -> nil	yes
 D	kyohi	exit_status	pure	exit_status(kind) -> int	error	-	exists:kyohi	exit status the ledger gives a kind	0	exit_status(kind) -> int	yes
-D	kyohi	kind	pure	kind(refusal) -> keyword	error	-	exists:kyohi	What was refused: the refusal's keyword	0	kind(refusal) -> keyword	yes
 D	kyohi	kinds	pure	kinds(refusals) -> [keyword]	error	-	exists:kyohi	The kind of each refusal, in order	0		na
 D	kyohi	ledger	decl	ledger() -> [record]	config,error	-	exists:kyohi	the closed list of error kinds with status and retry	0	ledger() -> [record]	yes
 D	kyohi	refusal	pure	refusal(kind, why) -> refusal	error	-	exists:kyohi	A refusal of `kind`, because `why`	0		na
 D	kyohi	retryable?	pure	retryable?(kind) -> Bool	error,retry	-	exists:kyohi	the ledger marks the kind worth retrying	0		na
 D	kyohi	standing	pure	standing(entries, marks) -> [entry]	error	-	exists:kyohi	entries not refused	0		na
-D	kyohi	why	pure	why(refusal) -> text	error	-	exists:kyohi	Why it was refused	0	why(refusal) -> text	yes
 D	kyoui?	alert	effect	alert(hit, sink, opts) -> nil	idempotent,log,ratelimit	tameshi	absent	send a deduplicated alert	2		na
 D	kyoui?	baseline	pure	baseline(events, opts) -> profile	validate	-	absent	learn normal behaviour of an actor or service	3		na
 D	kyoui?	correlate	pure	correlate(alerts, window) -> [incident]	time	-	absent	group alerts of one actor or asset in a window	3	correlate(alerts, window) -> [incident]	yes
@@ -2160,12 +2156,12 @@ A	seimitsu?	ratio	pure	ratio(numerator, denominator) -> ratio	error	-	absent	exa
 A	seimitsu?	rescale	pure	rescale(decimal, places, mode) -> decimal	error	-	absent	decimal with a new scale by a rounding mode	3		na
 A	seimitsu?	to_float	pure	to_float(number) -> float	-	-	absent	nearest float of an exact number	3		na
 A	seimitsu?	to_int	pure	to_int(number, mode) -> big	error	-	absent	whole number by a rounding mode	3		na
-B	settei	defaults	pure	defaults(app) -> record	config	shikumi	exists:settei	the built-in default record of an app	0	defaults(app) -> record	yes
+B	settei	defaults	pure	defaults(app) -> record	config	shikumi	exists:settei	the built-in default record of an app: the prescribed file its <APP>_DEFAULTS names, raising :no_defaults when unset	0	defaults(app) -> record	yes
 B	settei	diff	pure	diff(a, b) -> [change]	config	-	absent	the settings that differ between two records	1	diff(a, b) -> [change]	yes
 B	settei	explain	pure	explain(config, path) -> {value, tier, source}	config	shikumi	absent	which tier and file a setting value came from	1	explain(config, path) -> {value, tier, source}	yes
-B	settei	file	effect	file(app, tier) -> path	capability,config	okiba	exists:settei	where the config file of an app tier lives	0	file(app, tier) -> path	yes
+B	settei	file	effect	file(app, tier) -> path	capability,config	okiba	exists:settei	where the config file of an app tier lives: :explicit is <APP>_CONFIG, :xdg and :home the app's yaml under XDG_CONFIG_HOME and ~/.config, nil when the variable is unset; another tier raises :unknown_tier	0	file(app, tier) -> path	yes
 B	settei	get	pure	get(config, path) -> value or nil	config	shikumi	partial:settei	one setting by dotted path, or nil when absent	0	get(config, path) -> value or nil	yes
-B	settei	has?	pure	has?(config, path) -> Bool	config	shikumi	exists:settei	whether a setting is defined	0	has?(config, path) -> Bool	yes
+B	settei	has?	pure	has?(config, path) -> Bool	config	shikumi	exists:settei	whether a setting is defined, by dotted path	0	has?(config, path) -> Bool	yes
 B	settei	list	pure	list(config, opts) -> [{path, value}]	config	shikumi	absent	every setting as a sorted path and value list	1	list(config, opts) -> [{path, value}]	yes
 B	settei	merge	pure	merge(a, b) -> record	config	shikumi	exists:settei	combine two records, b winning, deep for maps	0	merge(a, b) -> record	yes
 B	settei	need	pure	need(config, path) -> value	config,error	shikumi	exists:settei	one setting by dotted path, raising not_found	0	need(config, path) -> value	yes

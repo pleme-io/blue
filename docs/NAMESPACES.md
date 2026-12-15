@@ -261,6 +261,15 @@ and the other sources still build. The flow, the pins and the off switches:
 The loader searches roots by channel: the project, then `BLUE_PATH`, then
 `BLUE_DIST`, then the copy compiled into blue.
 
+`use("pkg")` looks in order: the `packages` roots of the project the file
+sits in (the nearest Bluefile above it that declares them) and the packages
+root of each `source(name, url, dir)` it declares (the tree its
+`Bluefile.lock` pins, once `blue lock` has fetched it), then the roots on
+`BLUE_PATH` (your override), then `BLUE_DIST` (the installed distribution the
+fleet's `blue` wrapper sets), then the distribution compiled into `blue`. The
+project always wins; outside it, a copy whose version is outside the range the
+file's `Bluefile.lock` records is skipped and named, never chosen.
+
 | Channel | Two roots hold `x` |
 |---|---|
 | the project (`packages`, workspace folders) | ❌ refused: the error names both directories |

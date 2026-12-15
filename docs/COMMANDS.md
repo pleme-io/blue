@@ -39,3 +39,42 @@ Every `blue` verb with its flags. The agents page (`docs/agents.md`, rendered to
 | `blue workload render [NAME]` | a Bluefile `workload` as Kubernetes objects; `--write` rewrites the committed files |
 | `blue diff --context CTX` | the committed workload files against a cluster, read-only; there is no `blue apply`, GitOps applies |
 | `blue registry render [BACKEND]` | a Bluefile `registry` entry (sui first, FlakeHub optional) as its publish workflow; `--write` rewrites the committed files; `blue registry status` says whether sui serves each pin. The lock stays the truth: [`docs/REGISTRY.md`](REGISTRY.md) |
+
+## How the verbs behave
+
+Sessions (`eval`, `repl`, `serve`) are pure: code that reaches the host
+(`read_file`, `now_ms`, `exec_capture`, …) is refused as volatile unless the
+session was started with `--allow host` (or `--allow filesystem`, and so on);
+`--budget STEPS` bounds each evaluation.
+
+A project adds its own check rules, written in blue: `rule("R0001",
+"rules/x.b", "def_name")` in its Bluefile names a definition that receives each
+top-level form as data and returns findings (`{at: path, message: "…", fix:
+tree}`); `blue check` runs it under a pure frame and a step budget, and the
+usual `# waive R0001: reason` applies. The shape, the frame and a worked rule:
+[`docs/DIAGNOSTICS.md`](DIAGNOSTICS.md), "Project rules"; blue's own are
+in [`rules/`](../rules/).
+
+`run` rewrites a non-canonical file in place before it compiles it, and says
+`blue: formatted <file>`; `test` and `check` refuse one, naming
+`blue fmt --write`. A checkout's bidamas override
+the compiled-in ones from `BLUE_PATH`:
+`BLUE_PATH=path/to/blue/bidamas blue test file.b`.
+
+`blue test` is hermetic. It drops the inherited `GIT_DIR`, `GIT_WORK_TREE`
+and their kin, so a fixture repository a test makes is its own, and it
+refuses a write outside the temporary directory (`TMPDIR`). A file that a
+Bluefile `check` names reads only the inputs that check declares, under
+`GEN_ROOT`, as `nix flake check` runs it; `blue run` of a `generate` program,
+and so `nix run .#regen`, does the same. A check that passes here passes in
+the sandbox. The off switches are `BLUE_TEST_ENV=inherit`,
+`BLUE_TEST_WRITES=anywhere` and `BLUE_INPUTS=checkout`; a `GEN_ROOT` you set
+yourself wins. A test that writes a `.b` file writes it with `write_program`,
+which formats it (B0064).
+
+A test that cannot run here says why with `tesuto::skip_for(why)`. `blue test`
+prints `SKIP name: why` and counts it apart from a pass; `BLUE_TEST_SKIP=refuse`
+makes each skip a failure, for a host where every test must run. A test that
+spawns blue opens with `tesuto::needs_blue(self_exe)`: an embedded host has no
+blue CLI, and a trailing guard, `if self_exe != nil … end` in any spelling,
+passed there with no assertion (blue's project rule R0003 rewrites it).

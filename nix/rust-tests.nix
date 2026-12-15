@@ -59,6 +59,7 @@ let
   against = patches: { crate ? "blue-lang-test", targets ? [ "conformance" ] }:
     cache.mkMemberTests pkgs {
       inherit root others nativeBuildInputs patches;
+      seedMode = "copy";
       seed = cache.mkTestSeed pkgs {
         inherit root members patches;
         name = "blue";

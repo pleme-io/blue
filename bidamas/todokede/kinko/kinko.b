@@ -18,6 +18,8 @@ use("retsu", %i[contains first flat_map is_empty list_or_empty size])
 use("ronri", [:every])
 use("shuugou", [:ordered])
 
+legacy_names("0.1.1", [%w[listed retsu::list_or_empty]])
+
 def sdk()
   "onepassword-sdk-go v0.4.1"
 end

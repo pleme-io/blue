@@ -204,7 +204,7 @@ test "every bidama in the distribution answers through this one import"
   assert umu::value_or(umu::from_nil(nil), 7) == 7
   assert life_step([[0, 0], [0, 0]]) == [[0, 0], [0, 0]]
   assert cost(sodan::core::usage(0, 0, 0), retsu::first(sodan::listed)) == 0
-  assert names(degrau::ladder([degrau::tier(:ergo, "m1", 100, 2)])) == [:ergo]
+  assert names(degrau::grades([degrau::grade(:ergo, "m1", 100, 2)])) == [:ergo]
   assert verdict?(:accepted) == true
   assert saiban::core::value?(:pass) == true
   assert size(

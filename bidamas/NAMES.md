@@ -104,6 +104,7 @@ replacement (`docs/COMPOUNDING.md`).
 | `eigyou/haibi` | `write_tree` | `fairu::write_tree` | 0.1.2 |
 | `eigyou/heddaa` | `merge_state` | `jisho::merge` | 0.1.1 |
 | `todokede/jitaku` | `unrefused` | `kyohi::standing` | 0.1.1 |
+| `todokede/kinko` | `listed` | `retsu::list_or_empty` | 0.1.1 |
 | `koubou/kakou` | `opt` | `deeta::get_or` | 0.1.2 |
 | `koubou/kakou` | `rad` | `koubou::kikagaku::radians` | 0.1.2 |
 | `toriyose/outou` | `render_ast` | `toriyose::danpen::render_value` | 0.1.2 |

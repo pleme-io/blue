@@ -581,7 +581,7 @@ fn every_legacy_prefix_is_in_the_ledger() {
 ///
 /// The count is pinned: moving a twin to one home lowers it, and a new copy
 /// raises it and fails here. Lower the pin when a move lands; never raise it.
-const SHAPE_GROUPS: usize = 16;
+const SHAPE_GROUPS: usize = 15;
 
 /// Every package's definitions, keyed `pkg/name`, to their shape.
 fn shapes() -> std::collections::BTreeMap<String, tatara_lisp::Sexp> {
@@ -697,7 +697,7 @@ fn near_duplicate_shapes_only_fall() {
     );
 }
 
-const SHAPE_HASH_GROUPS: usize = 16;
+const SHAPE_HASH_GROUPS: usize = 15;
 
 fn shape_hashes() -> std::collections::BTreeMap<String, blue_lang_mondou::def_hash::Shape> {
     let lp = LoadPath::new([dist()]);

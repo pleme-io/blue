@@ -172,6 +172,24 @@ witness and an autofix where one exists.
 - graphql-ws subscriptions spoken in blue over `kyuuji::upgrade` and a
   `tsuushin` client socket; hanabi's entity events carry `Type:id`; the store
   patches or drops the key.
+
+**The seam spec (2026-12-18, both halves measured missing):** the words
+below are Rust in `blue-lang-runtime/src/net.rs` beside `http_request`
+(transport is the host's job; the budget law holds). Client half:
+`ws_connect(url, timeout_ms)` → conn (own the TcpStream + the
+handshake; `ws://` and `wss://`; the accept-key math is kyuuji's
+`accept_key`, shared); `ws_send(conn, text)`; `ws_next_frame(conn,
+timeout_ms)` → text, or nil when the wait lapses (mirror
+`http_next_request`'s shape; nil is "nothing yet", a closed socket
+raises by name). Server half: `http_respond` gains an upgrade path —
+the response carries `socket:` and the handler receives the accepted
+conn (kyuuji's `wire` 501 is the receipt it is missing). Frame
+codec: RFC 6455 masked-client/unmasked-server, text frames only,
+close on protocol error. Tests: a nix-check socket pair against
+kyuuji's own `upgrade` — client connects, subscribes, server pushes
+two frames, client's store states match `ws_drive`'s pure loop. The
+protocol grammar is already pure (`kyasshu::ws_subscribe` et al,
+2026-12-18) — this seam only carries bytes.
 - Tests: an event invalidates exactly its key; reconnect resumes; the feed is
   replayable (`blue replay`).
 

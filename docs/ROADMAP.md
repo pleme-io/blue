@@ -252,6 +252,23 @@ tests and its acceptance check; edit the ledger, never this table.
 
 **Next action:** the first `planned` step in the table whose dependencies are all `done`.
 
+## Track V — the proof spine (rattle absorbed; rungs V0–V7)
+
+Canonical: [`RATTLE.md`](RATTLE.md) (the absorption record and the rung
+table). Rattle (anthropics, 2026-12-17, frozen) proved contracts can go all
+the way to x86/Linux bytes; this track takes every load-bearing shape —
+contract vocabulary, obligations at blue-ir, kernel-checked lowering, CLAIM
+discipline, the refinement theorem — and none of its toolchain. The near
+rungs (V0–V2) extend §V.20's ladder one step: **proven**. The far rung
+(V6) is C2's far shore: years-scale, never scheduled before V4. Proof
+posture is a blueshift position (V4), never a global semantic change.
+
+**Next action:** V0 (the `contracts` vocabulary bidama) — after Track B's
+current rung; V2 waits on Track A's IR holding (A0/A1).
+
+Depends on: Track A (the IR), Track W (a new meaning lands through the
+concept merge — the proof vocabulary is one meaning, one table).
+
 ## The engagement (parallel, time-boxed)
 
 Window 4 runs to 08:00Z 2026-11-30; close-out sequence per the

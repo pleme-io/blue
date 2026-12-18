@@ -1,0 +1,119 @@
+---
+kind: explanation
+summary: the rattle absorption record — a peer VERIFIER, not a peer language; contracts as a separate logical vocabulary, obligations at the IR, and the kernel-checks trust split are the rows we take
+---
+
+# Rattle — the proof goes all the way down (2026-12-18)
+
+[anthropics/rattle](https://github.com/anthropics/rattle) (published
+2026-12-17, "research preview, not maintained") is a Rust-shaped dependently
+typed language whose proofs bottom out at x86/Linux bytes: `requires`/`ensures`
+contracts are lifted into obligations over its MIR, a verified backend proves
+every fair run of the executable corresponds to a fair run of the MIR, and the
+target is a formal x86/Linux model that boots real Linux. Their own words for
+the motivation: formal verification is "a critical technology for enabling the
+correct and secure development of software **when LLMs write most code**" —
+the strongest external anchor yet for the far-shore thesis (C2: the day
+compiled code carries a determinism proof is the day it enters the fast lane).
+
+## The verdict
+
+**Rattle is a peer VERIFIER, not a peer language.** Its genius is the proof
+spine — obligation generation, kernel trust, the refinement theorem, the
+machine model — the layer our verified-backend ladder specifies. It has no
+bidamas, no ontology, no artifact, no gates, no composition thesis. Like
+goose: the convergence is evidence both designs found the same floor, and the
+absorption direction is one-way.
+
+## The absorption map
+
+| Rattle mechanism | Blue's row | Where it lands |
+|---|---|---|
+| Contracts in a separate logical vocabulary (`specs/`, `types.` auto-defs, never run) | contracts are typed values in the proof layer, not blue code — the `@doc`-as-typed-value doctrine extended: a contract word over a *mathematical view* of a blue value | proof layer over blue-ir |
+| Obligations generated at the IR, not the surface; proofs are records that fill goals | blue-ir emits goal records; a proof is a value, not a comment | blue-ir |
+| Operators are obligations — `a + b` needs the no-overflow fact, `a[i]` the bound; zero runtime checks | "bad states unrepresentable" pushed to the arithmetic floor | blue-ir |
+| Unverified machinery is fine **because a small kernel checks its output**; trusted lines counted and published | the verified backend CHECKS the blue→blue-ir lowering, never trusts it — rattle trusted its frontend and the audit found dozens of bugs there | BACKENDS-PLAN |
+| `IsCompiledFrom`: fair-run correspondence with the environment assumptions written out (fds, no `/proc/self/mem`, seccomp, signal budget) | every backend target starts from a written CLAIM list, tested-not-proved against reality | BACKENDS-ABI |
+| Machine-model-as-twin: an executable Lean model beside the proof model, parity-tested | the parity-oracle pattern (lareira's delivery oracle) applied to the formal semantics | backend row |
+| `x.old / x.now / x.new` for mutation in contracts | the temporal names a contract word needs over seam mutation | proof layer |
+
+## The vehicle (operator, 2026-12-18): blueshift carries the backend rows
+
+The backend half of the map is not hand-wired — it is **declared through
+blueshift** (the nexus, [`BLUE-SEAM.md`](BLUE-SEAM.md) §7.5). A zone's
+proof posture sits beside its memory regime: obligation generation at
+blue-ir, kernel-checked lowering, the per-target CLAIM list — one declared
+source, rendered per placement, proven by the ABI matrix against the same
+corpus. The frontend half is one bidama (the contract vocabulary), not a
+zone posture; rattle's own frontend — undefined surface semantics, known
+miscompilations, dozens of audited bugs — is the row we refuse, not a
+model. Absorption is by row, never wholesale: rattle's toolchain (frozen,
+unaudited) is not a dependency, a target, or an author.
+
+## What rattle does that blue does not yet (worse)
+
+- **End-to-end span.** Contracts on surface syntax → fully-defined MIR
+  semantics → verified backend → a model that boots Linux and runs Doom.
+  Nobody else has run a real kernel inside the model their compiler targets.
+- **A purpose-built proof assistant** (AnTT): cubical type theory, ~25k
+  trusted kernel lines, Mathlib-scale, "with agents as its users".
+- **Bootstrap from nothing**: AnTT compiles a stage-1 compiler, stages
+  converge byte-for-byte by stage 5 — no prebuilt rattle anywhere.
+- **Honesty as a first-class artifact**: soundness ledgers, wrong-yes counts
+  by month, a THREAT_MODEL that names its own demonstrated `⊥`s.
+
+## The open rows (absorb, don't adopt)
+
+1. **Contract vocabulary as a bidama** — the one row worth scheduling: a
+   `contracts` vocabulary where requires/ensures are typed values over
+   mathematical views, obligations lifted at blue-ir. Start from rattle's
+   attribute ladder (bare = no UB, `never_panics`, `total`, `unconfined`).
+2. **CLAIM.md discipline for every backend target** — the assumption list
+   shape, adopted into BACKENDS-ABI as a per-target section.
+3. **Trusted-line count published for the seam** — one number in
+   BLUE-SEAM.md, recomputed on change.
+4. **Rattle as a proof body** — frozen and unaudited; not a dependency, not
+   a target. If AnTT ever unfreezes, it can sit behind the seam the way any
+   engine body does. Never the author.
+
+## The absorption plan — rungs V0–V7 (Roadmap Track V)
+
+Ordered rungs; each is one ledger unit when picked (the agent protocol).
+Near rungs are shapes; the far rungs are theorems. Tier is DESIGN until a
+receipt on main says otherwise.
+
+| Rung | Work | Vehicle | Gate (the rung is done when) |
+|---|---|---|---|
+| V0 | `contracts` vocabulary — `requires`/`ensures` as typed values at the def site, in a separate logical vocabulary that never runs (the @doc doctrine extended) | one bidama | a word's contract parses, type-checks, is readable by arika, and a contradictory contract is refused by name |
+| V1 | mathematical views — the projection of blue values into proof-layer values (`u8`→ℕ, lists; `old`/`now`/`new` at seam mutations) | the same bidama | a parity test: the view of a mutated value names before and after |
+| V2 | obligations at blue-ir — every partial op (`+` overflow, index bounds, nil) emits a goal record; a proof is a value that fills it; zero runtime checks | blue-lang-ir | `blue ir` refuses a program with an unfilled goal by name and accepts one whose proof value fills it |
+| V3 | the kernel checks the lowering — blue→blue-ir lowering verified by a small checker, unverified machinery allowed because its output is checked; trusted-line count published | seam checker + BLUE-SEAM row | the count is in BLUE-SEAM.md and CI recomputes it |
+| V4 | proof posture through blueshift — a zone's proof obligations declared in the Bluefile beside its memory regime, rendered per placement | blueshift nexus §7.5 | one placement renders obligations + its CLAIM list; the ABI matrix carries the row |
+| V5 | CLAIM discipline — every backend target's assumption list (fds, no `/proc/self/mem`, signals, budgets) written, tested-not-proved | BACKENDS-ABI | every target row cites its CLAIM section |
+| V6 | the refinement theorem — `IsCompiledFrom` fair-run correspondence for ONE backend, with the executable twin (parity oracle) as the tested-not-proved mirror | BACKENDS-PLAN far shore (C2) | the theorem is proven and checked; the oracle runs it — years-scale, do not schedule before V4 |
+| V7 | the honesty artifact — a soundness ledger with wrong-yes counts by month, rattle's own shape | blue's SDLC | ledger rows exist and a wrong-yes is recorded the day one is found |
+
+Dependency: Track A (the IR is the substrate; V2 refuses until A0/A1 hold).
+Identity fit: the rungs are §V.20's ladder (`dynamic → annotated → checked →
+restricted`) extended one more step — **proven**; contracts are positions on
+the blueshift (V4), never global semantics. G8's class (the typed contract
+not enforced at its boundary) is this track's boundary row: V2 is where the
+boundary check becomes an obligation.
+
+## The refusal rows (what we do NOT take)
+
+- Their frontend trust hole is the lesson, not the pattern: surface
+  semantics "best effort" with known miscompilations is the exact shape our
+  lowering-check law exists to refuse.
+- FFI-axiomatic ("no theorem covers the resulting executable") — our seam
+  contract is the opposite claim, and C2 requires keeping it.
+- Stack overflow satisfies any contract; resource bounds unprovable — our
+  seam budget words are the rung below their floor.
+
+## Honesty note
+
+All performance claims (zlib ~1.5x over libdeflate, competitive-with-O3) are
+rattle's own preliminary benchmarks. The GRH proof's peer-review status is
+flagged by rattle itself; the AnTT kernel consistency theorem is unpublished.
+Not audited, not maintained, x86-64 Linux only. Read as design, per
+[`COMPETING-LANGUAGES.md`](COMPETING-LANGUAGES.md).

@@ -969,57 +969,57 @@
   "sources": {
     "bidama-angou": {
       "url": "github:pleme-io/bidama-angou",
-      "rev": "bc8e99632740c15c3698d59e6d9855746d7f353d",
-      "narHash": "sha256-U2w47RtPVSn3psgWCU33HTCptSMT2AbqKZQFrHVr0VM=",
-      "storePath": "/nix/store/hfichbs4lf25slzjxrs279cgiabvnffg-source"
+      "rev": "450e20b73dec2635b81cf025cc54fc3dd789eda7",
+      "narHash": "sha256-eH9y7+t4iffVAs+y3k0XM87o0Dz2ruh4wZ2nmT/+z+A=",
+      "storePath": "/nix/store/vm6i7ck58hnh4lf3y5fgs9z1ya9vny2q-source"
     },
     "bidama-baito": {
       "url": "github:pleme-io/bidama-baito",
-      "rev": "0b62fab65e3bc6cb4d5699bb9ad12dda5a9f6fcc",
-      "narHash": "sha256-WfpKhyj8oFKdPmWLSlD04kCuGWiBBTHR1+JK+v2Cihs=",
-      "storePath": "/nix/store/97c5lz1ijfp54k54ask89mdnjwa4chcl-source"
+      "rev": "38b20abee11f5fb7e0204db9bcc9b3b12c8ff9e7",
+      "narHash": "sha256-XxfhOrm1lGPX42idMUSNucTyQAPrgd4BqKncVD7tOOc=",
+      "storePath": "/nix/store/d6rkfkas30jk27c4dbz7hcyjndx3chf5-source"
     },
     "bidama-bunsho": {
       "url": "github:pleme-io/bidama-bunsho",
-      "rev": "7fc1542716f4d9852ce92ea0a29195fce07d3c8c",
-      "narHash": "sha256-0xYfxAksMhiW+OntMNNHTq2X1DKZPTvkK1IGP4ehJTc=",
-      "storePath": "/nix/store/1ln63ff6kfz07bbsn7i9dqqbn0d2hp7f-source"
+      "rev": "b72f87c833f4d2b320dcc25fdec4288a3b5a58ca",
+      "narHash": "sha256-yvlAMWaoAh8unUiZe/n7e3n3EAInnX8ZMhreSs9eLSI=",
+      "storePath": "/nix/store/v374bz4bc4wa73sp3n1zpykyf8l08c6g-source"
     },
     "bidama-burauza": {
       "url": "github:pleme-io/bidama-burauza",
-      "rev": "e90329ce3b0dd514bb8fe6674ca9fb93c316774e",
-      "narHash": "sha256-na8WJbR9+5dacRthYnUZ/itZZuBkEUfAMpAeecyjPO0=",
-      "storePath": "/nix/store/qrd4gn27khz32y4i0gf0qd4i7vz4rlw4-source"
+      "rev": "11804a639da7ee176f285ed4e3d7c746de896ff5",
+      "narHash": "sha256-XLaozp6nF2mAuD4qtA7T0q5xZ/qnyL6VSucekCp4Lrg=",
+      "storePath": "/nix/store/8wgcygqz9wwk2pmmdgn4i1acbcbfa6qy-source"
     },
     "bidama-chokkan": {
       "url": "github:pleme-io/bidama-chokkan",
-      "rev": "10808adb1ce95fcdb8135a2cad543e9bd2bce724",
-      "narHash": "sha256-6DCoqA99K7pIHazfKtSGbWgGqtCPTuuenpvO5k6C7Vg=",
-      "storePath": "/nix/store/6j2yak5rcpxfaakqqm67b89lx06g8wf1-source"
+      "rev": "4b24b37935cdad79258e50cc12395c9b003392d2",
+      "narHash": "sha256-z8URT+PNjzlrDVrQ3Tof+91zg8cclxtRPozBvkQ7JZY=",
+      "storePath": "/nix/store/jxi4a3a1dlhflvpyvhv59vsdsq24v417-source"
     },
     "bidama-chozou": {
       "url": "github:pleme-io/bidama-chozou",
-      "rev": "88215905567680743fa1fccd4301697b530730bc",
-      "narHash": "sha256-0gIsyhs7vvomhFgpJS+QCvOJsXWGuu9ZwtaLYhKgDtg=",
-      "storePath": "/nix/store/4gmyvdjxsk624qjlspxvagprk0r3v7d9-source"
+      "rev": "21af2ce1d8d4a5e708da04ec6e23d84d67d205b3",
+      "narHash": "sha256-nnBol85fqOTebTg5q/2WjWlkx5X4K6vv97kPZUEg6bo=",
+      "storePath": "/nix/store/s366xmz0ir5i2k3k9pdbzd65ax4sp7yq-source"
     },
     "bidama-deeta": {
       "url": "github:pleme-io/bidama-deeta",
-      "rev": "f40b6935977710ef094a6a532b520dccc536b3d6",
-      "narHash": "sha256-LKm2GwCCpYKgaZGhQkr4xGoaavaz0rqFbZX5qAsOG2Y=",
-      "storePath": "/nix/store/pik9yhsz4270g99kph14dqjlicsvrw67-source"
+      "rev": "47194ea02f8e4308ea5ca0d36c498765df382db3",
+      "narHash": "sha256-iBcYDV/2/cr1OFUJe5jOrI10SBd69oM8Z9d9wijozY0=",
+      "storePath": "/nix/store/5qggqpx1lmwa9931mvpr9jyik3qvfcia-source"
     },
     "bidama-degrau": {
       "url": "github:pleme-io/bidama-degrau",
-      "rev": "7a54fea6de1c5a2e2a681adfadc96ce98e97a29d",
-      "narHash": "sha256-fmfxcJco82bhDUFvyp2pOLdBu9YA3d7jNDIQaF8Fn7s=",
-      "storePath": "/nix/store/r0m14mawkbxmpccjzisz4009xp6pi5xl-source"
+      "rev": "5e0c14df6543ded0d013bbee70a0dbfbe8069ca0",
+      "narHash": "sha256-HfdPMH0ZIrwTz/xqIR7wwOfgjfJINIiPmbpV5pzg35c=",
+      "storePath": "/nix/store/nnwvw7k221z14i1rh0l9kd7b6f1a37zy-source"
     },
     "bidama-eigyou": {
       "url": "github:pleme-io/bidama-eigyou",
-      "rev": "4a255a8b92d514260e4b6ed784a3a7a1b5347be0",
-      "narHash": "sha256-qrew6q8CZPGGrrpuLZ5p+iTe6JJa9UnkD5uQhkXnse0=",
-      "storePath": "/nix/store/6gd2rkpch1qp0jgrhrpfzpphzd0vnk08-source"
+      "rev": "21d6f0e32d4799592918ede7a9030172409161d7",
+      "narHash": "sha256-KSaAbBFWdXxjyrBgre8oe9tBB6vFNS+01OprXv6H7Nw=",
+      "storePath": "/nix/store/1x6ksfzpm66as421zpm79wh397j4xh59-source"
     },
     "bidama-fairu": {
       "url": "github:pleme-io/bidama-fairu",
@@ -1029,15 +1029,15 @@
     },
     "bidama-fuuin": {
       "url": "github:pleme-io/bidama-fuuin",
-      "rev": "49f2d8349fc6fbfefabf2877ebe57cfd2c6cd660",
-      "narHash": "sha256-h4LYHArCuCxUKYoOJFN9LmUYYXM3pO0pzRkfTBUt9CM=",
-      "storePath": "/nix/store/cq2wrplrj0asax0zn6r8ky3fkg7s0w8d-source"
+      "rev": "11ba6cf1efe874549fb9874920b8ae86f24ede3c",
+      "narHash": "sha256-H50HijPCoD1SsR+xIOhkHXwn7DD+0eP5xAndR4GrZ2c=",
+      "storePath": "/nix/store/486h7lwzycaklky63ggck4wpw4jps0kv-source"
     },
     "bidama-gaisou": {
       "url": "github:pleme-io/bidama-gaisou",
-      "rev": "cbb14a90969dd2d38e90e69acb8b0772e77eb5ce",
-      "narHash": "sha256-86Ib9L2q9xhOlANx8QZneYZR+bwiIgBSzwbwp6wens8=",
-      "storePath": "/nix/store/wpmaz40ir8xz8c5raw32ray26v6hhf6p-source"
+      "rev": "abb51cf4d813092cdc5d17fa1de3b86ebee4e478",
+      "narHash": "sha256-KY/i11sQXZCERsZ+ZgwjPmegRcPaTgvaN+FkI9x9Q08=",
+      "storePath": "/nix/store/adds2yvxwkfgrljd2z8phcnaij5syvsd-source"
     },
     "bidama-gamen": {
       "url": "github:pleme-io/bidama-gamen",
@@ -1047,33 +1047,33 @@
     },
     "bidama-genan": {
       "url": "github:pleme-io/bidama-genan",
-      "rev": "797de602286bc132ee664ccc387f329b3a33551a",
-      "narHash": "sha256-WWM1khQBFHr6WQ2nrpSviPuBgqnjSur6sfmDci3Ni2U=",
-      "storePath": "/nix/store/66rqg4g94zz6jnkdv08jk1f4ahv4ll6n-source"
+      "rev": "14d3e56407983c6f8ca0a9a46af484db286976bd",
+      "narHash": "sha256-+j9TMCumCHuUyGpPC6WWKIGuG1y3/BPqRKyGhfQVKDQ=",
+      "storePath": "/nix/store/1wp53q24w5jrapx5d52xgyg204zz6i2f-source"
     },
     "bidama-gitto": {
       "url": "github:pleme-io/bidama-gitto",
-      "rev": "d832631510218ba51975c2838c0a617c8a81fabe",
-      "narHash": "sha256-6D7/+YbWMjatCInyTl1J0NK85VMSESf4C1sNBG+0aik=",
-      "storePath": "/nix/store/b9r4cni1mw6bsbxpi8m9hn2ac4q55qqh-source"
+      "rev": "ccb91883610887c6f02d4b682d030fdb2b3afff8",
+      "narHash": "sha256-t90c64X/wyXl/lfZRnaKDRauvIme3SRnJnr3nIKHD2A=",
+      "storePath": "/nix/store/papw3yvls2jz4lyc066by48440i6zzgg-source"
     },
     "bidama-gurafu": {
       "url": "github:pleme-io/bidama-gurafu",
-      "rev": "0f96c8e0db17130e46b96fb1a2a7d3666186ee8e",
-      "narHash": "sha256-xglmWKnWwRMJByA6qPKbvM9Yz8PH9scBtR70rPEv3U4=",
-      "storePath": "/nix/store/1nz7afd59hcbnrs49qymzrh99gsa3bcn-source"
+      "rev": "ab22a37d426648ee9ef7f92a4dbc54b79bf2534b",
+      "narHash": "sha256-4U9Mo1jcw4WGciJS6RgiSa00JAzJxoRLbOmDqzbMo10=",
+      "storePath": "/nix/store/d100aa2fadrfbsvzi01gyq6skz38ga24-source"
     },
     "bidama-hadome": {
       "url": "github:pleme-io/bidama-hadome",
-      "rev": "0fe9e58afead0bbc83a31c46fa6bf3308409eeb2",
-      "narHash": "sha256-k5FMfVBpQiJVhLrRBBd/SdsZE5FoqdKY+aSE2XcjPwE=",
-      "storePath": "/nix/store/w8shp20jnvl86kaly95g5r949lmwkm9d-source"
+      "rev": "ce26c930469b52ec21aa43af4aa327932f086783",
+      "narHash": "sha256-bHSEJYlJ1Pzpa9mqRf/WJlvket2ZeJZmMoceRFfRIPk=",
+      "storePath": "/nix/store/h33w59vmgrim9d981i598d87cxhd3b6z-source"
     },
     "bidama-hannou": {
       "url": "github:pleme-io/bidama-hannou",
-      "rev": "32259082d31d48d89335784d61e206ce6ed9dca9",
-      "narHash": "sha256-D9wE6aSDbxGbQzOjtlL0Lt7LARhfVYQmp2STUeszIEs=",
-      "storePath": "/nix/store/v7jfipwlafs2w5mcjxapa7j4ygdqn152-source"
+      "rev": "2b59240ebf054c7d9be67744774ccbc70fc8044c",
+      "narHash": "sha256-yr0uX6oAvvJ3u8cHajy6XIIoaMGGAAtUmyr4oLeAhM0=",
+      "storePath": "/nix/store/0r4kkkc7y1gwhbv8adv5rnmipvcjxp87-source"
     },
     "bidama-hashiru": {
       "url": "github:pleme-io/bidama-hashiru",
@@ -1083,33 +1083,33 @@
     },
     "bidama-henkan": {
       "url": "github:pleme-io/bidama-henkan",
-      "rev": "c4befed216841a4c995babf3753d37c00286c125",
-      "narHash": "sha256-58BxoraLDaxSdypxiL1agGr+HSaM/d85WBPk5WVxFM8=",
-      "storePath": "/nix/store/b912zk75y2780n0zax4sz6x9swbfhqg6-source"
+      "rev": "82cd961488ccaaca234304c4e7caa8da17ce7b9b",
+      "narHash": "sha256-m53IYjeAH671v8FhvL1x/9s4gmV3w0f5Aag5GC1BLrA=",
+      "storePath": "/nix/store/zz8qg90v8x8p157kpqj3bnbb94cva9iv-source"
     },
     "bidama-hikisuu": {
       "url": "github:pleme-io/bidama-hikisuu",
-      "rev": "aa97ba452d900b11e3ae9f3795214c2b119a03a2",
-      "narHash": "sha256-NtPpAPktKzzE4Jo8s8nghatPCxVMW4hv68pfVEvuV5Q=",
-      "storePath": "/nix/store/k2ymh9mfzmwvm6q2xcifzpn3vvaid7wi-source"
+      "rev": "b02e5c849ee94e61bcec7aab5529f830e62e991f",
+      "narHash": "sha256-qdSmC5jo2krW9HHA+G12atLbPBvwWHKyEP/aOEAB9aw=",
+      "storePath": "/nix/store/mnbm0fsay47fmfr72h4afp52ff5mjg6m-source"
     },
     "bidama-hizuke": {
       "url": "github:pleme-io/bidama-hizuke",
-      "rev": "f054bb9c65640e311e6c17ee5e2d7a9044361f0e",
-      "narHash": "sha256-/E4qGIT7PFLy1fD7LLPcrey7Rw31Uxbu9pYWUd0Rw1A=",
-      "storePath": "/nix/store/0z5qb9q5hvscy6drv0z4h4n45cwcmpm3-source"
+      "rev": "aeaeaccb0ad3098bc5c4090ae14e3cef130d6a27",
+      "narHash": "sha256-MFv9sWd8CYJoWvihvSVd+fEd9BGJW9sFVUVDiKq4COo=",
+      "storePath": "/nix/store/v5dfb8gzvldc1m1lw5llr157f8p78lp5-source"
     },
     "bidama-hon": {
       "url": "github:pleme-io/bidama-hon",
-      "rev": "d2918f4bf1a740c8edd2799756b5f050b0850527",
-      "narHash": "sha256-/Ykk4pmkLVl2DK4ggiRGGU3dOpvqsz7TkyoLxnShdb0=",
-      "storePath": "/nix/store/wrchvkdw5gd4k9rbxkj71navcyzczsca-source"
+      "rev": "06c4bb3ab25e2ffa167089fe36dea17df0584938",
+      "narHash": "sha256-29UVDWJ6HN298VZtCFEPey2xXaYXcSG3sD1Hzmm0quo=",
+      "storePath": "/nix/store/wjn4kbvkamgdh4n3qayya3pc16y2lvy1-source"
     },
     "bidama-ibuki": {
       "url": "github:pleme-io/bidama-ibuki",
-      "rev": "1ac7e47e35def4cdf86729e437b598e30c11ddbb",
-      "narHash": "sha256-PfhaQN5Y0f5wINRTilDhT+HJVQSgoh8UGnXzTa7nBjw=",
-      "storePath": "/nix/store/lffva9b2q2a7rwqghs0s09yfzd1svjzd-source"
+      "rev": "ed1f882ccb65bf73dcbbcf75539f70072c03c81e",
+      "narHash": "sha256-q2GPiUm0FojmQCDJ31fxl4ndJz4BW5yGO6S6qIFbrQs=",
+      "storePath": "/nix/store/z1p779xnvdqxa1rb367zqskydz09n7bz-source"
     },
     "bidama-isshou": {
       "url": "github:pleme-io/bidama-isshou",
@@ -1125,21 +1125,21 @@
     },
     "bidama-junjo": {
       "url": "github:pleme-io/bidama-junjo",
-      "rev": "0d6279700bc7eb4afdf97311e049bf1c99a0da5c",
-      "narHash": "sha256-/MbusC5r3jA0es8jcnAUatzus4LqvyCc4LGMhPBjR58=",
-      "storePath": "/nix/store/afr8kjwxsb0hdp5bvl4njdqxk1lv10a6-source"
+      "rev": "49d3d14ba2b6c0086dba7cc36f20d1db292f8b3b",
+      "narHash": "sha256-OTyQhXpSDyc79RQodUm9TdBgNGoTSe3vxP0sXNCjvnE=",
+      "storePath": "/nix/store/p0mayq63sd2jilr62pz7zw687sbj7qjr-source"
     },
     "bidama-junni": {
       "url": "github:pleme-io/bidama-junni",
-      "rev": "b9f6a3dc1471e1affd5e01e22bf9a1038bdbb966",
-      "narHash": "sha256-b0htYwwjYK9QwfLYTP5u0CfML8vSC1QMP7Z7YH2vq9w=",
-      "storePath": "/nix/store/dhlsk2pljw63v0j0qhlqjp2zb554hyqy-source"
+      "rev": "e21e6e70b2a5cc2407adcdb45adba012e24dac5e",
+      "narHash": "sha256-21mTIQC6qYaLvB555BkPOTfmzF7wTscrt7ClnD9MIC0=",
+      "storePath": "/nix/store/3qrk3yhccz399kby5lgq8npf3q2wjnfj-source"
     },
     "bidama-kaaneru": {
       "url": "github:pleme-io/bidama-kaaneru",
-      "rev": "0cac3055d95200dc8538618b06a8085b837b64c6",
-      "narHash": "sha256-IVjZO0FWico/MDYgwzF4QZFVo+AqdF4ogMc6t2QCZUU=",
-      "storePath": "/nix/store/w8jh2r42dmklbgi3k5q5a7r19dxgifv6-source"
+      "rev": "89018f58ac477ab6b2d29f1fc15d8f1b65a0c9b3",
+      "narHash": "sha256-M3gPgz9c/1PvxVHiGckkI1qG6qngJXk8BNcH4awB3oc=",
+      "storePath": "/nix/store/s4fmmzjgj3plswac7bvi0jy3c8zw36dc-source"
     },
     "bidama-kakehashi": {
       "url": "github:pleme-io/bidama-kakehashi",
@@ -1149,93 +1149,93 @@
     },
     "bidama-kakeibo": {
       "url": "github:pleme-io/bidama-kakeibo",
-      "rev": "eea8a546b43a6e75b5cb26f273dca9c4538bc80c",
-      "narHash": "sha256-VbiS7IsCJTfAxJ5+rUl+UX6s0qc/2Dr+TC3NsYnofwA=",
-      "storePath": "/nix/store/qiz05siyg1aaasp10idn98nhpv7w8c0i-source"
+      "rev": "a369ffb0d9fcc1854d82e6efb76b58ee357d7bb8",
+      "narHash": "sha256-oMpsM4mn8ikUNHlICepam7QRdVs7OCmbRNW3WfRu6w8=",
+      "storePath": "/nix/store/grfjksb5k34r1fkcq4bmd63hia3032d6-source"
     },
     "bidama-kansuu": {
       "url": "github:pleme-io/bidama-kansuu",
-      "rev": "0db92694a2c483fa969568801578bb8dd8a7dc43",
-      "narHash": "sha256-BasTvwsTG8RtxUfM/ZHVi0w2R746Z7H9pZRJbnYilV4=",
-      "storePath": "/nix/store/65ykrac5paxg1w5x773m94611jdfblx8-source"
+      "rev": "6eafe3187c11c96a20762f24327d00be56042e8d",
+      "narHash": "sha256-jnyUKi+1HWI8oJsg0xDg73USiBPKjLw/QmzoD0KILcw=",
+      "storePath": "/nix/store/w3rmbs03gw3cijzaqjxb4jx780cfk4vq-source"
     },
     "bidama-kazu": {
       "url": "github:pleme-io/bidama-kazu",
-      "rev": "13aca0da61dd687800ab7b00b8f3327c2563c2f3",
-      "narHash": "sha256-KlZJOjNT/SV60OU2qsU+ttmcPSEL+uKq7IuCxGYp6UE=",
-      "storePath": "/nix/store/1i96fk8r3ghij21hwy7pnlszy8vzcq32-source"
+      "rev": "0b451893a0b4cb02c6cb2bd1ca89ae951db750ba",
+      "narHash": "sha256-ip83ht7L9DTLQzPWDo5rrqJvfL7/pyVa9rQ3u7DdecY=",
+      "storePath": "/nix/store/j0nz1yqn88izdys3q9sv7c8qs0mffa7f-source"
     },
     "bidama-keiyu": {
       "url": "github:pleme-io/bidama-keiyu",
-      "rev": "fbc2dcf627e8bb8db97aaa7ca4c245ef8a750bd2",
-      "narHash": "sha256-LdPzDGrTqySJX/dWBpyHQP/OMFyrYQKEWJhpzP02lhU=",
-      "storePath": "/nix/store/dn6jmc5ld5cz1g6xivbya1nl1h1mw6r6-source"
+      "rev": "975d937ab1087c8ec93d6873dadf25f5295420c4",
+      "narHash": "sha256-uCwohI4EwAvYFYK7Ln18pH2DpsZ7xQf3pM36so9+COA=",
+      "storePath": "/nix/store/ps0n06jlka9big7alrwm4cgkfrv72x70-source"
     },
     "bidama-khipu": {
       "url": "github:pleme-io/bidama-khipu",
-      "rev": "a36e6e9fb2eda64c346e6e1da624414f78a057f4",
-      "narHash": "sha256-YAFtcATZePqoTnvAJEEPpq9ZIefET1t+WO+QC37Emx0=",
-      "storePath": "/nix/store/18x2pgkc248fdmpdqid5c3smsmnnlx85-source"
+      "rev": "f16cfefbd8b702216d9b65891dff014abc2c2578",
+      "narHash": "sha256-qQ/vgvA/6i9jKKBLKoKSGOEoB+cImGQ8XYF3nSyvVgw=",
+      "storePath": "/nix/store/f65ad3k06v5fwdvpz6yj0vrl6zyja85y-source"
     },
     "bidama-kikaigo": {
       "url": "github:pleme-io/bidama-kikaigo",
-      "rev": "4a12104c436031c1f2cf2c83c6bf8ce45c36ce7f",
-      "narHash": "sha256-+45vYaUKMq9Yl4DCsyehapz2NyQ0xYAXj4VuAUi2CY8=",
-      "storePath": "/nix/store/29484dqadf5m7lvczkpxm4gnd5n288as-source"
+      "rev": "0df599e92a4fe9bd018bf087ef4aedd01512be3d",
+      "narHash": "sha256-5sR3GhzYV+T+fU+ySlARQwvT+rwzIlqaiDiAenHi9xc=",
+      "storePath": "/nix/store/86jkq1a46bx2mzsrd0i5lj813hmkkk9q-source"
     },
     "bidama-kitei": {
       "url": "github:pleme-io/bidama-kitei",
-      "rev": "75545ac1e449804389eee989bdb6e9440b49147e",
-      "narHash": "sha256-892aDtA9WeX+BAblpLtdQn63UFR0aCQg4JARbHBwRaA=",
-      "storePath": "/nix/store/0s4kw4i9p36823f8r9x7k8hqcllw97wc-source"
+      "rev": "87331cd7eaa4470be3637fc70ed284895b8ec4c9",
+      "narHash": "sha256-ohp6JeanDjYEkYOr/FK5/INKohFVyaGp62czZb3uFlM=",
+      "storePath": "/nix/store/dnf5pd59j1dw7q0f81v14q70ann1xs6v-source"
     },
     "bidama-kiwari": {
       "url": "github:pleme-io/bidama-kiwari",
-      "rev": "3a90004aa820e248be0eb56a2bc27b7b0e1da784",
-      "narHash": "sha256-vssj9MnM6uAIzj2YA48RZWGF5ZpnHeWVFpqN8EjB1nc=",
-      "storePath": "/nix/store/9jn2rk80q4ahcnng2manmgx3zz0q05r7-source"
+      "rev": "e23197cc3b716404c91a747097e9a0be4ac76b9f",
+      "narHash": "sha256-KGf/8147vSnNQlm2LTZTR2xcXuCqnLblP7SCXp1JsJI=",
+      "storePath": "/nix/store/p99fdj91ib6piarczgamd2grhaqymwg5-source"
     },
     "bidama-kodou": {
       "url": "github:pleme-io/bidama-kodou",
-      "rev": "aa779182fd228ec86a67fb4d44297abaa45610bb",
-      "narHash": "sha256-1z/HBZ6CR/1tO7LtFrSj0CZiS2v89Q5/TDFSyOp5lgY=",
-      "storePath": "/nix/store/hd4ps450m12wixc3hqpw4wckfn8yjdxg-source"
+      "rev": "c432c280f5e576640f97fbfdc3cc7348a52bb472",
+      "narHash": "sha256-9HmwkswHF/Rg/wrBR2zV+EEjI+9A8yqxjL8nPlWZYfU=",
+      "storePath": "/nix/store/jl51ch30rqpah1fgnvhq684s2sq4fqq9-source"
     },
     "bidama-koubou": {
       "url": "github:pleme-io/bidama-koubou",
-      "rev": "f45b196241d7d807355922fd2c8ec8ad6b900a21",
-      "narHash": "sha256-s35HGeawGHsBso/HSKxfVgk3q+KqiD8/eeWhxsZVick=",
-      "storePath": "/nix/store/nrgikbwi9h3hn4hpi5idkgxvib5ibxzk-source"
+      "rev": "8b182e79ef44e635ca2d9e038cea1b9e37477740",
+      "narHash": "sha256-PEuY6wWy8Hi9ICxKLISVfTTudrwsj0WBJs7wSZH30wY=",
+      "storePath": "/nix/store/d7bi6xw94dik4jspazcx41lqnsf1k49g-source"
     },
     "bidama-kousei": {
       "url": "github:pleme-io/bidama-kousei",
-      "rev": "fffe7e29d26bb359a9e57cbc4404c3e383d92261",
-      "narHash": "sha256-mZY6LgbYUzFRNj/yEestYHhydbyM2/NlIfUiZs44fs4=",
-      "storePath": "/nix/store/1vkksbsl6pmmb11bkmp4xr7wzrphzvng-source"
+      "rev": "78c7f73cef877c32aa0af6586b18edc2029bbbfa",
+      "narHash": "sha256-DSG+sMTkdDdV7Shx9VoWQJSsA2Qao4wrd8+GnFpxw7A=",
+      "storePath": "/nix/store/q4c0vr79zwy6y9bdhkc46q417ry2d4n0-source"
     },
     "bidama-koutei": {
       "url": "github:pleme-io/bidama-koutei",
-      "rev": "936ddc93e5c2f519fe9d301198c5c70dc9aaaf5f",
-      "narHash": "sha256-sITgaBhDP7ffmcVM4ZyN94acYlrUhq0Az6kGf8LNeFg=",
-      "storePath": "/nix/store/anj5ijlk43b1ac900zx8prvm0m809svw-source"
+      "rev": "929a6237f0bc3494813b6c7e025e65c671f7cfbf",
+      "narHash": "sha256-+GZLoqX85qbzM/WlEGC2KrxcVV5rdQwofCEhy2c50tY=",
+      "storePath": "/nix/store/2rsbd556a4cjq39a7fjmdsy8z8qi8hsz-source"
     },
     "bidama-kueri": {
       "url": "github:pleme-io/bidama-kueri",
-      "rev": "a6a9a200aee1ad5e03a27885c6c3d37ba2590f7d",
-      "narHash": "sha256-VGU0YJvZBQzO9AZnwxyR/sGkX7zXhF1eh7XaEzqMaO4=",
-      "storePath": "/nix/store/rf5qs0awss3c2pffxjn6sym251166wdr-source"
+      "rev": "adeeace1fa2fede15f484a9a20be8268dc6a37bb",
+      "narHash": "sha256-BfOGh/Gw6oKf336oLOy2kwHhiXWzqaHCTm20fOujRdM=",
+      "storePath": "/nix/store/n1w8wfp7846kiyzzw9y1m5vaha8zhif5-source"
     },
     "bidama-kurasuta": {
       "url": "github:pleme-io/bidama-kurasuta",
-      "rev": "b544bad75018c2b55ef29e6bec6d52e5684dec56",
-      "narHash": "sha256-3ea2flaz2VHxTgPEofsm7dps51AAdPFdjk0tYJAKuL4=",
-      "storePath": "/nix/store/41dkg8nqxb0an33x8nijfcyzplsgz9j1-source"
+      "rev": "779102c853d99e00300ddb7aac43ed8e40be9eb8",
+      "narHash": "sha256-Vjm296MD4jg5gB/jTGhnUhCIPcdYyLdLqlz6cIfhERg=",
+      "storePath": "/nix/store/16apwih37bz6pr4ayzhfr0pbqw5bq019-source"
     },
     "bidama-kuzushi": {
       "url": "github:pleme-io/bidama-kuzushi",
-      "rev": "77e5daea972d24150625f831138daeb3e8c83278",
-      "narHash": "sha256-PUS5zA/KPSw3eQH3PXbe36YWsAIwK47WYeQtn4XJJ3o=",
-      "storePath": "/nix/store/1gnijdxx51h441fzclx812yi5bjv59lx-source"
+      "rev": "1da32b1cd25c36b93a2848f4ad4f8179188fbfe8",
+      "narHash": "sha256-Esa7/clzU0AewLnkEPIHTFEcCNJPdXaHbnDQCpSFkTo=",
+      "storePath": "/nix/store/n1v8ngdz966brgk2r78rg3fd7v917lnm-source"
     },
     "bidama-kyohi": {
       "url": "github:pleme-io/bidama-kyohi",
@@ -1245,69 +1245,69 @@
     },
     "bidama-maakuappu": {
       "url": "github:pleme-io/bidama-maakuappu",
-      "rev": "835e9883c664485130ada8a147e0cb53df9feb28",
-      "narHash": "sha256-JhahjFMW65a+dMnB99mW8o5E0Qj3RYBriL8uzUMndXs=",
-      "storePath": "/nix/store/d6whpi4vndakqzp7fbg5crjsa63m28qg-source"
+      "rev": "bcc433356e07cd8848dee40219b8aaf493020f49",
+      "narHash": "sha256-GiEmJ3eEw69xtcYF6NTXPLMZl3be9iq93/zoBzJs1vw=",
+      "storePath": "/nix/store/1xbl6pqi4flg42y0537bqrlk2kgb7hx1-source"
     },
     "bidama-mitoshi": {
       "url": "github:pleme-io/bidama-mitoshi",
-      "rev": "5aa2c51a173fa723204f3e0c79a514d5aa9a51c1",
-      "narHash": "sha256-bqzKrSQkazcCXX260gJ4J6hZ+WCwTa1rE7xQwvEwqJc=",
-      "storePath": "/nix/store/xz493lpv9aggdsi51v8dn9xddrm2f0x2-source"
+      "rev": "894d28d8507150527977dd1c616c64ce4ad65a62",
+      "narHash": "sha256-/mGrlTXvR7iI6yHMeQ+jy6q79Sb0+UMsEvMRIvedDXo=",
+      "storePath": "/nix/store/n656j7s7qwj9hlr05r7cfzb64gi6v1gq-source"
     },
     "bidama-moji": {
       "url": "github:pleme-io/bidama-moji",
-      "rev": "e973ef46e1c3e40e518d1183dd4ec22669357488",
-      "narHash": "sha256-d8UVfoDCeaIvyDDVeSEGBaC6/xrsSJV1BQXwzCBLCUA=",
-      "storePath": "/nix/store/l4k422rmp75amp25rsvcpv006s3bw0yq-source"
+      "rev": "68562318c38870466070941887f724c5313d5ceb",
+      "narHash": "sha256-WGVB/lhsbmEvCGsTekefEwvFn0daT13JeshRLmlPLGo=",
+      "storePath": "/nix/store/adyi2532dyx0xcsy4m2xi8j1rps4wily-source"
     },
     "bidama-mokuroku": {
       "url": "github:pleme-io/bidama-mokuroku",
-      "rev": "5a7481581b88b3258edc06504c32eba67bf2ae20",
-      "narHash": "sha256-oMuVowB1/zTWil282hkkw92SDeUXdhE3CFKPtjrcUVA=",
-      "storePath": "/nix/store/by6822z9fh2s10n42578b8av4rmzyaac-source"
+      "rev": "1e6df08f3e4c266e1125c61485cd5cf6efaed659",
+      "narHash": "sha256-QGYCvbA9rxvSzkpB/BcGkxb9YD6Cp6/ikH6ytU2j6zk=",
+      "storePath": "/nix/store/1bqnjl1dvc7a8mvl61bv6nxbxjwl7z85-source"
     },
     "bidama-nezame": {
       "url": "github:pleme-io/bidama-nezame",
-      "rev": "af4d7b059018e5b6300e74839c0b60561de55811",
-      "narHash": "sha256-9kL0I3JO3ns/tQvfAIkfIBvaHfPXGeerfuakrmTPGFw=",
-      "storePath": "/nix/store/wsss5mrfq04jv25sdi49jfx64sqs5i2k-source"
+      "rev": "c5d4975303be1119c385b84bdcfecc06f6fb9c84",
+      "narHash": "sha256-lu3hyQgo6uafCgkHgue/eG4aqISJFRlxiSfHRkbmK6A=",
+      "storePath": "/nix/store/hqj9cw2im5vy1b0cgpijwd7rfjzmr5ad-source"
     },
     "bidama-okite": {
       "url": "github:pleme-io/bidama-okite",
-      "rev": "dccc933a6adbc2ddfcc5ecf27a0a763f2ac7b92d",
-      "narHash": "sha256-gjguJEWUS5qG9UbGg6W3HwWab9fjzL2+0x7Fr9If8jo=",
-      "storePath": "/nix/store/dgyhwiy2vm5p5n90nr4nn32a3myb7rh9-source"
+      "rev": "bbc9f6b4af73826fa4cc7cd15ece310d2e59d794",
+      "narHash": "sha256-2qZUQtBXYdgeIvHH5vzHOxePRovwtyx21e5DcMnUaTA=",
+      "storePath": "/nix/store/bi6lwsq3wq8mwzxbr16skiv53xd4lhdk-source"
     },
     "bidama-ongaku": {
       "url": "github:pleme-io/bidama-ongaku",
-      "rev": "074f452d760eb63162acb206043bcc384caf2d5c",
-      "narHash": "sha256-KQWuxpi8Zxu4FqLmBVA1uEwnYwNdebQ723fZyaMC4tc=",
-      "storePath": "/nix/store/45nhasb2hjh9na63n1zn24zma8iqc94r-source"
+      "rev": "83f68a25240c67b950f5b2b3d28234ebf8916cb5",
+      "narHash": "sha256-+mkBTJs7ONcMOzfnE2/7G6JOZW/TEBi/xbPlgPAeF5I=",
+      "storePath": "/nix/store/vvjhgf0l5gsngr2n5wmhj6cwz192ifs5-source"
     },
     "bidama-ran": {
       "url": "github:pleme-io/bidama-ran",
-      "rev": "5b61d623549fa70aa5af63d9648e13c9be30cc59",
-      "narHash": "sha256-5B+wm2fwRLY2NIj3kZoNBHv81xY5mNM+toRXWKk6FeI=",
-      "storePath": "/nix/store/y71szgjzq9518y7gp3j5yj9kdbhvr4ma-source"
+      "rev": "12921d96cf55a5937aed436c4ecb2ec410026d74",
+      "narHash": "sha256-09MjTZzl660MlOCgOXCoNdm0wq/e95EMSgbJknBBhN8=",
+      "storePath": "/nix/store/rq2fnwr72pfbf3xhnk3hy9fnsskywrbs-source"
     },
     "bidama-retsu": {
       "url": "github:pleme-io/bidama-retsu",
-      "rev": "de6a53980e84dcb4060b4122ca4bdb2af80fd8ce",
-      "narHash": "sha256-rf3DlR8sbM1mI6YxqEkBsQq96Qtit+of+vyi6DCRvy4=",
-      "storePath": "/nix/store/lvs9s3nwcicscr5rc8rj5rq2sfy26hxz-source"
+      "rev": "263bea6dc9dd4a736a93a7258ca76e3ebd4de063",
+      "narHash": "sha256-xCYkxsRNFfyn08WR8lvGFEYkSOy5L9NtoqhFZGsFVPM=",
+      "storePath": "/nix/store/62p57kbbfn2mi2ichzymfhyg2w6nxvgp-source"
     },
     "bidama-ronri": {
       "url": "github:pleme-io/bidama-ronri",
-      "rev": "4242d12f0627741c2bdb1d02d2b837ac53e5ae6f",
-      "narHash": "sha256-HjZz81AT4GJVKC9MxSGuUAJveQTWmp3pJpaaNFNQhZ0=",
-      "storePath": "/nix/store/2cgqz07jgg91amh52vjbd8n96amvr7ja-source"
+      "rev": "f22236a7b48c412091e13a4fbb628ffa0cc1d53f",
+      "narHash": "sha256-ZnvhXZpY0gtq3juf7zss94s7IJTiEd1poc10Cd5jtRA=",
+      "storePath": "/nix/store/9g8f1by61zgnxcz7nfmrgl2xairldky9-source"
     },
     "bidama-sabi": {
       "url": "github:pleme-io/bidama-sabi",
-      "rev": "e7cfa528238745135683a95f0dd61e5474e138d1",
-      "narHash": "sha256-0ZUqoCYmJxqTzfIuwXlCK9fFPfXElOlyaGCcKkB8zFg=",
-      "storePath": "/nix/store/g2sgjr2i6fwf61q75ki3sjyvlca4f74v-source"
+      "rev": "bde645530ae832244a59cb806b3eb0bc12b1a396",
+      "narHash": "sha256-tnFr3JRVociUKZqo6F9qEve/Va3WvtS+XwWbsl90sBI=",
+      "storePath": "/nix/store/vnm5klpvz6igdwmq1js2775sjrpjv211-source"
     },
     "bidama-saiban": {
       "url": "github:pleme-io/bidama-saiban",
@@ -1317,51 +1317,51 @@
     },
     "bidama-saishikou": {
       "url": "github:pleme-io/bidama-saishikou",
-      "rev": "f5c3e9d35580a9de7bc9894f132364212f4942ac",
-      "narHash": "sha256-edIS4VP+yT6zeKYa31Dh8e5+SYpkLO4dC5UdiJlMhY8=",
-      "storePath": "/nix/store/pr5fcqfxf3glgyf2rc8ypaskj1pk45kr-source"
+      "rev": "e58811b818d0fb6def0820c68c8bfcd7bd4fb28b",
+      "narHash": "sha256-mJ0f57m/f622udXc2+ssHVwskBbU72fOm/+JzY2f/qw=",
+      "storePath": "/nix/store/k3g41cp3v2yfcmzyjycmrdgvc6r9s25f-source"
     },
     "bidama-seikai": {
       "url": "github:pleme-io/bidama-seikai",
-      "rev": "e1de2c3068539306d2feb66e49528e869682bdab",
-      "narHash": "sha256-qiwR5B73gRCRPeX6C6+z8axHYIodu5nX1TMcY3XCzTw=",
-      "storePath": "/nix/store/kccwsh3dp84r2v37225bhk64irqy5zhx-source"
+      "rev": "dac7ebe95c65cb5f72e4b9510153049be05dd418",
+      "narHash": "sha256-j6Q83TVKTebF2T7ZbaCF3asg0J3b928TveFp2cgHyQg=",
+      "storePath": "/nix/store/9pz655950pv1m1lfzvv7ah4wnqqgbhf6-source"
     },
     "bidama-seikika": {
       "url": "github:pleme-io/bidama-seikika",
-      "rev": "1988f0382e0d693bb0813ae9efe568c426e570e1",
-      "narHash": "sha256-dWjsFFEvf+MkLJ0Eset/ogBb9iqPXF0v69hvkFuXHtE=",
-      "storePath": "/nix/store/sm5in12i2i5q83rsnzvyc7yf65zww9pw-source"
+      "rev": "45b125fec6ed3169323be2c293859e8ddb34700b",
+      "narHash": "sha256-zGpedmv9ynVXgC1W+GB8Algc22BKZ9l63PxOL+f8Cgk=",
+      "storePath": "/nix/store/9sqxvfzxs8ql9h9i4p0ijjmmx5jkbrjs-source"
     },
     "bidama-seimei": {
       "url": "github:pleme-io/bidama-seimei",
-      "rev": "88d35c404dbf5e0ec98bd77e05bf0020bea4a646",
-      "narHash": "sha256-LwfJ+NLMdsn1jlf8lgGnHnvzTu+5yQQjltwevVzR32o=",
-      "storePath": "/nix/store/iipri25rxsn4f3d4qbn9f59blqhhzzcp-source"
+      "rev": "4ad7d8a9c8cef67b210d0ff35a0dc038aa58dff6",
+      "narHash": "sha256-pqXYSY20++ybTAxaLNfhVZ1w/bhlyHL/ZR0LNnUOKw4=",
+      "storePath": "/nix/store/6a1ziwwgv792719v6vl0kzpd3k8hnrv1-source"
     },
     "bidama-settei": {
       "url": "github:pleme-io/bidama-settei",
-      "rev": "c34b4651cc5c9fed68c8a6e553b6d5c4a9d7aa02",
-      "narHash": "sha256-WD+9cNuJBJ7pCc00OiTiGJynxDNRkL9E4aBP4Gd4pdQ=",
-      "storePath": "/nix/store/90bx28rpy5i77caag8vxb9rsfyqfl9f7-source"
+      "rev": "e7e0a5d5c5ff5c330b47ef3c89de26e96d6826d9",
+      "narHash": "sha256-JmZ1XZH8gfJhvqUKcIWK2mMWDlRgtamIchlYnv07p1Q=",
+      "storePath": "/nix/store/169li58vsdn6x0zgf9i94fzvjqb2dsdh-source"
     },
     "bidama-shinchoku": {
       "url": "github:pleme-io/bidama-shinchoku",
-      "rev": "2cf2157714f96c3489ed4e04876bb63cf53a575a",
-      "narHash": "sha256-PxXiUOsc+HM0j7Jh/Qgpz5v3OBJEIehJOSSATdVZNQI=",
-      "storePath": "/nix/store/0f76vlvlsz6kvgps4wy66n0i33whx244-source"
+      "rev": "849562ecd997dd760a5cf768aea85e764f05e93c",
+      "narHash": "sha256-6YZIT94jK7VJQ9GzEe6Dgt9AmJypKR4iWzLAXLVpTA8=",
+      "storePath": "/nix/store/lkfn5v6fih8yspjjak7ddsvpjq8fi6a8-source"
     },
     "bidama-shinsatsu": {
       "url": "github:pleme-io/bidama-shinsatsu",
-      "rev": "c510c5534aabc0bf2c756e0d969ac1a1394c666c",
-      "narHash": "sha256-wy3qIvr6gyumsk0ZaQ79JrMecbgrTdflQs1ngqpYZF0=",
-      "storePath": "/nix/store/97ggbk9i88x07n9n0l3sxdq6bbxpig92-source"
+      "rev": "86fab76bccd36b1640b518da87c8c042490508cd",
+      "narHash": "sha256-IxkTrNq/OEtO5cjjG6FGfn3wVorl+Nb5q5M3nEpD4dQ=",
+      "storePath": "/nix/store/gkxvdqmccyn3kxwz4i3q6b498c7vsdfn-source"
     },
     "bidama-shinsuu": {
       "url": "github:pleme-io/bidama-shinsuu",
-      "rev": "759920e20bbe70d906ac21b488d599137e0c900c",
-      "narHash": "sha256-ZYjh1L791vG5MizohjGplQ4S/U5N9+OfiIdnE7fVavs=",
-      "storePath": "/nix/store/fkysiims3s08nl5wi6k8859flskhv8ql-source"
+      "rev": "289e38260c9971344e1144042a14c06df6358f78",
+      "narHash": "sha256-3UAxODYMLdth2C42ENJ1pzAoQeAIwdcJJ/knGIsLpoE=",
+      "storePath": "/nix/store/vhpp6rliaw8pyyz3wn6kbww40c1gapca-source"
     },
     "bidama-shisutemu": {
       "url": "github:pleme-io/bidama-shisutemu",
@@ -1371,63 +1371,63 @@
     },
     "bidama-shomei": {
       "url": "github:pleme-io/bidama-shomei",
-      "rev": "695f4e0f29873896324c4510939767ee59902056",
-      "narHash": "sha256-gZiZdYKd5XitmsWQEQ+WXYbMzCQ2x7pL03kcdy4mQkc=",
-      "storePath": "/nix/store/jgckgis5hkkyms46k6rks0q99bz22ssb-source"
+      "rev": "196ba36b2bb9b7cededbc8719e23bbfb85270e49",
+      "narHash": "sha256-Ivxeal7WLhb5Lwp9fN7+ATFee0Dk0uBUO1rtBMjyDI8=",
+      "storePath": "/nix/store/sb895020nrxnx6gsqxj8g3dggwfxhy90-source"
     },
     "bidama-shuugou": {
       "url": "github:pleme-io/bidama-shuugou",
-      "rev": "c8f44607fa3d198360d434d119d76fca55142f0a",
-      "narHash": "sha256-6AyS1wJd1fSeynFA9cXMcNt4Y1WUexiOAcOQvePjq0U=",
-      "storePath": "/nix/store/h0c3l2wc76maxj3si4nzgdyzwnn57cf9-source"
+      "rev": "42346aa6ce54d3fc4e46f28e4cc73242179ce0b0",
+      "narHash": "sha256-xdd3r5CYTvYfvg61M5Bcy8VsWau83HIBOhFFBkG9pUk=",
+      "storePath": "/nix/store/ljwd0hfn1fnsfplmf69xx8k8zmm7mziv-source"
     },
     "bidama-shuusei": {
       "url": "github:pleme-io/bidama-shuusei",
-      "rev": "5887c908490e60e105ccb8c501171e530ce38600",
-      "narHash": "sha256-VZTxO0dI4STVhw1ZrzVttMB8gs4cvC97XVkRc5f9OEw=",
-      "storePath": "/nix/store/7rxl4zlqyadzirq18g0kcx48wwfawci6-source"
+      "rev": "e3ac3bf4da53ef968ae9dde7b7dba38368b719ad",
+      "narHash": "sha256-8+Lvid3wKkSO/KKadAM4K49RgZbZCXhfDYCRCQ9Y3XI=",
+      "storePath": "/nix/store/c8rya72vn9rgghhlpfd5pwrm8zhk4h72-source"
     },
     "bidama-sodan": {
       "url": "github:pleme-io/bidama-sodan",
-      "rev": "a4e91bd4016bdaec16267319cb52382b96bd30a9",
-      "narHash": "sha256-DDbo5kn/XjBfvRuf/z/nGFbiBw4oF0mO2xHH/0LvI+w=",
-      "storePath": "/nix/store/3sxjf0ligjxaf694bbmkhir5z5i2nrzr-source"
+      "rev": "4141ceda585d1a70ff9e84413e1d3dcbc8dffbda",
+      "narHash": "sha256-diaj9HVAWawm/Cpu7uD41+3CngDQOsm/1F6/SY487JU=",
+      "storePath": "/nix/store/1qwd7s8qqs38nfkxypjx3i8s79g9schz-source"
     },
     "bidama-suugaku": {
       "url": "github:pleme-io/bidama-suugaku",
-      "rev": "3cffbc80f489bbd75c6f157440fcebdee428f96e",
-      "narHash": "sha256-G9WekmUMG3rqGpRn/UcEimVzT7LkOpzmlxNFbUmjvgY=",
-      "storePath": "/nix/store/m6cczllca7h24x74q4skg6bgr02zvjxg-source"
+      "rev": "2504aec2eeba59be966e96a677a9f54c6cb4aa7f",
+      "narHash": "sha256-THO37iIwDzmTEB5mNZSa+AGiz07Gtbcpe+BUp+H9CDk=",
+      "storePath": "/nix/store/sx0dy4qv7vgr5ynpp6s36wcp9a3j5hdl-source"
     },
     "bidama-tesuto": {
       "url": "github:pleme-io/bidama-tesuto",
-      "rev": "ecd4e69f82547baa0bcaae1e162d07d7d6ab1010",
-      "narHash": "sha256-txotTIXEkuQM4/yPk+7NTjWQtxiQUlgS8UZOD/uT3is=",
-      "storePath": "/nix/store/fiv7r620wixcay7w4v3qm27rqp7dql8v-source"
+      "rev": "9b5c64e82d7285f6019eaaf67f0dceaf47e29e70",
+      "narHash": "sha256-OXSTBVMnrITtmAikd0UBN6znZ6FVGpf4Lg41WDh9Bsc=",
+      "storePath": "/nix/store/pvjggffckawg26m1l55szrmq4b0b7vbc-source"
     },
     "bidama-toride": {
       "url": "github:pleme-io/bidama-toride",
-      "rev": "6a7bb58cb6901585fae8816b7edc910bc37d27a9",
-      "narHash": "sha256-wkV9v2DPac/ak5v8FTplJJGdpuNoNeUib3U8qNwBcoA=",
-      "storePath": "/nix/store/4a2nb1sdxffr0710gwvp83camyhfjpq6-source"
+      "rev": "26575f460fd68e615e378c3cf54f34d593b44269",
+      "narHash": "sha256-wZCXMNpYhHNUknd2KMyY6SxYJquVMlpiLOhnETDnB8Q=",
+      "storePath": "/nix/store/7d3b7h9wrq4gcn9f8i3gx4hvqimrwciw-source"
     },
     "bidama-toriyose": {
       "url": "github:pleme-io/bidama-toriyose",
-      "rev": "17ed9dcd60d794076b1a6998ed4a7d73b5d8d71d",
-      "narHash": "sha256-FrzehgJwQxB5O2XF5vpkDhRxyP5XCpprETeEJuQDOzQ=",
-      "storePath": "/nix/store/r98lxmx635mkkxhi7qxbiw9dbk7sm1br-source"
+      "rev": "8ee445b985dc649ea1a4c9867a5fe0684bbabf24",
+      "narHash": "sha256-1FWbZ6LNGN+frtrp1jsmGN7q4TxugdODsJZ5eQ4w0Jg=",
+      "storePath": "/nix/store/mwzl0ajap2xny5qn2axa304inf3f2jbz-source"
     },
     "bidama-touroku": {
       "url": "github:pleme-io/bidama-touroku",
-      "rev": "7afc6363635af29764a652f442a7fb4d384a848c",
-      "narHash": "sha256-/jfFfO9aWeIFMxVluZrlb3qH3EaWQyAWgC11PnIi0kU=",
-      "storePath": "/nix/store/js5dvhv3nmjayfpn87n75330qh5gd9b0-source"
+      "rev": "f2578b6b8edda2f1a51ef2e4379aa308a5d61d83",
+      "narHash": "sha256-JlstXhq0IFxAGbaFZ/FBNtdJXcF7GKckLWFlL6wJMHM=",
+      "storePath": "/nix/store/yzk2xqwxlp1g94lyifxkmkkvsvqc9gxv-source"
     },
     "bidama-ugoki": {
       "url": "github:pleme-io/bidama-ugoki",
-      "rev": "25c20df08b9a3341301a0033f3d1f5a37826a00c",
-      "narHash": "sha256-Q15vKJpQiLAbBlaNN17QPVFxNWtyuZa+7K5SvulTB+s=",
-      "storePath": "/nix/store/kd2fvhllsyjpv3xnqskia6d64div45b6-source"
+      "rev": "ae6847e17f66cd283eebbd5fe6bf72f37e000bc7",
+      "narHash": "sha256-tvU4bxp5LJ6O+Gnc25RMzIBmCsN6A8WFhewfKl03T2o=",
+      "storePath": "/nix/store/pd2l64brd4f058lgv82jr3pphak71793-source"
     },
     "bidama-ukai": {
       "url": "github:pleme-io/bidama-ukai",
@@ -1437,21 +1437,21 @@
     },
     "bidama-umu": {
       "url": "github:pleme-io/bidama-umu",
-      "rev": "fe90a7dff3e50b5c50322a1cddedaccb736aaf7c",
-      "narHash": "sha256-cYHH0D4GNERjdy3k/DbGYtgqRb99WcKHeFdrDdNWZzU=",
-      "storePath": "/nix/store/bx008wv89bcka8vvwvrimyxsv5700s3k-source"
+      "rev": "f7000b9744cb398dca964f171d95cf7ee8aaa0a1",
+      "narHash": "sha256-eeKb39eHVE5f2wv1JnfBabAzPUSF+cWITnz480TtSIY=",
+      "storePath": "/nix/store/pg4gkqdlvj721q6gliq9cnqw6q25hr8i-source"
     },
     "bidama-utsushi": {
       "url": "github:pleme-io/bidama-utsushi",
-      "rev": "522d7c5fe8873a777f3c9dd6abf070cdcbb2276d",
-      "narHash": "sha256-ck5iGgX1czfG6Cn05WYZxK7RPyE8IUcMmYYLnvO3bME=",
-      "storePath": "/nix/store/30kk9b2i53ychy66aq0007m7wniwqx47-source"
+      "rev": "fc46dc26de60a6f6fed2d792e2b5ccfcac27674c",
+      "narHash": "sha256-2V88NgQtngUIRnXGA4f/AOHjuV9HXNX+F/oM37Hoi6o=",
+      "storePath": "/nix/store/kpajbyp8jh6gz3zbyj49i6i350fvdzs6-source"
     },
     "bidama-yomi": {
       "url": "github:pleme-io/bidama-yomi",
-      "rev": "bf8ff80681d9460ee6176bf4335b13309492df42",
-      "narHash": "sha256-ndgSsYdPmW4TAHGngvmJYXipWHUZSuoZoaLtqGDZd2A=",
-      "storePath": "/nix/store/g6sz7glf5cygnnzhb05gm9222gxy7hyf-source"
+      "rev": "90160dc9d2f039ca79a4ca1ed3692a4f0a000f39",
+      "narHash": "sha256-F2IpCy77UHYR8rOQxuPcXOOk0DHyxf1HfgghWvPAEqM=",
+      "storePath": "/nix/store/7r01ihrqbajmhr7gb6746ww2b1ffqnlr-source"
     }
   }
 }

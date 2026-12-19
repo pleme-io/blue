@@ -118,6 +118,7 @@ pub fn jit_call(
         let cursor_gv = module.declare_data_in_func(cursor, &mut ctx.func);
         let mut fb = FunctionBuilder::new(&mut ctx.func, &mut builder_ctx);
         let mut layouts: Layouts = BTreeMap::new();
+        let mut plan = LispPlan::new()?;
 
         // One cranelift block per IR block, created up front so branches
         // can name their targets; each non-entry block carries its IR
@@ -157,6 +158,7 @@ pub fn jit_call(
                     &mut fb,
                     &mut regs,
                     &mut layouts,
+                    &mut plan,
                     _heap_addr,
                     cursor_addr,
                     inst,
@@ -217,6 +219,7 @@ fn lower_inst(
     fb: &mut FunctionBuilder,
     regs: &mut Regs,
     layouts: &mut Layouts,
+    plan: &mut LispPlan,
     _heap_addr: cranelift_codegen::ir::Value,
     cursor_addr: cranelift_codegen::ir::Value,
     inst: &Inst,
@@ -257,7 +260,7 @@ fn lower_inst(
             })?;
             // The plan decides the index (plan.b, embedded): the
             // emitter asks, lisp resolves, Rust loads at 8*idx.
-            let idx = plan_field_index(field, names)?;
+            let idx = plan.field_index(field, names)?;
             let mask = fb.ins().iconst(types::I64, !(TAG_RECORD as i64));
             let ptr = fb.ins().band(regs[of], mask);
             let off = fb.ins().iconst(types::I64, 8 * idx as i64);
@@ -369,31 +372,75 @@ fn args_of(regs: &Regs, args: &[u32]) -> Vec<cranelift_codegen::ir::BlockArg> {
         .collect()
 }
 
-/// The plan's voice in the emitter: field indices resolve through the
-/// EMBEDDED lisp program (plan.b — the symbol authority), the first
-/// slice of the emitter swap. The plan answers canonical text; the
-/// emitter parses the index it decided.
-fn plan_field_index(field: &str, order: &[String]) -> Result<usize, Refusal> {
-    use blue_lang_runtime::session::{Config, Session};
-    use blue_lang_runtime::uses::NoLoader;
-    let list = order
-        .iter()
-        .map(|n| format!("{n:?}"))
-        .collect::<Vec<_>>()
-        .join(", ");
-    // The plan rides the same evaluation: its definitions, then the
-    // question, one program (the embed's first slice).
-    let src = include_str!("../plan.b");
-    let code = format!("{src}\nwrite_stdout(to_s(plan_field({field:?}, [{list}])[1]))");
-    let mut session = Session::new(Config::new(Box::new(NoLoader)));
-    let answer = session
-        .eval(&code, None, None)
-        .result
-        .map_err(|e| Refusal(format!("the plan did not answer: {e:?}")))?;
-    answer
-        .trim()
-        .parse::<usize>()
-        .map_err(|e| Refusal(format!("the plan's index was not a number: {e}")))
+/// The plan's voice in the emitter: ONE session per compilation with
+/// plan.b loaded — the symbol authority, embedded. The plan answers
+/// canonical text; the emitter parses what lisp decided.
+struct LispPlan {
+    session: blue_lang_runtime::session::Session,
+}
+
+impl LispPlan {
+    fn new() -> Result<Self, Refusal> {
+        use blue_lang_runtime::session::{Config, Session};
+        // The plan uses bidamas (kyohi): it runs with the compiled-in
+        // distribution's load path, as any blue program does.
+        let loader = blue_lang_pkg::load_path::LoadPath::for_dir(std::path::Path::new(env!(
+            "CARGO_MANIFEST_DIR"
+        )));
+        let mut session = Session::new(Config::new(Box::new(loader)));
+        let src = include_str!("../plan.b");
+        session
+            .eval(src, None, None)
+            .result
+            .map_err(|e| Refusal(format!("the plan did not load: {e:?}")))?;
+        Ok(Self { session })
+    }
+
+    /// The op keyword a builtin name lowers to — LISP's table answers;
+    /// nil means lisp refused the word (its message rides the refusal).
+    fn op_keyword(&mut self, name: &str) -> Result<String, Refusal> {
+        let code = format!("write_stdout(to_s(get(binops(), {name:?})))");
+        let row = self.ask(&code)?;
+        if row == "nil" {
+            let code = format!("write_stdout(to_s(get(cmpops(), {name:?})))");
+            let row = self.ask(&code)?;
+            if row == "nil" {
+                let code = format!("write_stdout(to_s(get(logicals(), {name:?})))");
+                let row = self.ask(&code)?;
+                if row == "nil" {
+                    return Err(Refusal(format!(
+                        "the plan refused the word {name}: it is not in the codegen's symbol table"
+                    )));
+                }
+                Ok(row)
+            } else {
+                Ok(row)
+            }
+        } else {
+            Ok(row)
+        }
+    }
+
+    /// The field index the plan resolves for one record order.
+    fn field_index(&mut self, field: &str, order: &[String]) -> Result<usize, Refusal> {
+        let list = order
+            .iter()
+            .map(|n| format!("{n:?}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let code = format!("write_stdout(to_s(plan_field({field:?}, [{list}])[1]))");
+        self.ask(&code)?
+            .trim()
+            .parse::<usize>()
+            .map_err(|e| Refusal(format!("the plan's index was not a number: {e}")))
+    }
+
+    fn ask(&mut self, code: &str) -> Result<String, Refusal> {
+        self.session
+            .eval(code, None, None)
+            .result
+            .map_err(|e| Refusal(format!("the plan did not answer: {e:?}")))
+    }
 }
 
 fn find_function<'m>(

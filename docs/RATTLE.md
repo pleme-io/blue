@@ -82,6 +82,12 @@ Ordered rungs; each is one ledger unit when picked (the agent protocol).
 Near rungs are shapes; the far rungs are theorems. Tier is DESIGN until a
 receipt on main says otherwise.
 
+**First receipts (2026-12-18, one session):** V0, V1, V2 (data + IR
+halves), V3 (the verify slice), V4 (the `proof(mode)` word), V5 and V7 —
+PARTIAL, each with tests on main; V6 untouched. keiyaku is
+`pleme-io/bidama-keiyaku`; the IR pass is `blue_lang_ir::goals`; the
+checker is `blue_lang_ir::verify`; the word is `proof(mode)`.
+
 | Rung | Work | Vehicle | Gate (the rung is done when) |
 |---|---|---|---|
 | V0 | `contracts` vocabulary — `requires`/`ensures` as typed values at the def site, in a separate logical vocabulary that never runs (the @doc doctrine extended) | one bidama | a word's contract parses, type-checks, is readable by arika, and a contradictory contract is refused by name |

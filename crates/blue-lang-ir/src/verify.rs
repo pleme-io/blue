@@ -151,3 +151,26 @@ mod tests {
         assert_eq!(operands(&inst), vec![2, 3]);
     }
 }
+
+/// V3's trusted-line count (Track V, docs/RATTLE.md): the kernel is
+/// THIS FILE — the checker the generator's output must satisfy. The
+/// number is published in docs/BLUE-SEAM.md §9 and recomputed here, so
+/// the kernel cannot grow silently. Bump both together, consciously.
+pub const TRUSTED_LINES: usize = 176;
+
+#[cfg(test)]
+mod trusted {
+    use super::TRUSTED_LINES;
+
+    /// The published count is the file on disk — the kernel's size is a
+    /// reviewed fact, not a guess.
+    #[test]
+    fn the_trusted_line_count_is_the_kernel_on_disk() {
+        let lines = include_str!("verify.rs").lines().count();
+        assert_eq!(
+            lines, TRUSTED_LINES,
+            "the proof kernel grew or shrank: review it, then bump \
+             TRUSTED_LINES and docs/BLUE-SEAM.md §9 together"
+        );
+    }
+}

@@ -236,3 +236,13 @@ corpus.
   otherwise open.
 - **Cranelift's ABI gaps are respected by design** — the seam never asks
   for struct-argument passing or exotic vector conventions it lacks.
+
+## 9. The proof kernel's trusted lines (Track V, V3)
+
+Rattle counts its trusted lines and publishes the number; so does blue.
+The kernel is the checker, not the generator: `blue-lang-ir`'s
+`verify.rs`, the code a lowering must satisfy. **176 lines**,
+recomputed by `the_trusted_line_count_is_the_kernel_on_disk`, so the
+kernel cannot grow silently — a bump is a review, and both move in one
+commit. (First cut, 2026-12-18: the goals pass and the lowering are the
+generator side — untrusted, because `verify` checks their output.)

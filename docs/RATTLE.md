@@ -83,8 +83,13 @@ Near rungs are shapes; the far rungs are theorems. Tier is DESIGN until a
 receipt on main says otherwise.
 
 **First receipts (2026-12-18, one session):** V0, V1, V2 (data + IR
-halves), V3 (the verify slice), V4 (the `proof(mode)` word), V5 and V7 —
-PARTIAL, each with tests on main; V6 untouched. keiyaku is
+halves, plus `blue ir --goals`), V3 (verify + the trusted-line ratchet,
+BLUE-SEAM §9), V4 (the `proof(mode)` word), V5, V7 — PARTIAL, each with
+tests on main. V6's first unit is RECEIPTED: the parity oracle
+(`tests/parity.rs`), the fair-run correspondence in miniature. The full
+`IsCompiledFrom` theorem waits on a real backend to compile from — it is
+unstatable over a backend that does not exist; the oracle is the twin's
+correct first form. keiyaku is
 `pleme-io/bidama-keiyaku`; the IR pass is `blue_lang_ir::goals`; the
 checker is `blue_lang_ir::verify`; the word is `proof(mode)`.
 

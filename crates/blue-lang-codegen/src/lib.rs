@@ -89,14 +89,12 @@ pub fn jit_call(
         .map_err(|e| Refusal(e.to_string()))?;
     {
         let mut arena_desc = cranelift_module::DataDescription::new();
-        arena_desc.define(cranelift_module::Init::Zeros {
-            size: ARENA_BYTES as usize,
-        });
+        arena_desc.define_zeroinit(ARENA_BYTES as usize);
         module
             .define_data(arena, &arena_desc)
             .map_err(|e| Refusal(e.to_string()))?;
         let mut cursor_desc = cranelift_module::DataDescription::new();
-        cursor_desc.define(cranelift_module::Init::Zeros { size: 8 });
+        cursor_desc.define_zeroinit(8);
         module
             .define_data(cursor, &cursor_desc)
             .map_err(|e| Refusal(e.to_string()))?;
@@ -116,11 +114,9 @@ pub fn jit_call(
     ctx.func.signature = sig;
     {
         let mut builder_ctx = cranelift_frontend::FunctionBuilderContext::new();
-        let mut fb = FunctionBuilder::new(&mut ctx.func, &mut builder_ctx);
         let heap_gv = module.declare_data_in_func(arena, &mut ctx.func);
         let cursor_gv = module.declare_data_in_func(cursor, &mut ctx.func);
-        let _heap_addr = fb.ins().global_value(types::I64, heap_gv);
-        let cursor_addr = fb.ins().global_value(types::I64, cursor_gv);
+        let mut fb = FunctionBuilder::new(&mut ctx.func, &mut builder_ctx);
         let mut layouts: Layouts = BTreeMap::new();
 
         // One cranelift block per IR block, created up front so branches
@@ -140,6 +136,10 @@ pub fn jit_call(
         }
         fb.switch_to_block(blocks[0]);
         fb.seal_block(blocks[0]);
+        // The heap's addresses, loaded once in the entry block (a
+        // current block exists here — instructions demand one).
+        let _heap_addr = fb.ins().global_value(types::I64, heap_gv);
+        let cursor_addr = fb.ins().global_value(types::I64, cursor_gv);
         let mut regs: Regs = BTreeMap::new();
         for (i, v) in fb.block_params(blocks[0]).iter().enumerate() {
             regs.insert(function.blocks[0].param_values[i], *v);
@@ -255,10 +255,9 @@ fn lower_inst(
                     "field {field} of a value whose record layout is unknown this rung"
                 ))
             })?;
-            let idx = names
-                .iter()
-                .position(|n| n == field)
-                .ok_or_else(|| Refusal(format!("the record has no field {field}")))?;
+            // The plan decides the index (plan.b, embedded): the
+            // emitter asks, lisp resolves, Rust loads at 8*idx.
+            let idx = plan_field_index(field, names)?;
             let mask = fb.ins().iconst(types::I64, !(TAG_RECORD as i64));
             let ptr = fb.ins().band(regs[of], mask);
             let off = fb.ins().iconst(types::I64, 8 * idx as i64);
@@ -368,6 +367,33 @@ fn args_of(regs: &Regs, args: &[u32]) -> Vec<cranelift_codegen::ir::BlockArg> {
     args.iter()
         .map(|a| cranelift_codegen::ir::BlockArg::Value(regs[a]))
         .collect()
+}
+
+/// The plan's voice in the emitter: field indices resolve through the
+/// EMBEDDED lisp program (plan.b — the symbol authority), the first
+/// slice of the emitter swap. The plan answers canonical text; the
+/// emitter parses the index it decided.
+fn plan_field_index(field: &str, order: &[String]) -> Result<usize, Refusal> {
+    use blue_lang_runtime::session::{Config, Session};
+    use blue_lang_runtime::uses::NoLoader;
+    let list = order
+        .iter()
+        .map(|n| format!("{n:?}"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    // The plan rides the same evaluation: its definitions, then the
+    // question, one program (the embed's first slice).
+    let src = include_str!("../plan.b");
+    let code = format!("{src}\nwrite_stdout(to_s(plan_field({field:?}, [{list}])[1]))");
+    let mut session = Session::new(Config::new(Box::new(NoLoader)));
+    let answer = session
+        .eval(&code, None, None)
+        .result
+        .map_err(|e| Refusal(format!("the plan did not answer: {e:?}")))?;
+    answer
+        .trim()
+        .parse::<usize>()
+        .map_err(|e| Refusal(format!("the plan's index was not a number: {e}")))
 }
 
 fn find_function<'m>(

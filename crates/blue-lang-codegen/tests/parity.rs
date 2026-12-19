@@ -125,7 +125,7 @@ fn an_unmodeled_construct_is_refused_by_name() {
     let def = "def oracle(r)\n  r.x\nend\n";
     let err = jit_call(&modules_of(def), "oracle", &[]).expect_err("field reads refuse");
     assert!(
-        err.0.contains("not modeled"),
+        err.0.contains("layout is unknown"),
         "the refusal names it: {err:?}"
     );
 }

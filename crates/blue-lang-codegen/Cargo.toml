@@ -1,0 +1,18 @@
+[package]
+name = "blue-lang-codegen"
+description = "The compiled backend (Track A, A4 first slice): the IR's straight-line arithmetic subset lowered to native code through Cranelift, parity-checked against the VM — the backend the IsCompiledFrom theorem is stated over."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+
+[dependencies]
+blue-lang-ir = { workspace = true }
+cranelift-codegen = "0.121"
+cranelift-frontend = "0.121"
+cranelift-native = "0.121"
+cranelift-jit = "0.121"
+cranelift-module = "0.121"

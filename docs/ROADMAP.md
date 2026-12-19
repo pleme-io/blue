@@ -42,12 +42,14 @@ Canonical: [`BACKENDS-PLAN.md`](BACKENDS-PLAN.md) (what) +
 | A4 | Phase 4a/4b: Cranelift + LLVM rows; artifact-level S3 in CD | matrix on shipped artifacts |
 | A5 | Phases 5–6: capability codegen; the zero-trust showcase (a DEMONSTRATION by then) | composite-equals-monolithic |
 
-**Next action: A1** — A0 is DONE (measured 2026-12-19: blue-lang-ir on
-main, its checks green in every land since, and Track V's goals/verify/
-parity units built on it). A1: the ABI corpus skeleton + `abi/run.b`
-differential harness over B0/B1. This is also V6's dependency chain
-(RATTLE.md): A1 → A2 → A3 → A4 buys the backend the `IsCompiledFrom`
-theorem is stated over.
+**Next action: A3** — measured 2026-12-19, two steps further than the
+rows said: A0 DONE (blue-lang-ir on main, green in every land since),
+A1 DONE (abi/ harness: 10 rows, 2 live backends, committed matrix,
+push-stage check), A2's S1/S2 DONE (19 tests green over the corpus,
+seam roundtrip + fault battery wired through run.b; S6 unverified
+this pass). A3: the heapless posture (B7, `pending — Phase 3` in the
+matrix). This is V6's dependency chain (RATTLE.md): A3 → A4 buys the
+backend the `IsCompiledFrom` theorem is stated over.
 
 ## Track B — the frontend framework (the product surface)
 

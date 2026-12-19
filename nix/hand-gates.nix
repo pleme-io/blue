@@ -13,6 +13,7 @@
     "rust-test-blue-lang-bidama"
     "rust-test-blue-lang-check"
     "rust-test-blue-lang-cli"
+    "rust-test-blue-lang-codegen"
     "rust-test-blue-lang-component"
     "rust-test-blue-lang-danpen-diff"
     "rust-test-blue-lang-fmt"

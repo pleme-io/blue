@@ -10,6 +10,14 @@
 //!
 //! This rung: every block, `Const`, builtin `+ - * >`, `Jump`,
 //! `Branch` on a comparison, `Ret`. Values are i64.
+//!
+//! **The symbol layer is LISP** (operator, 2026-12-19): `plan.b` beside
+//! this crate is the codegen's symbol authority — the op tables, field
+//! indices, nil word and record tag are decided THERE, in tatara-lisp
+//! where symbols and metaprogramming belong. This Rust file becomes a
+//! pure EMITTER of plan rows; the embed reuses the existing
+//! `blue-lang-host` seam (the keijo/unjou pattern — an embedded blue
+//! program driving a Rust tool), never a bespoke interpreter.
 
 use blue_lang_ir::module::{Callee, Inst, Terminator};
 use cranelift_codegen::ir::condcodes::IntCC;
@@ -32,6 +40,20 @@ type Regs = BTreeMap<u32, cranelift_codegen::ir::Value>;
 /// word. No integer may name it — a literal that close is refused,
 /// not silently reinterpreted (the tagged rung's law).
 const NIL_WORD: i64 = i64::MIN;
+
+/// The record tag: a register holding `arena_address | TAG_RECORD` is a
+/// record pointer. Words are 8-aligned so the low three bits never
+/// collide with an int's zeros or nil's word.
+const TAG_RECORD: u64 = 0b001;
+
+/// The bump arena's size this rung. The overflow check is NOT derived
+/// yet — the named ceiling: a program allocating past the arena
+/// corrupts rather than refusing; the typed OOM word closes it.
+const ARENA_BYTES: i64 = 1024 * 1024;
+
+/// Record layouts a compilation has made: result value id → field
+/// names in declared order (FieldGet's compile-time index).
+type Layouts = BTreeMap<u32, Vec<String>>;
 
 /// JIT one lowered function and call it with `args`. Answers its i64
 /// value, computed by native code.
@@ -57,6 +79,28 @@ pub fn jit_call(
         isa,
         cranelift_module::default_libcall_names(),
     ));
+    // The tagged world's heap: a module-owned bump arena and its
+    // cursor (both zero-initialized writable data).
+    let arena = module
+        .declare_anonymous_data(true, false)
+        .map_err(|e| Refusal(e.to_string()))?;
+    let cursor = module
+        .declare_anonymous_data(true, false)
+        .map_err(|e| Refusal(e.to_string()))?;
+    {
+        let mut arena_desc = cranelift_module::DataDescription::new();
+        arena_desc.define(cranelift_module::Init::Zeros {
+            size: ARENA_BYTES as usize,
+        });
+        module
+            .define_data(arena, &arena_desc)
+            .map_err(|e| Refusal(e.to_string()))?;
+        let mut cursor_desc = cranelift_module::DataDescription::new();
+        cursor_desc.define(cranelift_module::Init::Zeros { size: 8 });
+        module
+            .define_data(cursor, &cursor_desc)
+            .map_err(|e| Refusal(e.to_string()))?;
+    }
     let mut sig = module.make_signature();
     for _ in function.blocks[0].param_values.iter() {
         sig.params
@@ -73,6 +117,11 @@ pub fn jit_call(
     {
         let mut builder_ctx = cranelift_frontend::FunctionBuilderContext::new();
         let mut fb = FunctionBuilder::new(&mut ctx.func, &mut builder_ctx);
+        let heap_gv = module.declare_data_in_func(arena, &mut ctx.func);
+        let cursor_gv = module.declare_data_in_func(cursor, &mut ctx.func);
+        let _heap_addr = fb.ins().global_value(types::I64, heap_gv);
+        let cursor_addr = fb.ins().global_value(types::I64, cursor_gv);
+        let mut layouts: Layouts = BTreeMap::new();
 
         // One cranelift block per IR block, created up front so branches
         // can name their targets; each non-entry block carries its IR
@@ -104,7 +153,14 @@ pub fn jit_call(
                 }
             }
             for inst in &block.insts {
-                lower_inst(&mut fb, &mut regs, inst)?;
+                lower_inst(
+                    &mut fb,
+                    &mut regs,
+                    &mut layouts,
+                    _heap_addr,
+                    cursor_addr,
+                    inst,
+                )?;
             }
             match &block.term {
                 Terminator::Ret { value } => {
@@ -157,8 +213,64 @@ pub fn jit_call(
     Ok(f(a, b))
 }
 
-fn lower_inst(fb: &mut FunctionBuilder, regs: &mut Regs, inst: &Inst) -> Result<(), Refusal> {
+fn lower_inst(
+    fb: &mut FunctionBuilder,
+    regs: &mut Regs,
+    layouts: &mut Layouts,
+    _heap_addr: cranelift_codegen::ir::Value,
+    cursor_addr: cranelift_codegen::ir::Value,
+    inst: &Inst,
+) -> Result<(), Refusal> {
     match inst {
+        Inst::MakeRecord { to, fields, .. } => {
+            let n = fields.len() as i64;
+            let cur = fb.ins().load(
+                types::I64,
+                cranelift_codegen::ir::MemFlags::trusted(),
+                cursor_addr,
+                0,
+            );
+            for (i, (_, v)) in fields.iter().enumerate() {
+                let off = fb.ins().iconst(types::I64, 8 * i as i64);
+                let slot = fb.ins().iadd(cur, off);
+                fb.ins()
+                    .store(cranelift_codegen::ir::MemFlags::trusted(), regs[v], slot, 0);
+            }
+            let size = fb.ins().iconst(types::I64, 8 * n);
+            let next = fb.ins().iadd(cur, size);
+            fb.ins().store(
+                cranelift_codegen::ir::MemFlags::trusted(),
+                next,
+                cursor_addr,
+                0,
+            );
+            let tag = fb.ins().iconst(types::I64, TAG_RECORD as i64);
+            let tagged = fb.ins().bor(cur, tag);
+            regs.insert(*to, tagged);
+            layouts.insert(*to, fields.iter().map(|(n, _)| n.clone()).collect());
+        }
+        Inst::FieldGet { to, of, field, .. } if field != "nil?" => {
+            let names = layouts.get(of).ok_or_else(|| {
+                Refusal(format!(
+                    "field {field} of a value whose record layout is unknown this rung"
+                ))
+            })?;
+            let idx = names
+                .iter()
+                .position(|n| n == field)
+                .ok_or_else(|| Refusal(format!("the record has no field {field}")))?;
+            let mask = fb.ins().iconst(types::I64, !(TAG_RECORD as i64));
+            let ptr = fb.ins().band(regs[of], mask);
+            let off = fb.ins().iconst(types::I64, 8 * idx as i64);
+            let slot = fb.ins().iadd(ptr, off);
+            let v = fb.ins().load(
+                types::I64,
+                cranelift_codegen::ir::MemFlags::trusted(),
+                slot,
+                0,
+            );
+            regs.insert(*to, v);
+        }
         Inst::Const {
             to,
             value: blue_lang_ir::module::Const::Int(i),
@@ -217,9 +329,12 @@ fn lower_inst(fb: &mut FunctionBuilder, regs: &mut Regs, inst: &Inst) -> Result<
                 ">=" => ge,
                 "<=" => le,
                 "==" => eq,
-                "nil?" => fb
-                    .ins()
-                    .icmp_imm(IntCC::Equal, regs[&call_args[0]], NIL_WORD),
+                "nil?" => {
+                    let f = fb
+                        .ins()
+                        .icmp_imm(IntCC::Equal, regs[&call_args[0]], NIL_WORD);
+                    fb.ins().uextend(types::I64, f)
+                }
                 other => {
                     return Err(Refusal(format!(
                         "the builtin `{other}` is not modeled this rung"

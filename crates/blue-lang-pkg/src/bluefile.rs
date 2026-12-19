@@ -230,6 +230,12 @@ pub struct Project {
     /// execution bounds, met with the operator's ([`crate::bounds`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bounds: Option<crate::bounds::Bounds>,
+    /// `proof(mode)`: the project's proof posture (Track V, docs/RATTLE.md) —
+    /// `off` the default the language ran before V, `audit` names every
+    /// obligation the IR lifts without holding a run to it, `strict` refuses
+    /// a program whose goals no proof fills. Declared, never global.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proof: Option<String>,
     /// How many schedulers run the root's processes, as `schedulers(n)`
     /// declares; `None` runs them on one, the node's own thread.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -864,6 +870,20 @@ const WORDS: &[Word] = &[
             let bounds = crate::bounds::Bounds::of_settings(&c.args[0])
                 .map_err(|why| Malformed::Bounds { word: c.word, why })?;
             set_once(&mut into.project.bounds, c.word, "bounds".into(), bounds)
+        },
+    },
+    Word {
+        name: "proof",
+        signature: "proof(mode)",
+        doc: "The project's proof posture (Track V, docs/RATTLE.md): `off`, the default, is the posture the language ran before the proof spine existed; `audit` names every proof obligation the IR lifts (blue-lang-ir's goals pass) without holding any run to it; `strict` refuses a program whose goals no proof value fills. A declared fact of this project's build, never a global semantic change.",
+        min: 1,
+        max: 1,
+        record: |c, into| {
+            let mode = c.label(0, "mode")?;
+            if !matches!(mode.as_str(), "off" | "audit" | "strict") {
+                return Err(c.type_error(0, "mode", "one of :off, :audit, :strict"));
+            }
+            set_once(&mut into.project.proof, c.word, "proof".into(), mode)
         },
     },
     Word {
@@ -1943,6 +1963,7 @@ mod tests {
                 "virtualize",
                 "floors",
                 "bounds",
+                "proof",
             ])
             // 2026-11-05: a bidama moved into this root's tree (B0074).
             .chain(["legacy_packages"])
@@ -2232,6 +2253,26 @@ mod tests {
     fn refusal_of(body: &str) -> BluefileError {
         let src = String::from("package(\"p\", \"0.1.0\")\n") + body;
         read_bluefile(&src).expect_err(body)
+    }
+
+    /// V4 (Track V, docs/RATTLE.md): the proof posture is a declared fact
+    /// of the project, one of three modes, refused otherwise.
+    #[test]
+    fn proof_records_the_project_posture() {
+        let p = project_of("proof(:audit)");
+        assert_eq!(p.proof.as_deref(), Some("audit"));
+        let p = project_of("proof(\"strict\")");
+        assert_eq!(p.proof.as_deref(), Some("strict"));
+    }
+
+    #[test]
+    fn an_unknown_proof_mode_is_refused() {
+        refusal_of("proof(:bogus)");
+    }
+
+    #[test]
+    fn proof_is_declared_once() {
+        refusal_of("proof(:off)\nproof(:audit)");
     }
 
     #[test]

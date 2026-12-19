@@ -18,6 +18,7 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, PartialEq)]
 enum V {
     Int(i64),
+    Bool(bool),
 }
 
 /// The VM's own answer, the way `blue run` answers: canonical text.
@@ -54,14 +55,37 @@ fn ir_answer(src: &str, fn_name: &str, args: &[i64]) -> String {
     for (i, v) in blocks[0].param_values.iter().enumerate() {
         regs.insert(*v, V::Int(args.get(i).copied().unwrap_or(0)));
     }
-    match eval_block(&blocks[0], &mut regs) {
-        V::Int(i) => i.to_string(),
+    let mut current = 0usize;
+    loop {
+        match eval_block(&blocks[current], &mut regs) {
+            Step::Answered(V::Int(i)) => return i.to_string(),
+            Step::Answered(V::Bool(b)) => return b.to_string(),
+            Step::Next(next, args) => {
+                for (param, arg) in blocks[next].param_values.iter().zip(args) {
+                    let v = regs.get(&arg).cloned().unwrap_or(V::Int(0));
+                    regs.insert(*param, v);
+                }
+                current = next;
+            }
+        }
     }
 }
 
-fn eval_block(block: &blue_lang_ir::module::Block, regs: &mut BTreeMap<u32, V>) -> V {
+#[derive(Debug)]
+enum Step {
+    Answered(V),
+    Next(usize, Vec<u32>),
+}
+
+fn eval_block(block: &blue_lang_ir::module::Block, regs: &mut BTreeMap<u32, V>) -> Step {
     for inst in &block.insts {
         match inst {
+            Inst::Const { to, value, .. } => match value {
+                blue_lang_ir::module::Const::Int(i) => {
+                    regs.insert(*to, V::Int(*i));
+                }
+                other => panic!("the mini evaluator names its subset: {other:?}"),
+            },
             Inst::Call {
                 to,
                 callee: Callee::Builtin(name),
@@ -69,12 +93,13 @@ fn eval_block(block: &blue_lang_ir::module::Block, regs: &mut BTreeMap<u32, V>) 
                 ..
             } => {
                 let a = int_at(regs, args[0]);
-                let b = int_at(regs, args[1]);
-                let answer = match name.as_str() {
-                    "+" => V::Int(a + b),
-                    "-" => V::Int(a - b),
-                    "*" => V::Int(a * b),
-                    other => panic!("the mini evaluator names its builtins: {other}"),
+                let b = args.get(1).map(|id| int_at(regs, *id));
+                let answer = match (name.as_str(), b) {
+                    ("+", Some(b)) => V::Int(a + b),
+                    ("-", Some(b)) => V::Int(a - b),
+                    ("*", Some(b)) => V::Int(a * b),
+                    (">", Some(b)) => V::Bool(a > b),
+                    (other, _) => panic!("the mini evaluator names its builtins: {other}"),
                 };
                 regs.insert(*to, answer);
             }
@@ -82,8 +107,22 @@ fn eval_block(block: &blue_lang_ir::module::Block, regs: &mut BTreeMap<u32, V>) 
         }
     }
     match &block.term {
-        Terminator::Ret { value } => regs[value].clone(),
-        _ => panic!("straight-line subset: the terminator is a Ret"),
+        Terminator::Ret { value } => Step::Answered(regs[value].clone()),
+        Terminator::Jump { to, args } => Step::Next(*to as usize, args.clone()),
+        Terminator::Branch {
+            cond,
+            then,
+            otherwise,
+            ..
+        } => {
+            let taken = match regs.get(cond) {
+                Some(V::Bool(true)) => then,
+                Some(V::Bool(false)) | None => otherwise,
+                other => panic!("a branch on a non-boolean: {other:?}"),
+            };
+            Step::Next(taken.0 as usize, taken.1.clone())
+        }
+        _ => panic!("the subset names its terminators: a Ret, Jump or Branch"),
     }
 }
 
@@ -119,6 +158,20 @@ fn subtraction_and_product_agree() {
     );
 }
 
+/// (2b) A branching run: both arms agree with the VM.
+#[test]
+fn a_branching_run_agrees_with_the_vm() {
+    let def = "def oracle(a)\n  if a > 1\n    a + 1\n  else\n    0 - a\n  end\nend\n";
+    assert_eq!(
+        ir_answer(def, "oracle", &[5]),
+        vm_answer(&format!("{def}oracle(5)"))
+    );
+    assert_eq!(
+        ir_answer(def, "oracle", &[0]),
+        vm_answer(&format!("{def}oracle(0)"))
+    );
+}
+
 /// (3) A tampered IR fails the oracle: an op the honest path never ran
 /// changes the answer, so the correspondence would have caught it.
 #[test]
@@ -139,5 +192,5 @@ fn a_tampered_path_is_a_different_answer() {
     });
     blocks[0].term = Terminator::Ret { value: 900 };
     let tampered = eval_block(&blocks[0], &mut regs);
-    assert_ne!(tampered, honest);
+    assert_ne!(format!("{tampered:?}"), format!("{honest:?}"));
 }

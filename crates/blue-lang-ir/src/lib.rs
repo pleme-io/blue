@@ -29,11 +29,13 @@
 //! `blue ir FILE` prints it; the lowering's own contract is pinned by the
 //! tests in [`lower`].
 
+pub mod goals;
 pub mod lower;
 pub mod module;
 pub mod posture;
 mod print;
 
+pub use goals::{goals, Goal};
 pub use lower::{lower, Refusal};
 pub use module::{
     Block, Callee, Const, FieldDef, Function, Inst, Module, Param, RecordDef, SeamKind, Terminator,

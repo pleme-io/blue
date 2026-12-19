@@ -25,7 +25,11 @@ pub struct Bounds {
     pub call_depth: Option<NonZeroUsize>,
     /// Live bytes one evaluation, and each process it spawns, may hold.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub alloc_bytes: Option<NonZeroU64>,
+    /// `None` is unbounded; `Some(0)` is the HEAPLESS posture (A3 of
+    /// docs/BACKENDS-PLAN.md): a program that allocates at all is
+    /// refused at run time by the bound, so zero must never fold into
+    /// `None` — an un-readable zero is the silent-widen trap.
+    pub alloc_bytes: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dispatch_steps: Option<NonZeroUsize>,
 }
@@ -63,8 +67,11 @@ impl Bounds {
                 }
                 _ => return Err(format!("a bound is named by a keyword, one of {keys}")),
             };
-            let positive = match v {
-                Value::Int(n) if *n > 0 => n.unsigned_abs(),
+            let (positive, heapless_zero) = match v {
+                Value::Int(n) if *n > 0 => (n.unsigned_abs(), false),
+                // `alloc_bytes: 0` is the heapless posture, the one bound
+                // zero may name; every other bound stays positive.
+                Value::Int(0) if key == "alloc_bytes" => (0, true),
                 Value::Int(n) => {
                     return Err(format!("`{key}` must be a positive integer, got {n}"))
                 }
@@ -91,7 +98,13 @@ impl Bounds {
                         .map(Some)
                         .ok_or_else(too_large)?;
                 }
-                "alloc_bytes" => bounds.alloc_bytes = NonZeroU64::new(positive),
+                "alloc_bytes" => {
+                    bounds.alloc_bytes = if heapless_zero {
+                        Some(0)
+                    } else {
+                        usize::try_from(positive).ok().map(|_| positive)
+                    };
+                }
                 "dispatch_steps" => {
                     bounds.dispatch_steps = usize::try_from(positive)
                         .ok()
@@ -124,7 +137,7 @@ impl Bounds {
         ExecutionBounds {
             max_steps: self.steps.map(NonZeroUsize::get),
             max_call_depth: self.call_depth.map_or(usize::MAX, NonZeroUsize::get),
-            max_alloc_bytes: self.alloc_bytes.map(NonZeroU64::get),
+            max_alloc_bytes: self.alloc_bytes,
             max_dispatch_steps: self.dispatch_steps.map(NonZeroUsize::get),
             ..ExecutionBounds::UNBOUNDED
         }
@@ -305,5 +318,31 @@ mod tests {
             serde_json::to_string(&b).expect("writes"),
             r#"{"alloc_bytes":4096}"#
         );
+    }
+}
+
+/// A3 (docs/BACKENDS-PLAN.md): `alloc_bytes: 0` is the heapless
+/// posture — declared, recorded, never folded into unbounded.
+#[cfg(test)]
+mod heapless {
+    use super::Bounds;
+    use tatara_lisp_eval::Value;
+
+    fn of(src: &str) -> Result<Bounds, String> {
+        crate::read_bluefile(&format!("package(\"app\", \"0.1.0\")\nbounds({src})\n"))
+            .map(|f| f.project.bounds.expect("the bound recorded"))
+            .map_err(|e| e.to_string())
+    }
+
+    #[test]
+    fn zero_alloc_bytes_is_the_heapless_posture_not_unbounded() {
+        let b = of("{alloc_bytes: 0}").expect("heapless locks");
+        assert_eq!(b.alloc_bytes, Some(0), "zero must not fold into None");
+    }
+
+    #[test]
+    fn zero_is_refused_for_every_other_bound() {
+        assert!(of("{steps: 0}").is_err());
+        assert!(of("{call_depth: 0}").is_err());
     }
 }

@@ -66,3 +66,9 @@ fn claim_for(op: &str) -> &'static str {
         _ => "the partial operation is total here",
     }
 }
+
+impl std::fmt::Display for Goal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "goal {} in {}: {}", self.op, self.function, self.claim)
+    }
+}

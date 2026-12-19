@@ -271,7 +271,14 @@ enum Cmd {
     /// check stage's recorded boundary checks). Refuses a program with
     /// error-severity diagnostics, and names the first construct the IR
     /// does not model yet.
-    Ir { file: PathBuf },
+    Ir {
+        file: PathBuf,
+        /// Print the program's proof obligations instead of the modules:
+        /// every partial operation the IR carries (Track V, V2 — the
+        /// `proof(:audit)` posture's surface), one line per goal.
+        #[arg(long)]
+        goals: bool,
+    },
     /// The seam verbs over the ABI corpus (docs/BLUE-SEAM.md): `roundtrip`
     /// proves S1 (emit, verify, read back, compare, re-emit byte-stable)
     /// over every row of the value battery's receipt, and `battery`
@@ -1401,7 +1408,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             Ok(ExitCode::SUCCESS)
         }
 
-        Cmd::Ir { file } => {
+        Cmd::Ir { file, goals } => {
             // The pipeline's own door, never a reassembly of its stages: the
             // IR lowers the CHECKED program (`check_entry`), the same thing
             // `blue run` and `blue check` build.
@@ -1424,6 +1431,12 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
                 return Ok(ExitCode::FAILURE);
             }
             match blue_lang_ir::lower(&checked) {
+                Ok(modules) if goals => {
+                    for goal in blue_lang_ir::goals(&modules) {
+                        println!("{goal}");
+                    }
+                    Ok(ExitCode::SUCCESS)
+                }
                 Ok(modules) => {
                     for module in modules {
                         println!("{module}");

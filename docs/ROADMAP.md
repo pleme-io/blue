@@ -274,6 +274,26 @@ current rung; V2 waits on Track A's IR holding (A0/A1).
 Depends on: Track A (the IR), Track W (a new meaning lands through the
 concept merge — the proof vocabulary is one meaning, one table).
 
+## Track T — typed test tiers (operator ask, 2026-12-19): enforcement per codebase kind
+
+**DESIGN.** Blue enforces test-beside for bidamas; the same enforcement
+must reach the service and app layers, and the project's KIND decides
+which gates bind — the Bluefile already knows the kind (a `service()`
+row, a `run()`/`app()` row, `packages()`), so detection is free:
+
+| Kind (detected from) | Gate that binds | Tier |
+|---|---|---|
+| bidama (`packages(dir)`) | test-beside coverage (EXISTS: `checks.test-beside`) | shipped |
+| service (`service(name)`) | every declared surface word has a CONTRACT test (a `test` block that calls it through the generated client, not the internal fn); integration receipt = one end-to-end `run` row asserting a real answer through the running service | design |
+| app (`app(name, file)`) | the program's `main()` has a run-row receipt asserting its output (EXISTS as freshness; the BEHAVIORAL assert is design); UI apps additionally gate on the parity oracle | design |
+| host program (`run(name, file)`) | the run's output pinned and asserted (freshness today, behavior design) | design |
+
+The law: **a kind's gates are derived from the rows the Bluefile
+declares** — detection is declaration, no new vocabulary; a service
+row without its contract tests is RED the way a bidama without
+test-beside is red today. Rungs: T1 the service contract gate, T2 the
+app behavioral receipt, T3 the parity-oracle gate for GUI faces.
+
 ## The engagement (parallel, time-boxed)
 
 Window 4 runs to 08:00Z 2026-11-30; close-out sequence per the

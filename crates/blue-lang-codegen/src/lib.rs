@@ -175,6 +175,10 @@ fn lower_inst(fb: &mut FunctionBuilder, regs: &mut Regs, inst: &Inst) -> Result<
                 "-" => fb.ins().isub(a, b),
                 "*" => fb.ins().imul(a, b),
                 ">" => fb.ins().icmp(IntCC::SignedGreaterThan, a, b),
+                "<" => fb.ins().icmp(IntCC::SignedLessThan, a, b),
+                ">=" => fb.ins().icmp(IntCC::SignedGreaterThanOrEqual, a, b),
+                "<=" => fb.ins().icmp(IntCC::SignedLessThanOrEqual, a, b),
+                "==" => fb.ins().icmp(IntCC::Equal, a, b),
                 other => {
                     return Err(Refusal(format!(
                         "the builtin `{other}` is not modeled this rung"

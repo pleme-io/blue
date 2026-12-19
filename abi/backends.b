@@ -40,7 +40,11 @@ def pending()
       reason: "F8: no standalone runner"
     },
     {id: "B3", name: "WASI", reason: "not built"},
-    {id: "B4", name: "Cranelift JIT", reason: "Phase 4a"},
+    {
+      id: "B4",
+      name: "Cranelift JIT",
+      reason: "arithmetic+branch subset JIT live (blue-lang-codegen, VM-parity); full-language codegen pending"
+    },
     {id: "B5", name: "LLVM AOT", reason: "Phase 4b"},
     {
       id: "B6",

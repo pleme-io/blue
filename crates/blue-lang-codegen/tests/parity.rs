@@ -69,6 +69,18 @@ fn a_branching_program_compiles_and_agrees() {
 }
 
 #[test]
+fn comparisons_compile_and_agree() {
+    let def = "def oracle(a, b)\n  if a < b\n    1\n  else\n    0\n  end\nend\n";
+    let less = jit_call(&modules_of(def), "oracle", &[3, 9]).expect("it compiles");
+    assert_eq!(less.to_string(), vm_answer(&format!("{def}oracle(3, 9)")));
+    let not_less = jit_call(&modules_of(def), "oracle", &[9, 3]).expect("it compiles");
+    assert_eq!(
+        not_less.to_string(),
+        vm_answer(&format!("{def}oracle(9, 3)"))
+    );
+}
+
+#[test]
 fn an_unmodeled_construct_is_refused_by_name() {
     let def = "def oracle(r)\n  r.x\nend\n";
     let err = jit_call(&modules_of(def), "oracle", &[]).expect_err("field reads refuse");

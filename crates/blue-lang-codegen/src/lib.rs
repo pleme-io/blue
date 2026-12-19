@@ -46,10 +46,14 @@ const NIL_WORD: i64 = i64::MIN;
 /// collide with an int's zeros or nil's word.
 const TAG_RECORD: u64 = 0b001;
 
-/// The bump arena's size this rung. The overflow check is NOT derived
-/// yet — the named ceiling: a program allocating past the arena
-/// corrupts rather than refusing; the typed OOM word closes it.
+/// The bump arena's size this rung. The overflow check TRAPS: a bump
+/// that would pass the arena's end refuses by trap before any store —
+/// the typed OOM word closing the ceiling this doc once named open.
 const ARENA_BYTES: i64 = 1024 * 1024;
+
+/// The trap code for heap exhaustion — a user-code fault, not UB.
+const TRAP_HEAP_EXHAUSTED: cranelift_codegen::ir::TrapCode =
+    cranelift_codegen::ir::TrapCode::HEAP_OUT_OF_BOUNDS;
 
 /// Record layouts a compilation has made: result value id → field
 /// names in declared order (FieldGet's compile-time index).
@@ -139,7 +143,7 @@ pub fn jit_call(
         fb.seal_block(blocks[0]);
         // The heap's addresses, loaded once in the entry block (a
         // current block exists here — instructions demand one).
-        let _heap_addr = fb.ins().global_value(types::I64, heap_gv);
+        let heap_base = fb.ins().global_value(types::I64, heap_gv);
         let cursor_addr = fb.ins().global_value(types::I64, cursor_gv);
         let mut regs: Regs = BTreeMap::new();
         for (i, v) in fb.block_params(blocks[0]).iter().enumerate() {
@@ -159,7 +163,7 @@ pub fn jit_call(
                     &mut regs,
                     &mut layouts,
                     &mut plan,
-                    _heap_addr,
+                    heap_base,
                     cursor_addr,
                     inst,
                 )?;
@@ -220,7 +224,7 @@ fn lower_inst(
     regs: &mut Regs,
     layouts: &mut Layouts,
     plan: &mut LispPlan,
-    _heap_addr: cranelift_codegen::ir::Value,
+    heap_base: cranelift_codegen::ir::Value,
     cursor_addr: cranelift_codegen::ir::Value,
     inst: &Inst,
 ) -> Result<(), Refusal> {
@@ -233,6 +237,16 @@ fn lower_inst(
                 cursor_addr,
                 0,
             );
+            // The typed OOM word (the ceiling the heap's doc named):
+            // a bump past ARENA_BYTES refuses by trap, not corruption.
+            // The cursor holds an absolute address; the arena base is
+            // the heap global. Check: next - cur is 8*n and
+            // cur - heap_base < ARENA_BYTES - 8*n... rung-honest floor:
+            // compare cur against the heap base plus the limit.
+            let cap = fb.ins().iconst(types::I64, ARENA_BYTES - 8 * (n + 1));
+            let limit = fb.ins().iadd(heap_base, cap);
+            let ok = fb.ins().icmp(IntCC::UnsignedLessThanOrEqual, cur, limit);
+            fb.ins().trapz(ok, crate::TRAP_HEAP_EXHAUSTED);
             for (i, (_, v)) in fields.iter().enumerate() {
                 let off = fb.ins().iconst(types::I64, 8 * i as i64);
                 let slot = fb.ins().iadd(cur, off);

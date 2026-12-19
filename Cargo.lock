@@ -486,6 +486,7 @@ name = "blue-lang-codegen"
 version = "0.0.192"
 dependencies = [
  "blue-lang-ir",
+ "blue-lang-runtime",
  "cranelift-codegen",
  "cranelift-frontend",
  "cranelift-jit",

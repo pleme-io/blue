@@ -1,20 +1,20 @@
-//! `blue-lang-codegen` — the compiled backend (Track A, A4's first
-//! slice; `docs/BACKENDS-PLAN.md`, `docs/RATTLE.md`).
+//! `blue-lang-codegen` — the compiled backend (Track A, A4; `docs/
+//! BACKENDS-PLAN.md`, `docs/RATTLE.md`).
 //!
-//! The IR's straight-line arithmetic subset lowered to NATIVE code
-//! through Cranelift and JIT-called, parity-checked against the VM in
-//! the tests — the first column of the backend the `IsCompiledFrom`
-//! theorem is stated over. The subset is named and refused loudly
-//! beyond it (every Inst variant this pass does not model is a typed
-//! `Refusal`, never a silent approximation — the IR's own law).
+//! The IR's arithmetic-and-branch subset lowered to NATIVE code through
+//! Cranelift and JIT-called, parity-checked against the VM in the
+//! tests — the backend the `IsCompiledFrom` theorem is stated over,
+//! growing rung by rung. The subset is named and refused loudly beyond
+//! it (every construct this pass does not model is a typed `Refusal`,
+//! never a silent approximation — the IR's own law).
 //!
-//! - One function per JIT module this rung: `jit_function(&Module,
-//!   fn_name, args)` answers the function's value on native code.
-//! - Values are i64; the subset is `Const`, builtin `+ - *`, and
-//!   `Ret`, on the entry block.
+//! This rung: every block, `Const`, builtin `+ - * >`, `Jump`,
+//! `Branch` on a comparison, `Ret`. Values are i64.
 
 use blue_lang_ir::module::{Callee, Inst, Terminator};
+use cranelift_codegen::ir::condcodes::IntCC;
 use cranelift_codegen::ir::types;
+use cranelift_codegen::ir::InstBuilder;
 use cranelift_codegen::settings::{self, Configurable};
 use cranelift_frontend::FunctionBuilder;
 use cranelift_jit::{JITBuilder, JITModule};
@@ -26,6 +26,8 @@ use std::collections::BTreeMap;
 #[derive(Debug)]
 pub struct Refusal(pub String);
 
+type Regs = BTreeMap<u32, cranelift_codegen::ir::Value>;
+
 /// JIT one lowered function and call it with `args`. Answers its i64
 /// value, computed by native code.
 pub fn jit_call(
@@ -34,10 +36,9 @@ pub fn jit_call(
     args: &[i64],
 ) -> Result<i64, Refusal> {
     let function = find_function(modules, fn_suffix)?;
-    let block = function
-        .blocks
-        .first()
-        .ok_or_else(|| Refusal(format!("{fn_suffix} has no blocks")))?;
+    if function.blocks.is_empty() {
+        return Err(Refusal(format!("{fn_suffix} has no blocks")));
+    }
 
     let mut flag_builder = settings::builder();
     flag_builder
@@ -52,7 +53,7 @@ pub fn jit_call(
         cranelift_module::default_libcall_names(),
     ));
     let mut sig = module.make_signature();
-    for _ in block.param_values.iter() {
+    for _ in function.blocks[0].param_values.iter() {
         sig.params
             .push(cranelift_codegen::ir::AbiParam::new(types::I64));
     }
@@ -67,63 +68,70 @@ pub fn jit_call(
     {
         let mut builder_ctx = cranelift_frontend::FunctionBuilderContext::new();
         let mut fb = FunctionBuilder::new(&mut ctx.func, &mut builder_ctx);
-        let entry = fb.create_block();
-        fb.append_block_params_for_function_params(entry);
-        fb.switch_to_block(entry);
-        fb.seal_block(entry);
-        let mut regs: BTreeMap<u32, cranelift_codegen::ir::Value> = BTreeMap::new();
-        for (i, v) in fb.block_params(entry).iter().enumerate() {
-            let _ = i;
-            regs.insert(block.param_values[i], *v);
-        }
-        for inst in &block.insts {
-            match inst {
-                Inst::Const {
-                    to,
-                    value: blue_lang_ir::module::Const::Int(i),
-                    ..
-                } => {
-                    let c = fb.ins().iconst(types::I64, *i);
-                    regs.insert(*to, c);
+
+        // One cranelift block per IR block, created up front so branches
+        // can name their targets; each non-entry block carries its IR
+        // params as block params, filled by the jump/brif that enters.
+        let mut blocks: Vec<cranelift_codegen::ir::Block> = Vec::new();
+        for (bi, block) in function.blocks.iter().enumerate() {
+            let b = fb.create_block();
+            if bi == 0 {
+                fb.append_block_params_for_function_params(b);
+            } else {
+                for _ in block.param_values.iter() {
+                    fb.append_block_param(b, types::I64);
                 }
-                Inst::Call {
-                    to,
-                    callee: Callee::Builtin(name),
-                    args: call_args,
+            }
+            blocks.push(b);
+        }
+        fb.switch_to_block(blocks[0]);
+        fb.seal_block(blocks[0]);
+        let mut regs: Regs = BTreeMap::new();
+        for (i, v) in fb.block_params(blocks[0]).iter().enumerate() {
+            regs.insert(function.blocks[0].param_values[i], *v);
+        }
+
+        for (bi, block) in function.blocks.iter().enumerate() {
+            if bi > 0 {
+                fb.switch_to_block(blocks[bi]);
+                for (i, value) in block.param_values.iter().enumerate() {
+                    regs.insert(*value, fb.block_params(blocks[bi])[i]);
+                }
+            }
+            for inst in &block.insts {
+                lower_inst(&mut fb, &mut regs, inst)?;
+            }
+            match &block.term {
+                Terminator::Ret { value } => {
+                    let v = regs[value];
+                    fb.ins().return_(&[v]);
+                }
+                Terminator::Jump { to, args } => {
+                    let target = block_of(*to, &blocks)?;
+                    let vals = args_of(&regs, args);
+                    fb.ins().jump(target, &vals);
+                }
+                Terminator::Branch {
+                    cond,
+                    then,
+                    otherwise,
                     ..
                 } => {
-                    let a = regs[&call_args[0]];
-                    let b = regs[&call_args[1]];
-                    let v = match name.as_str() {
-                        "+" => fb.ins().iadd(a, b),
-                        "-" => fb.ins().isub(a, b),
-                        "*" => fb.ins().imul(a, b),
-                        other => {
-                            return Err(Refusal(format!(
-                                "the builtin `{other}` is not modeled this rung"
-                            )))
-                        }
-                    };
-                    regs.insert(*to, v);
+                    let flag = fb.ins().icmp_imm(IntCC::NotEqual, regs[cond], 0);
+                    let then_b = block_of(then.0, &blocks)?;
+                    let else_b = block_of(otherwise.0, &blocks)?;
+                    let then_vals = args_of(&regs, &then.1);
+                    let else_vals = args_of(&regs, &otherwise.1);
+                    fb.ins().brif(flag, then_b, &then_vals, else_b, &else_vals);
                 }
                 other => {
                     return Err(Refusal(format!(
-                        "the instruction {other:?} is not modeled this rung"
+                        "the terminator {other:?} is not modeled this rung"
                     )))
                 }
             }
         }
-        match &block.term {
-            Terminator::Ret { value } => {
-                let v = regs[value];
-                fb.ins().return_(&[v]);
-            }
-            other => {
-                return Err(Refusal(format!(
-                    "the terminator {other:?} is not modeled this rung"
-                )))
-            }
-        }
+        fb.seal_all_blocks();
         fb.finalize();
     }
     module
@@ -142,6 +150,64 @@ pub fn jit_call(
     let a = args.first().copied().unwrap_or(0);
     let b = args.get(1).copied().unwrap_or(0);
     Ok(f(a, b))
+}
+
+fn lower_inst(fb: &mut FunctionBuilder, regs: &mut Regs, inst: &Inst) -> Result<(), Refusal> {
+    match inst {
+        Inst::Const {
+            to,
+            value: blue_lang_ir::module::Const::Int(i),
+            ..
+        } => {
+            let c = fb.ins().iconst(types::I64, *i);
+            regs.insert(*to, c);
+        }
+        Inst::Call {
+            to,
+            callee: Callee::Builtin(name),
+            args: call_args,
+            ..
+        } => {
+            let a = regs[&call_args[0]];
+            let b = regs[&call_args[1]];
+            let v = match name.as_str() {
+                "+" => fb.ins().iadd(a, b),
+                "-" => fb.ins().isub(a, b),
+                "*" => fb.ins().imul(a, b),
+                ">" => fb.ins().icmp(IntCC::SignedGreaterThan, a, b),
+                other => {
+                    return Err(Refusal(format!(
+                        "the builtin `{other}` is not modeled this rung"
+                    )))
+                }
+            };
+            regs.insert(*to, v);
+        }
+        other => {
+            return Err(Refusal(format!(
+                "the instruction {other:?} is not modeled this rung"
+            )))
+        }
+    }
+    Ok(())
+}
+
+fn block_of(
+    id: u32,
+    blocks: &[cranelift_codegen::ir::Block],
+) -> Result<cranelift_codegen::ir::Block, Refusal> {
+    blocks
+        .get(id as usize)
+        .copied()
+        .ok_or_else(|| Refusal(format!("block {id} is out of range")))
+}
+
+/// The branch/jump's carried arg values, read from `regs` — they ride
+/// the terminator as the target block's params.
+fn args_of(regs: &Regs, args: &[u32]) -> Vec<cranelift_codegen::ir::BlockArg> {
+    args.iter()
+        .map(|a| cranelift_codegen::ir::BlockArg::Value(regs[a]))
+        .collect()
 }
 
 fn find_function<'m>(

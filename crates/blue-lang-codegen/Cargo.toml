@@ -11,6 +11,7 @@ readme.workspace = true
 
 [dependencies]
 blue-lang-ir = { workspace = true }
+blue-lang-runtime = { workspace = true }
 cranelift-codegen = "0.121"
 cranelift-frontend = "0.121"
 cranelift-native = "0.121"

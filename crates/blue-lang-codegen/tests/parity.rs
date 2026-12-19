@@ -54,6 +54,21 @@ fn a_program_of_native_answers_agrees_without_calling_the_vm() {
 }
 
 #[test]
+fn a_branching_program_compiles_and_agrees() {
+    let def = "def oracle(a)\n  if a > 1\n    a + 1\n  else\n    0 - a\n  end\nend\n";
+    let then_native = jit_call(&modules_of(def), "oracle", &[5]).expect("it compiles");
+    assert_eq!(
+        then_native.to_string(),
+        vm_answer(&format!("{def}oracle(5)"))
+    );
+    let else_native = jit_call(&modules_of(def), "oracle", &[0]).expect("it compiles");
+    assert_eq!(
+        else_native.to_string(),
+        vm_answer(&format!("{def}oracle(0)"))
+    );
+}
+
+#[test]
 fn an_unmodeled_construct_is_refused_by_name() {
     let def = "def oracle(r)\n  r.x\nend\n";
     let err = jit_call(&modules_of(def), "oracle", &[]).expect_err("field reads refuse");

@@ -13,10 +13,10 @@ struct Fixed(Vec<(&'static str, &'static str)>);
 impl Loader for Fixed {
     fn load(&self, name: &str) -> Result<Vec<(String, String)>, String> {
         self.0
-        .iter()
-        .find(|(n, _)| *n == name)
-        .map(|(n, src)| vec![(format!("{n}.b"), (*src).to_string())])
-        .ok_or_else(|| format!("no package named `{name}`"))
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map(|(n, src)| vec![(format!("{n}.b"), (*src).to_string())])
+            .ok_or_else(|| format!("no package named `{name}`"))
     }
 }
 

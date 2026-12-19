@@ -8,8 +8,8 @@
 //! refused by name, never skipped: a checker that guesses where it
 //! should refuse is not a checker.
 
-use blue_lang_check::Ty;
 use crate::module::{Block, Callee, Inst, Module, Terminator};
+use blue_lang_check::Ty;
 use std::collections::BTreeSet;
 
 /// One violated invariant, naming its function and the value.
@@ -37,7 +37,11 @@ pub fn verify(modules: &[Module]) -> Result<(), Vec<Violation>> {
             }
         }
     }
-    if out.is_empty() { Ok(()) } else { Err(out) }
+    if out.is_empty() {
+        Ok(())
+    } else {
+        Err(out)
+    }
 }
 
 fn verify_block(

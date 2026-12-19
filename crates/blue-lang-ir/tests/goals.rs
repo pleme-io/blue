@@ -13,10 +13,10 @@ struct Fixed(Vec<(&'static str, &'static str)>);
 impl Loader for Fixed {
     fn load(&self, name: &str) -> Result<Vec<(String, String)>, String> {
         self.0
-        .iter()
-        .find(|(n, _)| *n == name)
-        .map(|(n, src)| vec![(format!("{n}.b"), (*src).to_string())])
-        .ok_or_else(|| format!("no package named `{name}`"))
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map(|(n, src)| vec![(format!("{n}.b"), (*src).to_string())])
+            .ok_or_else(|| format!("no package named `{name}`"))
     }
 }
 
@@ -53,9 +53,10 @@ fn a_field_read_owes_a_presence_goal() {
 #[test]
 fn every_goal_names_its_function() {
     let found = goals(&modules_of("def f(a, b)\n  a + b\nend\n"));
-    assert!(found
-        .iter()
-        .all(|g| g.function.contains("f")), "a goal lost its function: {found:?}");
+    assert!(
+        found.iter().all(|g| g.function.contains("f")),
+        "a goal lost its function: {found:?}"
+    );
 }
 
 #[test]

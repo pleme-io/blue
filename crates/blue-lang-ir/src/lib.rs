@@ -30,12 +30,14 @@
 //! tests in [`lower`].
 
 pub mod goals;
+pub mod verify;
 pub mod lower;
 pub mod module;
 pub mod posture;
 mod print;
 
 pub use goals::{goals, Goal};
+pub use verify::{verify, Violation};
 pub use lower::{lower, Refusal};
 pub use module::{
     Block, Callee, Const, FieldDef, Function, Inst, Module, Param, RecordDef, SeamKind, Terminator,

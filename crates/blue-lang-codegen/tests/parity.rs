@@ -81,6 +81,46 @@ fn comparisons_compile_and_agree() {
 }
 
 #[test]
+fn nil_is_a_reserved_word_and_its_test_compiles() {
+    // `nil.nil?` lowers to Const Nil then the nil? builtin: the native
+    // run answers the same text as the VM.
+    let def = "def oracle()\n  nil.nil?\nend\n";
+    let native = jit_call(&modules_of(def), "oracle", &[]).expect("it compiles");
+    assert_eq!(native, 1);
+    let text = if native == 1 { "true" } else { "false" };
+    assert_eq!(text, vm_answer(&format!("{def}oracle()")));
+}
+
+#[test]
+fn the_nil_word_is_refused_to_integer_literals_at_parse() {
+    // The reservation holds at a STRONGER tier than the codegen: blue's
+    // own parser refuses the literal (one past i64::MAX), so no source
+    // program can name the sentinel — the JIT's guard is defense behind
+    // the parser's.
+    let def = "def oracle()\n  -9223372036854775808\nend\n";
+    let err = match check_entry(Entry::anonymous(def), &NoLoader, None, Checking::Program) {
+        Err(e) => e,
+        Ok(_) => panic!("the parser reserves the word"),
+    };
+    assert!(err.to_string().contains("out of range"), "{err}");
+}
+
+#[test]
+fn boolean_operators_compile_and_agree() {
+    let def = "def oracle(a, b)\n  if a > 1 and b < 5\n    1\n  else\n    0\n  end\nend\n";
+    let both = jit_call(&modules_of(def), "oracle", &[3, 4]).expect("it compiles");
+    assert_eq!(both.to_string(), vm_answer(&format!("{def}oracle(3, 4)")));
+    let failed = jit_call(&modules_of(def), "oracle", &[9, 4]).expect("it compiles");
+    assert_eq!(failed.to_string(), vm_answer(&format!("{def}oracle(9, 4)")));
+    let or_def = "def oracle(a)\n  if a > 9 or a < 0\n    1\n  else\n    0\n  end\nend\n";
+    let either = jit_call(&modules_of(or_def), "oracle", &[-3]).expect("it compiles");
+    assert_eq!(
+        either.to_string(),
+        vm_answer(&format!("{or_def}oracle(-3)"))
+    );
+}
+
+#[test]
 fn an_unmodeled_construct_is_refused_by_name() {
     let def = "def oracle(r)\n  r.x\nend\n";
     let err = jit_call(&modules_of(def), "oracle", &[]).expect_err("field reads refuse");

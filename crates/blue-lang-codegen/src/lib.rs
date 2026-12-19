@@ -28,6 +28,11 @@ pub struct Refusal(pub String);
 
 type Regs = BTreeMap<u32, cranelift_codegen::ir::Value>;
 
+/// The tagged representation's first brick: nil IS a reserved i64
+/// word. No integer may name it — a literal that close is refused,
+/// not silently reinterpreted (the tagged rung's law).
+const NIL_WORD: i64 = i64::MIN;
+
 /// JIT one lowered function and call it with `args`. Answers its i64
 /// value, computed by native code.
 pub fn jit_call(
@@ -159,8 +164,29 @@ fn lower_inst(fb: &mut FunctionBuilder, regs: &mut Regs, inst: &Inst) -> Result<
             value: blue_lang_ir::module::Const::Int(i),
             ..
         } => {
+            if *i == NIL_WORD {
+                return Err(Refusal(
+                    "the nil word is reserved; this literal cannot name it".to_string(),
+                ));
+            }
             let c = fb.ins().iconst(types::I64, *i);
             regs.insert(*to, c);
+        }
+        Inst::Const {
+            to,
+            value: blue_lang_ir::module::Const::Nil,
+            ..
+        } => {
+            let c = fb.ins().iconst(types::I64, NIL_WORD);
+            regs.insert(*to, c);
+        }
+        Inst::FieldGet { to, of, field, .. } if field == "nil?" => {
+            // R27: `.nil?` reads as a field-style form; on the tagged
+            // rung it is THE nil test — the receiver against the word,
+            // widened: every register holds one i64.
+            let f = fb.ins().icmp_imm(IntCC::Equal, regs[of], NIL_WORD);
+            let v = fb.ins().uextend(types::I64, f);
+            regs.insert(*to, v);
         }
         Inst::Call {
             to,
@@ -170,15 +196,30 @@ fn lower_inst(fb: &mut FunctionBuilder, regs: &mut Regs, inst: &Inst) -> Result<
         } => {
             let a = regs[&call_args[0]];
             let b = regs[&call_args[1]];
+            // Every register holds one i64: comparison flags widen to
+            // 0/-1 words the moment they are made.
+            let gt = fb.ins().icmp(IntCC::SignedGreaterThan, a, b);
+            let gt = fb.ins().uextend(types::I64, gt);
+            let lt = fb.ins().icmp(IntCC::SignedLessThan, a, b);
+            let lt = fb.ins().uextend(types::I64, lt);
+            let ge = fb.ins().icmp(IntCC::SignedGreaterThanOrEqual, a, b);
+            let ge = fb.ins().uextend(types::I64, ge);
+            let le = fb.ins().icmp(IntCC::SignedLessThanOrEqual, a, b);
+            let le = fb.ins().uextend(types::I64, le);
+            let eq = fb.ins().icmp(IntCC::Equal, a, b);
+            let eq = fb.ins().uextend(types::I64, eq);
             let v = match name.as_str() {
                 "+" => fb.ins().iadd(a, b),
                 "-" => fb.ins().isub(a, b),
                 "*" => fb.ins().imul(a, b),
-                ">" => fb.ins().icmp(IntCC::SignedGreaterThan, a, b),
-                "<" => fb.ins().icmp(IntCC::SignedLessThan, a, b),
-                ">=" => fb.ins().icmp(IntCC::SignedGreaterThanOrEqual, a, b),
-                "<=" => fb.ins().icmp(IntCC::SignedLessThanOrEqual, a, b),
-                "==" => fb.ins().icmp(IntCC::Equal, a, b),
+                ">" => gt,
+                "<" => lt,
+                ">=" => ge,
+                "<=" => le,
+                "==" => eq,
+                "nil?" => fb
+                    .ins()
+                    .icmp_imm(IntCC::Equal, regs[&call_args[0]], NIL_WORD),
                 other => {
                     return Err(Refusal(format!(
                         "the builtin `{other}` is not modeled this rung"

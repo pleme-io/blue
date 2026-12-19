@@ -34,7 +34,10 @@ fn an_addition_compiles_and_agrees_with_the_vm() {
 fn subtraction_and_product_agree() {
     let def = "def oracle(a, b)\n  a - b\nend\n";
     let native = jit_call(&modules_of(def), "oracle", &[10, 4]).expect("it compiles");
-    assert_eq!(native.to_string(), vm_answer(&format!("{def}oracle(10, 4)")));
+    assert_eq!(
+        native.to_string(),
+        vm_answer(&format!("{def}oracle(10, 4)"))
+    );
     let def = "def oracle(a, b)\n  a * b\nend\n";
     let native = jit_call(&modules_of(def), "oracle", &[6, 7]).expect("it compiles");
     assert_eq!(native.to_string(), vm_answer(&format!("{def}oracle(6, 7)")));
@@ -47,15 +50,15 @@ fn a_program_of_native_answers_agrees_without_calling_the_vm() {
     let def = "def oracle(a, b)\n  (a + b) * 2\nend\n";
     let native = jit_call(&modules_of(def), "oracle", &[3, 4]).expect("it compiles");
     assert_eq!(native, 14);
-    assert_eq!(
-        native.to_string(),
-        vm_answer(&format!("{def}oracle(3, 4)"))
-    );
+    assert_eq!(native.to_string(), vm_answer(&format!("{def}oracle(3, 4)")));
 }
 
 #[test]
 fn an_unmodeled_construct_is_refused_by_name() {
     let def = "def oracle(r)\n  r.x\nend\n";
     let err = jit_call(&modules_of(def), "oracle", &[]).expect_err("field reads refuse");
-    assert!(err.0.contains("not modeled"), "the refusal names it: {err:?}");
+    assert!(
+        err.0.contains("not modeled"),
+        "the refusal names it: {err:?}"
+    );
 }

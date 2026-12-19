@@ -40,18 +40,24 @@ pub fn jit_call(
         .ok_or_else(|| Refusal(format!("{fn_suffix} has no blocks")))?;
 
     let mut flag_builder = settings::builder();
-    flag_builder.set("opt_level", "speed").map_err(|e| Refusal(e.to_string()))?;
+    flag_builder
+        .set("opt_level", "speed")
+        .map_err(|e| Refusal(e.to_string()))?;
     let isa_builder = cranelift_native::builder().map_err(|e| Refusal(e.to_string()))?;
     let isa = isa_builder
         .finish(settings::Flags::new(flag_builder))
         .map_err(|e| Refusal(e.to_string()))?;
-    let mut module: JITModule =
-        JITModule::new(JITBuilder::with_isa(isa, cranelift_module::default_libcall_names()));
+    let mut module: JITModule = JITModule::new(JITBuilder::with_isa(
+        isa,
+        cranelift_module::default_libcall_names(),
+    ));
     let mut sig = module.make_signature();
     for _ in block.param_values.iter() {
-        sig.params.push(cranelift_codegen::ir::AbiParam::new(types::I64));
+        sig.params
+            .push(cranelift_codegen::ir::AbiParam::new(types::I64));
     }
-    sig.returns.push(cranelift_codegen::ir::AbiParam::new(types::I64));
+    sig.returns
+        .push(cranelift_codegen::ir::AbiParam::new(types::I64));
 
     let func_id = module
         .declare_function("blue_fn", Linkage::Export, &sig)

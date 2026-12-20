@@ -61,6 +61,7 @@
     "source-fixture"
   ];
   nativeProject = [
+    "native-bidama-bluefiles"
     "native-bidama-collisions"
     "native-bidama-deps-resolve"
     "native-bidama-form-chuuzou"
@@ -87,6 +88,7 @@
   engineSelfTests = [
     "bidama-check-refuses"
     "bidama-checks-in-its-own-root"
+    "bidama-bluefiles-refuses"
     "bidamas-floor"
     "blue-path-override"
     "blue-project-first"

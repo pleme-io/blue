@@ -1023,6 +1023,18 @@
               "bidamas: only ${toString count} package(s) and level(s) found, expected >= ${toString floor} (bidamas/floor.nix); refusing a thinned distribution";
             pkgs.runCommand "bidamas-floor" { } "echo ${toString count} > $out";
 
+          bidama-bluefiles-refuses =
+            let
+              refused = pkgs.testers.testBuildFailure (bl.mkBluefilesCheck {
+                roots = [{ label = "packages(\"fixture\")"; root = ./nix/bluefile-fixture; }];
+              });
+            in
+            pkgs.runCommand "bidama-bluefiles-refuses" { } ''
+              grep -q 'packages("fixture"): bare/ holds bare.b and no Bluefile' ${refused}/testBuildFailure.log
+              if grep -q 'held/' ${refused}/testBuildFailure.log; then echo "a bidama with a Bluefile was named" >&2; exit 1; fi
+              touch $out
+            '';
+
           # A caller's BLUE_PATH overrides the wrapper's pinned distribution.
           blue-path-override = bl.mkOverrideCheck { inherit blue; inherit (repository.${system}) bidamas; };
 

@@ -623,6 +623,11 @@ let
             bluefile = src + "/Bluefile";
             lock = src + "/Bluefile.lock";
           };
+          bidama-bluefiles = bl.mkBluefilesCheck {
+            roots = map (d: { label = "packages(\"${d}\")"; root = src + "/${d}"; }) m.packages
+              ++ lib.mapAttrsToList (sn: f: { label = "source(\"${sn}\")"; inherit (f) root; })
+                (lib.filterAttrs (_: f: f ? root) fetched);
+          };
           reuse-ratchet = pkgs.runCommand "reuse-ratchet" { } ''
             BLUE_PATH=${bl.mkBluePath { inherit bidamas; }} ${blue}/bin/blue census --reuse ${src} > $out || { cat $out; exit 1; }
           '';

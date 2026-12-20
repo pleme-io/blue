@@ -140,6 +140,25 @@ let
       (n: t: t == "directory" && builtins.pathExists (root + "/${n}/Bluefile"))
       (builtins.readDir root);
 
+  bareDirs = root:
+    lib.attrNames (lib.filterAttrs
+      (n: t: t == "directory"
+        && builtins.pathExists (root + "/${n}/${n}.b")
+        && !builtins.pathExists (root + "/${n}/Bluefile"))
+      (builtins.readDir root));
+
+  mkBluefilesCheck = { roots, name ? "bidama-bluefiles" }:
+    let
+      bare = lib.concatMap
+        (r: map (n: "${r.label}: ${n}/ holds ${n}.b and no Bluefile") (bareDirs r.root))
+        roots;
+    in
+    runCommand name { } (if bare == [ ] then "touch $out" else lib.concatMapStrings
+      (l: "echo ${lib.escapeShellArg l} >&2\n")
+      ([ "every bidama has a Bluefile, so nix builds it as the checkout reads it;"
+         "write package(\"<name>\", \"<version>\") in each, then blue lock <dir>:" ] ++ bare)
+      + "exit 1\n");
+
   levelsUnder = dir:
     let
       levels = lib.filterAttrs
@@ -159,7 +178,7 @@ let
 
 in
 rec {
-  inherit lockOf depsOf versionOf packageDirs treeNodeCount treeLevels;
+  inherit lockOf depsOf versionOf packageDirs treeNodeCount treeLevels mkBluefilesCheck;
 
   # Build ONE bidama.
   #

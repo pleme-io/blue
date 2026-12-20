@@ -18,8 +18,16 @@ fn pinned(package: &str) -> String {
 }
 
 fn doc(args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_blue"))
-        .env_remove("BLUE_CONFIG")
+    doc_with(args, None)
+}
+
+fn doc_with(args: &[&str], memo: Option<&str>) -> Output {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_blue"));
+    c.env_remove("BLUE_MEMO");
+    if let Some(m) = memo {
+        c.env("BLUE_MEMO", m);
+    }
+    c.env_remove("BLUE_CONFIG")
         .env_remove("BLUE_TIER")
         .env("BLUE_PATH", blue_lang_pkg::load_path::blue_path_of(&repo()))
         .current_dir(repo())
@@ -268,7 +276,14 @@ fn the_derived_view_names_the_host_capabilities_a_definition_reaches() {
 
 #[test]
 fn a_bidama_definition_lists_the_defaults_it_gets_and_what_the_next_waits_on() {
-    let fired = doc(&["kazu::int_sqrt_fix"]);
+    let unasked = doc(&["kazu::int_sqrt_fix"]);
+    assert!(
+        String::from_utf8_lossy(&unasked.stdout)
+            .contains("R2 waits on: it is opt-in: BLUE_MEMO=plan turns it on"),
+        "{}",
+        String::from_utf8_lossy(&unasked.stdout)
+    );
+    let fired = doc_with(&["kazu::int_sqrt_fix"], Some("plan"));
     let text = String::from_utf8_lossy(&fired.stdout);
     assert!(
         fired.status.success(),
@@ -279,10 +294,10 @@ fn a_bidama_definition_lists_the_defaults_it_gets_and_what_the_next_waits_on() {
         text.contains("default R2: its repeated calls are answered from a table"),
         "{text}"
     );
-    let waiting = doc(&["junjo::sort_by"]);
+    let waiting = doc_with(&["junjo::sort_by"], Some("plan"));
     let text = String::from_utf8_lossy(&waiting.stdout);
     assert!(text.contains("R2 waits on: it is not pure"), "{text}");
-    let json = json_lines(&doc(&["kazu::int_sqrt_fix", "--json"]));
+    let json = json_lines(&doc_with(&["kazu::int_sqrt_fix", "--json"], Some("plan")));
     let rules = json[0]["defaults"].as_array().expect("defaults");
     assert!(
         rules

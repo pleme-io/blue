@@ -207,10 +207,10 @@ const IMPURE_TREE: &str = "def noisy(n)\n  if n < 2\n    write_stdout(\"x\")\n  
 const TAIL: &str = "def down(n, acc)\n  if n == 0\n    acc\n  else\n    down(n - 1, acc + n)\n  end\nend\n\nwrite_stdout(to_s(down(100, 0)))\n";
 
 #[test]
-fn a_pure_definition_that_repeats_its_own_calls_is_planned_onto_the_memo() {
+fn a_pure_definition_that_repeats_its_own_calls_is_planned_onto_the_memo_when_asked() {
     let d = dir("planned");
     let file = write(&d, "planned.b", AGREED);
-    let planned = run_with(&file, &d.join("planned"), None);
+    let planned = run_with(&file, &d.join("planned"), Some(("BLUE_MEMO", "plan")));
     assert!(
         planned.status.success(),
         "{}",
@@ -228,6 +228,24 @@ fn a_pure_definition_that_repeats_its_own_calls_is_planned_onto_the_memo() {
     let off = run_with(&file, &d.join("off"), Some(("BLUE_MEMO", "off")));
     assert_eq!(door_of(&d.join("off"))["door"], "vm");
     assert_eq!(planned.stdout, off.stdout);
+}
+
+#[test]
+fn the_memo_is_off_until_a_program_asks_for_it() {
+    let d = dir("unasked");
+    let file = write(&d, "unasked.b", AGREED);
+    let ran = run_with(&file, &d.join("unasked"), None);
+    assert!(
+        ran.status.success(),
+        "{}",
+        String::from_utf8_lossy(&ran.stderr)
+    );
+    let door = door_of(&d.join("unasked"));
+    assert_eq!(door["door"], "vm", "{door}");
+    assert!(
+        !door["why"].as_str().unwrap_or("").contains("the memo"),
+        "{door}"
+    );
 }
 
 #[test]

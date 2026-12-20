@@ -2,17 +2,17 @@
 
 pub const RULES: &[(&str, &[&str], &str)] = &[
     ("R1", &["agreed_construct"], "BLUE_DOOR=walker"),
-    ("R2", &["pure", "self_overlapping"], "BLUE_MEMO=off"),
+    ("R2", &["pure", "self_overlapping"], "BLUE_MEMO=plan"),
     ("R3", &["compute_chain"], "BLUE_FUSE=off"),
     ("R4", &["pure", "literal_call"], "BLUE_FOLD=off"),
     ("R5", &["operator_on_numbers"], "none"),
     ("R7", &["artifact", "hot"], "BLUE_NATIVE=off"),
-    ("R8", &["pure", "stored_costly"], "BLUE_MEMO=off"),
+    ("R8", &["pure", "stored_costly"], "BLUE_MEMO=plan"),
     ("R9", &["record_type"], "none"),
     ("R10", &["member_test"], "BLUE_INDEX=off"),
     ("R12", &["no_writable_code"], "none"),
     ("R13", &["string_append_loop"], "BLUE_BUILDER=off"),
-    ("R14", &["pure", "slow_program"], "BLUE_MEMO=off"),
+    ("R14", &["pure", "slow_program"], "BLUE_MEMO=plan"),
     (
         "R15",
         &["idempotent_method", "transient_failure"],
@@ -41,3 +41,5 @@ pub const RULES: &[(&str, &[&str], &str)] = &[
     ("R20", &["runs_apart", "measured_load"], "BLUE_POOL=fixed"),
     ("R21", &["evicting", "measured_load"], "BLUE_CACHE=fixed"),
 ];
+
+pub const OPT_IN: &[&str] = &["R2", "R8", "R14"];

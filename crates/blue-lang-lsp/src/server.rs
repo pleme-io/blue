@@ -1897,7 +1897,10 @@ mod tests {
                 .to_string()
         };
         let md = hover(&mut s, 0);
-        assert!(md.contains("- default R2: "), "{md}");
+        assert!(
+            md.contains("- R2 waits on: it is opt-in: BLUE_MEMO=plan turns it on"),
+            "{md}"
+        );
         let md = hover(&mut s, 8);
         assert!(md.contains("- R2 waits on: "), "{md}");
     }

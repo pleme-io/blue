@@ -1,12 +1,14 @@
 //! The rule registry the runtime decides by. Each shipped rule of the default
 //! cascade is a row of [`RULES`]: its id, the facts a definition must hold for
-//! it to fire (a Horn clause) and the switch that turns it off. The table is
+//! it to fire (a Horn clause) and its switch. A rule in [`OPT_IN`] fires only
+//! when its switch holds the value it names; any other rule fires unless its
+//! switch holds its off value. The table is
 //! rendered from the `kitei` bidama by `gen/kitei.b`, so the decision is
 //! blue's and this module only reads it.
 
 mod tables;
 
-pub use tables::RULES;
+pub use tables::{OPT_IN, RULES};
 
 fn row(id: &str) -> Option<&'static (&'static str, &'static [&'static str], &'static str)> {
     RULES.iter().find(|(r, _, _)| *r == id)
@@ -26,11 +28,23 @@ pub fn switch(id: &str) -> Option<(&'static str, &'static str)> {
     row(id).and_then(|(_, _, s)| s.split_once('='))
 }
 
-/// Whether the rule's switch holds its off value in `read`, the environment
-/// a caller reads (the process environment for [`switched_off`]).
+/// Whether the rule `id` is one a program turns on by its switch.
+#[must_use]
+pub fn opt_in(id: &str) -> bool {
+    OPT_IN.contains(&id)
+}
+
+/// Whether the rule is off in `read`, the environment a caller reads (the
+/// process environment for [`switched_off`]): an opt-in rule unless its
+/// switch holds its on value, any other rule when its switch holds its off
+/// value.
 #[must_use]
 pub fn switched_off_in(id: &str, read: &dyn Fn(&str) -> Option<String>) -> bool {
-    switch(id).is_some_and(|(var, off)| read(var).is_some_and(|v| v == off))
+    match switch(id) {
+        Some((var, on)) if opt_in(id) => read(var).is_none_or(|v| v.trim() != on),
+        Some((var, off)) => read(var).is_some_and(|v| v == off),
+        None => false,
+    }
 }
 
 /// Whether the rule `id` is switched off in this process's environment.
@@ -92,5 +106,20 @@ mod tests {
         assert!(!switched_off_in("R10", &env("on")));
         assert!(!switched_off_in("R4", &env("off")));
         assert!(!switched_off_in("R9", &env("off")));
+    }
+
+    #[test]
+    fn an_opt_in_rule_is_off_until_its_switch_holds_its_on_value() {
+        let memo = |want: Option<&'static str>| {
+            move |var: &str| (var == "BLUE_MEMO").then_some(want).flatten().map(str::to_string)
+        };
+        for id in ["R2", "R8", "R14"] {
+            assert!(opt_in(id));
+            assert!(switched_off_in(id, &memo(None)), "{id} unset");
+            assert!(switched_off_in(id, &memo(Some("off"))), "{id} off");
+            assert!(switched_off_in(id, &memo(Some("store"))), "{id} store");
+            assert!(!switched_off_in(id, &memo(Some("plan"))), "{id} plan");
+        }
+        assert!(!opt_in("R10"));
     }
 }

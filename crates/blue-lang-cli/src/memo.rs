@@ -3,12 +3,15 @@
 //! a table keyed by content (`blue_lang_mondou::recall`), in process and in
 //! the store under `$XDG_CACHE_HOME/blue/memo`.
 //!
-//! When nothing names a mode, `blue run` plans the memo itself: in process
+//! The memo is off unless a program asks for it: keying every pure call by
+//! its content costs more than it saves on most programs (an upload of a
+//! mesh in cabine ran past 200 s with the planner, 21.6 s without, measured
+//! 2026-12-20), so its rules R2, R8 and R14 are opt-in rows of the registry.
+//! `BLUE_MEMO=plan` asks `blue run` to plan the memo itself: in process
 //! for a pure definition that calls itself at two or more places (rule R2),
 //! and through the store, shared roots included, for a program whose pure
 //! definitions already have a stored result that cost [`COSTLY`] or more to
-//! compute (rule R8, [`costly`]); every other run is as before the memo
-//! existed. `BLUE_MEMO` names a mode instead: `off` turns the memo off,
+//! compute (rule R8, [`costly`]). `BLUE_MEMO` names a mode instead: `off` turns the memo off,
 //! `process` keeps the table for the run only, `on` (or `store`) also reads
 //! and writes the store. `--no-memo` on a command turns
 //! it off again for that command. `blue test --coverage` and `blue trace`
@@ -40,7 +43,7 @@ impl Mode {
     /// name, which leaves the memo off.
     pub(crate) fn parse(value: &str) -> Option<Self> {
         match value.trim().to_ascii_lowercase().as_str() {
-            "" | "off" | "0" | "false" | "no" => Some(Mode::Off),
+            "" | "off" | "0" | "false" | "no" | "plan" => Some(Mode::Off),
             "process" => Some(Mode::Process),
             "on" | "1" | "true" | "yes" | "store" => Some(Mode::Store),
             _ => None,
@@ -101,12 +104,16 @@ pub(crate) fn over(
     ))
 }
 
-/// Whether `blue run` plans the memo itself: nothing named a mode
-/// (`BLUE_MEMO` unset, no `--no-memo`) and the shipped bounds hold. Set
-/// `BLUE_MEMO=off` to run every program without it.
+/// Whether the program asked the planner for the memo: `BLUE_MEMO=plan`.
+pub(crate) fn planner_asked(env: Option<&str>) -> bool {
+    env.is_some_and(|v| v.trim().eq_ignore_ascii_case("plan"))
+}
+
+/// Whether `blue run` plans the memo itself: the program asked for it
+/// (`BLUE_MEMO=plan`, no `--no-memo`) and the shipped bounds hold.
 pub(crate) fn planning(no_memo: bool, cfg: &crate::config::BlueConfig) -> bool {
     !no_memo
-        && std::env::var_os(ENV).is_none()
+        && planner_asked(std::env::var(ENV).ok().as_deref())
         && cfg.execution_bounds() == blue_lang_runtime::ExecutionBounds::DEFAULT
 }
 
@@ -371,11 +378,12 @@ pub(crate) fn costly(
 
 /// Mark the program at `file` slow when this run's evaluation took
 /// [`COSTLY`] or more (rule R14), so the next run records its pure results
-/// with their cost, and R8 answers the costly ones from then on. Under
-/// `BLUE_MEMO=off` nothing is marked.
+/// with their cost, and R8 answers the costly ones from then on. Unless the
+/// program asked the planner for the memo (`BLUE_MEMO=plan`), nothing is
+/// marked and nothing is written.
 pub(crate) fn note_slow(file: &std::path::Path, took: std::time::Duration) -> bool {
     if took < COSTLY
-        || std::env::var_os(ENV).is_some()
+        || !planner_asked(std::env::var(ENV).ok().as_deref())
         || blue_lang_runtime::kitei::switched_off("R14")
     {
         return false;

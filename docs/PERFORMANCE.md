@@ -244,8 +244,11 @@ allocations; `strbuild` on the walker 535.3 to 446.4 ms (the index alone).
 Each cache is sound without an invalidation step: a frame's version is drawn
 from a counter that never repeats, so an equal version means no write.
 
-Since 2026-11-16 `blue run` also plans the call memo by itself. When nothing
-names a memo mode (`BLUE_MEMO` unset, no `--no-memo`, the shipped bounds) and a
+Since 2026-11-16 `blue run` can plan the call memo by itself; since
+2026-12-20 only when a program asks (`BLUE_MEMO=plan`): R2, R8 and R14 are
+opt-in rows of the registry, because keying every pure call by its content
+cost cabine's mesh upload past 200 s against 21.6 s without it. When the
+program asks (`BLUE_MEMO=plan`, no `--no-memo`, the shipped bounds) and a
 pure definition calls itself at two or more places in its body (overlapping
 subproblems, `door::overlapping`), the run takes the walker with an
 in-process memo and the door receipt says so ("the memo answers `fib` …");
@@ -253,7 +256,7 @@ otherwise the door is chosen as above. `fib(27)`: eval 70.9 ms on the VM,
 0.13 ms planned. The memo forced on `strbuild` costs 13 %, so the planner
 leaves programs without that shape alone, and a tree recursion with an effect
 is refused by the memo's own purity proof and stays on the VM.
-`BLUE_MEMO=off` turns the planner off. Locks: `crates/blue-lang-cli/tests/door.rs`.
+Unset, the planner stands aside. Locks: `crates/blue-lang-cli/tests/door.rs`.
 
 ### 1.4.0 The default cascade
 
@@ -269,18 +272,18 @@ fails when an id or a switch here differs from it.
 | rule | facts → lever | receipt | switch | measured | locks |
 |---|---|---|---|---|---|
 | R1 | constructs every column agrees on → the VM | door receipt | `BLUE_DOOR=walker` | §1.4 | `tests/door.rs` |
-| R2 | pure, calls itself at two or more places → call memo | door receipt | `BLUE_MEMO=off` | `fib(27)` eval 70.9 to 0.13 ms | `tests/door.rs` |
+| R2 | pure, calls itself at two or more places → call memo | door receipt | `BLUE_MEMO=plan` | `fib(27)` eval 70.9 to 0.13 ms | `tests/door.rs` |
 | R3 | a `map`/`filter`/`reduce` chain of callbacks that only compute → one pass, the unfused chain on the first error | `fused` row | `BLUE_FUSE=off` | pipeline, 1M Ints, VM 395 to 300 ms | `spec/rows/fusion.b`, `tests/fusion.rs` |
 | R4 | a pure definition of the program called with literal arguments where the call can run more than once → its value, computed before the run | `folded` row | `BLUE_FOLD=off` | `tests/fold.rs` program, walker 87.4 to 7.5 ms, VM 44.1 to 5.6 ms | `spec/rows/fold.b`, `tests/fold.rs`, `fold` unit tests |
 | R5 | a call of an operator on two Ints or two Floats → computed in place, the tag check its guard; blue adopts its own `equal?` and `not=` (what `==` and `!=` lower to) as operators | none: the in-place path answers what the function answers | registering the name again withdraws it | a loop on `i == 0`, VM 675 to 408 ms | `spec/rows/equality.b`, tatara `tests/vm_operators.rs` |
 | R7 | a definition with a native artifact whose outermost calls averaged 0.2 ms or more in earlier runs when the artifact has a library (20 ms when it has only an executable) → its calls answered by the artifact, in process through the library (R6 folded in) | door receipt | `BLUE_NATIVE=off` | `fib(30)` 1041 to 22 ms (§1.7.1); 300 calls of `fib(16..18)`, 2.09 s to 0.02 s from the second run | `tests/native_tier.rs` |
-| R8 | a pure definition of the program with a stored result (this node's store or a shared root) that cost 20 ms or more → its calls answered from the store, new results added | door receipt ("the store answers") | `BLUE_MEMO=off` | the `tests/fleet_memo.rs` program, debug build, 277 to 3.6 ms total | `tests/fleet_memo.rs` |
+| R8 | a pure definition of the program with a stored result (this node's store or a shared root) that cost 20 ms or more → its calls answered from the store, new results added | door receipt ("the store answers") | `BLUE_MEMO=plan` | the `tests/fleet_memo.rs` program, debug build, 277 to 3.6 ms total | `tests/fleet_memo.rs` |
 | R9 | a record type → its shape (tag, field keys, field types) fixed at its declaration, built once per type, so constructing a record only places its values | none: a record is the same map | none | 300,000 constructions, VM: 254 to 213 ms (release) | `record.rs` unit tests (red with the shape table bypassed), conformance's record rows |
 | R10 | a callback of `map`, `filter`, `reduce`, `any?`, `all?`, `find` or `count` that tests `member?(x, s)` on a local the definition never assigns and the callback names nowhere else → an index of `s` for that one call, built after 8 lookups; `member?` itself scans natively with blue's equality | `indexed` row | `BLUE_INDEX=off` | 5,000 tests against a 5,000-element list: 2,801 ms (release, the Lisp `member?`) to 52 ms (debug, native scan) to 2.0 ms (debug, indexed) | `tests/member_index.rs` (every case on both doors, index on against off; red with an Int key that misses its Float), `member_index` unit tests, `spec/rows/member_index.b` |
 | R11 | a closed region of list-holding definitions under a root that takes and returns no list → an arena | not shipped | — | chuuzou, 20,000,000 appends then an indexed sum: refcount 44.9 ms, inferred arena 43.7 ms ± 2.7 (1.03 ± 0.07, same output); at 3,000,000 all variants 9.2 to 9.6 ms | measured 2026-11-17 and refused by the ratchet: the arena saves a free per list, and a region keeps a short-lived list alive until its root call returns, so memory grows where refcounting frees promptly; `reclaim(:arena, "f")` stays the author's choice |
 | R12 | a placement that forbids writable code (iPhone, wasm) → ahead-of-time code only | holds by construction | — | — | `tests/placement_tiers.rs`: blue-lang-ios, blue-lang-component and blue-lang-wasm link no blue-lang-cli (whose native tier runs artifacts), and no crate maps executable memory (`PROT_EXEC`, `MAP_JIT`, `mprotect`), so a JIT tier cannot land without a placement gate; the scan's own red test |
 | R13 | a `reduce` whose callback appends to its string accumulator, which it reads nowhere else (`"#{s}…"`) → the string built once: its start, then the `join` of each step's appended parts; the loop as written for an empty list or a non-list | `built` row | `BLUE_BUILDER=off` | 200,000 appends: 2.87 s to 0.08 s (debug) | `spec/rows/builder.b`, `tests/builder.rs`, `builder` unit tests |
-| R14 | a pure definition of a program whose last run evaluated for 20 ms or more (`memo::note_slow`, a mark per program text in the `slow` tier) → its results recorded to the store with their cost on the next run, so R8 answers the costly ones from the run after | door receipt ("the store records") | `BLUE_MEMO=off` | `slow(3_000_000)`: 0.55 s each run before; now 0.55 s, 0.93 s (it records), then 0.01 s | `tests/fleet_memo.rs` |
+| R14 | a pure definition of a program whose last run evaluated for 20 ms or more (`memo::note_slow`, a mark per program text in the `slow` tier) → its results recorded to the store with their cost on the next run, so R8 answers the costly ones from the run after | door receipt ("the store records") | `BLUE_MEMO=plan` | `slow(3_000_000)`: 0.55 s each run before; now 0.55 s, 0.93 s (it records), then 0.01 s | `tests/fleet_memo.rs` |
 | R15 | an `http_request` whose method is GET, HEAD or OPTIONS (idempotent, RFC 9110) fails before an answer, the connection refused or reset → sent again, up to twice, 50 then 100 ms apart, within the call's one deadline; a timeout, a refusal or a malformed answer is never retried | `retried` row | `BLUE_RETRY=off` | a GET to a server that comes up 30 ms late: a raise before, the answer now | `tests/net.rs` |
 | R16 | an `http_request` whose `timeout_ms` is nil, to a host this process has heard from → its timeout ten times the slowest answer that host gave, at least 1 s; 30 s for a host not yet heard from | none: the timeout is the request's own | `BLUE_TIMEOUT=fixed` | a host that answered at once and then hangs: the next nil-timeout request times out within 1 s, not 30 s | `tests/net.rs` |
 | R17 | a `map` whose callback only computes, in a project that declares more than one scheduler → `par_map`: the first call prices the rest, which runs on the schedulers when it saves more than twice a worker's start | `--timings` counts each parallel map (`parallel`) | `BLUE_PARMAP=off` | eight 400,000-step calls: 0.67 s on one scheduler, 0.30 s on four, the same answer | `tests/schedulers.rs` |
@@ -501,8 +504,9 @@ The destination, in order:
    Bluefile names. A project word (`native(name, program)`) that lowers to the
    generate entry and the root makes any program's hot definitions a
    declaration.
-5. **Values beyond Int.** The guard is an Int per argument and an Int result.
-   Records and lists need a value ABI across the seam; a definition that
+5. **Values beyond Int.** Built for Bool, Float, Str, List(Int), records of
+   those and Map(Str, Int) (FACTS.md W1); a list of Floats and Map(Str, Float)
+   are still refused, the shapes real-time code holds most. A definition that
    reaches a board word (it prints) is refused, so the interpreter's output
    order is never interleaved with an artifact's.
 6. **The layout's identity.** `v1/<hex>` names the protocol, not the chuuzou
@@ -875,7 +879,7 @@ One row for each item of section 3.
 | 3.2 Lexical addressing in the tree-walker | ❌ not built | The work is in tatara-lisp-eval. This repository holds no measurement of it. |
 | 3.3 A real VM tier | ⏳ in progress | `blue run` takes the VM as its default door where the conformance columns agree, and the walker otherwise (1.4, `crates/blue-lang-runtime/src/door.rs`, `crates/blue-lang-cli/tests/door.rs`, the conformance door gate). Built in tatara-lisp-eval 0.4.19: globals cached under write stamps, operators in place, allocation-free calls (`tests/vm_operators.rs`, `tests/vm_allocations.rs`). Built in 0.4.21: a closure handed to a native higher-order word runs on one VM for the whole traversal (`a_hof_callback_runs_on_one_reused_vm_and_never_lifts` in tatara-lisp-eval's `vm/parity.rs`), so a lambda argument keeps a program on the VM door. Not built: captures without a lock, and a callback that falls back to the walker's evaluation still lifts. |
 | 3.4 Tiered execution | ⏳ in progress | The R7 profile counts each definition's outermost calls by `def_hash` (`store::profile`), which picks the native tier; no VM promotion exists. The VM was slower than the walker on the common script shape until tatara-lisp-eval 0.4.21 (1.4), which is why 3.2 and 3.3 were put first. |
-| 3.4 T3: ahead of time per `def_hash` | ⏳ in progress | One derivation per `def_hash` from a slice that is a function of the hash (`nix/native-defs.nix`, `checks.native-def-keys`), the `native` tier of the store (`store::native_artifact`), and `BLUE_NATIVE=on` answering an Int call from an artifact (`checks.native-defs`), all built (1.7.1). An in-process call is built (W1 of docs/FACTS.md): 2,000 calls of a native `fib` ran 4.01 s as processes and 0.06 s through the library (debug build, the same answer, and the interpreter 0.19 s). Values beyond Int: Bool, Float and Str cross the native tier (FACTS.md W1). Not built: the VM door, the hot set from a fleet counter, a project word for any program, values beyond those scalars. |
+| 3.4 T3: ahead of time per `def_hash` | ⏳ in progress | One derivation per `def_hash` from a slice that is a function of the hash (`nix/native-defs.nix`, `checks.native-def-keys`), the `native` tier of the store (`store::native_artifact`), and `BLUE_NATIVE=on` answering an Int call from an artifact (`checks.native-defs`), all built (1.7.1). An in-process call is built (W1 of docs/FACTS.md): 2,000 calls of a native `fib` ran 4.01 s as processes and 0.06 s through the library (debug build, the same answer, and the interpreter 0.19 s). Values beyond Int: Bool, Float, Str, List(Int), records and Map(Str, Int) cross the native tier (FACTS.md W1). Not built: the VM door, the hot set from a fleet counter, a project word for any program, a list of Floats and Map(Str, Float). |
 | 3.5 Resolve once per run | ⏳ in progress | `lower` takes the check stage's `ResolvedProgram` (`crates/blue-lang-runtime/src/pipeline.rs`). A check cache keyed by definition hash is on by default (`crates/blue-lang-runtime/src/check_cache.rs`, `BLUE_CHECK_CACHE`). Each check stage resolves its program at most once, and its rules read that resolution (2.7, `the_check_stage_resolves_a_program_at_most_once`). `blue run` still runs two check stages, `check_entry` for the formatter and the pipeline's own. |
 | 3.6 Shared bidama analysis | ⏳ in progress | `mkAnalysis` (`bidamas/mk-bidama.nix`) writes each bidama's check entries, and `mkBlueWithBidamas` points `BLUE_CACHE_SHARED` at them. Measured 2026-11-16 on a loaded host: a script that imports kueri spends the same check time with the shared store as without it (137 and 142 ms cold), so no gain is shown yet. Re-measure on a quiet host. |
 | 3.7 Processes share the macro table | ❌ not built | The work is in tatara-lisp-eval. No measurement of `spawn` before and after exists. |

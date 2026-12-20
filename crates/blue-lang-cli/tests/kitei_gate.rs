@@ -153,8 +153,8 @@ fn every_rule_blue_shift_names_is_a_shipped_rule() {
         let row = reg
             .get(&id)
             .unwrap_or_else(|| panic!("blue shift names {id}, the registry has no row"));
-        assert_eq!(
-            row.state, "shipped",
+        assert!(
+            row.state == "shipped" || row.state == "opt_in",
             "blue shift names {id}, which is not shipped"
         );
     }

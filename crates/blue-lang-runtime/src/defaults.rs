@@ -77,7 +77,10 @@ pub fn explain(lowered: &[Spanned]) -> Vec<Atom> {
     } else {
         Vec::new()
     };
-    let memo_on = std::env::var("BLUE_MEMO").map_or(true, |v| v.trim().is_empty());
+    let memo = std::env::var("BLUE_MEMO").ok();
+    let memo_named = memo
+        .as_deref()
+        .is_some_and(|v| !v.trim().is_empty() && !v.trim().eq_ignore_ascii_case("plan"));
     let mut out = Vec::new();
     for (d, r) in hashes.defs().iter().zip(reach) {
         let Some((_, kind)) = lowered.get(d.top_level).and_then(crate::def_hash::defined) else {
@@ -107,8 +110,10 @@ pub fn explain(lowered: &[Spanned]) -> Vec<Atom> {
         }
         let mut rules = Vec::new();
         if repeats {
-            let verdict = if !memo_on {
+            let verdict = if memo_named {
                 Verdict::Missing("BLUE_MEMO names a mode, so the planner stands aside".to_string())
+            } else if crate::kitei::switched_off("R2") {
+                Verdict::Missing("it is opt-in: BLUE_MEMO=plan turns it on".to_string())
             } else if crate::kitei::fires("R2", &held) {
                 Verdict::Fires(
                     "its repeated calls are answered from a table (it calls itself at two or more places)"

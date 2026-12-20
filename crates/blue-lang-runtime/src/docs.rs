@@ -530,6 +530,7 @@ pub const NAMES: &[NameDoc] = names! {
     Environment: "argv" "argv" "The program's own arguments: what follows the file in blue run file -- a b.";
     Environment: "argv_get" "argv_get(i[, default])" "One argument by index, or default.";
     Terminal: "read_line" "read_line" "One line from standard input without its line break, or nil at the end of input. Needs the terminal capability.";
+    Terminal: "read_line_stdin" "read_line_stdin" "One line from standard input without its line break, or nil at the end of input. Needs no terminal: a program that serves requests over a pipe reads with it.";
     Terminal: "is_terminal" "is_terminal(fd)" "Whether the stream fd (0 input, 1 output, 2 errors) is a terminal; false for any other number. Needs the terminal capability.";
     Environment: "self_exe" "self_exe" "The path of the blue running this program, or nil outside the CLI. Spawn it to run blue; a sandbox has no blue on PATH.";
     // ── time ──────────────────────────────────────────────────────────────

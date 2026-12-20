@@ -1,1 +1,1 @@
-contract: reads greeter.b
+print("contract: reads greeter.b")

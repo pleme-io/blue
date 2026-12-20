@@ -2165,7 +2165,7 @@ test "the locks gate judges a source fixture's package with the roots its projec
   dirs = %w[nix/source-fixture nix/source-fixture/bidamas/kakeru]
   kakeru = path_join(tree, "nix/source-fixture/bidamas/kakeru")
   unrooted = exec_with_env(
-    [["BLUE_PATH", ""]],
+    [["BLUE_PATH", ""], ["BLUE_RESTORE", "off"]],
     "#{bin}/blue",
     "bluefile",
     "--confirm",

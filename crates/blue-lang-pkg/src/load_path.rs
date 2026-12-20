@@ -800,6 +800,14 @@ pub fn restore_sources_with(restorer: Restorer) {
     let _ = RESTORER.set(restorer);
 }
 
+/// Whether a collected source is fetched again: on unless `BLUE_RESTORE` is
+/// `off`, which keeps a missing tree missing (a run with no network, or a
+/// test of what a project without its sources resolves).
+#[must_use]
+pub fn restoring(read: &dyn Fn(&str) -> Option<String>) -> bool {
+    read("BLUE_RESTORE").is_none_or(|v| v.trim() != "off")
+}
+
 fn locked_source_roots(project: &Path, bf: &crate::Bluefile) -> Vec<PathBuf> {
     locked_source_roots_by(
         project,
@@ -1386,6 +1394,18 @@ mod tests {
         ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
             Ok("0123456789abcdef0123456789abcdef01234567\tHEAD\n".to_string())
         }
+    }
+
+    #[test]
+    fn restoring_is_on_unless_blue_restore_says_off() {
+        assert!(restoring(&|_| None));
+        assert!(restoring(&|_| Some("on".to_string())));
+        assert!(!restoring(
+            &|v| (v == "BLUE_RESTORE").then(|| "off".to_string())
+        ));
+        assert!(!restoring(
+            &|v| (v == "BLUE_RESTORE").then(|| " off ".to_string())
+        ));
     }
 
     #[test]

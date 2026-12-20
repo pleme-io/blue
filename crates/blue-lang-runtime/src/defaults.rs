@@ -53,6 +53,11 @@ pub struct Atom {
 /// check stage. `lowered` is what [`crate::pipeline::lower`] returns.
 #[must_use]
 pub fn explain(lowered: &[Spanned]) -> Vec<Atom> {
+    explain_in(lowered, &|var| std::env::var(var).ok())
+}
+
+#[must_use]
+pub fn explain_in(lowered: &[Spanned], read: &dyn Fn(&str) -> Option<String>) -> Vec<Atom> {
     let erased = crate::erase::unfused(lowered);
     let hashes = crate::def_hash::hash_program(lowered);
     let reach = crate::reach::reach_program(&erased, &hashes);
@@ -77,7 +82,7 @@ pub fn explain(lowered: &[Spanned]) -> Vec<Atom> {
     } else {
         Vec::new()
     };
-    let memo = std::env::var("BLUE_MEMO").ok();
+    let memo = read("BLUE_MEMO");
     let memo_named = memo
         .as_deref()
         .is_some_and(|v| !v.trim().is_empty() && !v.trim().eq_ignore_ascii_case("plan"));
@@ -112,9 +117,9 @@ pub fn explain(lowered: &[Spanned]) -> Vec<Atom> {
         if repeats {
             let verdict = if memo_named {
                 Verdict::Missing("BLUE_MEMO names a mode, so the planner stands aside".to_string())
-            } else if crate::kitei::switched_off("R2") {
+            } else if crate::kitei::switched_off_in("R2", read) {
                 Verdict::Missing("it is opt-in: BLUE_MEMO=plan turns it on".to_string())
-            } else if crate::kitei::fires("R2", &held) {
+            } else if crate::kitei::fires_in("R2", &held, read) {
                 Verdict::Fires(
                     "its repeated calls are answered from a table (it calls itself at two or more places)"
                         .to_string(),
@@ -186,6 +191,10 @@ mod tests {
     use super::*;
 
     fn atoms(src: &str) -> Vec<Atom> {
+        atoms_under(src, Some("plan"))
+    }
+
+    fn atoms_under(src: &str, memo: Option<&str>) -> Vec<Atom> {
         let checked = crate::pipeline::check_entry(
             crate::uses::Entry::anonymous(src),
             &crate::uses::NoLoader,
@@ -194,7 +203,11 @@ mod tests {
         )
         .expect("checks");
         assert!(checked.outcome.ok(), "{:?}", checked.outcome.diagnostics);
-        explain(&crate::pipeline::lower(&checked.program, &checked.names))
+        let memo = memo.map(str::to_string);
+        explain_in(
+            &crate::pipeline::lower(&checked.program, &checked.names),
+            &move |var| if var == "BLUE_MEMO" { memo.clone() } else { None },
+        )
     }
 
     fn atom<'a>(all: &'a [Atom], key: &str) -> &'a Atom {
@@ -235,6 +248,26 @@ mod tests {
         assert!(
             matches!(&memo.1, Verdict::Missing(why) if why.contains("not pure") && why.contains("now_ms")),
             "{memo:?}"
+        );
+    }
+
+    #[test]
+    fn by_default_the_memo_is_opt_in_and_says_how_to_turn_it_on() {
+        let src = "def fib(n)\n  if n < 2\n    n\n  else\n    fib(n - 1) + fib(n - 2)\n  end\nend\n";
+        let fib = atoms_under(src, None);
+        let fib = atom(&fib, "%root/fib");
+        assert!(!fires(fib, "R2"), "{fib:?}");
+        assert!(
+            fib.rules.iter().any(|(r, v)| r == "R2"
+                && matches!(v, Verdict::Missing(why) if why.contains("BLUE_MEMO=plan"))),
+            "{fib:?}"
+        );
+        let named = atoms_under(src, Some("off"));
+        let named = atom(&named, "%root/fib");
+        assert!(
+            named.rules.iter().any(|(r, v)| r == "R2"
+                && matches!(v, Verdict::Missing(why) if why.contains("names a mode"))),
+            "{named:?}"
         );
     }
 }

@@ -67,7 +67,12 @@ pub fn missing(id: &str, held: &[&str]) -> Vec<&'static str> {
 /// shipped, not switched off, and every fact it needs is held.
 #[must_use]
 pub fn fires(id: &str, held: &[&str]) -> bool {
-    needs(id).is_some() && !switched_off(id) && missing(id, held).is_empty()
+    fires_in(id, held, &|var| std::env::var(var).ok())
+}
+
+#[must_use]
+pub fn fires_in(id: &str, held: &[&str], read: &dyn Fn(&str) -> Option<String>) -> bool {
+    needs(id).is_some() && !switched_off_in(id, read) && missing(id, held).is_empty()
 }
 
 #[cfg(test)]

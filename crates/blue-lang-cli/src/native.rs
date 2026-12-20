@@ -12,8 +12,9 @@
 //!
 //! [`Tier`] is the call observer that answers a call of a definition whose
 //! hash has an artifact under `BLUE_CACHE_SHARED`
-//! (`store::native_artifact`), with every argument an Int,
-//! by running the artifact; any other call, and any artifact that does not
+//! (`store::native_artifact`), with every argument a value its signature
+//! types as one the artifact reads ([`Word`]: Int, Bool, Float, Str, List,
+//! a record of those, or a Map), by running the artifact; any other call, and any artifact that does not
 //! answer, runs in the interpreter as before. It is on by default (rule R7 of
 //! the default cascade): a run whose program has an artifact answers natively
 //! each definition whose outermost calls averaged [`hot_from`] or more in

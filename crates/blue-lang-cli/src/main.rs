@@ -799,6 +799,7 @@ fn main() -> ExitCode {
     launch::apply();
     let _held = blue_lang_runtime::scratch::ReleaseOnDrop;
     blue_lang_pkg::embedded::install_word_shapes();
+    blue_lang_pkg::load_path::restore_sources_with(Box::new(prefetch::NixPrefetch));
     // `blue FILE [ARGS]` is `blue run --quiet FILE -- ARGS` (`script`).
     let argv = script::route(std::env::args_os().collect(), &Cli::command());
     let code = match dispatch(Cli::parse_from(argv)) {

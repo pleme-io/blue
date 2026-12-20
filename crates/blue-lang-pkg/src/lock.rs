@@ -927,6 +927,14 @@ fn pin_sources(
     })
 }
 
+/// The pin of source `name` with its tree on this machine: as it is when its
+/// store path is present, fetched again at the pinned revision when the
+/// store path is gone (a garbage collection, a new machine). The revision
+/// must come back unchanged, so the tree is the one the lock pins.
+pub fn restore_pin(name: &str, pin: &Pin, prefetch: &dyn Prefetch) -> Result<Pin, LockError> {
+    keep_pin(name, pin, prefetch)
+}
+
 fn keep_pin(name: &str, pin: &Pin, prefetch: &dyn Prefetch) -> Result<Pin, LockError> {
     let present = pin
         .store_path

@@ -789,7 +789,52 @@ fn project_roots_by(
     roots
 }
 
+type Restorer = Box<dyn crate::lock::Prefetch + Send + Sync>;
+
+static RESTORER: std::sync::OnceLock<Restorer> = std::sync::OnceLock::new();
+
+/// Install how a locked source whose store path is gone is fetched again
+/// (the CLI installs `nix flake prefetch`). Without one, such a source adds
+/// no root, as on a machine with no nix.
+pub fn restore_sources_with(restorer: Restorer) {
+    let _ = RESTORER.set(restorer);
+}
+
 fn locked_source_roots(project: &Path, bf: &crate::Bluefile) -> Vec<PathBuf> {
+    locked_source_roots_by(
+        project,
+        bf,
+        RESTORER.get().map(|r| r.as_ref() as &dyn crate::lock::Prefetch),
+    )
+}
+
+fn present_or_restored(
+    name: &str,
+    pin: &crate::lock::Pin,
+    restorer: Option<&dyn crate::lock::Prefetch>,
+) -> Option<PathBuf> {
+    let at = |p: &crate::lock::Pin| {
+        p.store_path
+            .as_deref()
+            .map(PathBuf::from)
+            .filter(|s| s.is_dir())
+    };
+    at(pin).or_else(|| match crate::lock::restore_pin(name, pin, restorer?) {
+        Ok(p) => at(&p),
+        Err(e) => {
+            eprintln!(
+                "blue: source `{name}` is pinned but its tree is not on this machine, and fetching it again failed: {e}"
+            );
+            None
+        }
+    })
+}
+
+fn locked_source_roots_by(
+    project: &Path,
+    bf: &crate::Bluefile,
+    restorer: Option<&dyn crate::lock::Prefetch>,
+) -> Vec<PathBuf> {
     let Some(lock) = std::fs::read_to_string(project.join(crate::lock::LOCK_FILE))
         .ok()
         .and_then(|t| serde_json::from_str::<crate::lock::Lock>(&t).ok())
@@ -801,7 +846,7 @@ fn locked_source_roots(project: &Path, bf: &crate::Bluefile) -> Vec<PathBuf> {
         .iter()
         .filter_map(|(name, source)| {
             let pin = lock.sources.get(name).filter(|p| p.url == source.url)?;
-            let root = Path::new(pin.store_path.as_deref()?).join(&source.dir);
+            let root = present_or_restored(name, pin, restorer)?.join(&source.dir);
             root.is_dir().then_some(root)
         })
         .collect()
@@ -1313,6 +1358,46 @@ mod tests {
             vec![gone.join("proj/pkgs")]
         );
         for d in [store, root, elsewhere, gone] {
+            let _ = std::fs::remove_dir_all(d);
+        }
+    }
+
+    struct Refetch(PathBuf);
+
+    impl crate::lock::Prefetch for Refetch {
+        fn prefetch(&self, _: &str) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+            std::fs::create_dir_all(self.0.join("bidamas/up"))?;
+            std::fs::write(self.0.join("bidamas/up/Bluefile"), "package(\"up\", \"0.1.0\")\n")?;
+            Ok(format!(
+                r#"{{"hash":"sha256-x","locked":{{"rev":"0123456789abcdef0123456789abcdef01234567"}},"storePath":"{}"}}"#,
+                self.0.display()
+            ))
+        }
+
+        fn ls_remote(
+            &self,
+            _: &str,
+            _: &str,
+        ) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
+            Ok("0123456789abcdef0123456789abcdef01234567\tHEAD\n".to_string())
+        }
+    }
+
+    #[test]
+    fn a_locked_source_whose_tree_was_collected_is_fetched_again_at_its_pin() {
+        let store = std::env::temp_dir().join(format!("blue-collected-store-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&store);
+        let root = locked_project("source-collected", "github:o/r", &store);
+        let bf = crate::bluefile::read_bluefile(
+            &std::fs::read_to_string(root.join("proj/Bluefile")).expect("bluefile"),
+        )
+        .expect("bluefile");
+        assert!(locked_source_roots_by(&root.join("proj"), &bf, None).is_empty());
+        assert_eq!(
+            locked_source_roots_by(&root.join("proj"), &bf, Some(&Refetch(store.clone()))),
+            vec![store.join("bidamas")]
+        );
+        for d in [store, root] {
             let _ = std::fs::remove_dir_all(d);
         }
     }

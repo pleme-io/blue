@@ -130,6 +130,27 @@ when all six hold, the freeze ends.
 **Next action: W0b** — land `cohesion/wave-0b` with `git land`, then the
 held units, then W1. R22 is held for U10's D3 ruling in wave 1.
 
+## Track P — the realtime pack (blue at frame speed, per program)
+
+Canonical: [`REALTIME-PACK.md`](REALTIME-PACK.md). Tier: **DESIGN**
+(2026-12-20). The forcing function is cabine, whose mesh upload took 24.9 s
+on the walker (a frame is 16 ms). A program declares the pack; no other
+program changes.
+
+| Step | Work | Gate |
+|---|---|---|
+| P0 | the cab bench, a ratchet of ms, steps and bytes | a rise is red |
+| P1 | `profile(:realtime)`: kitei switches plus a blueshift position | conformance equivalence |
+| P2 | the VM takes calls through a value (G18, the door's G19 refusal) | the cab's door is `vm` |
+| P3 | Float lists, Float maps and Float lambdas in the native tier | a bench row runs native |
+| P4 | unboxed Float arrays with bulk Rust words | normals row ≥ 20× |
+| P5 | `native(...)`: compiled by declaration | first run native |
+| P6 | `blue dev`: rebuild a changed `def_hash`, swap it live | an edit shows in < 1 s |
+| P7 | frame arenas as an opt-in rule | measured on P0 (R12) |
+
+**Next action: P0.** Depends on: kitei `:opt_in` (done, bidama-kitei
+292e0d0), Track A for P5's backend.
+
 ## Track L — model efficiency (one canonical form per idea, measured)
 
 Canonical: [`HORIZON.md`](HORIZON.md) H9 (the model eval and repair
@@ -437,3 +458,4 @@ dated receipt.
 | R26 (U15) | a waiver as a `# waive CODE: reason` comment, which a rule reads though blue holds that no rule reads a `#` comment, and three other waiver spellings (`waive(name, why, until)`, Bluefile `skip`, `quarantine`) vs a waiver in the tree | a waiver is the attribute `@waive CODE, "why"`, or `@waive CODE, "why", "YYYY-MM-DD"` with the last day it holds, directly above the top-level form it waives (above its `@doc`); it is a node of the documented tree (`blue_lang_syntax::doc::WAIVE_HEAD`), so it moves with its definition and every face reads it; `doc::strip` drops it, so it is out of `def_hash`: a waiver is a check-stage fact, never run-time meaning, and a waived definition keeps the identity of the unwaived one. An end day before today (UTC) is B0007 and stops waiving. The comment form is read for one window | the waiver inside `def_hash` (each waived definition would change identity, memo and receipts, for no change in behaviour); a `waive(...)` call (operator decision 3 rejected it) | 2026-11-30, decided under "a waiver is an @waive attribute" (COHESION §2) |
 | R27 (U17) | B0028 and CANONICAL-FORMS row 59, `x.f(y)` read as `f(x, y)` and rewritten to it, vs `x.f` reading the field `f`: one dot had two meanings, chosen by whether `(` follows, so a function held in a field could not be called through the dot, and `blue run` wrote the other call into the file (`logger.info("hi")` became `info(logger, "hi")`; `t.count()` on a record answered the builtin `count`) | `x.f(y)` reads two ways, so the parser refuses it in every door (check, run, test, fmt, a session, a dependency compiled as written) as B0028, naming `f(x, y)` and `(x.f)(y)`, and no door writes a fix: only the author knows which was meant. `x \|> f(y)` keeps its machine fix, since it reads one way. After the refusal window, `x.f(y)` means `(x.f)(y)`: read the field, then call what it holds, so the dot has one meaning | `x.f(y)` refused forever; keeping the rewrite to `f(x, y)` | 2026-11-25, operator; built under the cohesion plan's unit U17 (audit surface-4, merged compose-12; migration: none, stored code holds no such call) |
 | R28 (U5) | after a VM raise, the auto door's second run on the walker: its outcome replaces the VM's, or only the VM's own raise is accepted | the second run is a witness (FACTS.md §1, C1): every output word of the run and its processes writes through one sink that holds the walker to the bytes the VM already wrote; when the walker writes them, its outcome stands, so `blue run` ends as `--door walker` does; when it writes other bytes, the run ends with `door_divergence`, naming both outcomes | keeping the walker's value after the VM's bytes (exit 0, output lost, a receipt naming an error that was not there); refusing every walker outcome but the VM's raise (wider than the fault: it fails programs the reference runs) | 2026-11-25, U5 (audit evaluators-2) |
+| R29 | Track L's deferral (L.CFG5 to L.CFG7, `deferred-until-revenue`) and the native position's rule ("a blueshift point, not a profile") vs the realtime pack | operator override for L.CFG5 to L.CFG7 only: they proceed as Track P's P4 and P1, the rest of Track L stays deferred. A profile bundles cost switches and may require a blueshift position, never replaces it. Every pack setting is a variant (cost, never results), so P1's gate is L.CFG3's equivalence; the arena (kitei R11, refused) returns only as an opt-in rule with a measured gain (R12) | a global speed mode (one semantics for all programs moves); un-deferring all of Track L | 2026-12-20, operator ("fully engage … a separate bluelang pack") |

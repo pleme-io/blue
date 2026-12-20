@@ -116,7 +116,12 @@ mod tests {
     #[test]
     fn an_opt_in_rule_is_off_until_its_switch_holds_its_on_value() {
         let memo = |want: Option<&'static str>| {
-            move |var: &str| (var == "BLUE_MEMO").then_some(want).flatten().map(str::to_string)
+            move |var: &str| {
+                (var == "BLUE_MEMO")
+                    .then_some(want)
+                    .flatten()
+                    .map(str::to_string)
+            }
         };
         for id in ["R2", "R8", "R14"] {
             assert!(opt_in(id));

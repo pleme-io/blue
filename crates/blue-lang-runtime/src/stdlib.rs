@@ -611,8 +611,10 @@ pub fn install_blue_stdlib<H: 'static>(interp: &mut Interpreter<H>) {
         }
         Ok(Value::List(out))
     });
-    interp.register_fn("butlast", Arity::Exact(1), |a: &[Value], _h: &mut H, span| {
-        match &a[0] {
+    interp.register_fn(
+        "butlast",
+        Arity::Exact(1),
+        |a: &[Value], _h: &mut H, span| match &a[0] {
             Value::List(xs) if !xs.is_empty() => {
                 Ok(Value::List(std::sync::Arc::new(xs.take(xs.len() - 1))))
             }
@@ -622,29 +624,37 @@ pub fn install_blue_stdlib<H: 'static>(interp: &mut Interpreter<H>) {
                 span,
             )),
             other => Err(EvalError::type_mismatch("list", other.type_name(), span)),
-        }
-    });
-    interp.register_fn("flatten", Arity::Exact(1), |a: &[Value], _h: &mut H, span| {
-        let top = match &a[0] {
-            Value::Nil => return Ok(Value::Nil),
-            Value::List(xs) => xs.clone(),
-            other => return Err(EvalError::type_mismatch("list", other.type_name(), span)),
-        };
-        let mut out = Vec::new();
-        let mut stack = vec![(top, 0usize)];
-        while let Some((list, i)) = stack.pop() {
-            let Some(x) = list.get(i).cloned() else { continue };
-            stack.push((list, i + 1));
-            match x {
-                Value::Nil => {}
-                Value::List(inner) => stack.push((inner, 0)),
-                atom => out.push(atom),
+        },
+    );
+    interp.register_fn(
+        "flatten",
+        Arity::Exact(1),
+        |a: &[Value], _h: &mut H, span| {
+            let top = match &a[0] {
+                Value::Nil => return Ok(Value::Nil),
+                Value::List(xs) => xs.clone(),
+                other => return Err(EvalError::type_mismatch("list", other.type_name(), span)),
+            };
+            let mut out = Vec::new();
+            let mut stack = vec![(top, 0usize)];
+            while let Some((list, i)) = stack.pop() {
+                let Some(x) = list.get(i).cloned() else {
+                    continue;
+                };
+                stack.push((list, i + 1));
+                match x {
+                    Value::Nil => {}
+                    Value::List(inner) => stack.push((inner, 0)),
+                    atom => out.push(atom),
+                }
             }
-        }
-        Ok(Value::list(out))
-    });
-    interp.register_fn("intersperse", Arity::Exact(2), |a: &[Value], _h: &mut H, span| {
-        match &a[1] {
+            Ok(Value::list(out))
+        },
+    );
+    interp.register_fn(
+        "intersperse",
+        Arity::Exact(2),
+        |a: &[Value], _h: &mut H, span| match &a[1] {
             Value::Nil => Ok(Value::Nil),
             Value::List(xs) => {
                 let mut out = Vec::with_capacity(xs.len() * 2);
@@ -657,8 +667,8 @@ pub fn install_blue_stdlib<H: 'static>(interp: &mut Interpreter<H>) {
                 Ok(Value::list(out))
             }
             other => Err(EvalError::type_mismatch("list", other.type_name(), span)),
-        }
-    });
+        },
+    );
 
     interp.register_fn("split", Arity::Exact(2), |a: &[Value], _h: &mut H, s| {
         let text = as_str(&a[0], s)?;

@@ -1,3 +1,8 @@
+---
+kind: explanation
+summary: Track P, blue at frame speed for a program that declares it, with its units, gates and rulings
+---
+
 # REALTIME-PACK — blue at frame speed, chosen per program
 
 ```mermaid
@@ -41,9 +46,9 @@ that does not move a bench row does not ship (ROADMAP R12).
 | P4 | **unboxed Float arrays**: a typed vector value (contiguous f64, struct-of-arrays for points) with bulk `map`, `zip`, `reduce`, `dot`, `cross` in Rust; boxed lists convert at the seam. Seeds L.CFG5 | P0 normals row ≥ 20× | P3 |
 | P5 | **native by declaration**: `native(...)` in a Bluefile compiles a program's named definitions ahead of time, no 0.2 ms warm-up (PERFORMANCE ledger 881) | first run answers natively | P3 |
 | P6 | **`blue dev`, hot reload**: a saved edit rebuilds only the `def_hash`es it changed and swaps them into the running process; state lives in the program's one central structure, so it survives (closes G53) | an edit to the cab's door swing shows in under 1 s, the window open | P5 |
-| P7 | **frame arenas**: a per-frame allocation region freed in O(1), as an `:opt_in` rule (kitei R11 stays refused as a default) | P0 allocated-bytes row falls; R12 receipt | P1 |
+| P7 | **frame arenas**: a per-frame allocation region freed in O(1), as an `:opt_in` rule (kitei PERFORMANCE R11 stays refused as a default) | P0 allocated-bytes row falls; ROADMAP R12 receipt | P1 |
 
-## Rulings this track takes (ROADMAP § Rulings R29)
+## Rulings this track takes (ROADMAP R29)
 
 - **Track L's deferral vs this pack.** Operator override, 2026-12-20: L.CFG5,
   L.CFG6 and L.CFG7 proceed inside this track as P4 and P1. The rest of Track L
@@ -54,7 +59,7 @@ that does not move a bench row does not ship (ROADMAP R12).
   declared position (`restricted`).
 - **One semantics.** Every pack setting is a variant: it changes cost, never
   results (COMPILATION §4 rule 3, L.CFG3). P1's gate is that equivalence.
-- **R11, the refused arena.** P7 ships only as an opt-in rule with a measured
+- **PERFORMANCE R11, the refused arena.** P7 ships only as an opt-in rule with a measured
   gain on P0 (ROADMAP R12); the default does not move.
 
 Up: [ROADMAP.md](ROADMAP.md) Track P · Across: [PERFORMANCE.md](PERFORMANCE.md),

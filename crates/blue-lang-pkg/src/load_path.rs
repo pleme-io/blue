@@ -804,7 +804,9 @@ fn locked_source_roots(project: &Path, bf: &crate::Bluefile) -> Vec<PathBuf> {
     locked_source_roots_by(
         project,
         bf,
-        RESTORER.get().map(|r| r.as_ref() as &dyn crate::lock::Prefetch),
+        RESTORER
+            .get()
+            .map(|r| r.as_ref() as &dyn crate::lock::Prefetch),
     )
 }
 
@@ -1367,7 +1369,10 @@ mod tests {
     impl crate::lock::Prefetch for Refetch {
         fn prefetch(&self, _: &str) -> Result<String, Box<dyn std::error::Error + Send + Sync>> {
             std::fs::create_dir_all(self.0.join("bidamas/up"))?;
-            std::fs::write(self.0.join("bidamas/up/Bluefile"), "package(\"up\", \"0.1.0\")\n")?;
+            std::fs::write(
+                self.0.join("bidamas/up/Bluefile"),
+                "package(\"up\", \"0.1.0\")\n",
+            )?;
             Ok(format!(
                 r#"{{"hash":"sha256-x","locked":{{"rev":"0123456789abcdef0123456789abcdef01234567"}},"storePath":"{}"}}"#,
                 self.0.display()
@@ -1385,7 +1390,8 @@ mod tests {
 
     #[test]
     fn a_locked_source_whose_tree_was_collected_is_fetched_again_at_its_pin() {
-        let store = std::env::temp_dir().join(format!("blue-collected-store-{}", std::process::id()));
+        let store =
+            std::env::temp_dir().join(format!("blue-collected-store-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&store);
         let root = locked_project("source-collected", "github:o/r", &store);
         let bf = crate::bluefile::read_bluefile(

@@ -206,7 +206,13 @@ mod tests {
         let memo = memo.map(str::to_string);
         explain_in(
             &crate::pipeline::lower(&checked.program, &checked.names),
-            &move |var| if var == "BLUE_MEMO" { memo.clone() } else { None },
+            &move |var| {
+                if var == "BLUE_MEMO" {
+                    memo.clone()
+                } else {
+                    None
+                }
+            },
         )
     }
 
@@ -253,7 +259,8 @@ mod tests {
 
     #[test]
     fn by_default_the_memo_is_opt_in_and_says_how_to_turn_it_on() {
-        let src = "def fib(n)\n  if n < 2\n    n\n  else\n    fib(n - 1) + fib(n - 2)\n  end\nend\n";
+        let src =
+            "def fib(n)\n  if n < 2\n    n\n  else\n    fib(n - 1) + fib(n - 2)\n  end\nend\n";
         let fib = atoms_under(src, None);
         let fib = atom(&fib, "%root/fib");
         assert!(!fires(fib, "R2"), "{fib:?}");

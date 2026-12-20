@@ -3,17 +3,17 @@
     "blue-stage0": {
       "flake": false,
       "locked": {
-        "lastModified": 1797241402,
-        "narHash": "sha256-4DAGaJSHXUON5RY77CYZLMI/NsYewfzetzW6ElgjoEo=",
+        "lastModified": 1797807241,
+        "narHash": "sha256-Yy5vzqfrKiO4GX2aiiZUpD2pGFuYnWj0seDFgwLuXfU=",
         "owner": "pleme-io",
         "repo": "blue",
-        "rev": "c70ffe3d8fc869806e7346a3a3c3fd4972739eec",
+        "rev": "850fc48bf9ad18b54739b02ad125c9e5842c9ba2",
         "type": "github"
       },
       "original": {
         "owner": "pleme-io",
         "repo": "blue",
-        "rev": "c70ffe3d8fc869806e7346a3a3c3fd4972739eec",
+        "rev": "850fc48bf9ad18b54739b02ad125c9e5842c9ba2",
         "type": "github"
       }
     },

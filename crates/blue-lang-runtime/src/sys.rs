@@ -694,6 +694,27 @@ fn install_fs<H: 'static>(interp: &mut Interpreter<H>) {
     );
 
     interp.register_fn(
+        "read_line_stdin",
+        Arity::Exact(0),
+        |_args: &[Value], _h: &mut H, span| {
+            use std::io::BufRead;
+            let mut line = String::new();
+            let n = std::io::stdin()
+                .lock()
+                .read_line(&mut line)
+                .map_err(|e| EvalError::native_fn("read_line_stdin", format!("{e}"), span))?;
+            if n == 0 {
+                Ok(Value::Nil)
+            } else {
+                while line.ends_with('\n') || line.ends_with('\r') {
+                    line.pop();
+                }
+                Ok(Value::Str(Arc::from(line)))
+            }
+        },
+    );
+
+    interp.register_fn(
         "read_u32s",
         Arity::Exact(3),
         |args: &[Value], _h: &mut H, span| {

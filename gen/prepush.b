@@ -1,5 +1,5 @@
 use("gitto", [:changed_generated])
-use("jisho", %i[from_entries merge])
+use("jisho", %i[from_entries keys merge])
 use("kakehashi/hyouka", [:current_system])
 use("kyohi", [:value])
 use("moji", %i[drop_chars glob_match? take_chars])
@@ -2155,7 +2155,19 @@ def source_fixture_tree()
     %w[nix/source-fixture nix/project-fixture/bidamas nix/bidama-root-fixture]
   )
   exec_capture("chmod", "-R", "u+w", tree)
+  absent_pins(path_join(tree, "nix/source-fixture/Bluefile.lock"))
   tree
+end
+
+def absent_pins(lock_path)
+  lock = json_read(read_file(lock_path))
+  srcs = lock["sources"]
+  gone = from_entries([%w[storePath /nix/store/absent-source-fixture]])
+  moved = from_entries(map((k) -> [k, merge(get(srcs, k), gone)], keys(srcs)))
+  write_file(
+    lock_path,
+    json_write(merge(lock, from_entries([["sources", moved]])))
+  )
 end
 
 test "the locks gate judges a source fixture's package with the roots its project sources, green when fresh and red when its lock is stale"
@@ -2165,7 +2177,7 @@ test "the locks gate judges a source fixture's package with the roots its projec
   dirs = %w[nix/source-fixture nix/source-fixture/bidamas/kakeru]
   kakeru = path_join(tree, "nix/source-fixture/bidamas/kakeru")
   unrooted = exec_with_env(
-    [["BLUE_PATH", ""], ["BLUE_RESTORE", "off"]],
+    [["BLUE_PATH", ""], %w[BLUE_RESTORE off]],
     "#{bin}/blue",
     "bluefile",
     "--confirm",

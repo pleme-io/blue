@@ -275,10 +275,10 @@ rendered:
 
 | | |
 |---|---|
-| Built-in names | 413: 386 functions, 14 special forms, 13 macros |
+| Built-in names | 414: 387 functions, 14 special forms, 13 macros |
 | Surface forms | 38, with 13 operators and 26 reserved words |
 | Check rules | 100: 43 fix themselves, 9 suggest a fix |
-| Bluefile words | 34 |
+| Bluefile words | 35 |
 | Commands | 71 |
 
 ## The standard library
@@ -478,7 +478,7 @@ Read it in order as [The blue Book](docs/BOOK.md), or open one page:
 ### Explanation
 
 <details>
-<summary>78 pages on why blue is shaped as it is</summary>
+<summary>79 pages on why blue is shaped as it is</summary>
 
 - [ABSENCE — no undeclared nil](docs/ABSENCE.md): no undeclared nil, and the one error model: absence, refusal and fault, each in its own channel
 - [API-EVOLUTION — the API is a versioned rendering of the one model](docs/API-EVOLUTION.md): the API as a versioned rendering of one model (design)
@@ -529,6 +529,7 @@ Read it in order as [The blue Book](docs/BOOK.md), or open one page:
 - [Performance: blue as a scripting language and as a tool](docs/PERFORMANCE.md): what blue costs today, where the time goes, and the order to remove it
 - [Pure blue — the implementation plan](docs/PURE-BLUE.md): the plan for blue implemented in blue; rungs, dependencies, invariants and order for every track
 - [Rattle — the proof goes all the way down (2026-12-18)](docs/RATTLE.md): the rattle absorption record — a peer VERIFIER, not a peer language; contracts as a separate logical vocabulary, obligations at the IR, and the kernel-checks trust split are the rows we take
+- [REALTIME-PACK — blue at frame speed, chosen per program](docs/REALTIME-PACK.md): Track P, blue at frame speed for a program that declares it, with its units, gates and rulings
 - [Registry](docs/REGISTRY.md): how a blue project is published and resolved: registries as renderings of the Bluefile
 - [ROADMAP — what an agent does next, and after that](docs/ROADMAP.md): the master roadmap an agent follows — every track, its order, its gates, and the one next action at each fork
 - [SDLC — the language drives its own lifecycle](docs/SDLC.md): blue drives its own SDLC — generation everywhere, the CLI as the one driver, CI/CD as renderings of the Bluefile

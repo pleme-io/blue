@@ -2000,6 +2000,7 @@ needs is in [KERNEL.md](KERNEL.md) §3.
 - [Performance: blue as a scripting language and as a tool](PERFORMANCE.md): what blue costs today, where the time goes, and the order to remove it
 - [Pure blue — the implementation plan](PURE-BLUE.md): the plan for blue implemented in blue; rungs, dependencies, invariants and order for every track
 - [Rattle — the proof goes all the way down (2026-12-18)](RATTLE.md): the rattle absorption record — a peer VERIFIER, not a peer language; contracts as a separate logical vocabulary, obligations at the IR, and the kernel-checks trust split are the rows we take
+- [REALTIME-PACK — blue at frame speed, chosen per program](REALTIME-PACK.md): Track P, blue at frame speed for a program that declares it, with its units, gates and rulings
 - [Registry](REGISTRY.md): how a blue project is published and resolved: registries as renderings of the Bluefile
 - [ROADMAP — what an agent does next, and after that](ROADMAP.md): the master roadmap an agent follows — every track, its order, its gates, and the one next action at each fork
 - [SDLC — the language drives its own lifecycle](SDLC.md): blue drives its own SDLC — generation everywhere, the CLI as the one driver, CI/CD as renderings of the Bluefile

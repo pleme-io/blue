@@ -304,8 +304,11 @@ loop (plan, build, test, ancestry, DuckDB analysis, promote) is the `blue-develo
 ### Speed: blue decides, Rust carries
 
 Blue wins speed by doing less work: measure first (`blue run --timings`); each lever
-is a default with a receipt and an off switch (`BLUE_MEMO`, `BLUE_FUSE`, `BLUE_FOLD`,
-`BLUE_NATIVE`, `BLUE_PROGRAM_CACHE` `=off`, `BLUE_DOOR=walker`). Rules: [PERFORMANCE.md](docs/PERFORMANCE.md)
+is a default with a receipt and an off switch (`BLUE_FUSE`, `BLUE_FOLD`,
+`BLUE_NATIVE`, `BLUE_PROGRAM_CACHE` `=off`, `BLUE_DOOR=walker`). The memo is opt-in
+(`BLUE_MEMO=plan`): content-keying every pure call froze cabine's upload past 200 s (21.6 s
+without). A program that needs frame speed declares it (Track P, [REALTIME-PACK.md](docs/REALTIME-PACK.md));
+heavy per-element work goes to a device as records, not as values blue builds one by one. Rules: [PERFORMANCE.md](docs/PERFORMANCE.md)
 §3.0.1, [FACTS.md](docs/FACTS.md) §2. How blue compiles, each layer that saves time, and the
 blueshift dial (cost per definition, max context is max speed): [COMPILATION.md](docs/COMPILATION.md).
 

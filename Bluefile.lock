@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:5274ca5e94fae430ee5cb6deb95ef9ec56f2aa5e03d02822252bb9fe75910916",
+  "bluefile_b3": "b3:8a16c8db7e7863e7626551b876a2239308804fb1eb59de67b03099820f59c67f",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -572,6 +572,13 @@
         ],
         "stage": "ci"
       },
+      "service-contracts": {
+        "file": "gen/service-contracts.b",
+        "inputs": [
+          "Bluefile.lock"
+        ],
+        "stage": "push"
+      },
       "split": {
         "file": "gen/split.b",
         "stage": "push"
@@ -1017,9 +1024,9 @@
     },
     "bidama-eigyou": {
       "url": "github:pleme-io/bidama-eigyou",
-      "rev": "21d6f0e32d4799592918ede7a9030172409161d7",
-      "narHash": "sha256-KSaAbBFWdXxjyrBgre8oe9tBB6vFNS+01OprXv6H7Nw=",
-      "storePath": "/nix/store/1x6ksfzpm66as421zpm79wh397j4xh59-source"
+      "rev": "fe218e9ba22592b6662cee492e2948171c7a648f",
+      "narHash": "sha256-S19BnOE8SE/68ZZm66tEmCMzWh5idEs4SjA9VJrbPTg=",
+      "storePath": "/nix/store/vgbqr9rlwjqzgcl0la6zq9bbi2xj9kmg-source"
     },
     "bidama-fairu": {
       "url": "github:pleme-io/bidama-fairu",
@@ -1041,9 +1048,9 @@
     },
     "bidama-gamen": {
       "url": "github:pleme-io/bidama-gamen",
-      "rev": "74a6e41eda12addb771e953192d9518b4fed2f23",
-      "narHash": "sha256-7G4xywYuHZYjmi12EAPr6TXnFfk4m8Dx7xlmWTpV31w=",
-      "storePath": "/nix/store/db01lph5hj6xpyr0ghj35kn11hprmyx9-source"
+      "rev": "53236c8b2380afe5cdc196d1d9f9db07cd9c14b2",
+      "narHash": "sha256-0nh8QW0phIed4rac3jJxQQj59t8F1F88Lu3nPxIBLWI=",
+      "storePath": "/nix/store/jpaxrzlj3lyh62qw10kxh5bwj5ky1frv-source"
     },
     "bidama-genan": {
       "url": "github:pleme-io/bidama-genan",
@@ -1113,9 +1120,9 @@
     },
     "bidama-isshou": {
       "url": "github:pleme-io/bidama-isshou",
-      "rev": "10c63f8a03d0935cf23c345356132691d2538503",
-      "narHash": "sha256-cEEAjCctaeFCRf9QNlKBeF8E2zGSGcJfUDd3o9LBG9k=",
-      "storePath": "/nix/store/kyx8wv59y114iarfkngrl6cdy7g9432y-source"
+      "rev": "adbdd47e50f94ccbbc230134b1426a1eb3bea43e",
+      "narHash": "sha256-sEJFc714mMOWHcs2gJkhfUOhczvpxuCEpPgN9hNvBjA=",
+      "storePath": "/nix/store/kspkf87ldyijnmfby6wfmm3zkzw5g3d7-source"
     },
     "bidama-jisho": {
       "url": "github:pleme-io/bidama-jisho",
@@ -1341,9 +1348,9 @@
     },
     "bidama-settei": {
       "url": "github:pleme-io/bidama-settei",
-      "rev": "e7e0a5d5c5ff5c330b47ef3c89de26e96d6826d9",
-      "narHash": "sha256-JmZ1XZH8gfJhvqUKcIWK2mMWDlRgtamIchlYnv07p1Q=",
-      "storePath": "/nix/store/169li58vsdn6x0zgf9i94fzvjqb2dsdh-source"
+      "rev": "a4c1b6197f64f36840e7cfb123d95d7abbbccbbb",
+      "narHash": "sha256-MovFnjHdhbuws1rQVu04tdKxLCGLCCn0inOcDnzjeHY=",
+      "storePath": "/nix/store/429bd0hl47cjadrcsj2sji0qxndypn6c-source"
     },
     "bidama-shinchoku": {
       "url": "github:pleme-io/bidama-shinchoku",
@@ -1359,9 +1366,9 @@
     },
     "bidama-shinsuu": {
       "url": "github:pleme-io/bidama-shinsuu",
-      "rev": "289e38260c9971344e1144042a14c06df6358f78",
-      "narHash": "sha256-3UAxODYMLdth2C42ENJ1pzAoQeAIwdcJJ/knGIsLpoE=",
-      "storePath": "/nix/store/vhpp6rliaw8pyyz3wn6kbww40c1gapca-source"
+      "rev": "aa3485edeac81edd8cf0759443df7a532c4446c1",
+      "narHash": "sha256-x5G9nB56wC3dPd28UvR9jRWP1W2CCrPPcOAflflx5nQ=",
+      "storePath": "/nix/store/xga1ax9y44n4w1j5680ji7zfc2vaqmc5-source"
     },
     "bidama-shisutemu": {
       "url": "github:pleme-io/bidama-shisutemu",
@@ -1413,9 +1420,9 @@
     },
     "bidama-toriyose": {
       "url": "github:pleme-io/bidama-toriyose",
-      "rev": "8ee445b985dc649ea1a4c9867a5fe0684bbabf24",
-      "narHash": "sha256-1FWbZ6LNGN+frtrp1jsmGN7q4TxugdODsJZ5eQ4w0Jg=",
-      "storePath": "/nix/store/mwzl0ajap2xny5qn2axa304inf3f2jbz-source"
+      "rev": "622b8c58e5e1e839f719eb67bca69bfcdef6e43f",
+      "narHash": "sha256-wsIWipQkN8yhJ3N9b/NzVJOLA2FW0U0VJzacgNdaJUE=",
+      "storePath": "/nix/store/mw37axxh3x5nxv293pjjz8pyx0nshpcd-source"
     },
     "bidama-touroku": {
       "url": "github:pleme-io/bidama-touroku",

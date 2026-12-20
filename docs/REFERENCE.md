@@ -105,7 +105,7 @@ Higher binding power binds tighter.
 
 ## Built-in names
 
-414 names are bound in every program, with no `use`. Arity is what the runtime declares: `2`, `1..3` (one to three), `1+` (one or more). Home is where a name runs: every name runs on the Rust runtime, and `native` marks one hashiru also compiles to x86-64 machine code (its `native_names`, R4 of docs/PURE-BLUE.md). A further 201 bound names cannot head a blue call: tatara-lisp's kebab-case words, and the reserved words described above.
+413 names are bound in every program, with no `use`. Arity is what the runtime declares: `2`, `1..3` (one to three), `1+` (one or more). Home is where a name runs: every name runs on the Rust runtime, and `native` marks one hashiru also compiles to x86-64 machine code (its `native_names`, R4 of docs/PURE-BLUE.md). A further 201 bound names cannot head a blue call: tatara-lisp's kebab-case words, and the reserved words described above.
 
 ### Forms
 
@@ -439,7 +439,6 @@ Higher binding power binds tighter.
 |---|---|---|---|---|
 | `is_terminal` | `is_terminal(fd)` | 1 | native | Whether the stream fd (0 input, 1 output, 2 errors) is a terminal; false for any other number. Needs the terminal capability. |
 | `read_line` | `read_line` | 0 | native | One line from standard input without its line break, or nil at the end of input. Needs the terminal capability. |
-| `read_line_stdin` | `read_line_stdin` | 0 | — | One line from standard input without its line break, or nil at the end of input. Needs no terminal: a program that serves requests over a pipe reads with it. |
 
 ### Time
 
@@ -658,7 +657,7 @@ Higher binding power binds tighter.
 
 ### Called where written bare
 
-A function that takes no parameters is CALLED where its name is written: `now_ms` is a number, `now_ms()` is the same call in a spelling the check stage refuses in a file (B0023; `blue fmt --write` rewrites it), and `() -> now_ms` is the function itself as a value. A local or a parameter of the same name is its value, never a call. These 19 built-in names therefore run, with their effects, wherever they are written bare:
+A function that takes no parameters is CALLED where its name is written: `now_ms` is a number, `now_ms()` is the same call in a spelling the check stage refuses in a file (B0023; `blue fmt --write` rewrites it), and `() -> now_ms` is the function itself as a value. A local or a parameter of the same name is its value, never a call. These 18 built-in names therefore run, with their effects, wherever they are written bare:
 
 | name | meaning |
 |---|---|
@@ -677,7 +676,6 @@ A function that takes no parameters is CALLED where its name is written: `now_ms
 | `now_ns` | Unix time in nanoseconds. |
 | `now_rfc3339` | The current UTC time as RFC 3339 text. |
 | `read_line` | One line from standard input without its line break, or nil at the end of input. Needs the terminal capability. |
-| `read_line_stdin` | One line from standard input without its line break, or nil at the end of input. Needs no terminal: a program that serves requests over a pipe reads with it. |
 | `remaining` | Milliseconds left before this process's deadline, or nil when it holds none. |
 | `self` | This process's pid. The program itself is 0. |
 | `self_exe` | The path of the blue running this program, or nil outside the CLI. Spawn it to run blue; a sandbox has no blue on PATH. |
@@ -698,7 +696,6 @@ A Bluefile is a blue program that may call only these words.
 | `allow(capabilities)` | The root's ceiling, the most host authority it grants (%i[filesystem clock]), as `--allow` grants it, with what each implies (filesystem holds storage_append, the append-only logs): every package's floor, joined, must fit under it or a provider, else `blue lock` refuses and names the path; `blue run` holds the program to it. |
 | `floors(unit)` | What `blue lock` counts in a floor: :definition (the default), the host capabilities the definitions the root's code reaches name, through every package it uses; or :package, everything each package in the closure names, whole. The lock records it as the capabilities record's `unit`. |
 | `bounds({steps:, call_depth:, alloc_bytes:, dispatch_steps:})` | The root's own execution bounds, each optional and each a positive integer: `steps` a run (and each test) may take, `call_depth` nested calls alive at once, `alloc_bytes` live bytes one evaluation may hold, `dispatch_steps` the steps one message's handler in a spawn_server may take (met with the server's own spawn option). `blue lock` records them in the capabilities record; `blue run`, `blue test` and an appliance hold the program to the lesser of each and the operator's BlueConfig bound, so a project narrows a bound and never widens one. |
-| `proof(mode)` | The project's proof posture (Track V, docs/RATTLE.md): `off`, the default, is the posture the language ran before the proof spine existed; `audit` names every proof obligation the IR lifts (blue-lang-ir's goals pass) without holding any run to it; `strict` refuses a program whose goals no proof value fills. A declared fact of this project's build, never a global semantic change. |
 | `schedulers(n)` | How many threads run the project's :normal processes (A6 of docs/ASYNC.md), a positive integer: 1, the default, keeps them on the node's own thread, where their interleaving is replayable; more runs their slices at once, so their order among themselves is the OS's and a program's answers stay the same only where it declares no race. `blue run` reads it; `blue test` and a script run on one. |
 | `virtualize(capability, {using:, for:, …})` | A host capability bound to a pure provider: :clock {using: :deterministic_stepped, at_ms:, step_ms:}, :entropy {using: :seeded_prng, seed:}, :filesystem {using: :in_memory_overlay} (an isolated tree on an empty base; nothing reaches the host) or {using: :null_sink} (every write dropped), :comm_flash or :comm_scavenger {using: :loopback} (frames go to an in-process queue the run's own links read; no socket), :mpc_threshold {using: :seeded, seed:} (the threshold words draw every nonce and key from a stream keyed by seed, so a run signs the same way twice), :storage_append {using: :in_memory} (the append-only logs live in memory; nothing reaches the host), :audio_out {using: :recording_sink} (every clip played is kept in memory; no device), :audio_in {using: :seeded_noise, seed:} (samples from a stream keyed by seed) or {using: :monitor} (what the run's recording sink holds, then silence), :display {using: :framebuffer} (each canvas lives in memory and canvas_pixel reads what was presented; no canvas server). `for: %w[pkg]` serves only those packages and what they use; the rest of the program gets the host or a breach. Without `for:` it serves the whole program. |
 | `legacy_packages(since, [[old, "root/level"], …])` | Bidamas that moved into this one's tree, the package twin of `legacy_names`: from version `since`, `use(old)` and `old::x` load the level `root/level` and are B0074, a warning outside this root's distribution until its next minor version, with the fix `blue check --fix` applies. `old` is one segment and no longer a bidama; the level is below this package. The row stays as the ledger once the bridge closes. |

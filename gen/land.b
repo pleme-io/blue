@@ -1,4 +1,4 @@
-use("gitto", %i[as_tester ask changed_generated])
+use("gitto", %i[as_tester ask changed_generated changed_generated_in])
 use("hadome")
 use("hizuke", [:rfc3339_of_ms])
 use("kakehashi/hyouka", [:current_system])
@@ -7,6 +7,7 @@ use("kyohi", [:value])
 use("moji", %i[after_first before_first includes take_chars])
 use("retsu", %i[find_first first reject])
 use("shisutemu", %i[status_of stderr_of stdout_of])
+use("shuugou", [:difference])
 use("tesuto", [:needs_blue])
 
 @doc """
@@ -2712,36 +2713,125 @@ def ask_at(dir, args)
   gitto::out_or(dir, args, "")
 end
 
-def regen_failure(dir)
-  failed = reduce(
-    fn(why, args)
-      if not why.nil?
-        why
-      else
-        r = exec_capture("env", "-C", dir, blue_here(dir), *args)
-        if status_of(r) != 0
-          "rebased onto origin/main, but `blue #{join(args, " ")}` failed; fix it and land again: #{stderr_of(r)}"
-        end
-      end
-    end,
-    nil,
-    [%w[lock .], %w[run --quiet gen/regen.b]]
+@doc """
+dirty_paths: The tracked paths of the checkout at `dir` that differ from HEAD,
+staged or not.
+
+    dirty_paths("/nonexistent/land") #=> []
+"""
+def dirty_paths(dir)
+  filter(
+    (l) -> l != "",
+    split(ask_at(dir, %w[diff --name-only HEAD]), line_break)
   )
-  if failed.nil? and
-      ask_at(dir, %w[status --porcelain --untracked-files=no]) != ""
-    git_at(dir, %w[add -u])
-    git_at(
-      dir,
-      [
-        "commit",
-        "-q",
-        "-m",
-        "regen after rebasing onto #{ask_at(dir, %w[rev-parse --short origin/main])}"
-      ]
+end
+
+@doc """
+foreign_paths: The paths of `dirty` that are not among `generated`, the files
+.gitattributes marks `merge=blue-generated` (rendered from the Bluefile's
+generator rows): what a regen commit must never take. A regen of 2026-12-21
+swept a staged spec/rows/host.b into its commit with `git add -u`.
+
+    foreign_paths(["docs/A.md", "spec/rows/host.b"], ["docs/A.md"]) #=> ["spec/rows/host.b"]
+    foreign_paths(["docs/A.md"], ["docs/A.md"]) #=> []
+"""
+def foreign_paths(dirty, generated)
+  difference(dirty, generated)
+end
+
+@doc """
+regen_failure: Refresh the lock and every generated file in `dir` after a
+rebase, and commit what that changed as regen; the reason it could not, or nil.
+regen_as does the work.
+"""
+def regen_failure(dir)
+  regen_as(
+    dir,
+    "regen after rebasing onto #{ask_at(dir, %w[rev-parse --short origin/main])}",
+    "the rebase left generated files stale; regenerated and committed them"
+  )
+end
+
+@doc """
+regen_as: Run `blue lock .` and gen/regen.b in `dir` and commit, as `message`,
+only the paths that then differ from HEAD (`git commit -- <paths>`), never the
+rest of the index. A path that differs from HEAD before regen and is no
+generated file (foreign_paths) is a hand change regen must not take: it refuses,
+naming each, and runs nothing. The reason it stops, or nil.
+"""
+def regen_as(dir, message, told)
+  foreign = foreign_paths(dirty_paths(dir), changed_generated_in(dir))
+  if foreign != []
+    "regen commits only the files it generates, and #{join(foreign, ", ")} differ from HEAD beside them; commit or restore them, then land again"
+  else
+    failed = reduce(
+      fn(why, args)
+        if not why.nil?
+          why
+        else
+          r = exec_capture("env", "-C", dir, blue_here(dir), *args)
+          if status_of(r) != 0
+            "rebased onto origin/main, but `blue #{join(args, " ")}` failed; fix it and land again: #{stderr_of(r)}"
+          end
+        end
+      end,
+      nil,
+      [%w[lock .], %w[run --quiet gen/regen.b]]
     )
-    say("the rebase left generated files stale; regenerated and committed them")
+    written = dirty_paths(dir)
+    if failed.nil? and written != []
+      git_at(dir, append(["commit", "-q", "-m", message, "--"], written))
+      say(told)
+    end
+    failed
   end
-  failed
+end
+
+@doc """
+adopt_regen_of: Whether a land adopts a checkout whose only changes are
+generated files left stale, by regenerating and committing them as regen, from
+BLUE_LAND_ADOPT_REGEN: unset, empty or on is :on, off is :off (the land refuses
+any change, as before 2026-12-21), any other value is refused with that value.
+
+    adopt_regen_of(nil) #=> :on
+    adopt_regen_of("off") #=> :off
+    adopt_regen_of("of") #=> {refused: "of"}
+"""
+def adopt_regen_of(v)
+  if v.nil? or v == "" or v == "on"
+    :on
+  elsif v == "off"
+    :off
+  else
+    {refused: v}
+  end
+end
+
+@doc """
+dirty_step: What a land does about the tracked paths `dirty` that differ from
+HEAD when it starts, given the generated ones among them and whether it adopts
+(`adopt` is :on and --no-regen was not given): :clean, :adopt when every one is
+generated, else {refused: paths}, naming every path when adoption is off and
+the hand changes when it is on.
+
+    dirty_step([], [], true) #=> :clean
+    dirty_step(["docs/A.md"], ["docs/A.md"], true) #=> :adopt
+    dirty_step(["docs/A.md", "x.b"], ["docs/A.md"], true) #=> {refused: ["x.b"]}
+    dirty_step(["docs/A.md"], ["docs/A.md"], false) #=> {refused: ["docs/A.md"]}
+"""
+def dirty_step(dirty, generated, adopt)
+  if dirty == []
+    :clean
+  elsif not adopt
+    {refused: dirty}
+  else
+    foreign = foreign_paths(dirty, generated)
+    if foreign == []
+      :adopt
+    else
+      {refused: foreign}
+    end
+  end
 end
 
 def regenerate()
@@ -3603,9 +3693,31 @@ def main()
     )
     exit_with(2)
   end
-  if ask(%w[status --porcelain --untracked-files=no]) != ""
-    tell("tracked files differ from HEAD; commit them, since CI checks the commit")
+  adopt = adopt_regen_of(getenv("BLUE_LAND_ADOPT_REGEN"))
+  if map?(adopt)
+    tell("BLUE_LAND_ADOPT_REGEN is \"#{adopt[:refused]}\"; it takes on or off")
+    exit_with(2)
+  end
+  dirty = dirty_step(
+    dirty_paths("."),
+    changed_generated,
+    adopt == :on and a[:regen]
+  )
+  if map?(dirty)
+    tell(
+      "tracked files differ from HEAD: #{join(dirty[:refused], ", ")}; commit them, since CI checks the commit"
+    )
     exit_with(1)
+  elsif dirty == :adopt
+    failed = regen_as(
+      ".",
+      "regen: the generated files the land found stale",
+      "the checkout held only stale generated files; regenerated and committed them (BLUE_LAND_ADOPT_REGEN=off refuses them)"
+    )
+    if not failed.nil?
+      tell(failed)
+      exit_with(1)
+    end
   end
   if member?("--direct", argv)
     check = direct_check_of(getenv("BLUE_LAND_DIRECT"))
@@ -3825,17 +3937,18 @@ end
 
 @doc """
 machine_minutes_of: How long a direct land waits for the other direct land of
-its clone on this machine before it refuses, from BLUE_LAND_MACHINE_MINUTES: 60
+its clone on this machine before it refuses, from BLUE_LAND_MACHINE_MINUTES: 240
 when unset, else the count it gives; nil for a value that is no count, which
-land refuses.
+land refuses. 240, as two lands of 2026-12-21 waited the old 60 behind a
+`--watch` land that still ran 56 min in and quit with 75 for nothing.
 
-    machine_minutes_of(nil) #=> 60
+    machine_minutes_of(nil) #=> 240
     machine_minutes_of("5") #=> 5
     machine_minutes_of("soon") #=> nil
 """
 def machine_minutes_of(v)
   if v.nil? or v == ""
-    60
+    240
   else
     n = to_int(v)
     if n.nil? or n < 0
@@ -3929,13 +4042,21 @@ end
 
 @doc """
 machine_wait_text: What a direct land says while another direct land of its
-clone holds the machine's lock: that land's pid and worktree, the wait's limit
-and the switch that lands beside it.
+clone holds the machine's lock: that land's pid and worktree, how long it has
+held the lock at `now` (ms), from the start time its lock file records, the
+wait's limit and the switch that lands beside it. A lock file with no start
+time says no age.
 
-    machine_wait_text({pid: "812", where: "/w/a"}, 60) #=> "another direct land of this clone runs on this machine as pid 812 (/w/a); waiting for it, up to 60 min (BLUE_LAND_MACHINE_MINUTES); BLUE_LAND_SINGLE_FLIGHT=off lands beside it"
+    machine_wait_text({pid: "812", where: "/w/a", since: 0}, 240, 3_390_000) #=> "another direct land of this clone runs on this machine as pid 812 (/w/a), for 56 min so far; waiting for it, up to 240 min (BLUE_LAND_MACHINE_MINUTES); BLUE_LAND_SINGLE_FLIGHT=off lands beside it"
+    machine_wait_text({pid: "812", where: "/w/a", since: nil}, 240, 5) #=> "another direct land of this clone runs on this machine as pid 812 (/w/a); waiting for it, up to 240 min (BLUE_LAND_MACHINE_MINUTES); BLUE_LAND_SINGLE_FLIGHT=off lands beside it"
 """
-def machine_wait_text(h, minutes)
-  "another direct land of this clone runs on this machine as pid #{h[:pid]} (#{h[:where]}); waiting for it, up to #{to_s(minutes)} min (BLUE_LAND_MACHINE_MINUTES); BLUE_LAND_SINGLE_FLIGHT=off lands beside it"
+def machine_wait_text(h, minutes, now)
+  held = if h[:since].nil?
+    ""
+  else
+    ", for #{to_s(floor((now - h[:since]) / 60000))} min so far"
+  end
+  "another direct land of this clone runs on this machine as pid #{h[:pid]} (#{h[:where]})#{held}; waiting for it, up to #{to_s(minutes)} min (BLUE_LAND_MACHINE_MINUTES); BLUE_LAND_SINGLE_FLIGHT=off lands beside it"
 end
 
 @doc """
@@ -3995,7 +4116,7 @@ def hold_machine(dir, mine, where, deadline, minutes, poll, told)
         h[:pid]
       end
       if shown != told
-        tell(machine_wait_text(h, minutes))
+        tell(machine_wait_text(h, minutes, now_ms))
       end
       sleep(poll)
       hold_machine(dir, mine, where, deadline, minutes, poll, shown)
@@ -4030,7 +4151,7 @@ that is neither on nor off, or a BLUE_LAND_MACHINE_MINUTES that is no count,
 ends the land with 2; the deadline ends it with deadline_code and who holds the
 lock.
 
-    machine_minutes_of("") #=> 60
+    machine_minutes_of("") #=> 240
 """
 def take_machine()
   on = single_flight_of(getenv("BLUE_LAND_SINGLE_FLIGHT"))
@@ -4040,7 +4161,7 @@ def take_machine()
     exit_with(2)
   end
   if minutes.nil?
-    tell("BLUE_LAND_MACHINE_MINUTES takes a count of minutes, as 60")
+    tell("BLUE_LAND_MACHINE_MINUTES takes a count of minutes, as 240")
     exit_with(2)
   end
   if on == :on
@@ -4805,6 +4926,64 @@ test "a direct land commits the regeneration its rebase needs before the pre-mer
     as_tester(work, %w[ls-remote origin refs/heads/main]),
     as_tester(work, %w[rev-parse HEAD])
   )
+  as_tester(work, %w[fetch -q origin])
+  assert as_tester(work, %w[show origin/main:made.txt]) ==
+    join(%w[base ant], line_break)
+  rm_rf(root)
+end
+
+test "regen commits only the files it generates: a staged hand change beside a stale generated file is refused by name and stays out of every commit"
+  needs_blue(self_exe)
+  root = landing_fixture
+  work = path_join(root, "work")
+  committed(work, [%w[notes/ant ant]], "topic leaves made.txt stale")
+  before = as_tester(work, %w[rev-parse HEAD])
+  write_file(path_join(work, "source.txt"), unlines(["by hand"]))
+  as_tester(work, %w[add source.txt])
+  why = regen_failure(work)
+  assert not contains?(
+    as_tester(work, ["log", "--format=", "--name-only", "#{before}..HEAD"]),
+    "source.txt"
+  )
+  assert contains?(why, "source.txt")
+  assert as_tester(work, %w[rev-parse HEAD]) == before
+  assert as_tester(work, %w[diff --cached --name-only]) == "source.txt"
+  as_tester(work, %w[reset -q --hard])
+  assert regen_failure(work).nil?
+  assert as_tester(work, %w[log --format= --name-only HEAD -1]) == "made.txt"
+  rm_rf(root)
+end
+
+test "a land whose only changes are stale generated files regenerates and commits them as regen and lands; a hand change, or BLUE_LAND_ADOPT_REGEN=off, still refuses by name"
+  needs_blue(self_exe)
+  root = landing_fixture
+  work = path_join(root, "work")
+  committed(work, [%w[notes/ant ant]], "topic leaves made.txt stale")
+  main_was = as_tester(work, %w[ls-remote origin refs/heads/main])
+  write_file(path_join(work, "made.txt"), unlines(%w[base left]))
+  off = land_with(
+    append(fake_nix(root, 0), ["BLUE_LAND_ADOPT_REGEN=off"]),
+    root,
+    ["--direct"]
+  )
+  assert status_of(off) == 1
+  assert contains?(stderr_of(off), "differ from HEAD: made.txt")
+  write_file(path_join(work, "source.txt"), unlines(["by hand"]))
+  hand = land_with(fake_nix(root, 0), root, ["--direct"])
+  assert status_of(hand) == 1
+  assert contains?(stderr_of(hand), "differ from HEAD: source.txt;")
+  assert as_tester(work, %w[ls-remote origin refs/heads/main]) == main_was
+  as_tester(work, %w[checkout -q -- source.txt])
+  misspelt = land_with(
+    append(fake_nix(root, 0), ["BLUE_LAND_ADOPT_REGEN=of"]),
+    root,
+    ["--direct"]
+  )
+  assert status_of(misspelt) == 2
+  adopted = land_with(fake_nix(root, 0), root, ["--direct"])
+  assert status_of(adopted) == 0
+  assert as_tester(work, %w[log -1 --format=%s]) ==
+    "regen: the generated files the land found stale"
   as_tester(work, %w[fetch -q origin])
   assert as_tester(work, %w[show origin/main:made.txt]) ==
     join(%w[base ant], line_break)

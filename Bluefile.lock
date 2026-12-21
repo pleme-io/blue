@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:eb28c94fee3ab40fbf079f5f5773992400c1e133eb6ce733581c926dd0720f82",
+  "bluefile_b3": "b3:0ff120d6b7b7a4db3df5c8a26a73066217a390ed00376a75eb881d62d4f03997",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -575,7 +575,8 @@
       "service-contracts": {
         "file": "gen/service-contracts.b",
         "inputs": [
-          "Bluefile.lock"
+          "Bluefile.lock",
+          "gen/fixtures/contract.b"
         ],
         "stage": "push"
       },

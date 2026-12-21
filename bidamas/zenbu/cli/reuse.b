@@ -26,9 +26,25 @@ def homed(facts)
   )
 end
 
+def grouped(xs, key)
+  reduce(
+    fn(acc, x)
+      k = key(x)
+      held = get(acc, k)
+      if held.nil?
+        assoc(acc, k, [x])
+      else
+        assoc(acc, k, append(held, [x]))
+      end
+    end,
+    {},
+    xs
+  )
+end
+
 def twin_groups(facts)
   free = filter((f) -> f["home"].nil? and not f["word"], facts)
-  groups = map_entries(group_by(free, (f) -> f["shape"]))
+  groups = map_entries(grouped(free, (f) -> f["shape"]))
   filter((g) -> size(distinct(map((f) -> f["scope"], g[1]))) > 1, groups)
 end
 
@@ -61,7 +77,7 @@ end
 def measures(cs)
   map(
     (e) -> measurement(e[0], size(e[1])),
-    map_entries(group_by(cs, (c) -> c["scope"]))
+    map_entries(grouped(cs, (c) -> c["scope"]))
   )
 end
 
@@ -257,6 +273,11 @@ def fact(scope, name, shape)
     "word" => false,
     "waived" => false
   }
+end
+
+test "grouped keeps each key's elements in order, and nothing is no group"
+  assert grouped([], (x) -> x) == {}
+  assert grouped([1, 2, 3, 4], (x) -> x % 2) == {0 => [2, 4], 1 => [1, 3]}
 end
 
 test "no facts is no copy and no row"

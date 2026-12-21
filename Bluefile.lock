@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:8a16c8db7e7863e7626551b876a2239308804fb1eb59de67b03099820f59c67f",
+  "bluefile_b3": "b3:eb28c94fee3ab40fbf079f5f5773992400c1e133eb6ce733581c926dd0720f82",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -589,6 +589,9 @@
       },
       "verb-graph": {
         "file": "gen/verb-graph.b",
+        "inputs": [
+          "bidamas/zenbu/cli/verbs.b"
+        ],
         "stage": "ci"
       },
       "vm-run": {

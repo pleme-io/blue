@@ -12,7 +12,8 @@ use(
   ]
 )
 
-use("retsu", %i[reject size])
+use("retsu", %i[concat_lists first reject size])
+use("shisutemu", %i[status_of stderr_of stdout_of])
 
 def graph_home()
   mokuroku::graph_home(getenv("BLUE_PATH", ""))
@@ -183,5 +184,144 @@ end
 
 test "a probe with no bidama to read raises instead of calling every verb untested"
   r = untested_probe(fixture("untested"), []) rescue "caught"
+  assert r == "caught"
+end
+
+def verbs_program()
+  root = getenv("GEN_ROOT", cwd)
+  base = if starts_with?(root, "/")
+    root
+  else
+    path_join(cwd, root)
+  end
+  path_join(base, "bidamas/zenbu/cli/verbs.b")
+end
+
+def verbs_run(args)
+  cap = exec_capture(self_exe, "run", "--quiet", verbs_program, *args)
+  if status_of(cap) != 0
+    raise(
+      :verbs,
+      "blue verbs #{join(args, " ")}: #{stderr_of(cap)}#{stdout_of(cap)}"
+    )
+  end
+  cap
+end
+
+def unlike(type, default)
+  if type == "str" or type == "strnil"
+    "kept by import"
+  elsif type == "bool"
+    not default
+  else
+    raise(
+      :unlike,
+      "a #{type} row field has no value unlike its default here: give the import round trip one"
+    )
+  end
+end
+
+def with_every_field(word, values)
+  mokuroku::row_model(
+    word,
+    reduce(
+      (acc, f) -> assoc(acc, first(f), unlike(f[1], f[3])),
+      values,
+      reject((f) -> f[2], get(mokuroku::row_specs, word)[:fields])
+    )
+  )
+end
+
+def import_fixture()
+  root = path_join(temp_dir("verb-graph-import"), "verb-graph-import")
+  rm_rf(root)
+  dir = path_join(root, "graph")
+  mkdir_p(dir)
+  verb = {
+    "space" => "zed",
+    "kind" => "pure",
+    "shape" => "lower(s) -> str",
+    "laterals" => [],
+    "fleet" => nil,
+    "today" => "planned",
+    "wave" => 0,
+    "origin" => "A"
+  }
+  g = {
+    spaces: [
+      with_every_field("space", {"name" => "zed", "status" => "ratified"})
+    ],
+    verbs: [
+      with_every_field("verb", assoc(verb, "verb", "lower")),
+      mokuroku::row_model(
+        "verb",
+        {
+          **verb,
+          "verb" => "upper",
+          "shape" => "upper(s) -> str",
+          "meaning" => "the text in upper case",
+          "contract" => nil,
+          "enabled" => true,
+          "replaced_by" => nil
+        }
+      )
+    ],
+    edges: [],
+    vocab: [],
+    laterals: []
+  }
+  written = map(
+    fn(w)
+      path = path_join(dir, first(w))
+      write_file(path, w[1])
+      path
+    end,
+    mokuroku::graph_writes(g)
+  )
+  cap = exec_capture(self_exe, "fmt", "--write", *written)
+  if status_of(cap) != 0
+    raise(:fixture, "blue fmt --write: #{stderr_of(cap)}")
+  end
+  root
+end
+
+def row_texts(dir)
+  map((p) -> [path_basename(p), read_file(p)], mokuroku::graph_files(dir))
+end
+
+def import_round_trip(flags)
+  root = import_fixture
+  dir = path_join(root, "graph")
+  out = path_join(root, "tsv")
+  before = row_texts(dir)
+  verbs_run(["export", "--dir", dir, "--out", out])
+  verbs_run(
+    concat_lists(
+      concat_lists(["import", "--dir", dir], flags),
+      map((t) -> path_join(out, t), %w[verbs.tsv edges.tsv contracts.tsv])
+    )
+  )
+  after = row_texts(dir)
+  g = graph_load(dir)
+  rm_rf(root)
+  {before:, after:, graph: g}
+end
+
+test "an export then an import changes no row file, so a field the tables do not carry survives"
+  r = import_round_trip([])
+  assert r[:graph][:refusals] == []
+  assert map((s) -> s[:gloss], r[:graph][:spaces]) == ["kept by import"]
+  assert r[:after] == r[:before]
+end
+
+test "an import with --reset rebuilds the rows from the tables alone"
+  r = import_round_trip(["--reset"])
+  assert map((s) -> s[:gloss], r[:graph][:spaces]) == [nil]
+  assert map((v) -> v[:enabled], r[:graph][:verbs]) == [true, true]
+  assert r[:after] != r[:before]
+end
+
+test "a row field of a type the round trip cannot vary is refused, not skipped"
+  r = unlike("int", 0) rescue "caught"
   assert r == "caught"
 end

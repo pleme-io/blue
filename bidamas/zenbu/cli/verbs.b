@@ -118,11 +118,92 @@ def format_files(paths)
   nil
 end
 
+def carried_fields()
+  {"space" => [:gloss], "verb" => %i[enabled replaced_by]}
+end
+
+def row_key(r)
+  if r[:word] == "space"
+    r[:name]
+  else
+    "#{r[:space]}::#{r[:verb]}"
+  end
+end
+
+def keyed(rows)
+  reduce((acc, r) -> assoc(acc, row_key(r), r), {}, rows)
+end
+
+def prior_rows(dir)
+  mokuroku::graph_assemble(
+    map(
+      (p) -> mokuroku::file_graph(path_basename(p), read_file(p)),
+      mokuroku::graph_files(dir)
+    )
+  )
+end
+
+def carry_row(r, prior)
+  if prior.nil?
+    r
+  else
+    reduce(
+      (acc, f) -> assoc(acc, f, get(prior, f)),
+      r,
+      get(carried_fields, r[:word])
+    )
+  end
+end
+
+def carried(g, prior)
+  spaces = keyed(prior[:spaces])
+  verbs = keyed(prior[:verbs])
+  assoc(
+    assoc(
+      g,
+      :spaces,
+      map((s) -> carry_row(s, get(spaces, row_key(s))), g[:spaces])
+    ),
+    :verbs,
+    map((v) -> carry_row(v, get(verbs, row_key(v))), g[:verbs])
+  )
+end
+
+def write_import(dir, g)
+  mkdir_p(dir)
+  written = map(
+    fn(w)
+      path = path_join(dir, first(w))
+      write_file(path, w[1])
+      path
+    end,
+    graph_writes(g)
+  )
+  format_files(written)
+  write_stdout(
+    unlines(
+      [
+        "imported #{to_s(size(g[:verbs]))} verbs, #{to_s(size(g[:edges]))} edges and #{to_s(size(g[:vocab]))} vocab rows into #{to_s(size(written))} files in #{dir}"
+      ]
+    )
+  )
+  true
+end
+
+def refuse_import(refusals)
+  show_refusals(refusals)
+  write_stderr(
+    unlines(["blue verbs: nothing written: #{to_s(size(refusals))} refusals"])
+  )
+  false
+end
+
 def do_import(args)
   dir = or_else(flag_value(args, "--dir"), graph_dir_default)
+  reset = has_flag(args, "--reset")
   files = positional(args)
   if is_empty(files)
-    raise(:usage, "usage: blue verbs import [--dir DIR] TSV...")
+    raise(:usage, "usage: blue verbs import [--dir DIR] [--reset] TSV...")
   end
   tables = map((p) -> [table_kind(read_file(p)), read_file(p)], files)
   unknown = filter((i) -> first(tables[i]).nil?, range(length(tables)))
@@ -146,34 +227,29 @@ def do_import(args)
       merged_tables(vocab)
     end
     g = graph_from_tsv(single(verbs), single(edges), vocab_text)
-    refusals = import_refusals(g)
-    if not is_empty(refusals)
-      show_refusals(refusals)
-      write_stderr(
-        unlines(
-          ["blue verbs: nothing written: #{to_s(size(refusals))} refusals"]
-        )
-      )
-      false
+    prior = if reset
+      {spaces: [], verbs: [], refusals: []}
     else
-      mkdir_p(dir)
-      written = map(
-        fn(w)
-          path = path_join(dir, first(w))
-          write_file(path, w[1])
-          path
-        end,
-        graph_writes(g)
-      )
-      format_files(written)
-      write_stdout(
-        unlines(
+      prior_rows(dir)
+    end
+    refusals = concat_lists(
+      map(
+        fn(r)
           [
-            "imported #{to_s(size(g[:verbs]))} verbs, #{to_s(size(g[:edges]))} edges and #{to_s(size(g[:vocab]))} vocab rows into #{to_s(size(written))} files in #{dir}"
+            first(r),
+            "#{r[1]}: the rows in #{dir} do not load, so what the tables do not carry cannot be kept; mend them, or pass --reset to drop it"
           ]
-        )
-      )
-      true
+        end,
+        prior[:refusals]
+      ),
+      import_refusals(g)
+    )
+    if not is_empty(refusals)
+      refuse_import(refusals)
+    elsif reset
+      write_import(dir, g)
+    else
+      write_import(dir, carried(g, prior))
     end
   end
 end

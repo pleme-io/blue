@@ -580,7 +580,12 @@ vm_check(
 # The verb graph (bidamas/mokuroku/graph, docs/verbs/H/DESIGN.md): gates G1,
 # G2, G4, G7 and G9 over its rows, held by a hadome baseline of recorded debt,
 # each with a fixture that names its bad row.
-check("verb-graph", "gen/verb-graph.b", {stage: :ci})
+check(
+  "verb-graph",
+  "gen/verb-graph.b",
+  ["bidamas/zenbu/cli/verbs.b"],
+  {stage: :ci}
+)
 check("heni-mutations", "gen/heni-gate.b", {stage: :post_merge})
 
 # The purity ledger (docs/PURE-BLUE.md S0): the hand-written Rust source bytes

@@ -105,7 +105,7 @@ Higher binding power binds tighter.
 
 ## Built-in names
 
-414 names are bound in every program, with no `use`. Arity is what the runtime declares: `2`, `1..3` (one to three), `1+` (one or more). Home is where a name runs: every name runs on the Rust runtime, and `native` marks one hashiru also compiles to x86-64 machine code (its `native_names`, R4 of docs/PURE-BLUE.md). A further 201 bound names cannot head a blue call: tatara-lisp's kebab-case words, and the reserved words described above.
+418 names are bound in every program, with no `use`. Arity is what the runtime declares: `2`, `1..3` (one to three), `1+` (one or more). Home is where a name runs: every name runs on the Rust runtime, and `native` marks one hashiru also compiles to x86-64 machine code (its `native_names`, R4 of docs/PURE-BLUE.md). A further 201 bound names cannot head a blue call: tatara-lisp's kebab-case words, and the reserved words described above.
 
 ### Forms
 
@@ -429,9 +429,13 @@ Higher binding power binds tighter.
 |---|---|---|---|---|
 | `argv` | `argv` | 0 | native | The program's own arguments: what follows the file in blue run file -- a b. |
 | `argv_get` | `argv_get(i[, default])` | 1..2 | native | One argument by index, or default. |
+| `env_pop` | `env_pop` | 0 | — | Drop the innermost env_push layer. |
+| `env_push` | `env_push(pairs)` | 1 | — | Lay [[name, value], …] over the environment for this thread: getenv and env_required read the innermost layer first. Pair it with env_pop; tesuto's with_env scopes both. |
 | `env_required` | `env_required(name)` | 1 | native | An environment variable; raises, naming it, when unset. |
 | `getenv` | `getenv(name[, default])` | 1..2 | native | An environment variable, or default (nil when none is given). |
 | `self_exe` | `self_exe` | 0 | native | The path of the blue running this program, or nil outside the CLI. Spawn it to run blue; a sandbox has no blue on PATH. |
+| `stdin_pop` | `stdin_pop` | 0 | — | Drop the innermost stdin_push layer. |
+| `stdin_push` | `stdin_push(lines)` | 1 | — | Lay the lines over standard input for this thread: read_line_stdin answers them in order, then nil. Pair it with stdin_pop; tesuto's with_stdin scopes both. |
 
 ### Terminal input
 
@@ -658,7 +662,7 @@ Higher binding power binds tighter.
 
 ### Called where written bare
 
-A function that takes no parameters is CALLED where its name is written: `now_ms` is a number, `now_ms()` is the same call in a spelling the check stage refuses in a file (B0023; `blue fmt --write` rewrites it), and `() -> now_ms` is the function itself as a value. A local or a parameter of the same name is its value, never a call. These 19 built-in names therefore run, with their effects, wherever they are written bare:
+A function that takes no parameters is CALLED where its name is written: `now_ms` is a number, `now_ms()` is the same call in a spelling the check stage refuses in a file (B0023; `blue fmt --write` rewrites it), and `() -> now_ms` is the function itself as a value. A local or a parameter of the same name is its value, never a call. These 21 built-in names therefore run, with their effects, wherever they are written bare:
 
 | name | meaning |
 |---|---|
@@ -669,6 +673,7 @@ A function that takes no parameters is CALLED where its name is written: `now_ms
 | `chain_rules` | Every conversion-chain rewrite the check stage, the formatter and the evaluator share, as [id, slug, outer, soundness, cases] rows; a case is [label, kind or nil, lhs, rhs] with lhs and rhs one-parameter lambda forms for eval. okite's laws evaluate both sides. |
 | `context` | What this process inherits and passes to every process it spawns: {clock: :virtual or :real, deadline: the node time or nil}. |
 | `cwd` | The current directory. |
+| `env_pop` | Drop the innermost env_push layer. |
 | `line_break` | The one-character line-break string, "\n" (B0065). `newline` prints one. |
 | `newline` | Print a newline. |
 | `node_time` | Milliseconds on this node's clock. Under blue test the clock is virtual: it starts at 0 and moves only when every process waits, jumping to the next deadline. Under blue run it is the wall clock since the node started. |
@@ -681,6 +686,7 @@ A function that takes no parameters is CALLED where its name is written: `now_ms
 | `remaining` | Milliseconds left before this process's deadline, or nil when it holds none. |
 | `self` | This process's pid. The program itself is 0. |
 | `self_exe` | The path of the blue running this program, or nil outside the CLI. Spawn it to run blue; a sandbox has no blue on PATH. |
+| `stdin_pop` | Drop the innermost stdin_push layer. |
 
 ## Bluefile words
 

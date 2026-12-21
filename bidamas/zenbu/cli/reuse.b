@@ -28,7 +28,7 @@ end
 
 def twin_groups(facts)
   free = filter((f) -> f["home"].nil? and not f["word"], facts)
-  groups = map_entries(blue::group_by(free, (f) -> f["shape"]))
+  groups = map_entries(group_by(free, (f) -> f["shape"]))
   filter((g) -> size(distinct(map((f) -> f["scope"], g[1]))) > 1, groups)
 end
 
@@ -61,7 +61,7 @@ end
 def measures(cs)
   map(
     (e) -> measurement(e[0], size(e[1])),
-    map_entries(blue::group_by(cs, (c) -> c["scope"]))
+    map_entries(group_by(cs, (c) -> c["scope"]))
   )
 end
 

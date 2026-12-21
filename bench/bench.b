@@ -15,7 +15,8 @@ use(
 )
 
 use("hikisuu", [:flag])
-use("kazu", [:max])
+use("jisho")
+use("kazu", %i[abs max])
 use("kuzushi", [:REFUSED_EXIT])
 use("kyohi", [:refusal])
 use("moji", %i[after_first before_first includes lines trim])
@@ -718,13 +719,22 @@ def cost_command(blue, work, flags)
       )
     )
   )
-  old = read_or(BASELINE, "")
+  old = read_or(cost_book.path, "")
   rows = parse(old)
   if member?("--record", flags)
-    record_costs(old, rows, costs, host, flags)
+    record_costs(cost_book, old, rows, costs, host, flags)
   else
-    check_costs(rows, costs, host, size(costs))
+    check_costs(cost_book, rows, costs, host, size(costs))
   end
+end
+
+@doc """
+cost_book: Where the cost ratchet keeps its rows, and the command that measures them.
+
+    cost_book.path #=> "bench/cost.baseline"
+"""
+def cost_book()
+  {path: BASELINE, run: "blue bench/bench.b cost BLUE WORKDIR"}
 end
 
 @doc """
@@ -732,22 +742,22 @@ unhosted_advice: What bench says of a kind the baseline has no row for on this
 host: it is not judged here, and the record that starts judging it, with a
 receipt receipt_refusal takes.
 
-    includes(unhosted_advice("bench-allocs", "linux"), "--receipt \"first-measure: linux bench-allocs\"") #=> true
+    includes(unhosted_advice(cost_book, "bench-allocs", "linux"), "--receipt \"first-measure: linux bench-allocs\"") #=> true
 """
-def unhosted_advice(k, host)
-  "advisory: #{BASELINE} has no #{k} row for #{host}, so #{k} is not judged here; record it: blue bench/bench.b cost BLUE WORKDIR --record --receipt \"first-measure: #{host} #{k}\""
+def unhosted_advice(book, k, host)
+  "advisory: #{book.path} has no #{k} row for #{host}, so #{k} is not judged here; record it: #{book.run} --record --receipt \"first-measure: #{host} #{k}\""
 end
 
-def record_costs(old, rows, costs, host, flags)
+def record_costs(book, old, rows, costs, host, flags)
   receipt = flag(flags, "--receipt")
   up = raises(rows, costs, host)
   refused = receipt_refusal(receipt)
   if not refused.nil?
     write_stdout(unlines(["bench: #{second(refused)}"]))
     false
-  elsif member?("--quick", flags)
+  elsif member?("--quick", flags) or member?("--rows", flags)
     write_stdout(
-      unlines(["bench: --record measures every workload; drop --quick"])
+      unlines(["bench: --record measures every row; drop --quick and --rows"])
     )
     false
   elsif size(up) > 0 and receipt.nil?
@@ -755,35 +765,38 @@ def record_costs(old, rows, costs, host, flags)
       unlines(
         append(
           map(second, up),
-          ["bench: a raised or new row needs a reason: blue bench/bench.b cost BLUE WORKDIR --record --receipt \"<kind>: <why>\""]
+          [
+            "bench: a raised or new row needs a reason: #{book.run} --record --receipt \"<kind>: <why>\""
+          ]
         )
       )
     )
     false
   else
-    write_file(BASELINE, baseline_text(old, receipt, rows, costs, host))
+    write_file(book.path, baseline_text(old, receipt, rows, costs, host))
     write_stdout(
-      unlines(["recorded #{to_s(size(costs))} workload(s) to #{BASELINE}"])
+      unlines(["recorded #{to_s(size(costs))} row(s) to #{book.path}"])
     )
     true
   end
 end
 
-def check_costs(rows, costs, host, n)
+def check_costs(book, rows, costs, host, n)
   j = judged(rows, costs, host)
   bad = j[:refusals]
   write_stdout(
     unlines(
       [
-        "ratchet bench (#{host}): #{to_s(n)} workload(s), #{to_s(size(bad))} grew or new, #{to_s(size(j[:fell]))} fell"
+        "ratchet bench (#{host}): #{to_s(n)} row(s), #{to_s(size(bad))} grew or new, #{to_s(size(j[:fell]))} fell"
       ]
     )
   )
-  map((k) -> write_stdout(unlines([unhosted_advice(k, host)])), j[:unhosted])
+  map(
+    (k) -> write_stdout(unlines([unhosted_advice(book, k, host)])),
+    j[:unhosted]
+  )
   if size(j[:fell]) > 0
-    write_stdout(
-      unlines(["bank it: blue bench/bench.b cost BLUE WORKDIR --record"])
-    )
+    write_stdout(unlines(["bank it: #{book.run} --record"]))
   end
   if size(bad) > 0
     write_stdout(
@@ -791,7 +804,7 @@ def check_costs(rows, costs, host, n)
         append(
           map(second, bad),
           [
-            "fix: make it cheaper, or raise the row: blue bench/bench.b cost BLUE WORKDIR --record --receipt \"<kind>: <why>\" against #{BASELINE}"
+            "fix: make it cheaper, or raise the row: #{book.run} --record --receipt \"<kind>: <why>\" against #{book.path}"
           ]
         )
       )
@@ -1483,6 +1496,396 @@ def lever_command(blue, work, flags)
   end
 end
 
+REALTIME_BASELINE = "bench/realtime.baseline"
+
+@doc """
+realtime_book: Where the cab bench (docs/REALTIME-PACK.md, RT.0) keeps its rows, and the command that measures them.
+
+    realtime_book.path #=> "bench/realtime.baseline"
+"""
+def realtime_book()
+  {
+    path: REALTIME_BASELINE,
+    run: "blue bench/bench.b realtime BLUE CABINE WORKDIR"
+  }
+end
+
+@doc """
+cabine_pin: The cabine commit the cab bench runs: the code the 2026-12-20 upload receipt measured, held fixed so a row moves only when blue does.
+
+    count(cabine_pin) #=> 40
+"""
+def cabine_pin()
+  "385aef2561d600935258d8f7052b00a374df868f"
+end
+
+@doc """
+upload_receipt: The 2026-12-20 receipt of cabine's mesh upload of casa-praia (33,852 triangles): the blue that measured it and what it cost on the walker.
+
+    upload_receipt.steps #=> 305_181_912
+"""
+def upload_receipt()
+  {
+    blue: "/nix/store/lvl6gvzjbk13s3vzaq1zx77j85ldmpzp-blue-with-bidamas/bin/blue",
+    steps: 305_181_912,
+    bytes: 66_535_550_345,
+    permille: 10
+  }
+end
+
+@doc """
+realtime_rows: The cab bench's row set: each a program in bench/realtime (`.cab`, since it reads cabine's words and only resolves inside cabine) run inside the pinned cabine. tessellation reads the casa-praia artifact, expands its shapes and writes the world triangles; normals reads them and builds each GPU mesh (smoothed normals and feature lines); upload is the whole upload the receipt timed, to a scene server that draws nothing.
+
+    map((r) -> r.name, realtime_rows) #=> ["tessellation", "normals", "upload"]
+"""
+def realtime_rows()
+  [
+    {name: "tessellation", input: :tris},
+    {name: "normals", input: :tris},
+    {name: "upload", input: :scene}
+  ]
+end
+
+@doc """
+realtime_switches: The configuration a cab bench run takes as input, each a switch with its default; `auto` leaves blue's own default. memo is off by default, as the receipt ran it.
+
+    map((s) -> s.name, realtime_switches) #=> %i[door memo native fuse fold]
+"""
+def realtime_switches()
+  [
+    {name: :door, default: "auto", env: nil},
+    {name: :memo, default: "off", env: "BLUE_MEMO"},
+    {name: :native, default: "auto", env: "BLUE_NATIVE"},
+    {name: :fuse, default: "auto", env: "BLUE_FUSE"},
+    {name: :fold, default: "auto", env: "BLUE_FOLD"}
+  ]
+end
+
+@doc """
+realtime_config: The configuration the flags name: each switch's `--NAME VALUE`, else its default.
+
+    realtime_config(["--door", "vm"]) #=> {door: "vm", memo: "off", native: "auto", fuse: "auto", fold: "auto"}
+"""
+def realtime_config(flags)
+  reduce(
+    (acc, s) -> assoc(acc, s.name, flag(flags, "--#{s.name}") or s.default),
+    {},
+    realtime_switches
+  )
+end
+
+@doc """
+config_label: A configuration as one word: each switch that is not `auto`, as NAME-VALUE, joined by `+`; `auto` when every switch is.
+
+    config_label(realtime_config([])) #=> "memo-off"
+    config_label(realtime_config(["--memo", "auto"])) #=> "auto"
+    config_label(realtime_config(["--door", "vm", "--native", "on"])) #=> "door-vm+memo-off+native-on"
+"""
+def config_label(c)
+  said = filter((s) -> get(c, s.name) != "auto", realtime_switches)
+  if is_empty(said)
+    "auto"
+  else
+    join(map((s) -> "#{s.name}-#{get(c, s.name)}", said), "+")
+  end
+end
+
+@doc """
+config_env: The environment a configuration sets for the measured run: each switch with a variable and a value other than `auto`.
+
+    config_env(realtime_config([])) #=> ["BLUE_MEMO=off"]
+"""
+def config_env(c)
+  map(
+    (s) -> "#{s.env}=#{get(c, s.name)}",
+    filter(
+      (s) -> not s.env.nil? and get(c, s.name) != "auto",
+      realtime_switches
+    )
+  )
+end
+
+@doc """
+realtime_run: The command that measures one row under a configuration: its environment, the door when one is named, and `--timings`.
+
+    realtime_run("blue", realtime_config(["--door", "vm"]), "/w", "/w/rt-upload.b", ["a"]) #=> ["env", "CABINE_HOME=/w/home", "BLUE_PATH=bidamas", "BLUE_MEMO=off", "blue", "run", "--quiet", "--timings", "--allow", "host", "--door", "vm", "/w/rt-upload.b", "a"]
+"""
+def realtime_run(blue, c, work, file, args)
+  door = if c.door == "auto"
+    []
+  else
+    ["--door", c.door]
+  end
+  append(
+    ["env", "CABINE_HOME=#{path_join(work, "home")}", "BLUE_PATH=bidamas"],
+    config_env(c),
+    [blue, "run", "--quiet", "--timings", "--allow", "host"],
+    door,
+    [file],
+    args
+  )
+end
+
+@doc """
+realtime_chosen: The rows `--rows a,b` names, in the row set's order; every row without the flag, none when it names none.
+
+    map((r) -> r.name, realtime_chosen(["--rows", "upload,normals"])) #=> ["normals", "upload"]
+    realtime_chosen(["--rows", ""]) #=> []
+"""
+def realtime_chosen(flags)
+  named = flag(flags, "--rows")
+  if named.nil?
+    realtime_rows
+  else
+    wanted = split(named, ",")
+    filter((r) -> member?(r.name, wanted), realtime_rows)
+  end
+end
+
+@doc """
+cab_fixture: The cab the rows load: one artifact layer, casa-praia from the pinned cabine, at the receipt's revision and camera.
+
+    cab_fixture("/c")[:layers][0][:source] #=> "/c/models/casa-praia.tlisp"
+"""
+def cab_fixture(cabine)
+  {
+    name: "casa-praia",
+    rev: 90,
+    layers: [
+      {
+        kind: "artifact",
+        name: "casa-praia",
+        source: path_join(cabine, "models/casa-praia.tlisp"),
+        strength: "payloads"
+      }
+    ],
+    opinions: [],
+    camera: {eye: [24.0, 7.0, -16.0], fov: 70.0, target: [9.0, 2.5, 5.0]},
+    history: [],
+    future: []
+  }
+end
+
+def pinned_cabine(repo, work)
+  dir = path_join(work, "cabine")
+  if not path_exists(path_join(dir, "Bluefile"))
+    rm_rf(dir)
+    mkdir_p(dir)
+    tar = path_join(work, "cabine.tar")
+    output_of(
+      ["git", "-C", repo, "archive", "--format=tar", "-o", tar, cabine_pin]
+    )
+    output_of(["tar", "-xf", tar, "-C", dir])
+  end
+  mkdir_p(path_join(work, "home/cabs"))
+  write_file(
+    path_join(work, "home/cabs/casa-praia.json"),
+    json_write(cab_fixture(dir))
+  )
+  map(
+    fn(r)
+      write_program(
+        path_join(dir, "rt-#{r.name}.b"),
+        read_file("bench/realtime/#{r.name}.cab")
+      )
+    end,
+    realtime_rows
+  )
+  dir
+end
+
+@doc """
+realtime_cost: A row's measured run as its costs, keyed by row and configuration, with the tier it ran on: the door the run reports.
+
+    realtime_cost("upload", "memo-off", {"steps" => "7", "allocs" => "3", "bytes" => "9", "total" => "4.5", "door" => "walker"}) #=> {name: "upload memo-off", steps: 7, allocs: 3, bytes: 9, ms: 4.5, row: "upload", config: "memo-off", tier: "walker"}
+"""
+def realtime_cost(row, label, rows)
+  jisho::merge(
+    cost_of("#{row} #{label}", rows),
+    {row:, config: label, tier: rows["door"]}
+  )
+end
+
+def launcher(blue, work)
+  dir = path_join(work, "launch")
+  mkdir_p(dir)
+  write_file(
+    path_join(dir, "Bluefile"),
+    unlines(["package(\"cab-bench-launch\", \"0.1.0\")", "schedulers(2)"])
+  )
+  write_program(
+    path_join(dir, "launch.b"),
+    read_file("bench/realtime/launch.b")
+  )
+  output_of([blue, "lock", dir])
+  dir
+end
+
+def scened(blue, work, command, what)
+  dir = launcher(blue, work)
+  out = path_join(work, "launch.json")
+  rm_rf(out)
+  rm_rf(path_join(work, "sink.port"))
+  run_checked(
+    append(
+      [
+        "env",
+        "-C",
+        dir,
+        blue,
+        "run",
+        "--quiet",
+        "--allow",
+        "host",
+        "launch.b",
+        blue,
+        path_join(cwd, "bench/realtime/sink.b"),
+        path_join(work, "sink.port"),
+        out
+      ],
+      command
+    ),
+    "#{what} (the launcher)"
+  )
+  cap = json_read(read_file(out))
+  if cap["status"] != 0
+    raise(:bench, "#{what}: #{cap["stderr"]}")
+  end
+  {stderr: cap["stderr"]}
+end
+
+def realtime_measure(blue, c, work, dir, r)
+  tris = path_join(work, "tris.json")
+  if r.name == "normals" and not path_exists(tris)
+    run_in(
+      dir,
+      realtime_run(blue, c, work, "rt-tessellation.b", [tris]),
+      "tessellation"
+    )
+  end
+  stderr = if r.input == :scene
+    get(
+      scened(
+        blue,
+        work,
+        in_dir(dir, realtime_run(blue, c, work, "rt-#{r.name}.b", ["{scene}"])),
+        r.name
+      ),
+      :stderr
+    )
+  else
+    stderr_of(
+      run_in(dir, realtime_run(blue, c, work, "rt-#{r.name}.b", [tris]), r.name)
+    )
+  end
+  realtime_cost(r.name, config_label(c), timing_rows(stderr))
+end
+
+@doc """
+in_dir: A command run from `dir`, through `env -C`, keeping the command's own environment.
+
+    in_dir("/c", ["env", "A=1", "blue"]) #=> ["env", "-C", "/c", "A=1", "blue"]
+"""
+def in_dir(dir, command)
+  append(["env", "-C", dir], drop(1, command))
+end
+
+def run_in(dir, command, what)
+  run_checked(in_dir(dir, command), what)
+end
+
+@doc """
+receipt_verdict: The upload row against the 2026-12-20 receipt: its steps and bytes each within the receipt's tolerance, or the misses named.
+
+    receipt_verdict({steps: 305_179_130, bytes: 66_533_787_775}) #=> []
+    receipt_verdict({steps: 236_066_480, bytes: 66_533_787_775}) #=> ["steps 236066480 against the receipt's 305181912, past 10 per mille"]
+"""
+def receipt_verdict(cost)
+  r = upload_receipt
+  filter(
+    (x) -> not x.nil?,
+    map(
+      fn(k)
+        got = get(cost, k)
+        want = get(r, k)
+        if abs(got - want) * 1000 <= want * r.permille
+          nil
+        else
+          "#{k} #{to_s(got)} against the receipt's #{to_s(want)}, past #{to_s(r.permille)} per mille"
+        end
+      end,
+      %i[steps bytes]
+    )
+  )
+end
+
+def realtime_line(c)
+  "| #{c[:row]} | #{c[:config]} | #{c[:tier]} | #{to_s(c[:ms])} | #{to_s(c[:steps])} | #{to_s(c[:allocs])} | #{to_s(c[:bytes])} |"
+end
+
+def realtime_report(costs, out)
+  write_stdout(
+    unlines(
+      append(
+        [
+          "| row | configuration | tier | ms (not gated) | steps | allocations | bytes |",
+          "|---|---|---|---|---|---|---|"
+        ],
+        map(realtime_line, costs)
+      )
+    )
+  )
+  if not out.nil?
+    write_file(out, unlines(map(json_write, costs)))
+  end
+end
+
+def receipt_check(costs)
+  up = retsu::find_first((c) -> c[:row] == "upload", costs)
+  if up.nil?
+    write_stdout(unlines(["bench: --against-receipt needs the upload row"]))
+    false
+  else
+    misses = receipt_verdict(up)
+    write_stdout(
+      unlines(
+        append(
+          [
+            "the upload row against the 2026-12-20 receipt: #{to_s(size(misses))} miss(es)"
+          ],
+          misses
+        )
+      )
+    )
+    is_empty(misses)
+  end
+end
+
+@doc """
+realtime_command: The cab bench: each chosen row under the configuration the flags name, reported with the tier it ran on (`--json FILE` writes one JSON line a row, for DuckDB and the configuration search), then judged against bench/realtime.baseline, recorded with `--record`, or judged against the upload receipt with `--against-receipt`.
+"""
+def realtime_command(blue, repo, work, flags)
+  c = realtime_config(flags)
+  mkdir_p(work)
+  dir = pinned_cabine(repo, work)
+  rm_rf(path_join(work, "tris.json"))
+  costs = map(
+    (r) -> realtime_measure(blue, c, work, dir, r),
+    realtime_chosen(flags)
+  )
+  realtime_report(costs, flag(flags, "--json"))
+  host = host_name
+  old = read_or(REALTIME_BASELINE, "")
+  rows = parse(old)
+  if member?("--against-receipt", flags)
+    receipt_check(costs)
+  elsif member?("--record", flags)
+    record_costs(realtime_book, old, rows, costs, host, flags)
+  else
+    check_costs(realtime_book, rows, costs, host, size(costs))
+  end
+end
+
 def main()
   if argv[0] == "lever"
     if not lever_command(argv[1], argv[2], drop(3, argv))
@@ -1492,6 +1895,10 @@ def main()
     write_stdout(compile_rows(argv[1]))
   elsif argv[0] == "native"
     if not native_command(argv[1], argv[2], drop(3, argv))
+      exit_with(1)
+    end
+  elsif argv[0] == "realtime"
+    if not realtime_command(argv[1], argv[2], argv[3], drop(4, argv))
       exit_with(1)
     end
   elsif argv[0] == "cost"
@@ -1683,6 +2090,7 @@ test "a raised row needs a typed reason, and an untyped one is refused by name"
   assert not receipt_refusal("speed: why").nil?
   assert not receipt_refusal("measurement:").nil?
   assert not record_costs(
+    cost_book,
     "",
     example_rows,
     [example_cost(1100, 500, 9000)],
@@ -1721,7 +2129,7 @@ test "a program with no N is not timed against its Rust twin", {kind: :unit}
 end
 
 test "the receipt bench advises for an unhosted kind is one its own validator takes"
-  advice = unhosted_advice("bench-allocs", "linux")
+  advice = unhosted_advice(cost_book, "bench-allocs", "linux")
   given = before_first(after_first(advice, "--receipt \""), "\"")
   assert given == "first-measure: linux bench-allocs"
   assert receipt_refusal(given).nil?
@@ -1803,4 +2211,43 @@ test "native rows are judged only on the machine that measured them", {
   assert native_machine(rows, "darwin").nil?
   assert cpu_slug("  Apple M1 Max ") == "apple-m1-max"
   assert machine_name("plan9") == "unknown"
+end
+
+test "the cab bench with no rows chosen reports none and holds"
+  assert realtime_chosen(["--rows", ""]) == []
+  assert check_costs(realtime_book, [], [], "darwin", 0)
+end
+
+test "a cab bench row past its ratchet is red and names the row"
+  rows = parse(
+    unlines(
+      [
+        "bench-steps: upload memo-off 1000",
+        "bench-allocs: upload memo-off darwin 500",
+        "bench-bytes: upload memo-off darwin 9000"
+      ]
+    )
+  )
+  held = realtime_cost(
+    "upload",
+    "memo-off",
+    {
+      "steps" => "1000",
+      "allocs" => "500",
+      "bytes" => "9000",
+      "total" => "1.0",
+      "door" => "walker"
+    }
+  )
+  risen = assoc(held, :steps, 1100)
+  assert judged(rows, [held], "darwin")[:refusals] == []
+  bad = judged(rows, [risen], "darwin")[:refusals]
+  assert size(bad) == 1
+  assert includes(second(bad[0]), "upload memo-off")
+end
+
+test "the upload row is held to the receipt in steps and bytes alike"
+  r = upload_receipt
+  assert receipt_verdict({steps: r.steps, bytes: r.bytes}) == []
+  assert size(receipt_verdict({steps: r.steps, bytes: r.bytes * 2})) == 1
 end

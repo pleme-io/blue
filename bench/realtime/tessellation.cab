@@ -1,0 +1,17 @@
+use("cabine/compose", [:render_stage])
+use("cabine/look", [:world_tris])
+use("cabine/store", [:load_cab])
+
+def main()
+  st = render_stage(load_cab("casa-praia"))
+  meshes = map(
+    fn(m)
+      {
+        material: m[:material],
+        tris: map((t) -> t[:pts], world_tris([m], st[:up]))
+      }
+    end,
+    st[:meshes]
+  )
+  write_file(argv[0], json_write(meshes))
+end

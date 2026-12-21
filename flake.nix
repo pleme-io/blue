@@ -1041,6 +1041,8 @@
           # The installed distribution never shadows the file's own project.
           blue-project-first = bl.mkProjectFirstCheck { inherit blue; inherit (repository.${system}) bidamas; };
 
+          blue-dist-glosses = bl.mkGlossCheck { inherit blue; inherit (repository.${system}) bidamas; word = "websocket"; glossed = "eigyou::tsuushin::ws_open"; };
+
           # The distribution the wrapper ships is this binary's revision: the
           # overlay's wrapper must wrap the blue this flake builds.
           distribution-is-the-binarys =

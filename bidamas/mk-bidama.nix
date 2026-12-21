@@ -324,6 +324,19 @@ rec {
       "mkBluePath needs symlinkJoin; pass the full pkgs set";
     symlinkJoin { inherit name; paths = lib.attrValues bidamas; };
 
+  mkCataloguedPath = { blue, bidamas, name ? "blue-path" }:
+    assert lib.assertMsg (bidamas ? mokuroku)
+      "mkCataloguedPath needs the mokuroku bidama, which renders CATALOG.md; pass catalog = false to ship the distribution without it";
+    symlinkJoin {
+      inherit name;
+      paths = lib.attrValues bidamas ++ [
+        (runCommand "${name}-catalog" { } ''
+          mkdir -p $out
+          cp ${mkCatalog { inherit blue bidamas; }} $out/CATALOG.md
+        '')
+      ];
+    };
+
   # `blue`, with the distribution baked in as `BLUE_DIST`.
   #
   # The reason to wrap rather than document an export: an operator who has to
@@ -351,10 +364,10 @@ rec {
       paths = lib.concatMap (b: lib.optional (b ? analysis) b.analysis) (lib.attrValues bidamas);
     };
 
-  mkBlueWithBidamas = { blue, bidamas, name ? "blue-with-bidamas", bin ? "blue", tools ? [ ], analysis ? true, roots ? [ ], launch ? (blue.readsLaunchFile or false) }:
+  mkBlueWithBidamas = { blue, bidamas, name ? "blue-with-bidamas", bin ? "blue", tools ? [ ], analysis ? true, roots ? [ ], launch ? (blue.readsLaunchFile or false), catalog ? (bidamas ? mokuroku) }:
     assert wrapperGiven "mkBlueWithBidamas";
     let
-      distribution = mkBluePath { inherit bidamas; };
+      distribution = if catalog then mkCataloguedPath { inherit blue bidamas; } else mkBluePath { inherit bidamas; };
       dist = lib.optional (bidamas != { }) "${distribution}" ++ map toString roots;
       suffixes =
         [ { name = "BLUE_DIST"; value = lib.concatStringsSep ":" dist; } ]
@@ -419,6 +432,27 @@ rec {
       printf 'def stale()\n  0\nend\n' > stale/retsu/retsu.b
       BLUE_PATH=$PWD/stale MARK=$out ${wrapped}/bin/blue run proj/prog.b
       test "$(cat $out)" = 42
+    '';
+
+  mkGlossCheck = { blue, bidamas, word, glossed, name ? "blue-dist-glosses" }:
+    let
+      wrapped = mkBlueWithBidamas { inherit blue bidamas; };
+      bare = mkBlueWithBidamas { inherit blue bidamas; catalog = false; };
+      hit = lib.escapeShellArg "T5 gloss   ${glossed}:";
+    in
+    runCommand name { } ''
+      export HOME=$TMPDIR
+      mkdir -p away && cd away
+      ${bare}/bin/blue arika word ${lib.escapeShellArg word} > control.log 2>&1 || true
+      if grep -qF ${hit} control.log; then
+        echo "negative control: catalog = false still glossed ${glossed}" >&2; cat control.log >&2; exit 1
+      fi
+      ${wrapped}/bin/blue arika word ${lib.escapeShellArg word} > answer.log 2>&1 || true
+      cat answer.log
+      if grep -q 'glosses blind' answer.log || ! grep -qF ${hit} answer.log; then
+        echo "${name}: the distribution's catalogue does not gloss ${glossed} for ${word}" >&2; exit 1
+      fi
+      cp answer.log $out
     '';
 
   # The catalogue of a distribution: every package, its gloss, and every

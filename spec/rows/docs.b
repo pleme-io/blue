@@ -64,6 +64,81 @@ row(
 )
 
 row(
+  "docs.proof.leaves_meaning_alone",
+  unlines(
+    [
+      "@proof :off, \"a hash wraps on purpose\"",
+      "def mix(h, x)",
+      "  h * 31 + x",
+      "end",
+      "",
+      "mix(1, 2)"
+    ]
+  ),
+  value("33"),
+  covers(
+    join_lines(
+      [
+        "form:@proof :off, \"a hash wraps on purpose\"",
+        "def mix(h, x)",
+        "  h * 31 + x",
+        "end"
+      ]
+    )
+  )
+)
+
+row(
+  "docs.proof.over_the_moduledoc",
+  unlines(
+    [
+      "@proof :strict",
+      "@moduledoc \"\"\"",
+      "m holds one value.",
+      "",
+      "    x #=> 1",
+      "\"\"\"",
+      "",
+      "x = 1",
+      "x"
+    ]
+  ),
+  value("1")
+)
+
+row(
+  "docs.proof.formats_to_itself",
+  unlines(
+    [
+      "@proof :audit",
+      "@doc \"\"\"",
+      "inc adds one to a number.",
+      "",
+      "    inc(1) #=> 2",
+      "\"\"\"",
+      "def inc(n)",
+      "  n + 1",
+      "end"
+    ]
+  ),
+  formats(
+    unlines(
+      [
+        "@proof :audit",
+        "@doc \"\"\"",
+        "inc adds one to a number.",
+        "",
+        "    inc(1) #=> 2",
+        "\"\"\"",
+        "def inc(n)",
+        "  n + 1",
+        "end"
+      ]
+    )
+  )
+)
+
+row(
   "docs.doc.one_formatting",
   unlines(
     [

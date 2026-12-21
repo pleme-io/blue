@@ -1157,6 +1157,17 @@ pub fn bounds_for(entry: &Path) -> Option<blue_lang_runtime::ExecutionBounds> {
 /// not read, so they run on one.
 #[must_use]
 pub fn schedulers_for(entry: &Path) -> Option<usize> {
+    nearest_bluefile(entry)?.project.schedulers
+}
+
+/// The proof posture the project at `entry` declares (`proof(mode)`), read
+/// from the nearest Bluefile above it; `None` when it declares none.
+#[must_use]
+pub fn proof_for(entry: &Path) -> Option<String> {
+    nearest_bluefile(entry)?.project.proof
+}
+
+fn nearest_bluefile(entry: &Path) -> Option<Bluefile> {
     let dir = entry
         .parent()
         .filter(|d| !d.as_os_str().is_empty())
@@ -1165,9 +1176,7 @@ pub fn schedulers_for(entry: &Path) -> Option<usize> {
     dir.ancestors()
         .map(|at| at.join(crate::MANIFEST_FILE))
         .filter(|path| path.is_file())
-        .find_map(|path| crate::read_bluefile(&std::fs::read_to_string(path).ok()?).ok())?
-        .project
-        .schedulers
+        .find_map(|path| crate::read_bluefile(&std::fs::read_to_string(path).ok()?).ok())
 }
 
 fn held_project(entry: &Path) -> Result<Option<Bluefile>, String> {

@@ -53,6 +53,49 @@ pub const MODULEDOC_HEAD: &str = "blue-moduledoc";
 /// The head `@waive` lowers to: `(blue-waive CODE "why" ["until"] FORM)`.
 pub const WAIVE_HEAD: &str = "blue-waive";
 
+/// The head `@proof` lowers to: `(blue-proof :mode ["why"] FORM)`.
+pub const PROOF_HEAD: &str = "blue-proof";
+
+/// One `@proof` attribute: the posture it declares, its reason, and the def
+/// (or, over the `@moduledoc`, the file) it holds.
+pub struct Proof<'a> {
+    pub mode: &'a str,
+    pub why: Option<&'a str>,
+    pub attribute: Span,
+    pub form: &'a Spanned,
+}
+
+/// The `@proof` attribute `form` is, if it is one.
+#[must_use]
+pub fn proof(form: &Spanned) -> Option<Proof<'_>> {
+    let items = form.as_list()?;
+    if items.first()?.as_symbol() != Some(PROOF_HEAD) {
+        return None;
+    }
+    let (mode, why, inner) = match items {
+        [_, mode, inner] => (mode, None, inner),
+        [_, mode, why, inner] => (mode, Some(why), inner),
+        _ => return None,
+    };
+    let SpannedForm::Atom(Atom::Keyword(word)) = &mode.form else {
+        return None;
+    };
+    Some(Proof {
+        mode: word,
+        why: why.and_then(Spanned::as_string),
+        attribute: Span::new(items[0].span.start, why.map_or(mode.span, |w| w.span).end),
+        form: inner,
+    })
+}
+
+/// The form an attribute (`@waive` or `@proof`) holds, if `form` is one.
+#[must_use]
+pub fn attributed(form: &Spanned) -> Option<&Spanned> {
+    waive(form)
+        .map(|w| w.form)
+        .or_else(|| proof(form).map(|p| p.form))
+}
+
 /// One `@waive` attribute: the code it names, its reason, the day it ends,
 /// and the form below it.
 pub struct Waive<'a> {
@@ -90,19 +133,19 @@ pub fn waive(form: &Spanned) -> Option<Waive<'_>> {
 pub fn waivers(form: &Spanned) -> Vec<Waive<'_>> {
     let mut out = Vec::new();
     let mut at = form;
-    while let Some(w) = waive(at) {
-        at = w.form;
-        out.push(w);
+    while let Some(inner) = attributed(at) {
+        out.extend(waive(at));
+        at = inner;
     }
     out
 }
 
-/// A top-level form without its `@waive` attributes.
+/// A top-level form without its `@waive` and `@proof` attributes.
 #[must_use]
 pub fn unwaived(form: &Spanned) -> &Spanned {
     let mut at = form;
-    while let Some(w) = waive(at) {
-        at = w.form;
+    while let Some(inner) = attributed(at) {
+        at = inner;
     }
     at
 }
@@ -133,13 +176,13 @@ pub fn moduledoc_text(form: &Spanned) -> Option<&str> {
 pub fn module_doc(forms: &[Spanned]) -> Option<(&str, Span)> {
     forms
         .iter()
-        .find_map(|f| moduledoc_text(f).map(|t| (t, f.span)))
+        .find_map(|f| moduledoc_text(unwaived(f)).map(|t| (t, f.span)))
 }
 
 /// Is `form` a doc node of either kind?
 #[must_use]
 pub fn is_doc_node(form: &Spanned) -> bool {
-    documented(form).is_some() || moduledoc_text(form).is_some() || waive(form).is_some()
+    documented(form).is_some() || moduledoc_text(form).is_some() || attributed(form).is_some()
 }
 
 /// The forms every undocumented consumer sees: a documented definition is
@@ -148,11 +191,11 @@ pub fn is_doc_node(form: &Spanned) -> bool {
 pub fn strip(forms: Vec<Spanned>) -> Vec<Spanned> {
     forms
         .into_iter()
-        .filter(|f| moduledoc_text(f).is_none())
+        .filter(|f| moduledoc_text(unwaived(f)).is_none())
         .map(|f| {
             let span = f.span;
             let mut f = f;
-            while waive(&f).is_some() {
+            while attributed(&f).is_some() {
                 let SpannedForm::List(mut items) = f.form else {
                     unreachable!("a waiver is a list")
                 };
@@ -198,13 +241,13 @@ pub fn redocument(src: &str, forms: Vec<Spanned>) -> Vec<Spanned> {
     };
     let mut out = Vec::with_capacity(forms.len() + 1);
     for f in documented_forms {
-        if moduledoc_text(f).is_some() {
+        if moduledoc_text(unwaived(f)).is_some() {
             out.push(f.clone());
         }
     }
     let mut wrappers: std::collections::HashMap<Span, &Spanned> = std::collections::HashMap::new();
     for d in documented_forms {
-        if documented(d).is_some() || waive(d).is_some() {
+        if documented(d).is_some() || attributed(d).is_some() {
             wrappers.entry(d.span).or_insert(d);
         }
     }
@@ -220,7 +263,7 @@ pub fn redocument(src: &str, forms: Vec<Spanned>) -> Vec<Spanned> {
 
 fn rewrapped(wrapper: &Spanned, form: Spanned) -> Spanned {
     match wrapper.as_list() {
-        Some(items) if waive(wrapper).is_some() => {
+        Some(items) if attributed(wrapper).is_some() => {
             let (inner, attrs) = items.split_last().expect("a waiver holds its form");
             let mut out = attrs.to_vec();
             out.push(rewrapped(inner, Spanned::new(inner.span, form.form)));
@@ -340,10 +383,11 @@ pub fn doctests(src: &str) -> Result<Vec<Spanned>, ParseError> {
             let Some(name) = defined_name(def) else {
                 continue;
             };
-            let span = form.as_list().map_or(form.span, |items| items[1].span);
+            let node = unwaived(form);
+            let span = node.as_list().map_or(node.span, |items| items[1].span);
             (format!("`{name}`"), text, span)
-        } else if let Some(text) = moduledoc_text(form) {
-            ("the module".to_string(), text, form.span)
+        } else if let Some(text) = moduledoc_text(unwaived(form)) {
+            ("the module".to_string(), text, unwaived(form).span)
         } else {
             continue;
         };

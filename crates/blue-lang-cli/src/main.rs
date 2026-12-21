@@ -93,6 +93,7 @@ mod reference;
 mod registry;
 mod repl;
 mod replay;
+mod rigor;
 mod scaffold;
 mod script;
 mod seam;
@@ -2442,10 +2443,30 @@ fn check(
             }
         }
     }
+    let proof = if outcome.ok() {
+        rigor::verdict(file, &src, &checked)
+    } else {
+        rigor::Verdict::default()
+    };
+    for line in &proof.lines {
+        match format {
+            Format::Json => println!("{}", serde_json::json!({ "proof": line })),
+            Format::Text => println!("{line}"),
+        }
+    }
+    for (def, text) in &proof.refused {
+        match format {
+            Format::Json => println!(
+                "{}",
+                serde_json::json!({ "proof_refused": def, "message": text })
+            ),
+            Format::Text => eprintln!("{text}"),
+        }
+    }
     if let Some(cache) = &cache {
         cache.flush();
     }
-    Ok(exit(outcome.ok() && project.ok()))
+    Ok(exit(outcome.ok() && project.ok() && proof.ok()))
 }
 
 /// Bind `--input name=path` pairs against the program's own `definput`

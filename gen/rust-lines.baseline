@@ -38,4 +38,5 @@
 # receipt: measurement: readers of one text share its documented parse, no copy per reader
 # receipt: measurement: tatara-lisp 0.4.30, a named definition compiles from borrowed parts
 # receipt: capability: the blue binary builds 128 crates where it built 225 (shikumi, figment, egg and clap leave it); config.rs reads blue config, saturation::cheapest makes the e-graph's choice, surface.rs and literal.rs parse argv against gen/surface.b, and the core binds the threshold words as typed absence. main measured 163047 before this change, 1269 past 161778 with no receipt; that rise is banked here too
+# receipt: capability: RG.0 the proof posture's wire: @proof in the reader and formatter, lower_each (a def the IR cannot lower is named, never a refusal of its siblings) and the fact gatherer that hands blue's judge (zenbu/cli/rigor.b) a file's declarations and goals; the decision is blue's
 rust-lines: crates 164332

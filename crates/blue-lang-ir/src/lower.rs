@@ -71,7 +71,17 @@ const REFUSED_WORDS: &[&str] = &[
 ///
 /// The first construct the IR does not model, located in the source.
 pub fn lower(checked: &Checked) -> Result<Vec<Module>, Refusal> {
-    Survey::of(checked)
+    Survey::of(checked, None)
+}
+
+/// Lower every definition the IR models, and name each one it does not with
+/// its refusal: a def the IR cannot lower is the IR's gap, never a refusal of
+/// its siblings. What does not lower stays in its module as a stub that refuses.
+#[must_use]
+pub fn lower_each(checked: &Checked) -> (Vec<Module>, Vec<(String, Refusal)>) {
+    let mut refused = Vec::new();
+    let modules = Survey::of(checked, Some(&mut refused)).unwrap_or_default();
+    (modules, refused)
 }
 
 // ---------------------------------------------------------------------------
@@ -164,7 +174,10 @@ fn params_of(sig: &[Spanned], typed: bool) -> Vec<Param> {
 }
 
 impl<'a> Survey<'a> {
-    fn of(checked: &'a Checked) -> Result<Vec<Module>, Refusal> {
+    fn of(
+        checked: &'a Checked,
+        refused: Option<&mut Vec<(String, Refusal)>>,
+    ) -> Result<Vec<Module>, Refusal> {
         let forms = checked.lowered();
         let mut module_at: BTreeMap<String, usize> = BTreeMap::new();
         let mut module_names: Vec<String> = Vec::new();
@@ -331,13 +344,14 @@ impl<'a> Survey<'a> {
             );
         }
 
-        survey.lower_with(records, unions)
+        survey.lower_with(records, unions, refused)
     }
 
     fn lower_with(
         self,
         records: Vec<Vec<RecordDef>>,
         unions: Vec<Vec<UnionDef>>,
+        mut refused: Option<&mut Vec<(String, Refusal)>>,
     ) -> Result<Vec<Module>, Refusal> {
         // The skeleton carries the type tables while lowering; functions are
         // assembled into it afterwards, so the builder only ever borrows it.
@@ -445,6 +459,9 @@ impl<'a> Survey<'a> {
                         let (mut fun, _) = stub.finish();
                         fun.rest = info.rest;
                         functions[module].push(fun);
+                        if let Some(refused) = refused.as_deref_mut() {
+                            refused.push((name.clone(), refusal));
+                        }
                     }
                 }
             }

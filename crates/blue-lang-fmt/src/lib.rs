@@ -932,6 +932,17 @@ impl<'s> Renderer<'s> {
 
     // ---- statements -----------------------------------------------------
 
+    /// An attribute's line, the comments between it and its form, then the form.
+    fn attribute(&self, head: Doc, attribute: Span, form: &Spanned) -> Doc {
+        let mut doc = head;
+        if self.real(attribute) && self.real(form.span) {
+            for c in self.take(attribute.end, form.span.start) {
+                doc = doc.concat(Doc::hardline()).concat(self.own_line(c));
+            }
+        }
+        doc.concat(Doc::hardline()).concat(self.stmt(form))
+    }
+
     /// Render `s` where the parser reads a STATEMENT: a program's top level
     /// and a block body. The one form that exists only here is the binding.
     ///
@@ -952,13 +963,16 @@ impl<'s> Renderer<'s> {
                     .concat(Doc::text(", "))
                     .concat(atom(&tatara_lisp::Atom::Str(until.to_string())));
             }
-            let mut doc = head;
-            if self.real(w.attribute) && self.real(w.form.span) {
-                for c in self.take(w.attribute.end, w.form.span.start) {
-                    doc = doc.concat(Doc::hardline()).concat(self.own_line(c));
-                }
+            return self.attribute(head, w.attribute, w.form);
+        }
+        if let Some(p) = blue_lang_syntax::doc::proof(s) {
+            let mut doc = Doc::text(format!("@proof :{}", p.mode));
+            if let Some(why) = p.why {
+                doc = doc
+                    .concat(Doc::text(", "))
+                    .concat(atom(&tatara_lisp::Atom::Str(why.to_string())));
             }
-            return doc.concat(Doc::hardline()).concat(self.stmt(w.form));
+            return self.attribute(doc, p.attribute, p.form);
         }
         if let Some((text, def)) = blue_lang_syntax::doc::documented(s) {
             return heredoc("@doc", text)

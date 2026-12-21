@@ -278,7 +278,7 @@ fn classify(tokens: &[Token], i: usize) -> Option<(SemanticTokenType, u32)> {
         // A doc spans lines, and a semantic token is one line long; the
         // editor's grammar paints it.
         TokenKind::Doc { .. } => return None,
-        TokenKind::Waive => T::Keyword,
+        TokenKind::Waive | TokenKind::Proof => T::Keyword,
         TokenKind::Newline | TokenKind::Whitespace | TokenKind::Error(_) | TokenKind::Eof => {
             return None
         }

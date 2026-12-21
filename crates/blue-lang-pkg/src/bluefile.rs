@@ -875,7 +875,7 @@ const WORDS: &[Word] = &[
     Word {
         name: "proof",
         signature: "proof(mode)",
-        doc: "The project's proof posture (Track V, docs/RATTLE.md): `off`, the default, is the posture the language ran before the proof spine existed; `audit` names every proof obligation the IR lifts (blue-lang-ir's goals pass) without holding any run to it; `strict` refuses a program whose goals no proof value fills. A declared fact of this project's build, never a global semantic change.",
+        doc: "The project's proof posture (docs/RATTLE.md, Rigor by default): `off` says nothing; `audit` makes `blue check` and `blue test` list every proof obligation the IR lifts (blue-lang-ir's goals pass) and refuse nothing; `strict` refuses each def that holds a goal no proof value fills, by name, and its siblings still run. A def the IR cannot lower yet is counted as debt, never refused. Each def resolves its posture from the nearest declaration: its own `@proof`, its file's `@proof` (over the `@moduledoc`), this row, then the implicit default (`off` until RG.9, `IMPLICIT` in zenbu/cli/rigor.b). A declaration weaker than the posture around it names why, or its def is refused.",
         min: 1,
         max: 1,
         record: |c, into| {

@@ -527,6 +527,10 @@ pub const NAMES: &[NameDoc] = names! {
     // ── environment ───────────────────────────────────────────────────────
     Environment: "getenv" "getenv(name[, default])" "An environment variable, or default (nil when none is given).";
     Environment: "env_required" "env_required(name)" "An environment variable; raises, naming it, when unset.";
+    Environment: "env_push" "env_push(pairs)" "Lay [[name, value], …] over the environment for this thread: getenv and env_required read the innermost layer first. Pair it with env_pop; tesuto's with_env scopes both.";
+    Environment: "env_pop" "env_pop" "Drop the innermost env_push layer.";
+    Environment: "stdin_push" "stdin_push(lines)" "Lay the lines over standard input for this thread: read_line_stdin answers them in order, then nil. Pair it with stdin_pop; tesuto's with_stdin scopes both.";
+    Environment: "stdin_pop" "stdin_pop" "Drop the innermost stdin_push layer.";
     Environment: "argv" "argv" "The program's own arguments: what follows the file in blue run file -- a b.";
     Environment: "argv_get" "argv_get(i[, default])" "One argument by index, or default.";
     Terminal: "read_line" "read_line" "One line from standard input without its line break, or nil at the end of input. Needs the terminal capability.";

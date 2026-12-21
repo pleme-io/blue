@@ -698,6 +698,9 @@ fn install_fs<H: 'static>(interp: &mut Interpreter<H>) {
         Arity::Exact(0),
         |_args: &[Value], _h: &mut H, span| {
             use std::io::BufRead;
+            if let Some(held) = stdin_overlay_line() {
+                return Ok(held.map_or(Value::Nil, |t| Value::Str(Arc::from(t))));
+            }
             let mut line = String::new();
             let n = std::io::stdin()
                 .lock()
@@ -1210,13 +1213,124 @@ fn program_args() -> Vec<String> {
         .unwrap_or_else(|| std::env::args().skip(1).collect())
 }
 
+thread_local! {
+    static ENV_OVERLAY: std::cell::RefCell<Vec<Vec<(String, String)>>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+    static STDIN_OVERLAY: std::cell::RefCell<Vec<std::collections::VecDeque<String>>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The variable as this thread sees it: the innermost `env_push` layer that
+/// names it, else the process environment.
+fn env_var(name: &str) -> Option<String> {
+    let held = ENV_OVERLAY.with(|o| {
+        o.borrow().iter().rev().find_map(|layer| {
+            layer
+                .iter()
+                .find(|(k, _)| k == name)
+                .map(|(_, v)| v.clone())
+        })
+    });
+    held.or_else(|| std::env::var(name).ok())
+}
+
+/// The next line of the innermost `stdin_push` layer: `Some(None)` when that
+/// layer is spent, `None` when no layer is held and the real stdin answers.
+fn stdin_overlay_line() -> Option<Option<String>> {
+    STDIN_OVERLAY.with(|o| {
+        o.borrow_mut()
+            .last_mut()
+            .map(std::collections::VecDeque::pop_front)
+    })
+}
+
+fn pairs_of(
+    v: &Value,
+    who: &'static str,
+    span: tatara_lisp::Span,
+) -> Result<Vec<(String, String)>, EvalError> {
+    let items = match v {
+        Value::List(xs) => xs.iter().cloned().collect::<Vec<_>>(),
+        Value::Nil => Vec::new(),
+        _ => {
+            return Err(EvalError::native_fn(
+                who,
+                "expects a list of [name, value] pairs",
+                span,
+            ))
+        }
+    };
+    items
+        .iter()
+        .map(|p| match p {
+            Value::List(kv) if kv.len() == 2 => {
+                let k = arg_str(&kv[0], who, span)?.to_string();
+                let v = arg_str(&kv[1], who, span)?.to_string();
+                Ok((k, v))
+            }
+            _ => Err(EvalError::native_fn(
+                who,
+                "each pair is [name, value]",
+                span,
+            )),
+        })
+        .collect()
+}
+
 fn install_env<H: 'static>(interp: &mut Interpreter<H>) {
+    interp.register_fn(
+        "env_push",
+        Arity::Exact(1),
+        |args: &[Value], _h: &mut H, span| {
+            let layer = pairs_of(&args[0], "env_push", span)?;
+            ENV_OVERLAY.with(|o| o.borrow_mut().push(layer));
+            Ok(Value::Nil)
+        },
+    );
+    interp.register_fn(
+        "env_pop",
+        Arity::Exact(0),
+        |_args: &[Value], _h: &mut H, _span| {
+            ENV_OVERLAY.with(|o| o.borrow_mut().pop());
+            Ok(Value::Nil)
+        },
+    );
+    interp.register_fn(
+        "stdin_push",
+        Arity::Exact(1),
+        |args: &[Value], _h: &mut H, span| {
+            let lines = match &args[0] {
+                Value::List(xs) => xs
+                    .iter()
+                    .map(|x| arg_str(x, "stdin_push", span).map(|t| t.to_string()))
+                    .collect::<Result<std::collections::VecDeque<_>, _>>()?,
+                Value::Nil => std::collections::VecDeque::new(),
+                _ => {
+                    return Err(EvalError::native_fn(
+                        "stdin_push",
+                        "expects a list of lines",
+                        span,
+                    ))
+                }
+            };
+            STDIN_OVERLAY.with(|o| o.borrow_mut().push(lines));
+            Ok(Value::Nil)
+        },
+    );
+    interp.register_fn(
+        "stdin_pop",
+        Arity::Exact(0),
+        |_args: &[Value], _h: &mut H, _span| {
+            STDIN_OVERLAY.with(|o| o.borrow_mut().pop());
+            Ok(Value::Nil)
+        },
+    );
     interp.register_fn(
         "getenv",
         Arity::Range(1, 2),
         |args: &[Value], _h: &mut H, span| {
             let name = arg_str(&args[0], "getenv", span)?;
-            match std::env::var(&*name) {
+            match env_var(&name).ok_or(()) {
                 Ok(v) => Ok(Value::Str(Arc::from(v))),
                 Err(_) => Ok(args.get(1).cloned().unwrap_or(Value::Nil)),
             }
@@ -1228,7 +1342,8 @@ fn install_env<H: 'static>(interp: &mut Interpreter<H>) {
         Arity::Exact(1),
         |args: &[Value], _h: &mut H, span| {
             let name = arg_str(&args[0], "env_required", span)?;
-            std::env::var(&*name)
+            env_var(&name)
+                .ok_or(())
                 .map(|v| Value::Str(Arc::from(v)))
                 .map_err(|_| {
                     EvalError::native_fn(
@@ -1918,6 +2033,38 @@ mod tests {
     }
 
     // ---- environment ----------------------------------------------------
+
+    #[test]
+    fn an_env_layer_answers_first_and_its_pop_restores() {
+        assert_eq!(
+            run(
+                r#"(begin (env_push (list (list "BLUE_SYS_LAYER" "held"))) (getenv "BLUE_SYS_LAYER"))"#
+            ),
+            Value::Str(Arc::from("held"))
+        );
+        assert_eq!(
+            run(
+                r#"(begin (env_push (list (list "BLUE_SYS_LAYER2" "a"))) (env_push (list (list "BLUE_SYS_LAYER2" "b"))) (env_pop) (getenv "BLUE_SYS_LAYER2"))"#
+            ),
+            Value::Str(Arc::from("a"))
+        );
+        assert_eq!(
+            run(
+                r#"(begin (env_push (list (list "BLUE_SYS_LAYER3" "x"))) (env_pop) (getenv "BLUE_SYS_LAYER3"))"#
+            ),
+            Value::Nil
+        );
+    }
+
+    #[test]
+    fn a_stdin_layer_answers_its_lines_then_nil() {
+        assert_eq!(
+            run(
+                r#"(begin (stdin_push (list "one" "two")) (list (read_line_stdin) (read_line_stdin) (read_line_stdin)))"#
+            ),
+            run(r#"(list "one" "two" nil)"#)
+        );
+    }
 
     #[test]
     fn getenv_reads_real_environment() {

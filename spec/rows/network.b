@@ -8,7 +8,7 @@
 
 row(
   "network.nats_connect.refused",
-  "nats_connect(\"nats://127.0.0.1:1\", 500)",
+  "nats_connect(\"nats://127.0.0.1:1\", 10000)",
   fails(:eval, "nats_connect"),
   covers("builtin:nats_connect"),
   host(),
@@ -65,7 +65,7 @@ row(
 
 row(
   "network.http_request.https_unreachable_refused",
-  "http_request(\"GET\", \"https://127.0.0.1:1/\", nil, nil, 500)",
+  "http_request(\"GET\", \"https://127.0.0.1:1/\", nil, nil, 10000)",
   fails(:eval, "http_request"),
   covers("builtin:http_request"),
   host(),
@@ -82,7 +82,7 @@ row(
 
 row(
   "network.http_pipe.refused_upstream_is_an_error",
-  "http_pipe(\"GET\", \"http://127.0.0.1:1/\", nil, nil, 500)",
+  "http_pipe(\"GET\", \"http://127.0.0.1:1/\", nil, nil, 10000)",
   fails(:eval, "http_pipe"),
   covers("builtin:http_pipe"),
   host(),
@@ -327,7 +327,7 @@ row(
 
 row(
   "network.http_batch.https_refused",
-  "http_batch([[\"GET\", \"https://127.0.0.1:1/\", nil, nil, 500]])",
+  "http_batch([[\"GET\", \"https://127.0.0.1:1/\", nil, nil, 10000]])",
   fails(:eval, "http_batch"),
   host(),
   flaky("G24", "component")

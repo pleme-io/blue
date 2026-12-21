@@ -63,6 +63,8 @@ L3 and L5 first (small, and they remove the manual stops today); L2 next
 
 `BLUE_LAND_POLL_SECONDS` sets how often a land polls (default 60); the fixture tests run at 1.
 
+A land's regen keeps every pin `Bluefile.lock` holds (`blue lock --keep .`), so it rewrites only what its own change touches. Receipt, 2026-12-21: the docs-only `iphone-plan` land ran `blue lock .`, re-pinned every bidama to its upstream head (396 lines of `Bluefile.lock`), and went red on checks its change never reached. `BLUE_LAND_PINS=float` restores the old regen (`pins_of`, `regen_steps` in `gen/land.b`); any other value is refused. To move pins on purpose, run `blue lock .` in a commit of its own and land that.
+
 ## 6. L4: a test runs only when what it reads changed (plan, 2026-11-30)
 
 Operator, 2026-11-30: *"marry tests to what was actually changed ... automate

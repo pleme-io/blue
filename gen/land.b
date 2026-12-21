@@ -2712,7 +2712,54 @@ def ask_at(dir, args)
   gitto::out_or(dir, args, "")
 end
 
+@doc """
+pins_of: Whether a land's regen keeps the pins Bluefile.lock holds, from
+BLUE_LAND_PINS: unset, empty or keep is :keep, so a land rewrites only what its
+own change touches; float is :float, every source re-pinned to its upstream
+head, as `blue lock .` does by hand. Any other value is refused with that
+value, so a misspelt setting never floats every pin silently.
+
+    pins_of(nil) #=> :keep
+    pins_of("keep") #=> :keep
+    pins_of("float") #=> :float
+    pins_of("flaot") #=> {refused: "flaot"}
+"""
+def pins_of(v)
+  if v.nil? or v == "" or v == "keep"
+    :keep
+  elsif v == "float"
+    :float
+  else
+    {refused: v}
+  end
+end
+
+@doc """
+regen_steps: The blue commands a land's regen runs, from pins_of: the lock
+first, kept or floated, then every generated file.
+
+    regen_steps(:keep) #=> [["lock", "--keep", "."], ["run", "--quiet", "gen/regen.b"]]
+    regen_steps(:float) #=> [["lock", "."], ["run", "--quiet", "gen/regen.b"]]
+"""
+def regen_steps(pins)
+  lock = if pins == :float
+    %w[lock .]
+  else
+    %w[lock --keep .]
+  end
+  [lock, %w[run --quiet gen/regen.b]]
+end
+
 def regen_failure(dir)
+  pins = pins_of(getenv("BLUE_LAND_PINS"))
+  if map?(pins)
+    "BLUE_LAND_PINS is \"#{pins[:refused]}\"; it takes keep or float"
+  else
+    regen_with(dir, regen_steps(pins))
+  end
+end
+
+def regen_with(dir, steps)
   failed = reduce(
     fn(why, args)
       if not why.nil?
@@ -2725,7 +2772,7 @@ def regen_failure(dir)
       end
     end,
     nil,
-    [%w[lock .], %w[run --quiet gen/regen.b]]
+    steps
   )
   if failed.nil? and
       ask_at(dir, %w[status --porcelain --untracked-files=no]) != ""
@@ -6185,4 +6232,24 @@ test "a push the remote never answers ends at its deadline with a typed error na
   assert contains?(stderr_of(r), "deadline: git push")
   assert contains?(stderr_of(r), "BLUE_LAND_PUSH_SECONDS")
   rm_rf(root)
+end
+
+def fake_blue_regen()
+  dir = path_join(temp_dir("pins"), "pins")
+  mkdir_p(path_join(dir, ".githooks"))
+  script(
+    path_join(dir, ".githooks/blue"),
+    unlines(["#!/bin/sh", "echo \"$*\" >> #{dir}/blue.log"])
+  )
+  as_tester(dir, %w[init -q])
+  committed(dir, [%w[note.txt note]], "base")
+  failed = regen_failure(dir)
+  {dir:, failed:, calls: moji::lines(read_file(path_join(dir, "blue.log")))}
+end
+
+test "a land's regen keeps every pin the lock holds, so a docs-only land rewrites no Bluefile.lock line, as the iphone-plan land that refloated every bidama on 2026-12-21 did"
+  got = fake_blue_regen
+  assert got[:failed].nil?
+  assert got[:calls] == ["lock --keep .", "run --quiet gen/regen.b"]
+  rm_rf(got[:dir])
 end

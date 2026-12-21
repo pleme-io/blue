@@ -1,0 +1,13 @@
+use("cabine/mesh", [:gpu_mesh])
+
+def main()
+  meshes = json_read(read_file(argv[0]))
+  counts = map(
+    fn(m)
+      tris = map((p) -> {pts: p}, m["tris"])
+      count(gpu_mesh(tris, m["material"], 46.0)[:vertices])
+    end,
+    meshes
+  )
+  write_stdout(to_s(reduce((a, n) -> a + n, 0, counts)))
+end

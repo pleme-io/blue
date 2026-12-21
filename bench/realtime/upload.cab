@@ -1,0 +1,12 @@
+use("cabine/glass", %i[cam_of upload])
+use("cabine/scene", %i[capture open put_camera])
+use("cabine/store", [:load_cab])
+
+def main()
+  cab = load_cab("casa-praia")
+  s = open(argv[0], 320, 200, "capture")
+  upload(s, cab)
+  put_camera(s, cam_of(cab))
+  capture(s, "/dev/null", 1600, 1000)
+  cabine::scene::close(s)
+end

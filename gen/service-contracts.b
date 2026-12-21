@@ -127,7 +127,11 @@ end
 test "a service with a check row over its program is held"
   m = {
     "services" => {"greeter" => {"program" => "greeter.b"}},
-    "checks" => {"contract-greeter" => {"file" => "gen/fixtures/contract.b"}}
+    "checks" => {
+      "contract-greeter" => {
+        "file" => path_join(getenv("GEN_ROOT", cwd), "gen/fixtures/contract.b")
+      }
+    }
   }
   assert judge(m)["red"] == false
 end

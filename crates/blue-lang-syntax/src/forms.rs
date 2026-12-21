@@ -215,6 +215,11 @@ pub const FORMS: &[Form] = &[
         lowers_to: "(blue-moduledoc \"kazu holds the number verbs.\\n\\n    kazu::clamp(9, 1, 5) #=> 5\")",
         doc: "Documents a whole file, a bidama: its purpose and one whole example. The first form of the file.",
     },
+    Form {
+        example: "@proof :off, \"a hash wraps on purpose\"\ndef mix(h, x)\n  h * 31 + x\nend",
+        lowers_to: "(blue-proof :off \"a hash wraps on purpose\" (define (mix h x) (+ (* h 31) x)))",
+        doc: "Declares the proof posture of the def below it, or over the `@moduledoc` of the whole file: :off, :audit (`blue check` and `blue test` list the def's goals) or :strict (a goal no proof fills refuses the def, by name; its siblings still run). The nearest declaration wins: def, file, the Bluefile's `proof(mode)`, then the implicit default. One weaker than the posture around it says why. Out of def_hash, like `@waive`.",
+    },
 ];
 
 #[cfg(test)]

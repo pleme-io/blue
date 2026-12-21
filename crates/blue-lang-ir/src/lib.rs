@@ -37,7 +37,7 @@ mod print;
 pub mod verify;
 
 pub use goals::{goals, Goal};
-pub use lower::{lower, Refusal};
+pub use lower::{lower, lower_each, Refusal};
 pub use module::{
     Block, Callee, Const, FieldDef, Function, Inst, Module, Param, RecordDef, SeamKind, Terminator,
     UnionArm, UnionDef, ValueId,

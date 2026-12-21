@@ -1116,6 +1116,10 @@ impl Parser {
                 out.push(self.waived()?);
                 continue;
             }
+            if matches!(self.peek(), TokenKind::Proof) {
+                out.push(self.proved(out.is_empty())?);
+                continue;
+            }
             out.push(self.statement()?);
             self.end_of_statement(&[])?;
         }
@@ -1159,6 +1163,7 @@ impl Parser {
                 ))
             }
             TokenKind::Waive => self.waived()?,
+            TokenKind::Proof => self.proved(false)?,
             TokenKind::Doc {
                 module: false,
                 text,
@@ -1166,6 +1171,54 @@ impl Parser {
             _ => {
                 let form = self.statement()?;
                 self.end_of_statement(&[])?;
+                form
+            }
+        };
+        let whole = Span::new(span.start, inner.span.end);
+        items.push(inner);
+        Ok(list_at(whole, items))
+    }
+
+    /// `@proof :mode` or `@proof :mode, "why"` over the definition (or the
+    /// `@moduledoc`, for the whole file) whose proof posture it declares
+    /// ([`crate::doc::PROOF_HEAD`]).
+    fn proved(&mut self, first: bool) -> Result<Spanned, Fail> {
+        let span = self.peek_span();
+        self.bump();
+        let shape = "a proof posture is `@proof :mode`, or `@proof :mode, \"why\"` with the reason it is weaker than the posture around it";
+        let mode = self.expr(0)?;
+        if !matches!(mode.form, SpannedForm::Atom(Atom::Keyword(_))) {
+            return Err(fail(shape, mode.span));
+        }
+        let mut items = vec![sym_at(span, crate::doc::PROOF_HEAD), mode];
+        if self.at(&TokenKind::Comma) {
+            self.bump();
+            let why = self.expr(0)?;
+            if why.as_string().is_none() {
+                return Err(fail(shape, why.span));
+            }
+            items.push(why);
+        }
+        self.end_of_statement(&[])?;
+        self.skip_newlines();
+        let inner = match self.peek().clone() {
+            TokenKind::Waive => self.waived()?,
+            TokenKind::Doc { module, text } => self.documentation(module, text, first)?,
+            TokenKind::Eof | TokenKind::Proof => {
+                return Err(fail(
+                    "`@proof` holds the def or the `@moduledoc` below it, and none follows",
+                    span,
+                ))
+            }
+            _ => {
+                let form = self.statement()?;
+                self.end_of_statement(&[])?;
+                if !crate::doc::is_definition(&form) {
+                    return Err(fail(
+                        "`@proof` holds a definition, or the file's `@moduledoc` for the whole file",
+                        span,
+                    ));
+                }
                 form
             }
         };
@@ -2071,6 +2124,10 @@ impl Parser {
             TokenKind::Str(s) => Ok(atom_at(span, Atom::Str(s))),
             TokenKind::Waive => Err(fail(
                 "`@waive` sits at the top level, above the form it waives, never inside a form",
+                span,
+            )),
+            TokenKind::Proof => Err(fail(
+                "`@proof` sits at the top level, above the def or the `@moduledoc` it holds, never inside a form",
                 span,
             )),
             TokenKind::Doc { module, .. } => Err(fail(

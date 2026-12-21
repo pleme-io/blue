@@ -246,7 +246,7 @@ fn every_door_takes_its_loader_from_the_one_constructor() {
         for (n, line) in lines.iter().enumerate() {
             let embedded = lines[n.saturating_sub(12)..n]
                 .iter()
-                .any(|l| l.contains("program(\""));
+                .any(|l| l.contains("program(\"") || l.contains("include_str!("));
             let without_file = line.contains("load_path(None)") || line.contains("NoLoader");
             if (without_file && !embedded) || line.contains("Server::with_loader") {
                 offenders.push(format!("{}:{}: {}", path.display(), n + 1, line.trim()));

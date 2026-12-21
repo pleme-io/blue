@@ -672,6 +672,16 @@ fn test_file(
     if refuse_skips()? {
         report.refuse_skips();
     }
+    let proof = crate::rigor::verdict(path, &src, &checked);
+    for line in &proof.lines {
+        let _ = writeln!(errors, "{line}");
+    }
+    for (def, error) in proof.refused {
+        report.failures.push(blue_lang_test::Failure::Errored {
+            test: format!("proof {def}"),
+            error,
+        });
+    }
     for failure in &report.failures {
         let _ = writeln!(errors, "{failure}");
     }

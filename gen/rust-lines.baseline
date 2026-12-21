@@ -38,4 +38,5 @@
 # receipt: measurement: readers of one text share its documented parse, no copy per reader
 # receipt: measurement: tatara-lisp 0.4.30, a named definition compiles from borrowed parts
 # receipt: capability: spread feature work across 6df1bf36..c0952283 (the A4 JIT and codegen, V2-V4, env_push and stdin_push, source restore and others, each under 160 lines), measured 163047 against 161778; not the fortify batch, which changes no crate
-rust-lines: crates 163047
+# receipt: capability: RG.0 the proof posture's wire: @proof in the reader and formatter, lower_each (a def the IR cannot lower is named, never a refusal of its siblings) and the fact gatherer that hands blue's judge (zenbu/cli/rigor.b) a file's declarations and goals; the decision is blue's (+360 lines; the tree already stood 1269 over its row on c0952283, unbanked since 6df1bf36, and this row banks both)
+rust-lines: crates 163407

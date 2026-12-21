@@ -79,6 +79,7 @@ fn rust_line(t: &Token) -> String {
         TokenKind::Op(s) => ("op", format!("{s:?}")),
         TokenKind::Doc { module, text } => ("doc", format!("{module} {text:?}")),
         TokenKind::Waive => ("waive", String::new()),
+        TokenKind::Proof => ("proof", String::new()),
         TokenKind::Comment(s) => ("comment", format!("{s:?}")),
         TokenKind::Newline => ("newline", String::new()),
         TokenKind::Whitespace => ("whitespace", String::new()),

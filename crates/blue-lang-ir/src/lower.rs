@@ -72,7 +72,17 @@ const REFUSED_WORDS: &[&str] = &[
 ///
 /// The first construct the IR does not model, located in the source.
 pub fn lower(checked: &Checked) -> Result<Vec<Module>, Refusal> {
-    Survey::of(checked)
+    Survey::of(checked, None)
+}
+
+/// Lower every definition the IR models, and name each one it does not with
+/// its refusal: a def the IR cannot lower is the IR's gap, never a refusal of
+/// its siblings. Top-level statements that do not lower are left out.
+#[must_use]
+pub fn lower_each(checked: &Checked) -> (Vec<Module>, Vec<(String, Refusal)>) {
+    let mut refused = Vec::new();
+    let modules = Survey::of(checked, Some(&mut refused)).unwrap_or_default();
+    (modules, refused)
 }
 
 // ---------------------------------------------------------------------------
@@ -157,7 +167,10 @@ fn params_of(sig: &[Spanned], typed: bool) -> Vec<Param> {
 }
 
 impl<'a> Survey<'a> {
-    fn of(checked: &'a Checked) -> Result<Vec<Module>, Refusal> {
+    fn of(
+        checked: &'a Checked,
+        refused: Option<&mut Vec<(String, Refusal)>>,
+    ) -> Result<Vec<Module>, Refusal> {
         let forms = checked.lowered();
         let mut module_at: BTreeMap<String, usize> = BTreeMap::new();
         let mut module_names: Vec<String> = Vec::new();
@@ -318,13 +331,14 @@ impl<'a> Survey<'a> {
             );
         }
 
-        survey.lower_with(records, unions)
+        survey.lower_with(records, unions, refused)
     }
 
     fn lower_with(
         self,
         records: Vec<Vec<RecordDef>>,
         unions: Vec<Vec<UnionDef>>,
+        mut refused: Option<&mut Vec<(String, Refusal)>>,
     ) -> Result<Vec<Module>, Refusal> {
         // The skeleton carries the type tables while lowering; functions are
         // assembled into it afterwards, so the builder only ever borrows it.
@@ -408,7 +422,14 @@ impl<'a> Survey<'a> {
                     info.ret.clone(),
                     *top,
                 );
-                let value = builder.expr(body)?;
+                let value = match (builder.expr(body), refused.as_deref_mut()) {
+                    (Ok(value), _) => value,
+                    (Err(r), Some(refused)) => {
+                        refused.push((name.clone(), r));
+                        continue;
+                    }
+                    (Err(r), None) => return Err(r),
+                };
                 builder.ret(value);
                 let (fun, nested) = builder.finish();
                 functions[module].push(fun);
@@ -429,9 +450,20 @@ impl<'a> Survey<'a> {
                 0,
             );
             let mut value = builder.const_nil();
+            let mut lowered = true;
             for &top in statements {
                 builder.top = top;
-                value = builder.expr(&self.forms[top])?;
+                match (builder.expr(&self.forms[top]), refused.is_some()) {
+                    (Ok(v), _) => value = v,
+                    (Err(_), true) => {
+                        lowered = false;
+                        break;
+                    }
+                    (Err(r), false) => return Err(r),
+                }
+            }
+            if !lowered {
+                continue;
             }
             builder.ret(value);
             let (fun, nested) = builder.finish();

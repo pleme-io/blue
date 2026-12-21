@@ -30,7 +30,7 @@
       inputs.substrate.follows = "substrate";
     };
     blue-stage0 = {
-      url = "github:pleme-io/blue/850fc48bf9ad18b54739b02ad125c9e5842c9ba2";
+      url = "github:pleme-io/blue/v0.0.308";
       flake = false;
     };
   };

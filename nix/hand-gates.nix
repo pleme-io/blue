@@ -94,6 +94,7 @@
     "bidamas-floor"
     "blue-path-override"
     "blue-project-first"
+    "blue-dist-glosses"
     "check-tiers"
     "core-inputs"
     "checks-on-stage0"

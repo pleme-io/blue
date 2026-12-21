@@ -84,7 +84,7 @@ receipt on main says otherwise.
 
 **First receipts (2026-12-18, one session):** V0, V1, V2 (data + IR
 halves, plus `blue ir --goals`), V3 (verify + the trusted-line ratchet,
-BLUE-SEAM §9), V4 (the `proof(mode)` word), V5, V7 — PARTIAL, each with
+BLUE-SEAM §9), V4 (the `proof(mode)` word, parsed only: nothing read it until RG.0), V5, V7 — PARTIAL, each with
 tests on main. V6's first unit is RECEIPTED: the parity oracle
 (`tests/parity.rs`), the fair-run correspondence in miniature. The full
 `IsCompiledFrom` theorem waits on a real backend to compile from — it is
@@ -110,6 +110,58 @@ restricted`) extended one more step — **proven**; contracts are positions on
 the blueshift (V4), never global semantics. G8's class (the typed contract
 not enforced at its boundary) is this track's boundary row: V2 is where the
 boundary check becomes an obligation.
+
+## Rigor by default (operator, 2026-12-21)
+
+**The law.** Every blue program is held to full rattle rigor **implicitly**.
+A program, file or def that declares a weaker posture is overridden, and so
+no longer implicit: `proof(:off | :audit)` in a Bluefile, `@proof` on a file
+or def, each with a typed reason. Nearest declaration wins: def, then file,
+then project, then the implicit default. Behaviour is configured off, never
+deleted.
+
+```mermaid
+flowchart LR
+  D[def] -->|lowers| G[goals at blue-ir]
+  D -->|blue's gap| U[unlowered: debt, counted, only shrinks]
+  G --> A[auto discharge<br/>fold, intervals, omega, congruence]
+  A -->|proved| OK[✅ proved]
+  A -->|left over| P{proof value or contract?}
+  P -->|fills| OK
+  P -->|no| R[❌ refused, this def only, goal named]
+```
+
+### The audit — what Track V claims against what runs (measured 2026-12-21)
+
+| Rattle mechanism | Blue today | Gap |
+|---|---|---|
+| contracts at the def (`requires`/`ensures`) | keiyaku words build contract values; no def carries one, nothing lifts them | ❌ attach + lift |
+| every partial op is an obligation | `goals.rs` (74 lines): `+ - *` and field reads only | ❌ division, index, nil, key, conversion, raise |
+| the compiler discharges what it can | nothing discharges; claims are strings | ❌ the auto prover |
+| posture is enforced | `proof(mode)` parsed (`bluefile.rs:886`); **no code reads it** | ❌ the wire (RATTLE's V4 "PARTIAL" was the parse only) |
+| the attribute ladder: no UB, `never_panics`, `total`, `unconfined` | none | ❌ |
+| termination measures, invariants | none | ❌ |
+| holes (`?`), goal at a line, JSON report, exit 0/1/2/3 | `blue ir --goals` lists lines | ⚠️ the agent loop |
+| axioms named, listed and printed | none; host words are trusted silently | ❌ the axiom ledger |
+| the IR reaches every program | 12 of 377 files of cabine's corpus lower; `append` blocks 103, `string?` 56, `compare` 25 | ❌ reach |
+| kernel checks the lowering, trusted lines counted | `verify.rs`, BLUE-SEAM §9 | ✅ |
+| CLAIM lists, the soundness ledger | keiyaku `claim_doc`, `wrong_yes` | ⚠️ shapes, no rows |
+| parity oracle (fair run in miniature) | `tests/parity.rs` | ✅ |
+
+### Rulings
+
+| Question | Ruling | Rejected |
+|---|---|---|
+| what "on" means while the IR reaches 3% | a def the IR lowers is judged in full; a def it cannot lower is blue's gap, so it is counted as debt that only shrinks, never a refusal of the program (scoped to the fault) | refusing every program blue cannot yet lower |
+| a goal nobody can discharge | refuses that def by name; its siblings still run | refusing the file or project |
+| when the implicit default flips | after the wire, the auto prover and the goal set land, so the flip costs a measured number of reds; each red repo gets an explicit override with its debt row in the same change | flipping first and fixing the fleet after |
+| linear-by-default types | a seam resource (handle, socket, lock) is consumed exactly once; plain values stay free | linear values everywhere in a dynamic language |
+
+### The rungs — ledger track `rigor`, units RG.*
+
+Each is one ledger unit (theory `roadmap/ledger/ledger.b`): the wire, the
+goal set, the auto prover, contracts at the def, the ladder, the agent
+loop, the axiom ledger, the IR's reach, seam linearity, then the flip.
 
 ## The refusal rows (what we do NOT take)
 

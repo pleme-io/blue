@@ -302,6 +302,12 @@ easy for a human to debug even when AI wrote it; a change that helps one by hurt
 refused. The
 loop (plan, build, test, ancestry, DuckDB analysis, promote) is the `blue-development-cycle` skill.
 
+### Strict by default: every level owes its evidence
+
+Rigor is on by default, from values to delivery ([OBLIGATION-ENGINES.md](docs/OBLIGATION-ENGINES.md)):
+engines pay obligations, one kernel re-checks, today's goals are debt that only shrinks, and a weaker
+posture names its reason. Plan a unit's tests as obligations before its code; keep every paid one green.
+
 ### Speed: blue decides, Rust carries
 
 Blue wins speed by doing less work: measure first (`blue run --timings`); each lever

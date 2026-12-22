@@ -4,7 +4,7 @@ use("hizuke", [:rfc3339_of_ms])
 use("kakehashi/hyouka", %i[build_system store_words])
 use("kazu", [:min])
 use("moji", %i[after_first before_first includes take_chars])
-use("retsu", %i[find_first first reject])
+use("retsu", %i[find_first first reject second])
 use("shisutemu", %i[status_of stderr_of stdout_of])
 use("shuugou", [:difference])
 use("tesuto", [:needs_blue])
@@ -240,12 +240,146 @@ def check_saying(check, system, targets)
 end
 
 @doc """
+scope_of: Which of the flake's checks a pre-merge land builds, from
+BLUE_LAND_SCOPE: `:changed` (unset, empty or `changed`) builds only the checks
+whose derivation differs from origin/main's, since an equal derivation is the
+one main already judged; `:all` (`all`) builds every check. Any other value is
+refused, and land stops on it.
+
+    scope_of(nil) #=> :changed
+    scope_of("changed") #=> :changed
+    scope_of("all") #=> :all
+    scope_of("some") #=> {refused: "some"}
+"""
+def scope_of(v)
+  if v.nil? or v == "" or v == "changed"
+    :changed
+  elsif v == "all"
+    :all
+  else
+    {refused: v}
+  end
+end
+
+@doc """
+drv_paths_words: The one evaluation that maps every check of `flake` on
+`system` to its derivation path, so a revision costs one evaluation, not one
+per check.
+
+    drv_paths_words(".", "x86_64-linux") #=> ["nix", "eval", "--json", ".#checks.x86_64-linux", "--apply", "builtins.mapAttrs (n: c: c.drvPath)"]
+"""
+def drv_paths_words(flake, system)
+  [
+    "nix",
+    "eval",
+    "--json",
+    "#{flake}#checks.#{system}",
+    "--apply",
+    "builtins.mapAttrs (n: c: c.drvPath)"
+  ]
+end
+
+@doc """
+changed_checks: The checks of `now` whose derivation path differs from the one
+`was` holds, in `now`'s order. Both are `[name, drvPath]` pairs, as json_parse
+reads drv_paths_words' answer. A check `was` lacks is new, so it counts as
+changed.
+
+    changed_checks([["a", "1"], ["b", "2"]], [["a", "1"], ["b", "3"], ["c", "4"]]) #=> ["b", "c"]
+"""
+def changed_checks(was, now)
+  map((p) -> first(p), reject((p) -> drv_in(was, first(p)) == second(p), now))
+end
+
+@doc """
+gone_checks: The checks `was` holds and `now` lacks: removed, so a change, with
+nothing left to build.
+
+    gone_checks([["a", "1"], ["b", "2"]], [["a", "1"]]) #=> ["b"]
+"""
+def gone_checks(was, now)
+  map((p) -> first(p), filter((p) -> drv_in(now, first(p)).nil?, was))
+end
+
+@doc """
+drv_in: The derivation path `pairs` holds for check `name`, or nil.
+
+    drv_in([["a", "1"]], "a") #=> "1"
+    drv_in([["a", "1"]], "b") #=> nil
+"""
+def drv_in(pairs, name)
+  hit = find_first((p) -> first(p) == name, pairs)
+  if hit.nil?
+    nil
+  else
+    second(hit)
+  end
+end
+
+@doc """
+main_drv_paths: origin/main's checks on `system` as `[name, drvPath]` pairs,
+evaluated from the commit itself. An evaluation that fails answers nil, and
+then every check counts as changed.
+"""
+def main_drv_paths(system)
+  ref = "git+file://#{cwd}?rev=#{ask(%w[rev-parse origin/main])}"
+  got = exec_capture(*drv_paths_words(ref, system))
+  if status_of(got) == 0
+    json_parse(stdout_of(got)) rescue nil
+  end
+end
+
+@doc """
+scoped_names: The checks a pre-merge land builds on `system` under `scope`:
+every check for `:all`, and for `:changed` those whose derivation differs from
+origin/main's. It says how many it builds, and names the unchanged ones as
+`➖ unchanged`.
+"""
+def scoped_names(scope, system, held)
+  if scope == :all
+    check_names(system, held)
+  else
+    now = listed_or_stop(drv_paths_words(".", system), system, held)
+    was = main_drv_paths(system)
+    if was.nil?
+      say(
+        "origin/main's checks on #{system} did not evaluate, so every check counts as changed"
+      )
+      map((p) -> first(p), now)
+    else
+      changed = changed_checks(was, now)
+      kept = reject((n) -> member?(n, changed), map((p) -> first(p), now))
+      gone = gone_checks(was, now)
+      say(
+        "#{to_s(count(changed))} of #{to_s(count(now))} checks changed since origin/main; #{to_s(count(kept))} unchanged, #{to_s(count(gone))} removed"
+      )
+      if not retsu::is_empty(kept)
+        say("➖ unchanged: #{join(kept, " ")}")
+      end
+      if not retsu::is_empty(gone)
+        say("removed: #{join(gone, " ")}")
+      end
+      changed
+    end
+  end
+end
+
+@doc """
 check_names: The names of the flake's checks on `system`, read as CI reads them.
 A land that cannot list them, or lists none, stops with exit 1 and names
 BLUE_LAND_SYSTEM, since a build of no check judges nothing.
 """
 def check_names(system, held)
-  listed = exec_capture(*check_names_words(system))
+  listed_or_stop(check_names_words(system), system, held)
+end
+
+@doc """
+listed_or_stop: What the evaluation `words` lists of the flake's checks on
+`system`. A land that cannot list them, or lists none, stops with exit 1 and
+names BLUE_LAND_SYSTEM.
+"""
+def listed_or_stop(words, system, held)
+  listed = exec_capture(*words)
   names = if status_of(listed) == 0
     json_parse(stdout_of(listed)) rescue nil
   end
@@ -271,11 +405,21 @@ CI.
 def check_before_push(check, held)
   system = build_system(getenv("BLUE_LAND_SYSTEM"))
   names = if check == :pre_merge
-    check_names(system, held)
+    scoped_names(scope_of(getenv("BLUE_LAND_SCOPE")), system, held)
   else
     []
   end
-  targets = check_targets(check, system, names)
+  if check == :pre_merge and retsu::is_empty(names)
+    say("no check changed since origin/main, so none is built")
+  else
+    build_targets(check_targets(check, system, names), check, system, held)
+  end
+end
+
+@doc """
+build_targets: Build `targets` and stop the land with exit 1 when one is red.
+"""
+def build_targets(targets, check, system, held)
   say(check_saying(check, system, targets))
   words = append(
     %w[build --no-link --keep-going],
@@ -3802,6 +3946,11 @@ def main()
       )
       exit_with(2)
     end
+    scope = scope_of(getenv("BLUE_LAND_SCOPE"))
+    if map?(scope)
+      tell("BLUE_LAND_SCOPE is \"#{scope[:refused]}\"; it takes changed or all")
+      exit_with(2)
+    end
     direct_land(8, take_machine, direct_steps(check, a[:regen]))
   end
   left = requeue_of(argv)
@@ -4876,7 +5025,8 @@ def fake_nix_listing(root, listing, judge)
   [
     "PATH=#{bin}:#{getenv("PATH")}",
     "BLUE_LAND_SYSTEM=test-system",
-    "BLUE_LAND_SINGLE_FLIGHT=off"
+    "BLUE_LAND_SINGLE_FLIGHT=off",
+    "BLUE_LAND_SCOPE=all"
   ]
 end
 
@@ -4923,6 +5073,37 @@ test "a red pre-merge check stops a direct land and main stays where it is; a gr
     root,
     ["--direct"]
   )
+  assert status_of(refused) == 2
+  rm_rf(root)
+end
+
+test "a direct land builds only the checks whose derivation differs from origin/main's: two of five changed, so it builds those two, and any other BLUE_LAND_SCOPE is refused"
+  needs_blue(self_exe)
+  root = landing_fixture
+  work = path_join(root, "work")
+  committed(work, [%w[other.txt other]], "topic")
+  was = "{\"a\":\"/a1\",\"b\":\"/b1\",\"c\":\"/c1\",\"d\":\"/d1\",\"e\":\"/e1\"}"
+  now = "{\"a\":\"/a1\",\"b\":\"/b2\",\"c\":\"/c1\",\"d\":\"/d2\",\"e\":\"/e1\"}"
+  env = reject(
+    (e) -> e == "BLUE_LAND_SCOPE=all",
+    fake_nix_listing(
+      root,
+      "case \"$*\" in *rev=*) echo '#{was}';; *) echo '#{now}';; esac; exit 0",
+      ["exit 0"]
+    )
+  )
+  landed = land_with(env, root, ["--direct"])
+  assert status_of(landed) == 0
+  built = filter(
+    (l) -> starts_with?(l, "build "),
+    moji::lines(read_file(path_join(root, "nix.log")))
+  )
+  assert built ==
+    ["build --no-link --keep-going .#checks.test-system.b .#checks.test-system.d"]
+  said = "#{stdout_of(landed)}#{stderr_of(landed)}"
+  assert contains?(said, "2 of 5 checks changed since origin/main")
+  assert contains?(said, "➖ unchanged: a c e")
+  refused = land_with(append(env, ["BLUE_LAND_SCOPE=some"]), root, ["--direct"])
   assert status_of(refused) == 2
   rm_rf(root)
 end

@@ -67,6 +67,8 @@ A land's regen keeps every pin `Bluefile.lock` holds (`blue lock --keep .`), so 
 
 A land's regen renders each generator `nix/ship-tier.json` checks on the head core (`checks.head`) by its nix build for the land's system (`BLUE_LAND_SYSTEM`), so it commits the bytes that generator's fresh check renders ([OBLIGATION-GRAPH.md](OBLIGATION-GRAPH.md) §5, OG.1). `BLUE_LAND_HEAD_REGEN=off` runs them on the land's own blue, as before; any other value than on or off is refused (`head_regen_of`, `head_regen_env` in `gen/land.b`).
 
+A pre-merge land builds only the checks that changed (`BLUE_LAND_SCOPE=changed`, the default). It evaluates every check's `.drvPath` once at origin/main and once at the candidate, one `nix eval --json` per revision, and builds only the checks whose path differs. An equal path is the derivation main already judged, so the land skips it and lists it as `➖ unchanged`. A new check counts as changed; a removed one is named and has nothing to build. If origin/main does not evaluate, every check counts as changed. `BLUE_LAND_SCOPE=all` builds every check, as before; any other value is refused with exit 2 (`scope_of`, `scoped_names` in `gen/land.b`).
+
 ## 6. L4: a test runs only when what it reads changed (plan, 2026-11-30)
 
 Operator, 2026-11-30: *"marry tests to what was actually changed ... automate

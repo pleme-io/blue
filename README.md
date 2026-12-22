@@ -276,7 +276,7 @@ rendered:
 | | |
 |---|---|
 | Built-in names | 418: 391 functions, 14 special forms, 13 macros |
-| Surface forms | 39, with 13 operators and 26 reserved words |
+| Surface forms | 38, with 13 operators and 26 reserved words |
 | Check rules | 100: 43 fix themselves, 9 suggest a fix |
 | Bluefile words | 35 |
 | Commands | 71 |
@@ -478,7 +478,7 @@ Read it in order as [The blue Book](docs/BOOK.md), or open one page:
 ### Explanation
 
 <details>
-<summary>79 pages on why blue is shaped as it is</summary>
+<summary>80 pages on why blue is shaped as it is</summary>
 
 - [ABSENCE — no undeclared nil](docs/ABSENCE.md): no undeclared nil, and the one error model: absence, refusal and fault, each in its own channel
 - [API-EVOLUTION — the API is a versioned rendering of the one model](docs/API-EVOLUTION.md): the API as a versioned rendering of one model (design)
@@ -523,6 +523,7 @@ Read it in order as [The blue Book](docs/BOOK.md), or open one page:
 - [Model efficiency: one form per idea, measured](docs/MODEL-EFFICIENCY.md): why blue's one canonical form per idea makes it cheap and accurate for language models, how its syntax evolves by measurement, and the editor and library work that follows
 - [Namespaces: a bidama definition stays in its bidama](docs/NAMESPACES.md): a bidama definition stays in its bidama: the rule as built and its gates
 - [naturalize(tree-sitter) — the destination, before the build](docs/NATURALIZE-TREESITTER.md): tree-sitter naturalized: the grammar spec and what is emitted from it
+- [Obligation engines — many provers, one kernel, chosen by blueshift (2026-12-22)](docs/OBLIGATION-ENGINES.md): one obligation shape across blue — a site owes a claim, an engine pays it with evidence, a small kernel re-checks it, trust is counted; the engines are rows, the default is a blueshift position, and the families reach past programs and values to resources, effects, flow, time, supply and delivery
 - [The obligation graph](docs/OBLIGATION-GRAPH.md): the relations between obligations, discovered from evidence and decided as registry rows that extend the check stage (design and first run, 2026-11-14)
 - [OPERATORS — short notation for what blue says most, keyed to the blueshift](docs/OPERATORS.md): short notation for what blue says most, keyed to the blueshift (design)
 - [P2P: a zero-server peer network in blue, and a game platform on it](docs/P2P.md): a zero-server peer network in blue with capability memory regions, fault-scoped tamper evidence, and a game platform on it (design, destination approved 2026-11-09)

@@ -12,6 +12,8 @@ evidence, and the obligations no row names yet. A discovered pattern becomes a
 compiler fact the same way an obligation does: one registry row, configurable
 off, rendered into every surface from that row.
 
+The engines that pay obligations, the default, blueshift's proof axis and the families past programs and values: [OBLIGATION-ENGINES.md](OBLIGATION-ENGINES.md).
+
 The report a discovery run produces is
 [OBLIGATION-DISCOVERY.md](OBLIGATION-DISCOVERY.md), generated and gated fresh.
 

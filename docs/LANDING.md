@@ -65,6 +65,8 @@ L3 and L5 first (small, and they remove the manual stops today); L2 next
 
 A land's regen keeps every pin `Bluefile.lock` holds (`blue lock --keep .`), so it rewrites only what its own change touches. Receipt, 2026-12-21: the docs-only `iphone-plan` land ran `blue lock .`, re-pinned every bidama to its upstream head (396 lines of `Bluefile.lock`), and went red on checks its change never reached. `BLUE_LAND_PINS=float` restores the old regen (`pins_of`, `regen_steps` in `gen/land.b`); any other value is refused. To move pins on purpose, run `blue lock .` in a commit of its own and land that.
 
+A land's regen renders each generator `nix/ship-tier.json` checks on the head core (`checks.head`) by its nix build for the land's system (`BLUE_LAND_SYSTEM`), so it commits the bytes that generator's fresh check renders ([OBLIGATION-GRAPH.md](OBLIGATION-GRAPH.md) §5, OG.1). `BLUE_LAND_HEAD_REGEN=off` runs them on the land's own blue, as before; any other value than on or off is refused (`head_regen_of`, `head_regen_env` in `gen/land.b`).
+
 ## 6. L4: a test runs only when what it reads changed (plan, 2026-11-30)
 
 Operator, 2026-11-30: *"marry tests to what was actually changed ... automate

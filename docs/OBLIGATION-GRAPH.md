@@ -170,6 +170,19 @@ through the sandbox's symlinked inputs keeps its role (`roles_of` reads the
 written path's ancestors before the resolved ones), which the census needs to
 see B0085 and B0092 sites.
 
+The history row is the head core's registry, so the blue that writes it is the
+blue `checks.generated-obligation-debt-fresh` runs (`nix/ship-tier.json`
+`checks.head`). A land's regen passes its system as `BLUE_REGEN_HEAD_SYSTEM`,
+and `gen/regen.b` renders every `checks.head` generator by its nix build,
+`packages.<system>.generated-<name>`: the land commits the row the fresh check
+renders, and the next land is green (OG.1). Before, the land's own (stage0)
+blue wrote a stale row, the next head render appended another, and lands 11
+and 12 of 2026-12-22 left `gen/obligation-debt.tsv` and
+`docs/OBLIGATION-DISCOVERY.md` modified. Any generator listed in `checks.head`
+follows the same rule, `gen/proof-debt` (RG.0f) included.
+`BLUE_LAND_HEAD_REGEN=off` runs them on the land's own blue again; `BLUE_HEAD`
+names a head blue that runs them in place.
+
 Commands:
 
 - `blue obligations list [--json]`: the obligation rows, the kinds, the

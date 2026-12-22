@@ -2750,22 +2750,79 @@ def regen_steps(pins)
   [lock, %w[run --quiet gen/regen.b]]
 end
 
-def regen_failure(dir)
-  pins = pins_of(getenv("BLUE_LAND_PINS"))
-  if map?(pins)
-    "BLUE_LAND_PINS is \"#{pins[:refused]}\"; it takes keep or float"
+@doc """
+head_regen_of: Whether a land's regen renders the generators
+`nix/ship-tier.json` checks on the head core (`checks.head`) through their nix
+build, from BLUE_LAND_HEAD_REGEN: unset, empty or on is :on, so the regen
+commits the bytes `checks.generated-<name>-fresh` renders and the next land's
+fresh check is green; off is :off, every generator on the land's own blue, as
+before. Any other value is refused with that value.
+
+    head_regen_of(nil) #=> :on
+    head_regen_of("on") #=> :on
+    head_regen_of("off") #=> :off
+    head_regen_of("of") #=> {refused: "of"}
+"""
+def head_regen_of(v)
+  if v.nil? or v == "" or v == "on"
+    :on
+  elsif v == "off"
+    :off
   else
-    regen_with(dir, regen_steps(pins))
+    {refused: v}
   end
 end
 
-def regen_with(dir, steps)
+@doc """
+head_regen_env: The environment a land's regen hands gen/regen.b, from
+head_regen_of: BLUE_REGEN_HEAD_SYSTEM naming the system `system_of` gives (the
+land's system, land_system_of) when it is :on and `dir` holds
+nix/ship-tier.json; none otherwise, and `system_of` is never asked.
+
+    head_regen_env("/nonexistent", :on, () -> "x86_64-linux") #=> []
+    head_regen_env(".", :off, () -> "x86_64-linux") #=> []
+"""
+def head_regen_env(dir, head, system_of)
+  if head == :on and path_exists(path_join(dir, "nix/ship-tier.json"))
+    [["BLUE_REGEN_HEAD_SYSTEM", system_of()]]
+  else
+    []
+  end
+end
+
+def regen_failure(dir)
+  pins = pins_of(getenv("BLUE_LAND_PINS"))
+  head = head_regen_of(getenv("BLUE_LAND_HEAD_REGEN"))
+  if map?(pins)
+    "BLUE_LAND_PINS is \"#{pins[:refused]}\"; it takes keep or float"
+  elsif map?(head)
+    "BLUE_LAND_HEAD_REGEN is \"#{head[:refused]}\"; it takes on or off"
+  else
+    regen_with(
+      dir,
+      regen_steps(pins),
+      head_regen_env(
+        dir,
+        head,
+        () -> land_system_of(getenv("BLUE_LAND_SYSTEM"))
+      )
+    )
+  end
+end
+
+def regen_with(dir, steps, env)
+  assigned = map((e) -> "#{first(e)}=#{retsu::last(e)}", env)
   failed = reduce(
     fn(why, args)
       if not why.nil?
         why
       else
-        r = exec_capture("env", "-C", dir, blue_here(dir), *args)
+        r = exec_capture(
+          "env",
+          "-C",
+          dir,
+          *append(append(assigned, [blue_here(dir)]), args)
+        )
         if status_of(r) != 0
           "rebased onto origin/main, but `blue #{join(args, " ")}` failed; fix it and land again: #{stderr_of(r)}"
         end
@@ -6252,4 +6309,49 @@ test "a land's regen keeps every pin the lock holds, so a docs-only land rewrite
   assert got[:failed].nil?
   assert got[:calls] == ["lock --keep .", "run --quiet gen/regen.b"]
   rm_rf(got[:dir])
+end
+
+def head_regen_seen(head)
+  dir = path_join(temp_dir("head-regen"), "head-regen")
+  mkdir_p(path_join(dir, ".githooks"))
+  mkdir_p(path_join(dir, "nix"))
+  script(
+    path_join(dir, ".githooks/blue"),
+    unlines(
+      [
+        "#!/bin/sh",
+        "echo \"${BLUE_REGEN_HEAD_SYSTEM:-own} $*\" >> #{dir}/blue.log"
+      ]
+    )
+  )
+  as_tester(dir, %w[init -q])
+  committed(
+    dir,
+    [
+      %w[note.txt note],
+      [
+        "nix/ship-tier.json",
+        "{\"checks\": {\"head\": [\"generated-obligation-debt-fresh\"]}}"
+      ]
+    ],
+    "base"
+  )
+  failed = regen_with(
+    dir,
+    regen_steps(:keep),
+    head_regen_env(dir, head, () -> "test-system")
+  )
+  calls = moji::lines(read_file(path_join(dir, "blue.log")))
+  rm_rf(dir)
+  {failed:, calls:}
+end
+
+test "a land's regen hands gen/regen.b its system, so the generators checks.head names are rendered by their nix build and the regen commits the history row generated-obligation-debt-fresh renders (OG.1: lands 11 and 12 of 2026-12-22 left gen/obligation-debt.tsv modified); BLUE_LAND_HEAD_REGEN=off runs them on the land's own blue"
+  on = head_regen_seen(:on)
+  assert on[:failed].nil?
+  assert on[:calls] ==
+    ["test-system lock --keep .", "test-system run --quiet gen/regen.b"]
+  off = head_regen_seen(:off)
+  assert off[:calls] == ["own lock --keep .", "own run --quiet gen/regen.b"]
+  assert head_regen_of("of") == {refused: "of"}
 end

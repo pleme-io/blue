@@ -2,7 +2,7 @@ use("eigyou/haibi", [:files])
 use("fairu", [:write_tree])
 use("mokuroku", %i[catalog_of registered_only render_markdown])
 use("retsu", %i[concat_lists first flat_map is_empty last])
-use("shisutemu", %i[blue_exe status_of stdout_of])
+use("shisutemu", %i[blue_exe status_of stderr_of stdout_of])
 use("tesuto")
 
 # regen: rewrite every file blue generates for this repository, in place.
@@ -138,9 +138,69 @@ def tier_heads()
   end
 end
 
+@doc """
+head_system: the system whose nix build renders generator `name`, when its check reads this tree's core (it is in `heads`), no head blue is given and `system` names one; nil otherwise, and generator_blue's blue runs it. gen/land.b passes its land's system as BLUE_REGEN_HEAD_SYSTEM, so a land's regen commits the bytes `checks.generated-<name>-fresh` renders.
+
+    head_system("obligation-debt", ["generated-obligation-debt-fresh"], nil, "x86_64-linux") #=> "x86_64-linux"
+    head_system("obligation-debt", ["generated-obligation-debt-fresh"], "", "x86_64-linux") #=> "x86_64-linux"
+    head_system("obligation-debt", ["generated-obligation-debt-fresh"], "/h/blue", "x86_64-linux") #=> nil
+    head_system("docs", ["generated-obligation-debt-fresh"], nil, "x86_64-linux") #=> nil
+    head_system("obligation-debt", ["generated-obligation-debt-fresh"], nil, "") #=> nil
+    head_system("obligation-debt", ["generated-obligation-debt-fresh"], nil, nil) #=> nil
+"""
+def head_system(name, heads, head, system)
+  if (head.nil? or head == "") and
+      system != nil and
+      system != "" and
+      member?("generated-#{name}-fresh", heads)
+    system
+  end
+end
+
+@doc """
+built_words: the nix command that renders generator `name` for `system` as the flake's `packages.<system>.generated-<name>`, the derivation its fresh check compares against.
+
+    built_words("obligation-debt", "x86_64-linux") #=> ["nix", "build", "--no-link", "--print-out-paths", ".#packages.x86_64-linux.generated-obligation-debt"]
+"""
+def built_words(name, system)
+  [
+    "nix",
+    "build",
+    "--no-link",
+    "--print-out-paths",
+    ".#packages.#{system}.generated-#{name}"
+  ]
+end
+
+def regenerate_built(g, system)
+  cap = exec_capture(*built_words(g[0], system))
+  if status_of(cap) != 0
+    raise(
+      :regen,
+      "#{join(built_words(g[0], system), " ")} failed; #{g[1]} was not rewritten: #{stderr_of(cap)}"
+    )
+  end
+  write_file(g[1], read_file(trim(stdout_of(cap))))
+  g[1]
+end
+
+def regenerate(g)
+  system = head_system(
+    g[0],
+    tier_heads,
+    getenv("BLUE_HEAD"),
+    getenv("BLUE_REGEN_HEAD_SYSTEM")
+  )
+  if system != nil
+    regenerate_built(g, system)
+  else
+    regenerate_here(g)
+  end
+end
+
 # Run one generator with $GEN_OUT set to the output the lock names, so the
 # declaration, not the program's own default, decides where the file goes.
-def regenerate(g)
+def regenerate_here(g)
   status = exec_check(
     "env",
     "GEN_OUT=#{g[1]}",

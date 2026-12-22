@@ -512,6 +512,38 @@ Each wave lists defaults in the order their gain is known. Each default meets
     with the fix. Locks: blue-lang-runtime `tests/def_hash_types.rs` (red
     without the alias: `sx` does not reach `pt`); `checks.native-defs` "a
     record of Ints crosses the seam both ways" (`spread` has an artifact).
+  - ✅ A list of Floats, natively and across the seam (RT.3a of
+    [REALTIME-PACK.md](REALTIME-PACK.md)): `List(Float)` is `{items: :float}`
+    in chuuzou and `Items<f64>` natively, the refcounted list a list of
+    records already was, so `[a, b]` of Floats only, `append`, `count`,
+    `nth`, `first`, and `map`, `filter` and `reduce` with a lambda in place
+    compile, and a `map` whose lambda answers a Float answers one (where it
+    was refused). `[]` where a list of Floats is wanted is that list, empty.
+    It crosses the seam as `L` and each Float's own token (`Lf<bits>|f<bits>`,
+    `L` the empty one), read and written by `kiban_heap::float_in` and
+    `float_out`; the host's `Word::Floats` sends a list only when every
+    element is a Float. A nested list (`List(List(Float))`) is refused by
+    name and runs in the interpreter. `BLUE_NATIVE_FLOAT_LISTS=off` sends no
+    such call. Found by the cab bench and fixed: a tail call to itself after
+    a local binding was refused (`takes 9 arguments, given 3`), since the
+    loop rebound the body's locals as parameters; it rebinds the
+    definition's own (`own`). The cab bench's `face-normals` row (the raw
+    normal of each casa-praia face, cabine's `gpu_mesh` step, through a
+    typed `face_normals`), on rio with `--native on`: 700.7 ms and 6,517,536
+    steps before (base 7d96829f, no artifact: chuuzou refused the type),
+    552.4 ms and 1,234,591 steps after (the artifact answers each 512-face
+    call through a process, since blue on Linux is static), the same answer
+    (101,556); with the switch off, 707.1 ms and 6,517,536 steps. Locks:
+    chuuzou 188 tests ("a list of Floats is a refcounted list of f64: …",
+    "a tail call to itself after a local binding rebinds …");
+    native.rs `a_list_of_floats_crosses_the_seam_as_each_float_s_bits_between_bars`;
+    `checks.native-defs` "a list of Floats crosses the seam both ways …"
+    (`scaled_floats`, `kept_floats`, `float_total`, `halves`, `no_floats`;
+    `scaled_floats_up`'s artifact swapped in answers `[2.0, -1.75]`), "map
+    of a Float lambda answers Rust's f64 bit for bit on 100 drawn Floats"
+    (`native/checks/float_twin.rs`) and "a nested list of Floats is refused
+    by name, builds no artifact and runs on the VM"; `checks.native-corpus`
+    `floats.b`.
 - ✅ Doctests as profiles. The builder runs a program's tests once it has
   built its definitions, and the test run seeds the profile through the
   native tier (`native::Tier::seeding`): it answers no call, times each

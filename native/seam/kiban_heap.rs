@@ -99,7 +99,8 @@ pub fn unheld<T: Clone>(h: &Held<T>) -> T {
     T::clone(h)
 }
 
-/// A refcounted list of records, each the record's own struct.
+/// A refcounted list of records, each the record's own struct, or of
+/// Floats, each an `f64`.
 pub type Items<T> = Rc<Vec<T>>;
 
 /// An empty list of records with room for `n`.
@@ -157,6 +158,20 @@ pub fn items_in<T>(v: &Value, read: fn(&Value) -> T) -> Items<T> {
 #[must_use]
 pub fn items_out<T>(l: &Items<T>, write: fn(&T) -> Value) -> Value {
     Value::Items(l.iter().map(write).collect())
+}
+
+/// One element of a list of Floats read from its seam value, or a fault
+/// when it is not a Float: the reader [`items_in`] takes for `List(Float)`.
+#[must_use]
+pub fn float_in(v: &Value) -> f64 {
+    v.float()
+}
+
+/// One element of a list of Floats as its seam value: the writer
+/// [`items_out`] takes for `List(Float)`.
+#[must_use]
+pub fn float_out(x: &f64) -> Value {
+    Value::Float(*x)
 }
 
 /// A list in a region: where its words start and how many there are.

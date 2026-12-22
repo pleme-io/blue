@@ -144,9 +144,11 @@ let
       (lib.concatMapStrings (l: l + "\n") ([ (tab [ "what" "drv" "base" "other" ]) ] ++ map line facts));
 
   defsCheck = pkgs.runCommand "native-defs" {
-    nativeBuildInputs = [ pkgs.coreutils ];
+    nativeBuildInputs = [ pkgs.coreutils hostRust pkgs.stdenv.cc ];
     DEFS_ROOT = defsRoot;
     DEFS_PROGRAM = src + "/defs/base.b";
+    DEFS_MANIFEST = manifest;
+    DEFS_TWIN = src + "/checks/float_twin.rs";
     BLUE_PATH = project.bluePath;
   } "${blue}/bin/blue test ${src + "/checks/defs.b"} > $out";
 

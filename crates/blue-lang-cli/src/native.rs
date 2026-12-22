@@ -35,6 +35,20 @@ use tatara_lisp_eval::Value;
 
 pub(crate) const ENV: &str = "BLUE_NATIVE";
 
+/// The switch for a list of Floats crossing the seam (RT.3a of
+/// `docs/REALTIME-PACK.md`): `off` sends no call that takes or answers a
+/// `List(Float)`, so the interpreter runs each; unset or anything else sends
+/// them.
+pub(crate) const FLOAT_LISTS_ENV: &str = "BLUE_NATIVE_FLOAT_LISTS";
+
+/// Whether a list of Floats crosses the seam: [`FLOAT_LISTS_ENV`] is not `off`.
+pub(crate) fn float_lists_of(value: Option<&str>) -> bool {
+    !matches!(
+        value.map(|v| v.trim().to_ascii_lowercase()).as_deref(),
+        Some("off" | "0" | "false" | "no")
+    )
+}
+
 /// The name a definition takes in every slice: its own hash.
 fn canonical(hash: &DefHash) -> String {
     format!("%root/d_{}", hash.hex())
@@ -148,6 +162,7 @@ enum Word {
     Record(Arc<Fields>),
     Map,
     Items(Arc<Fields>),
+    Floats,
 }
 
 /// A record whose every field holds an Int, a Bool or a Float (an untyped
@@ -371,8 +386,8 @@ enum Shape {
 
 impl Shape {
     /// The shape `form` declares, or `None` when it names a type the seam
-    /// does not carry.
-    fn of(form: &Spanned, records: &HashMap<String, Arc<Fields>>) -> Option<Self> {
+    /// does not carry; a `List(Float)` it carries only when `floats`.
+    fn of(form: &Spanned, records: &HashMap<String, Arc<Fields>>, floats: bool) -> Option<Self> {
         let items = form.as_list()?;
         if items.first().and_then(Spanned::as_symbol) != Some("define-typed") {
             return Some(Self::Untyped);
@@ -389,6 +404,13 @@ impl Shape {
                     [l, i] if l.as_symbol() == Some("List") && i.as_symbol() == Some("Int") => {
                         Some("List")
                     }
+                    [l, f]
+                        if floats
+                            && l.as_symbol() == Some("List")
+                            && f.as_symbol() == Some("Float") =>
+                    {
+                        Some("List(Float)")
+                    }
                     [m, k, v]
                         if m.as_symbol() == Some("Map")
                             && k.as_symbol() == Some("Str")
@@ -399,6 +421,7 @@ impl Shape {
                     _ => None,
                 })? {
                     "List" => Some(Word::List),
+                    "List(Float)" => Some(Word::Floats),
                     "Map(Str, Int)" => Some(Word::Map),
                     "Int" => Some(Word::Int),
                     "Bool" => Some(Word::Bool),
@@ -449,7 +472,12 @@ impl Shape {
             Self::Typed(ws, r) => ws.iter().chain([r]).all(|w| {
                 !matches!(
                     w,
-                    Word::Str | Word::List | Word::Record(_) | Word::Map | Word::Items(_)
+                    Word::Str
+                        | Word::List
+                        | Word::Record(_)
+                        | Word::Map
+                        | Word::Items(_)
+                        | Word::Floats
                 )
             }),
         }
@@ -498,6 +526,11 @@ impl Shape {
                     .map(|r| f.token(r))
                     .collect::<Option<Vec<String>>>()
                     .map(|ts| format!("L{}", ts.join("|"))),
+                (Value::List(xs), Word::Floats) => xs
+                    .iter()
+                    .map(|x| Kind::Float.token(x))
+                    .collect::<Option<Vec<String>>>()
+                    .map(|ts| format!("L{}", ts.join("|"))),
                 (Value::Str(t), Word::Str) => Some(str_token(t)),
                 _ => None,
             })
@@ -530,6 +563,12 @@ impl Shape {
             (b'L', Word::Items(f)) => rest
                 .split('|')
                 .map(|t| f.of_token(t))
+                .collect::<Option<Vec<Value>>>()
+                .map(|xs| Value::List(Arc::new(xs.into()))),
+            (b'L', Word::Floats) if rest.is_empty() => Some(Value::List(Default::default())),
+            (b'L', Word::Floats) => rest
+                .split('|')
+                .map(|t| Kind::Float.of_token(t))
                 .collect::<Option<Vec<Value>>>()
                 .map(|xs| Value::List(Arc::new(xs.into()))),
             (b'l', Word::List) => list_of(rest),
@@ -666,6 +705,7 @@ impl Tier {
     ) -> Arc<Self> {
         let hashes = blue_lang_mondou::hash_checked(w.program, w.lowered);
         let records = records(w.lowered);
+        let floats = float_lists_of(std::env::var(FLOAT_LISTS_ENV).ok().as_deref());
         let mut by_source = HashMap::new();
         for d in w.definitions.iter() {
             let Some(hashed) = hashes.at(d.top_level) else {
@@ -680,7 +720,7 @@ impl Tier {
             let Some(shape) = w
                 .lowered
                 .get(d.top_level)
-                .and_then(|f| Shape::of(f, &records))
+                .and_then(|f| Shape::of(f, &records, floats))
             else {
                 continue;
             };
@@ -1011,9 +1051,68 @@ mod tests {
     use super::*;
 
     fn shape(src: &str) -> Option<Shape> {
+        shape_with(src, true)
+    }
+
+    fn shape_with(src: &str, floats: bool) -> Option<Shape> {
         let forms = tatara_lisp::read_spanned(src).expect("forms");
         let records = records(&forms);
-        Shape::of(forms.last().expect("a form"), &records)
+        Shape::of(forms.last().expect("a form"), &records, floats)
+    }
+
+    #[test]
+    fn a_list_of_floats_crosses_the_seam_as_each_float_s_bits_between_bars() {
+        let scaled = shape("(define-typed (%root/s (xs (List Float)) (k Float)) (List Float) xs)")
+            .expect("a shape");
+        assert_eq!(
+            scaled,
+            Shape::Typed(vec![Word::Floats, Word::Float], Word::Floats)
+        );
+        assert!(!scaled.in_words() && !scaled.plain());
+        let list = |xs: Vec<Value>| Value::List(std::sync::Arc::new(xs.into()));
+        let bits = |x: f64| x.to_bits().cast_signed();
+        assert_eq!(
+            scaled.tokens(&[
+                list(vec![Value::Float(1.5), Value::Float(-0.0)]),
+                Value::Float(2.0)
+            ]),
+            Some(vec![
+                format!("Lf{}|f{}", bits(1.5), bits(-0.0)),
+                format!("f{}", bits(2.0))
+            ])
+        );
+        assert_eq!(
+            scaled.tokens(&[list(Vec::new()), Value::Float(2.0)]),
+            Some(vec!["L".to_string(), format!("f{}", bits(2.0))])
+        );
+        assert_eq!(
+            scaled.tokens(&[
+                list(vec![Value::Float(1.5), Value::Int(2)]),
+                Value::Float(2.0)
+            ]),
+            None
+        );
+        let back = scaled
+            .from_token(&format!("Lf{}|f{}", bits(0.1), bits(-3.25)))
+            .expect("a list");
+        assert!(matches!(&back, Value::List(l)
+            if l.len() == 2
+                && matches!(l[0], Value::Float(x) if x.to_bits() == 0.1f64.to_bits())
+                && matches!(l[1], Value::Float(x) if x == -3.25)));
+        assert!(matches!(scaled.from_token("L"), Some(Value::List(l)) if l.is_empty()));
+        assert!(scaled.from_token("Li3|f0").is_none());
+        assert!(scaled.from_token("Lfx").is_none());
+        assert!(scaled.from_token("l1,2").is_none());
+        assert_eq!(
+            shape("(define-typed (%root/n (xs (List (List Float)))) Int 0)"),
+            None
+        );
+        assert_eq!(
+            shape_with("(define-typed (%root/s (xs (List Float))) Int 0)", false),
+            None
+        );
+        assert!(float_lists_of(None) && float_lists_of(Some("on")));
+        assert!(!float_lists_of(Some("off")) && !float_lists_of(Some(" OFF ")));
     }
 
     #[test]

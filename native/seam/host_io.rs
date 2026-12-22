@@ -70,7 +70,8 @@ pub fn run<F: FnOnce(&mut Host) -> bool + Send + 'static>(body: F) -> bool {
 /// its Int), `Ri1;s68;l1,2` (a record that holds a string or a list: each field its
 /// own token, `;` between them, since a list's token holds commas),
 /// `Lr1,2|r3,4` (a list of records: each record's token, `|` between them,
-/// since a record's token holds commas and semicolons), or a bare decimal
+/// since a record's token holds commas and semicolons), `Lf<bits>|f<bits>`
+/// (a list of Floats, each its own token), or a bare decimal
 /// Int, as artifacts built before tokens were called.
 pub fn decode(token: &str) -> Option<kiban_heap::Value> {
     let (tag, rest) = (token.as_bytes().first()?, token.get(1..)?);
@@ -120,7 +121,7 @@ pub fn decode(token: &str) -> Option<kiban_heap::Value> {
         b'L' => kiban_heap::Value::Items(
             rest.split('|')
                 .map(|t| match t.as_bytes().first()? {
-                    b'r' | b'R' => decode(t),
+                    b'r' | b'R' | b'f' => decode(t),
                     _ => None,
                 })
                 .collect::<Option<Vec<kiban_heap::Value>>>()?,

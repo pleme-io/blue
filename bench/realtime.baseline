@@ -1,10 +1,14 @@
 # receipt: first-measure: the cab bench, casa-praia on cabine 385aef2, blue kws667 (main c0952283)
+# receipt: capability: RT.3a face-normals, the raw normal of each casa-praia face through a typed List(Float) definition (face_normals), the row the native tier answers; seeded on blue kws667 (main c0952283), darwin, walker
+bench-steps: face-normals memo-off 6517536
 bench-steps: normals memo-off 163513358
 bench-steps: tessellation memo-off 59905353
 bench-steps: upload memo-off 236066405
+bench-allocs: face-normals memo-off darwin 2099862
 bench-allocs: normals memo-off darwin 125742807
-bench-allocs: tessellation memo-off darwin 13746108
-bench-allocs: upload memo-off darwin 142421467
+bench-allocs: tessellation memo-off darwin 13746086
+bench-allocs: upload memo-off darwin 142421005
+bench-bytes: face-normals memo-off darwin 938892046
 bench-bytes: normals memo-off darwin 23991348346
-bench-bytes: tessellation memo-off darwin 5153169749
-bench-bytes: upload memo-off darwin 31496730599
+bench-bytes: tessellation memo-off darwin 5153140311
+bench-bytes: upload memo-off darwin 31493945611

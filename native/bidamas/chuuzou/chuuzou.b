@@ -53,6 +53,10 @@ i64 on the host board `host64`):
   [a, b], append, count,    a list of board words, on the host board only:
   nth, first                refcounted (kiban_heap::List, an Rc<Vec>) by default,
                             or a Span of a region with reclaim(:arena, "f")
+  xs: List(Float), [x, 1.5] kiban_heap::Items<f64> on the host board only: [a, b]
+                            of Floats only, append, count, nth, first, and map,
+                            filter, reduce with a lambda in place, a map whose
+                            lambda answers a Float included; a nested list refused
   append(xs, [a])           a push onto xs: in place when nothing else holds xs
                             (refcount) or xs is its region's newest list (arena)
   a list read more than     moved where it is read once; read more, a take is an
@@ -339,13 +343,21 @@ is that record, by its qualified name; a list of a record is `{items: record}`.
     cz_sig_ty({sym: "Int"}, []) #=> :word
     cz_sig_ty({sym: "point"}, [{name: "%root/point", pred: "%root/point?", fields: ["x"]}]) #=> "%root/point"
     cz_sig_ty(first(tree_read("(List point)")), [{name: "%root/point", pred: "%root/point?", fields: ["x"]}]) #=> {items: "%root/point"}
+    cz_sig_ty(first(tree_read("(List Float)")), []) #=> {items: :float}
 """
 def cz_sig_ty(n, records)
-  held = if list?(n) and count(n) == 2 and node_sym(first(n)) == "List"
+  listed = list?(n) and count(n) == 2 and node_sym(first(n)) == "List"
+  held = if listed
     find(records, (x) -> cz_local(x[:name]) == node_sym(second(n)))
   end
   s = if held != nil
     "Items"
+  elsif listed and node_sym(second(n)) == "Float"
+    "List(Float)"
+  elsif listed and list?(second(n)) and node_sym(first(second(n))) == "List"
+    cz_refuse(
+      "the type `List(List(#{node_sym(second(second(n))) or "…"}))` is a list of lists; a native list holds Ints, Floats or records, so a nested list has no native form yet"
+    )
   elsif list?(n) and
       count(n) == 2 and
       node_sym(first(n)) == "List" and
@@ -373,30 +385,35 @@ def cz_sig_ty(n, records)
     :map
   elsif s == "Items"
     cz_items_of(held[:name])
+  elsif s == "List(Float)"
+    cz_items_of(:float)
   elsif cz_fun_ty?(n)
     cz_fun_of(n, records)
   elsif r != nil
     r[:name]
   else
     cz_refuse(
-      "the type `#{s or to_s(n)}` has no native representation yet; Int is the board word, Bool a bool, Float an f64, Str a refcounted string, Map(Str, Int) a refcounted map, a record its struct, a list of a record a refcounted list of its structs, dyn any record"
+      "the type `#{s or to_s(n)}` has no native representation yet; Int is the board word, Bool a bool, Float an f64, Str a refcounted string, Map(Str, Int) a refcounted map, a record its struct, a list of a record a refcounted list of its structs, a list of Floats a refcounted list of f64, dyn any record"
     )
   end
 end
 
 @doc """
-cz_items_of: The lowered type of a list whose elements are the record `name`.
+cz_items_of: The lowered type of a list whose elements are the record `name`, or
+Floats when `name` is `:float`: a refcounted list of the element's native form.
 
     cz_items_of("%root/p") #=> {items: "%root/p"}
+    cz_items_of(:float) #=> {items: :float}
 """
 def cz_items_of(name)
   {items: name}
 end
 
 @doc """
-cz_items?: Whether the lowered type `ty` is a list of a record.
+cz_items?: Whether the lowered type `ty` is a list of a record or of Floats.
 
     cz_items?({items: "%root/p"}) #=> true
+    cz_items?({items: :float}) #=> true
     cz_items?(:list) #=> false
 """
 def cz_items?(ty)
@@ -493,12 +510,15 @@ ty_code: The code of one type in a function type's name (`cz_fun_name`).
 
     ty_code(:map) #=> "m"
     ty_code({items: "%root/pt"}) #=> "lrpt"
+    ty_code({items: :float}) #=> "lf"
     ty_code({fun: [], ret: :word}) #=> "piq"
 """
 def ty_code(t)
   rec = (r) -> "r#{cz_checked_ident(cz_local(r), "a record")}"
   if string?(t)
     rec(t)
+  elsif cz_items?(t) and t[:items] == :float
+    "lf"
   elsif cz_items?(t)
     "l#{rec(t[:items])}"
   elsif cz_fun?(t)
@@ -1152,7 +1172,7 @@ def cz_rs_ty(ty, word)
   elsif ty == :span
     rs_ty("Span")
   elsif cz_items?(ty)
-    {ident: "Items", generics: [rs_ty(cz_struct_name(ty[:items]))]}
+    {ident: "Items", generics: [cz_rs_ty(ty[:items], word)]}
   elsif cz_fun?(ty)
     rs_ty(cz_fun_name(ty))
   else
@@ -1257,6 +1277,12 @@ def cz_ty_text(t)
     "a Str"
   elsif t == :dyn
     "any record"
+  elsif t == :list
+    "a list of Ints"
+  elsif t == :map
+    "a map of Strs to Ints"
+  elsif cz_items?(t) and t[:items] == :float
+    "a list of Floats"
   elsif cz_items?(t)
     "a list of #{cz_local(t[:items])}"
   elsif cz_fun?(t)
@@ -1466,12 +1492,30 @@ def cz_coerce(e, from, to)
 end
 
 @doc """
-cz_as: `n` lowered and held as type `want` (nil keeps its own).
+cz_as: `n` lowered and held as type `want` (nil keeps its own). An empty `[]` where a
+list of Floats or of records is wanted is that list, empty: `[]` has no
+element to type it by.
 
     cz_as(5, :word, {word: 64}) #=> {kind: "int", value: 5, suffix: "i64"}
+    cz_as(first(tree_read("(list)")), {items: :float}, {word: 64, heap: true})[:func] #=> ["kiban_heap", "items_of"]
 """
 def cz_as(n, want, ctx)
-  cz_coerce(cz_expr(n, ctx), cz_ty(n, ctx), want)
+  if cz_items?(want) and node_head(n) == "list" and count(n) == 1
+    if not ctx[:heap]
+      cz_refuse("a list needs a heap, and this board has none; lists compile for the host board")
+    end
+    rs_call(
+      %w[kiban_heap items_of],
+      [
+        rs_call(
+          %w[kiban_heap items_with],
+          [{kind: "int", value: 0, suffix: "usize"}]
+        )
+      ]
+    )
+  else
+    cz_coerce(cz_expr(n, ctx), cz_ty(n, ctx), want)
+  end
 end
 
 @doc """
@@ -2198,7 +2242,9 @@ def cz_member(v, xs, ctx)
   elsif ctx[:strategy] == :arena
     cz_refuse("member? has a native form on a refcounted list; a region's has none yet")
   elsif cz_items?(cz_ty(xs, ctx))
-    cz_refuse("member? has a native form on a list of Ints; a list of records has none yet")
+    cz_refuse(
+      "member? has a native form on a list of Ints; #{cz_ty_text(cz_ty(xs, ctx))} has none yet"
+    )
   elsif node_sym?(xs) and member?(node_sym(xs), ctx[:sets] or [])
     rs_call(
       %w[kiban_heap set_has],
@@ -2350,17 +2396,24 @@ def cz_pops?(n, p, name, i)
 end
 
 @doc """
-cz_items_op?: Whether the call `h(args…)` is a list word on a list of records: `[a, b]`
-of records, or append, count, nth, first or rest of a list of one.
+cz_items_op?: Whether the call `h(args…)` is a list word on a list of records or of
+Floats: `[a, b]` of records or of Floats only, or append, count, nth, first or
+rest of a list of one.
 
     cz_items_op?("first", [{sym: "ps"}], {types: [["ps", {items: "%root/p"}]]}) #=> true
     cz_items_op?("first", [{sym: "xs"}], {types: [["xs", :list]]}) #=> false
     cz_items_op?("list", [{sym: "p"}], {types: [["p", "%root/p"]]}) #=> true
+    cz_items_op?("list", [{flt: 1.5}, {sym: "x"}], {types: [["x", :float]]}) #=> true
+    cz_items_op?("list", [{flt: 1.5}, 2], {types: []}) #=> false
 """
 def cz_items_op?(h, args, ctx)
   held = (i) -> count(args) > i and cz_items?(cz_ty(args[i], ctx))
   if h == "list"
-    not empty?(args) and string?(cz_ty(first(args), ctx))
+    not empty?(args) and
+      (
+        string?(cz_ty(first(args), ctx)) or
+        every?((a) -> cz_ty(a, ctx) == :float, args)
+      )
   elsif member?(h, %w[append count first rest])
     held(0)
   elsif h == "nth"
@@ -2407,7 +2460,9 @@ def cz_items_op(h, args, ctx)
   elsif ctx[:strategy] == :arena
     cz_refuse("a region holds words; a list of records is refcounted")
   elsif h == "rest"
-    cz_refuse("rest copies the list natively; a list of records has no native rest")
+    cz_refuse(
+      "rest copies the list natively; #{cz_ty_text(ty)} has no native rest"
+    )
   elsif h == "list"
     t = cz_temps("e", map((a) -> cz_as(a, ty[:items], ctx), args))
     rs_seq(
@@ -2610,7 +2665,7 @@ end
 @doc """
 cz_inline_fn?: Whether the call `h(args…)` applies a lambda written in place to each
 element of a list: `map(f, xs)`, `filter(f, xs)` or `reduce(f, init, xs)`,
-`xs` a list of Ints or of records.
+`xs` a list of Ints, of Floats or of records.
 
     cz_inline_fn?("map", tree_read("(lambda (x) (* x 2)) xs"), {types: [["xs", :list]]}) #=> true
     cz_inline_fn?("map", tree_read("f xs"), {types: [["xs", :list]]}) #=> false
@@ -2627,9 +2682,10 @@ def cz_inline_fn?(h, args, ctx)
 end
 
 @doc """
-cz_elem_ty: The type of one element of a list of type `ty`: an Int, or the record.
+cz_elem_ty: The type of one element of a list of type `ty`: an Int, a Float or the record.
 
     cz_elem_ty(:list) #=> :word
+    cz_elem_ty({items: :float}) #=> :float
     cz_elem_ty({items: "%root/p"}) #=> "%root/p"
 """
 def cz_elem_ty(ty)
@@ -2660,11 +2716,12 @@ end
 
 @doc """
 cz_inline_ty: The type `map`, `filter` or `reduce` with a lambda in place answers: the
-list of what the body gives for map, the list itself for filter, the
-accumulator's for reduce.
+list of what the body gives for map (Ints, Floats or records), the list itself
+for filter, the accumulator's for reduce.
 
     cz_inline_ty("filter", tree_read("(lambda (x) (> x 0)) xs"), {types: [["xs", :list]]}) #=> :list
     cz_inline_ty("map", tree_read("(lambda (x) (* x 2)) xs"), {types: [["xs", :list]]}) #=> :list
+    cz_inline_ty("map", tree_read("(lambda (x) (* x 0.5)) xs"), {types: [["xs", :list]]}) #=> {items: :float}
 """
 def cz_inline_ty(h, args, ctx)
   if h == "filter"
@@ -2680,11 +2737,11 @@ def cz_inline_ty(h, args, ctx)
     )
     if body == :word
       :list
-    elsif string?(body)
+    elsif string?(body) or body == :float
       cz_items_of(body)
     else
       cz_refuse(
-        "map's lambda answers #{cz_ty_text(body)}; a native list holds Ints or records"
+        "map's lambda answers #{cz_ty_text(body)}; a native list holds Ints, Floats or records"
       )
     end
   end
@@ -3262,12 +3319,13 @@ end
 
 @doc """
 cz_tail: A form in tail position of a looping function, as statements that always
-leave: `return`, or the parameters rebound and `continue`.
+leave: `return`, or the parameters rebound and `continue`. The parameters are the
+definition's own (`own`), not the locals a body binds before its tail call.
 """
 def cz_tail(n, ctx)
   h = node_head(n)
   if h == ctx[:self]
-    params = ctx[:params]
+    params = ctx[:own] or ctx[:params]
     args = rest(n)
     if count(args) != count(params)
       cz_refuse(
@@ -3351,6 +3409,7 @@ def cz_fn(form, env)
     **env,
     self: name,
     params:,
+    own: params,
     depth:,
     types:,
     ret: ret_ty,
@@ -4371,9 +4430,13 @@ record argument and answer take.
 
     map((f) -> f[:item][:sig][:name], cz_items_seam_fns([{items: "%root/p"}, :word], [{name: "%root/p", pred: "%root/p?", fields: ["x"]}])) #=> ["seam_in_p", "seam_out_p"]
     cz_items_seam_fns([:word], []) #=> []
+    cz_items_seam_fns([{items: :float}], []) #=> []
 """
 def cz_items_seam_fns(types, records)
-  held = distinct(map((t) -> t[:items], filter(cz_items?, types)))
+  held = filter(
+    string?,
+    distinct(map((t) -> t[:items], filter(cz_items?, types)))
+  )
   flat_map(
     held,
     fn(name)
@@ -4429,18 +4492,17 @@ end
 cz_value_arg: One argument of the valued seam, a `kiban_heap::Value`, as the parameter of
 type `ty` takes it: the value's Int, Bool, Float, Str or list, or a record's
 struct built from its fields in declared order, or a list of records each read
-by its `seam_in_` function; any other a fault.
+by its `seam_in_` function, or a list of Floats each read by
+`kiban_heap::float_in`; any other a fault.
 
     cz_value_arg(rs_path("a"), :str, [])[:method] #=> "str"
     cz_value_arg(rs_path("a"), {items: "%root/p"}, [])[:func] #=> ["kiban_heap", "items_in"]
+    second(cz_value_arg(rs_path("a"), {items: :float}, [])[:args])[:segments] #=> ["kiban_heap", "float_in"]
 """
 def cz_value_arg(e, ty, records)
   rec = find(records, (r) -> r[:name] == ty)
   if cz_items?(ty)
-    rs_call(
-      %w[kiban_heap items_in],
-      [e, rs_path("seam_in_#{cz_local(ty[:items])}")]
-    )
+    rs_call(%w[kiban_heap items_in], [e, cz_elem_seam(ty[:items], "in")])
   elsif rec.nil?
     rs_method(e, cz_seam_kind(ty)[:read], [])
   elsif cz_holds_counted?(rec)
@@ -4515,7 +4577,7 @@ end
 @doc """
 cz_value_result: The entry's answer as a `kiban_heap::Value` of its type: a record as
 its fields in declared order, a list of records each written by its `seam_out_`
-function.
+function, a list of Floats each by `kiban_heap::float_out`.
 
     cz_value_result(rs_path("r"), :word, [])[:func] #=> ["Value", "Int"]
     cz_value_result(rs_path("r"), {items: "%root/p"}, [])[:func] #=> ["kiban_heap", "items_out"]
@@ -4525,10 +4587,7 @@ def cz_value_result(e, ty, records)
   if cz_items?(ty)
     rs_call(
       %w[kiban_heap items_out],
-      [
-        {kind: "ref", mutable: false, expr: e},
-        rs_path("seam_out_#{cz_local(ty[:items])}")
-      ]
+      [{kind: "ref", mutable: false, expr: e}, cz_elem_seam(ty[:items], "out")]
     )
   elsif rec.nil?
     rs_call(["Value", cz_seam_kind(ty)[:variant]], [e])
@@ -4602,6 +4661,22 @@ def cz_value_result(e, ty, records)
         ]
       )
     }
+  end
+end
+
+@doc """
+cz_elem_seam: The function that carries one element of a list across the valued seam,
+`way` "in" or "out": a record's own `seam_in_`/`seam_out_` (cz_items_seam_fns),
+a Float's `kiban_heap::float_in`/`float_out`.
+
+    cz_elem_seam("%root/p", "in") #=> {kind: "path", segments: ["seam_in_p"]}
+    cz_elem_seam(:float, "out") #=> {kind: "path", segments: ["kiban_heap", "float_out"]}
+"""
+def cz_elem_seam(elem, way)
+  if elem == :float
+    {kind: "path", segments: ["kiban_heap", "float_#{way}"]}
+  else
+    rs_path("seam_#{way}_#{cz_local(elem)}")
   end
 end
 
@@ -5915,4 +5990,50 @@ test "a lambda that leaves a lambda is a function value of its own, and a functi
   twice = cz_fun_call(first(tree_read("(f (f x))")), fctx)
   assert twice[:kind] == "block"
   assert first(twice[:block][:stmts])[:name] == "a_0"
+end
+
+test "a list of Floats is a refcounted list of f64: built, mapped, filtered, reduced and read natively, empty included; a nested list is refused by name"
+  scaled = "(define-typed (%root/s (xs (List Float)) (k Float)) (List Float) (map (lambda (x) (+ (* x k) 0.25)) xs))"
+  assert cz_def_native(scaled, "%root/s").nil?
+  empty = "(define-typed (%root/e) (List Float) (list))"
+  assert cz_def_native(empty, "%root/e").nil?
+  kept = "(define-typed (%root/k (xs (List Float)) (t Float)) (List Float) (filter (lambda (x) (> x t)) xs))"
+  assert cz_def_native(kept, "%root/k").nil?
+  total = "(define-typed (%root/t (xs (List Float))) Float (reduce (lambda (a x) (+ a x)) 0.0 xs))"
+  assert cz_def_native(total, "%root/t").nil?
+  halved = "(define-typed (%root/h (xs (List Int))) (List Float) (map (lambda (x) (* x 0.5)) xs))"
+  assert cz_def_native(halved, "%root/h").nil?
+  built = "(define-typed (%root/b (x Float)) (List Float) (append (list x 1.5) (list (* x 2.0))))"
+  assert cz_def_native(built, "%root/b").nil?
+  read = "(define-typed (%root/r (xs (List Float))) Float (+ (first xs) (nth 1 xs) (count xs)))"
+  assert cz_def_native(read, "%root/r").nil?
+  mixed = "(define-typed (%root/m (x Float)) (List Float) (list x 2))"
+  assert cz_def_native(mixed, "%root/m") != nil
+  nested = "(define-typed (%root/n (xs (List (List Float)))) Int 0)"
+  assert contains?(cz_def_native(nested, "%root/n"), "a list of lists")
+  rest_of = "(define-typed (%root/q (xs (List Float))) (List Float) (rest xs))"
+  assert contains?(cz_def_native(rest_of, "%root/q"), "a list of Floats")
+  ty = cz_sig_ty(first(tree_read("(List Float)")), [])
+  assert ty == {items: :float}
+  assert cz_rs_ty(ty, 64) == {ident: "Items", generics: [rs_ty("f64")]}
+  assert (cz_rs_ty(ty, 32) rescue :refused) == :refused
+  assert cz_counted?(ty, [])
+  assert cz_ty_text(ty) == "a list of Floats"
+  assert cz_fun_name({fun: [:float], ret: ty}) == "F_f_lf"
+  assert cz_items_seam_fns([ty], []) == []
+  assert cz_value_arg(rs_path("a"), ty, [])[:func] == %w[kiban_heap items_in]
+  assert contains?(to_s(cz_value_result(rs_path("r"), ty, [])), "float_out")
+  ctx = {types: [["xs", ty], ["x", :float]], params: %w[xs x]}
+  assert cz_ty(first(tree_read("(first xs)")), ctx) == :float
+  assert cz_ty(first(tree_read("(list x 1.5)")), ctx) == ty
+  assert cz_ty(first(tree_read("(map (lambda (y) (* y 2.0)) xs)")), ctx) == ty
+end
+
+test "a tail call to itself after a local binding rebinds the definition's own parameters, not its locals"
+  stepped = "(define-typed (%root/f (n Int) (acc Int)) Int (if (equal? n 0) acc (begin (define m (* n 2)) (%root/f (- n 1) (+ acc m)))))"
+  assert cz_def_native(stepped, "%root/f").nil?
+  out = to_s(cz_test_items(stepped))
+  assert contains?(out, "continue")
+  floats = "(define-typed (%root/g (ps (List Float)) (i Int) (out (List Float))) (List Float) (if (>= i (count ps)) out (begin (define d (- (nth (+ i 1) ps) (nth i ps))) (%root/g ps (+ i 2) (append out (list d))))))"
+  assert cz_def_native(floats, "%root/g").nil?
 end

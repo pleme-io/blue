@@ -431,3 +431,31 @@ end
 def tagged_up(s: Str) -> Str
   apply_str(tagger("+"), s)
 end
+
+def scaled_floats(xs: List(Float), k: Float) -> List(Float)
+  map((x) -> x * k + 0.25, xs)
+end
+
+def scaled_floats_up(xs: List(Float), k: Float) -> List(Float)
+  map((x) -> x * k + 1.25, xs)
+end
+
+def no_floats() -> List(Float)
+  []
+end
+
+def kept_floats(xs: List(Float), t: Float) -> List(Float)
+  filter((x) -> x > t, xs)
+end
+
+def float_total(xs: List(Float)) -> Float
+  reduce((a, x) -> a + x, 0.0, xs)
+end
+
+def halves(xs: List(Int)) -> List(Float)
+  map((x) -> x * 0.5, xs)
+end
+
+def nested_count(xss: List(List(Float))) -> Int
+  count(flatten(xss))
+end

@@ -5,7 +5,7 @@ native/v1/<def_hash hex>/def) answers what `blue run` answers, and a run
 with BLUE_NATIVE=on answers a call from the artifact its def_hash names.
 """
 
-use("retsu", [:first])
+use("retsu", %i[first last])
 use("tesuto", [:literal])
 
 record pt(x: Int, y: Int)
@@ -585,4 +585,131 @@ test "a function value calls a lambda held in a local natively", {
     ["ab"],
     swapped(work, "tagged", "tagged_up")
   ) == unlines(["++ab++"])
+end
+
+@doc """
+draws: `n` draws of the Park-Miller generator from `seed`, each in 1 to 2^31 - 2.
+
+    draws(1, 2) #=> [48271, 182_605_794]
+"""
+def draws(seed, n)
+  reduce(
+    fn(acc, _)
+      x = if acc == []
+        seed
+      else
+        last(acc)
+      end
+      append(acc, [x * 48271 % 2_147_483_647])
+    end,
+    [],
+    range(n)
+  )
+end
+
+@doc """
+float_bits_drawn: `n` normal Floats as their IEEE-754 bits, from `seed`: a drawn sign, an exponent
+from 2^-10 to 2^9 and 52 drawn mantissa bits.
+
+    count(float_bits_drawn(7, 3)) #=> 3
+"""
+def float_bits_drawn(seed, n)
+  ds = draws(seed, 4 * n)
+  two52 = 4_503_599_627_370_496
+  two26 = 67_108_864
+  map(
+    fn(i)
+      d = (j) -> ds[4 * i + j]
+      bits = (1013 + d(0) % 20) * two52 + d(1) % two26 * two26 + d(2) % two26
+      if d(3) % 2 == 0
+        bits
+      else
+        bits + -9_223_372_036_854_775_807 - 1
+      end
+    end,
+    range(n)
+  )
+end
+
+test "a list of Floats crosses the seam both ways and a Float lambda maps it natively", {
+  kind: :integration
+}
+  work = temp_dir("native-floats")
+  calls = [
+    ["scaled_floats", [[0.5, -2.0, 3.75], 1.5]],
+    ["scaled_floats", [[], 1.5]],
+    ["no_floats", []],
+    ["kept_floats", [[0.5, 3.0, -1.0, 2.5], 1.0]],
+    ["kept_floats", [[], 0.0]],
+    ["float_total", [[0.5, 0.25, -1.5]]],
+    ["float_total", [[]]],
+    ["halves", [[1, 3, -7]]]
+  ]
+  assert disagreeing(work, calls) == []
+  assert native("no_floats", []) == unlines(["L"])
+  assert interpreted(work, "no_floats", [], off) == unlines(["[]"])
+  assert interpreted(work, "scaled_floats", [[0.5, -2.0], 1.5], off) ==
+    unlines(["[1.0, -2.75]"])
+  assert interpreted(
+    work,
+    "scaled_floats",
+    [[0.5, -2.0], 1.5],
+    swapped(work, "scaled_floats", "scaled_floats_up")
+  ) == unlines(["[2.0, -1.75]"])
+end
+
+test "map of a Float lambda answers Rust's f64 bit for bit on 100 drawn Floats", {
+  kind: :integration
+}
+  work = temp_dir("native-floats-twin")
+  twin = path_join(work, "twin")
+  built = exec_capture("rustc", "-O", "-o", twin, env_required("DEFS_TWIN"))
+  assert second(first(built)) == 0
+  xs = float_bits_drawn(20_261_222, 100)
+  k = 4_609_434_218_613_702_656
+  token = "L#{join(map((b) -> "f#{to_s(b)}", xs), "|")}"
+  got = printed(
+    exec_capture(
+      artifact(env_required("DEFS_ROOT"), "scaled_floats"),
+      token,
+      "f#{to_s(k)}"
+    )
+  )
+  want = printed(exec_capture(twin, to_s(k), *map(to_s, xs)))
+  assert count(xs) == 100
+  assert want != nil
+  assert got == want
+end
+
+test "a nested list of Floats is refused by name, builds no artifact and runs on the VM", {
+  kind: :integration
+}
+  work = temp_dir("native-floats-nested")
+  rows = map(
+    json_read,
+    filter(
+      (l) -> l != "",
+      split(read_file(env_required("DEFS_MANIFEST")), line_break)
+    )
+  )
+  row = find(
+    rows,
+    (r) -> r["program"] == "base" and r["key"] == "%root/nested_count"
+  )
+  assert row["native"] == false
+  assert contains?(row["refused"], "a list of lists")
+  assert not path_exists(artifact(env_required("DEFS_ROOT"), "nested_count"))
+  calls = [["nested_count", [[[1.0], [2.0, 3.0]]]], ["nested_count", [[]]]]
+  assert disagreeing(work, calls) == []
+  file = driver(work, "nested_count", [[[1.0], [2.0, 3.0]]])
+  r = exec_with_env(
+    [%w[BLUE_DOOR vm], %w[BLUE_NATIVE off]],
+    self_exe,
+    "run",
+    "--quiet",
+    "--timings",
+    file
+  )
+  assert printed(r) == unlines(["3"])
+  assert contains?(second(third(r)), "door     vm")
 end

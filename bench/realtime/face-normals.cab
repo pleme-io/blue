@@ -1,0 +1,37 @@
+use("retsu", %i[chunk flat_map])
+
+@doc """
+face_normals: The raw normal of each triangle of `ps` from position `i`, nine coordinates a triangle, appended to `out`: (p1 - p0) × (p2 - p0), the step cabine's gpu_mesh takes for every face before it normalizes, over typed Float lists so the native tier can answer it.
+
+    face_normals([0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0], 0, []) #=> [0.0, 0.0, 1.0]
+"""
+def face_normals(ps: List(Float), i: Int, out: List(Float)) -> List(Float)
+  if i >= count(ps)
+    out
+  else
+    ux = ps[i + 3] - ps[i]
+    uy = ps[i + 4] - ps[i + 1]
+    uz = ps[i + 5] - ps[i + 2]
+    vx = ps[i + 6] - ps[i]
+    vy = ps[i + 7] - ps[i + 1]
+    vz = ps[i + 8] - ps[i + 2]
+    face_normals(
+      ps,
+      i + 9,
+      append(out, [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx])
+    )
+  end
+end
+
+@doc """
+coordinates: A mesh's triangles as its flat coordinates in groups of 512 triangles, each a Float: a call's list stays under the 128 KiB one argument may hold where the native tier answers through a process.
+"""
+def coordinates(m)
+  chunk(map((x) -> x * 1.0, flatten(m["tris"])), 4608)
+end
+
+def main()
+  meshes = json_read(read_file(argv[0]))
+  ns = map((c) -> count(face_normals(c, 0, [])), flat_map(meshes, coordinates))
+  write_stdout(to_s(reduce((a, n) -> a + n, 0, ns)))
+end

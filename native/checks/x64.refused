@@ -1,4 +1,5 @@
 arith.b: unsupported: hashiru: no reference-counted code for `not` yet
+floats.b: unsupported: hashiru: no native code for the literal 2.0 yet
 hex.b: unsupported: hashiru: no native code for `CASES`; nothing native binds it
 lists.b: unsupported: hashiru: no native code for use(kiban, ["reclaim"]); it compiles only kiban's ["put_int", "put_byte"]
 nested.b: unsupported: hashiru: no native code for use(kiban, ["mmio_write"]); it compiles only kiban's ["put_int", "put_byte"]

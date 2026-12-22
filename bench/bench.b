@@ -1534,15 +1534,16 @@ def upload_receipt()
 end
 
 @doc """
-realtime_rows: The cab bench's row set: each a program in bench/realtime (`.cab`, since it reads cabine's words and only resolves inside cabine) run inside the pinned cabine. tessellation reads the casa-praia artifact, expands its shapes and writes the world triangles; normals reads them and builds each GPU mesh (smoothed normals and feature lines); upload is the whole upload the receipt timed, to a scene server that draws nothing.
+realtime_rows: The cab bench's row set: each a program in bench/realtime (`.cab`, since it reads cabine's words and only resolves inside cabine) run inside the pinned cabine. tessellation reads the casa-praia artifact, expands its shapes and writes the world triangles; normals reads them and builds each GPU mesh (smoothed normals and feature lines); upload is the whole upload the receipt timed, to a scene server that draws nothing; face-normals reads the triangles and takes each face's raw normal through a typed `List(Float)` definition, the row the native tier can answer (RT.3a).
 
-    map((r) -> r.name, realtime_rows) #=> ["tessellation", "normals", "upload"]
+    map((r) -> r.name, realtime_rows) #=> ["tessellation", "normals", "upload", "face-normals"]
 """
 def realtime_rows()
   [
     {name: "tessellation", input: :tris},
     {name: "normals", input: :tris},
-    {name: "upload", input: :scene}
+    {name: "upload", input: :scene},
+    {name: "face-normals", input: :tris}
   ]
 end
 
@@ -1756,7 +1757,7 @@ end
 
 def realtime_measure(blue, c, work, dir, r)
   tris = path_join(work, "tris.json")
-  if r.name == "normals" and not path_exists(tris)
+  if r.name != "tessellation" and r.input == :tris and not path_exists(tris)
     run_in(
       dir,
       realtime_run(blue, c, work, "rt-tessellation.b", [tris]),

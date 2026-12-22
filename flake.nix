@@ -64,7 +64,7 @@
       src = coreCrateSrc "blue-lang-pkg";
     };
 
-    coreFiles = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./Cargo.gen.lock ./crates ./spec/rows ];
+    coreFiles = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./Cargo.gen.lock ./crates ./spec/rows ./bidamas/zenbu/cli/rigor.b ];
 
     coreTree = lib.fileset.toSource { root = ./.; fileset = coreFiles; };
 

@@ -9,6 +9,14 @@ static ROWS: OnceLock<Vec<Row>> = OnceLock::new();
 
 pub fn provide(source: fn() -> Option<String>) {
     let _ = SOURCE.set(source);
+    blue_lang_check::names::provide_twins(twinned);
+}
+
+#[must_use]
+pub fn twinned(name: &str) -> bool {
+    rows()
+        .iter()
+        .any(|row| row.1.rsplit_once("::").is_some_and(|(_, w)| w == name))
 }
 
 #[must_use]

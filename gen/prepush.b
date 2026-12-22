@@ -152,7 +152,7 @@ def gate_table()
     },
     {
       id: "tests",
-      label: "registry_graph, check_corpus, distribution, verb_graph",
+      label: "registry_graph, check_corpus, distribution, verb_graph, twins",
       weight: :heavy,
       inputs: %w[
         crates/**
@@ -1721,7 +1721,7 @@ def main()
     ],
     "tests" => [
       [
-        "registry_graph, check_corpus, distribution, verb_graph",
+        "registry_graph, check_corpus, distribution, verb_graph, twins",
         () -> gate_build(root, "tests")
       ]
     ],

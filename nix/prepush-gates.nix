@@ -7,7 +7,7 @@
     { crate = "blue-lang-pkg"; targets = [ "distribution" ]; skip = [ "every_bidama_passes_its_own_tests" ]; }
   ];
   tests = [
-    { crate = "blue-lang-cli"; targets = [ "registry_graph" "check_corpus" "verb_graph" ]; }
+    { crate = "blue-lang-cli"; targets = [ "registry_graph" "check_corpus" "verb_graph" "twins" ]; }
     { crate = "blue-lang-pkg"; targets = [ "distribution" ]; }
   ];
   test-targets = [

@@ -2638,6 +2638,7 @@ impl Walker<'_> {
                 let builtin = Target::Builtin(n.to_string());
                 if self.table.ns_target(n, &self.own, self.top_level) == builtin
                     && self.flat_target(n) == builtin
+                    && !TWINS.get().is_some_and(|twinned| twinned(n))
                 {
                     self.redundant(span, pkg, n, "the bare name is the builtin here");
                 }
@@ -3250,6 +3251,12 @@ pub fn tier_and_nullary_reads() -> (usize, usize) {
 #[must_use]
 pub fn use_closure_builds() -> usize {
     USE_CLOSURES.with(std::cell::Cell::get)
+}
+
+static TWINS: std::sync::OnceLock<fn(&str) -> bool> = std::sync::OnceLock::new();
+
+pub fn provide_twins(twinned: fn(&str) -> bool) {
+    let _ = TWINS.set(twinned);
 }
 
 /// How many times this thread worked out a name's flat target.

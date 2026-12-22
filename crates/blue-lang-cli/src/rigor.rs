@@ -1,7 +1,7 @@
 //! The proof posture's wire (RG.0 of docs/RATTLE.md): the facts of one
 //! checked file, handed to the judge written in blue (`zenbu/cli/rigor.b`,
-//! compiled into the binary so every blue judges), which resolves each def's
-//! posture and gives the verdict.
+//! read from the distribution as every `zenbu/cli` program is), which resolves
+//! each def's posture and gives the verdict.
 
 use std::path::Path;
 
@@ -87,13 +87,20 @@ fn budget() -> tatara_lisp_eval::vm::Budget {
     }
 }
 
-const JUDGE: &str = include_str!("../../../bidamas/zenbu/cli/rigor.b");
+const JUDGE: &str = "rigor.b";
+
+fn source() -> Result<String, String> {
+    static TEXT: std::sync::OnceLock<Result<String, String>> = std::sync::OnceLock::new();
+    TEXT.get_or_init(|| crate::program(JUDGE).2.map_err(|e| e.to_string()))
+        .clone()
+}
 
 fn load() -> Result<Judge, String> {
+    let text = source()?;
     blue_lang_runtime::hosted::load_hosted_in_frame(
         uses::Entry {
             path: Some(Path::new("zenbu/cli/rigor.b")),
-            text: JUDGE,
+            text: &text,
         },
         &uses::NoLoader,
         &mut (),

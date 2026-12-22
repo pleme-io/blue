@@ -615,3 +615,14 @@ fn a_nats_connection_counts_as_open_until_closed_or_its_run_ends() {
     run(&format!("c = nats_connect({url})\ntrue"));
     assert_eq!(blue_lang_runtime::handles::open(), at, "left open");
 }
+
+#[test]
+fn a_tls_connection_names_its_provider_and_never_reads_the_process_default() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let stream = TcpStream::connect(listener.local_addr().unwrap()).expect("connect");
+    blue_lang_runtime::net::tls::Conn::tls(stream, "localhost").expect("a tls client");
+    assert!(
+        rustls::crypto::CryptoProvider::get_default().is_none(),
+        "the tls seam installed a process-default provider, so its provider rides cargo feature unification"
+    );
+}

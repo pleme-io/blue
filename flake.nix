@@ -64,7 +64,7 @@
       src = coreCrateSrc "blue-lang-pkg";
     };
 
-    coreFiles = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./Cargo.gen.lock ./crates ./spec/rows ./bidamas/zenbu/cli/rigor.b ];
+    coreFiles = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./Cargo.gen.lock ./crates ./spec/rows ];
 
     coreTree = lib.fileset.toSource { root = ./.; fileset = coreFiles; };
 
@@ -1091,8 +1091,11 @@
               blueIn = lib.fileset.fileFilter (f: f.hasExt "b") ./crates;
               without = drop: coreOf (lib.fileset.toSource { root = ./.; fileset = lib.fileset.difference coreFiles drop; });
               read = lib.filter (f: without f != rust) (lib.fileset.toList blueIn);
+              bidamaIn = lib.fileset.toList (lib.fileset.intersection coreFiles (lib.fileset.fileFilter (f: f.hasExt "b") ./bidamas));
             in
-            if whole != rust
+            if bidamaIn != [ ]
+            then throw "coreFiles admits distribution source: ${lib.concatMapStringsSep ", " (f: lib.removePrefix "${toString ./.}/" (toString f)) bidamaIn}. A .b file in the core rebuilds the Rust on every edit to it; the CLI reads it from the distribution (bidamas/zenbu/cli/, BLUE_DIST)"
+            else if whole != rust
             then throw "the blue core reads files beyond crates/, spec/rows/ and the Cargo files: built from the whole tree it is ${whole}, from those alone ${rust}. A .b file, a Bluefile.lock pin or a generated table in the core rebuilds every check; move it to the distribution (zenbu/word-shapes.tsv, BLUE_DIST)"
             else if without blueIn != rust
             then throw "the blue core reads blue source under crates/: ${lib.concatMapStringsSep ", " (f: lib.removePrefix "${toString ./.}/" (toString f)) read}. A .b file in the core rebuilds the Rust on every edit to it; move it to the distribution (bidamas/zenbu/cli/, read at run time through BLUE_DIST)"

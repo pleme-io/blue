@@ -9,7 +9,7 @@ license.workspace = true
 repository.workspace = true
 
 [package.metadata.substrate]
-sources = ["../../spec/rows", "../../bidamas/zenbu/cli/rigor.b"]
+sources = ["../../spec/rows"]
 
 [[bin]]
 name = "blue"

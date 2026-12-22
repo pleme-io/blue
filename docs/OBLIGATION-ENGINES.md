@@ -33,7 +33,8 @@ flowchart LR
 | Today | two engines of one idea: the check stage pays **program** obligations with tests (on); the IR lifts **value** goals that nothing pays (off) |
 | The move | one record, many engines, one kernel: an engine is untrusted, so adding one adds speed, never trust |
 | The default | strict with a debt ratchet; the in-process deciders on; heavy engines a blueshift choice |
-| The reach | 14 families, from values to delivery |
+| The reach | 21 families, from values to delivery and compliance |
+| Forward | agents declare owed tests ahead (`owes:`); the first green run binds them; done waits for them |
 
 ## 1. The law of engines: untrusted authors, one checker
 
@@ -144,13 +145,74 @@ kind of the one record, each paid by engines from §2.
 | 12 | accuracy | an error under its tolerance | measured runs (RMSE, FLIP) | photoreal, physics | RG.21 |
 | 13 | artifact | generated files fresh; every doc figure sourced | regen checks; claims | stale docs, invented numbers | RG.15 |
 | 14 | delivery | done means commits on origin and checks green | git, the land | "done" that is not done | RG.14 |
+| 15 | protocol | messages on a channel in their declared order | `eigyou/tajuu::allowed_send`/`allowed_recv` as facts; session types | wrong-order sends | RG.35 |
+| 16 | concurrency | no deadlock; invariants hold on every schedule | seeded schedules (`schedulers`, the virtual clock) into the bounded engine | races, deadlocks | RG.38 |
+| 17 | config | every knob read is modelled, typed, bounded; a deprecated knob owes its removal | settei; `structure/core-model` | hidden constants, dead flags | RG.36 |
+| 18 | API | no removed or narrowed public word without a major bump or a `legacy_names` row | a surface diff against the last tag | silent breaks for consumers | RG.33 |
+| 19 | layering | a core bidama uses only core bidamas; every package declares its tier | the lock, `tier` | architecture drift | RG.34 |
+| 20 | service | each `service(access)` passes a contract test per consumer | tests, promessa receipts | provider breaks consumer | RG.39 |
+| 21 | compliance | every control a test names (`satisfies:`) has a passing receipt | `receipt` | unproved controls | RG.37 |
 
 Each family is a row of the kinds table with an `enabled` field, so a
 family is configured off, never deleted, and the tally prints per family.
+The full level map with outside mechanisms and file:line receipts is the
+research record of 2026-12-22 (§6 cites it).
 
-## 6. Rungs
+## 6. Strict by default from what blue already knows
 
-Order: RG.0 (the wire) → RG.0f (on by default) → RG.10 (one record) →
+The author writes nothing new. Each source below already exists, and each
+becomes an obligation's claim or an engine's fact (research 2026-12-22;
+measured rows cite a file).
+
+| Blue already holds | It becomes |
+|---|---|
+| builtin signatures, check-stage types | implicit `requires` for every call; facts for the value engines |
+| settei knob `bounds` | interval facts on every read of that knob |
+| settei knob `secret` | a flow source; the net, process and log capabilities are the sinks |
+| the capability lattice (`capabilities.rs`) | each def's effect row; an undeclared reach refuses |
+| `bounds(steps:)` | the termination fallback at the `guarded` tier, counted |
+| `tier` in the Bluefile | the layering rule |
+| the last tag's word set and shapes | the API baseline |
+| `verify(:contents)` | determinism by default |
+| `schedulers`, seeds, the virtual clock | the bounded engine's schedules |
+| `allowed_send`/`allowed_recv` tables | protocol facts |
+| test `satisfies:` | compliance obligations |
+| each bidama's LICENSE | licence obligations in the lock |
+
+## 7. Forward obligations — agents plan, later agents honour
+
+An agent that plans work declares what will be owed **before** the code
+exists. Nothing new is minted: `owes:` is a test field and *owed* is a
+state of the existing `Obligation` record.
+
+```mermaid
+flowchart LR
+  P[planning agent] -->|test stub, owes: UNIT| O[owed]
+  O -->|first green run on a land,<br/>with a kill record| H[held: an ordinary test]
+  H -->|a later change turns it red| X[❌ refused at every door]
+  O -->|done UNIT while owed| Y[❌ done refused]
+  O -->|owes: names no ledger unit| Z[❌ refused by name]
+```
+
+1. **Declare.** The ledger unit's four tests are references
+   (`gen/x.b::empty list`), not prose. In code the agent writes each as a
+   stub: `test "empty list", {owes: "RG.0f"}` with a hole body.
+2. **Count.** `blue census` keeps an exact `owed` count per unit, so
+   removing or renaming a stub is a reviewed change, never a quiet one.
+3. **Pending, then binding.** An owed stub reports `owed`, not red (the
+   pending-pact rule). Its first green run on a land with a kill record
+   pays it; from then on it is an ordinary test and every later change must
+   keep it green.
+4. **Done is blocked.** `roadmap done ID` refuses while a stub owned by ID
+   is owed, while a referenced test has no kill record, or while a
+   `REPO@SHA` is not on origin's main. A done unit with owed stubs turns
+   `roadmap check` red.
+5. **Trust stays counted.** An owed goal pays at the `guarded` tier, like
+   Dafny's `assume`: shown, never silent.
+
+## 8. Rungs
+
+Order: RG.0 (the wire) → RG.0f (on by default) → RG.31 (owed tests) → RG.10 (one record) →
 RG.22 (the engine table and the kernel's certificate forms) → RG.23
 (blueshift's proof axis) → engines and families as rows. Each is one
 ledger unit in track `rigor`, theory `roadmap/ledger/ledger.b`.

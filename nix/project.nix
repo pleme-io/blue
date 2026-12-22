@@ -161,6 +161,23 @@ let
       else { root = "${fetchTree (fetchArgs pin)}/${s.dir}"; })
     lock.manifest.sources;
 
+  pinnedTreesOf = fetchTree: lock:
+    let
+      treesOf = l: lib.concatMap
+        (sn:
+          let pin = (l.sources or { }).${sn} or null; in
+          lib.optional (pin != null && pin.url == l.manifest.sources.${sn}.url) (fetchTree (fetchArgs pin)))
+        (attrNames ((l.manifest or { }).sources or { }));
+      step = t:
+        let path = "${t}/Bluefile.lock"; in
+        if pathExists path then treesOf (fromJSON (readFile path)) else [ ];
+      node = t: { key = toString t; tree = t; };
+    in
+    map (e: e.tree) (builtins.genericClosure {
+      startSet = map node (treesOf lock);
+      operator = e: map node (step e.tree);
+    });
+
   # blue's public distribution: the packages of its own `packages(...)` roots
   # and of every `source(...)` row its root Bluefile pins. A bidama that left
   # blue for a repository of its own keeps resolving for every consumer
@@ -294,6 +311,7 @@ let
 
       common = { inherit blue bidamas tools; };
       sourceRoots = map (f: "${f.root}") (lib.filter (f: f ? root) (lib.attrValues fetched));
+      pinnedTrees = pinnedTreesOf fetchTree lock;
 
       runner = bl.mkBlueWithBidamas { inherit bidamas tools name; blue = core; bin = name; };
 
@@ -330,7 +348,7 @@ let
         (g: spec: lib.nameValuePair "generated-${g}" (bl.mkGenerated (common // {
           name = "generated-${g}";
           program = programFile spec.program;
-          inherit sourceRoots;
+          inherit sourceRoots pinnedTrees;
         } // lib.optionalAttrs ((spec.inputs or [ ]) != [ ]) {
           root = inputsRoot "generated-${g}" spec.inputs;
         })))
@@ -687,7 +705,7 @@ let
             '';
       };
 
-      testCheck = cn: c: extra: bl.mkTestCheck (common // { name = cn; file = programFile c.file; inherit sourceRoots; }
+      testCheck = cn: c: extra: bl.mkTestCheck (common // { name = cn; file = programFile c.file; inherit sourceRoots pinnedTrees; }
         // lib.optionalAttrs ((c.inputs or [ ]) != [ ]) { root = inputsRoot "check-${cn}" c.inputs; }
         // extra);
 

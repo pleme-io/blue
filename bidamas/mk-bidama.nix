@@ -497,8 +497,8 @@ rec {
   # `root`, when given, is a directory of the project paths the program
   # declared it reads (the Bluefile's `generate(…, inputs)`), exported as
   # $GEN_ROOT; without it the derivation is exactly what it was before.
-  mkGenerated = { blue, bidamas, program, name, tools ? [ ], root ? null, sourceRoots ? [ ] }:
-    runCommand name { nativeBuildInputs = tools; } ''
+  mkGenerated = { blue, bidamas, program, name, tools ? [ ], root ? null, sourceRoots ? [ ], pinnedTrees ? [ ] }:
+    runCommand name ({ nativeBuildInputs = tools; } // lib.optionalAttrs (pinnedTrees != [ ]) { pinned = pinnedTrees; }) ''
       ${lib.optionalString (root != null) "GEN_ROOT=${root} "}GEN_OUT=$out BLUE_PATH=${lib.concatStringsSep ":" ([ "${mkBluePath { inherit bidamas; }}" ] ++ sourceRoots)} ${blue}/bin/blue run ${program}
     '';
 
@@ -534,13 +534,13 @@ rec {
   # pass over nothing. The tally is the output, for reading after the fact;
   # with `coverage`, the coverage record too (`--coverage --json`), which
   # `checks.test-beside` reads instead of running the tests again.
-  mkTestCheck = { blue, bidamas, file, name, tools ? [ ], root ? null, env ? { }, coverage ? false, sourceRoots ? [ ] }:
+  mkTestCheck = { blue, bidamas, file, name, tools ? [ ], root ? null, env ? { }, coverage ? false, sourceRoots ? [ ], pinnedTrees ? [ ] }:
     let
       bluePath = mkBluePath { inherit bidamas; };
       envPrefix = lib.concatStrings (lib.mapAttrsToList (k: v: "${k}=${lib.escapeShellArg v} ") env);
       command = "${envPrefix}${lib.optionalString (root != null) "GEN_ROOT=${root} "}BLUE_PATH=${lib.concatStringsSep ":" ([ "${bluePath}" ] ++ sourceRoots)} ${blue}/bin/blue test ${file}${lib.optionalString coverage " --coverage --json"}";
     in
-    runCommand name { nativeBuildInputs = tools; passthru.test = { inherit command root file tools bluePath; }; } ''
+    runCommand name ({ nativeBuildInputs = tools; passthru.test = { inherit command root file tools bluePath; }; } // lib.optionalAttrs (pinnedTrees != [ ]) { pinned = pinnedTrees; }) ''
       ${command} > $out
     '';
 

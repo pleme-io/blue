@@ -32,7 +32,7 @@ flowchart LR
 | The concept | every place a program can be wrong is a named obligation; evidence pays it; a small kernel re-checks the evidence; what we trust is counted |
 | Today | two engines of one idea: the check stage pays **program** obligations with tests (on); the IR lifts **value** goals that nothing pays (off) |
 | The move | one record, many engines, one kernel: an engine is untrusted, so adding one adds speed, never trust |
-| The default | strict with a debt ratchet; the in-process deciders on; heavy engines a blueshift choice |
+| The default | as much on as the project can bear, read from what its Bluefile says it is (§3b); strict with a debt ratchet |
 | The reach | 21 families, from values to delivery and compliance |
 | Forward | agents declare owed tests ahead (`owes:`); the first green run binds them; done waits for them |
 
@@ -102,6 +102,39 @@ frozen body (RATTLE.md § refusal rows).
 
 The default is not a compromise between rigor and speed. A proved goal
 removes its guard, so strict plus elision makes the cab faster.
+
+### 3b. As much on as possible, read from what the software is (operator, 2026-12-22)
+
+Every family and every engine whose cost the project can bear is on.
+The Bluefile already says what kind of software it is; each word it
+holds raises obligations and engines, and the author declares nothing
+new. A declaration only ever adds rigor; turning one off is a
+`proof(…)`/`shift` row with a why.
+
+| The Bluefile holds | It is | On by default, beyond the base |
+|---|---|---|
+| `target(:bpf)` | a kernel program | `total`, `never_panics`, bounded loops, no heap; sat at the declared widths; floor `checked` (the kernel verifier refuses the rest anyway) |
+| `target(:wasm)` | a sandboxed component | determinism; effects only through declared imports |
+| `tier(:core)`, `tier(:foundation)` | a base library | pure (no effect), `total` and `never_panics` on exported words, API and layering |
+| `package`/`packages`, `registry` | a published library | API compatibility against the last tag, every public word's contract, sourced doc figures |
+| `app` | a program | effect rows exact, termination of `main`'s loops by `bounds` |
+| `service` | a running service | effect, flow (secrets to sinks), service contracts per consumer, SLOs, concurrency over `schedulers` |
+| `frontend` | a view | protocol (its GraphQL surface), accuracy against its oracle, a frame time budget |
+| `image`, `workload` | a deployed artifact | supply (licence, provenance), reproducible bytes |
+| `generate` | a generator | determinism, freshness |
+| `receipt` | a regulated project | the compliance trace |
+| `query` | data access | protocol and flow over the data |
+| `bounds`, `schedulers`, `allow`/`floors` | declared limits | their numbers become the time, concurrency and effect obligations |
+| a `shift` zone with a frame loop | realtime code | time budgets, sat, guard elision |
+
+Beyond the Bluefile, blue reads the context it already has: types and
+builtin signatures (facts), `@doc` examples (`#=>` lines are proved
+facts, not only tests), settei models (bounds, secrets), the test
+corpus (kill records), the git history the obligation graph mines, and
+the parity oracles. The heavy engines (sat, bounded) turn on by kind
+where the table says so, each with fuel counted in steps; smt, the
+assistant and the model author stay one `shift` row away, because their
+cost is not bounded by the program.
 
 ## 4. Blueshift carries it: the proof axis
 

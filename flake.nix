@@ -487,7 +487,7 @@
         substrate = sub;
         pkgs = pkgsFor system;
         root = ./.;
-        embedSources = (import ./nix/project.nix { inherit lib; }).embedSources;
+        inherit (import ./nix/project.nix { inherit lib; }) embedSources pinnedSources;
       };
       rustTestsFor = rustTestsWith substrate;
       coreFor = system: base.packages.${system}.default // { readsLaunchFile = true; };

@@ -153,6 +153,17 @@ let
       in
       (if hosted then removeAttrs ref [ "ref" ] else ref) // { inherit (pin) rev narHash; };
 
+  pinnedTrees = fetchTree: lock:
+    let
+      treesOf = l: map (sn: fetchTree (fetchArgs l.sources.${sn})) (attrNames (l.sources or { }));
+      entry = t: { key = "${t}"; tree = t; };
+      lockAt = t: "${t}/Bluefile.lock";
+    in
+    map (i: "${i.tree}") (builtins.genericClosure {
+      startSet = map entry (treesOf lock);
+      operator = i: if pathExists (lockAt i.tree) then map entry (treesOf (fromJSON (readFile (lockAt i.tree)))) else [ ];
+    });
+
   sourcesOf = fetchTree: lock: lib.mapAttrs
     (sn: s:
       let pin = lock.sources.${sn} or null; in
@@ -294,6 +305,7 @@ let
 
       common = { inherit blue bidamas tools; };
       sourceRoots = map (f: "${f.root}") (lib.filter (f: f ? root) (lib.attrValues fetched));
+      pins = pinnedTrees fetchTree lock;
 
       runner = bl.mkBlueWithBidamas { inherit bidamas tools name; blue = core; bin = name; };
 
@@ -330,7 +342,7 @@ let
         (g: spec: lib.nameValuePair "generated-${g}" (bl.mkGenerated (common // {
           name = "generated-${g}";
           program = programFile spec.program;
-          inherit sourceRoots;
+          inherit sourceRoots pins;
         } // lib.optionalAttrs ((spec.inputs or [ ]) != [ ]) {
           root = inputsRoot "generated-${g}" spec.inputs;
         })))
@@ -628,7 +640,7 @@ let
               ++ lib.mapAttrsToList (sn: f: { label = "source(\"${sn}\")"; inherit (f) root; })
                 (lib.filterAttrs (_: f: f ? root) fetched);
           };
-          reuse-ratchet = pkgs.runCommand "reuse-ratchet" { pins = sourceRoots; } ''
+          reuse-ratchet = pkgs.runCommand "reuse-ratchet" { pins = sourceRoots ++ pins; } ''
             BLUE_PATH=${bl.mkBluePath { inherit bidamas; }} ${blue}/bin/blue census --reuse ${src} > $out || { cat $out; exit 1; }
           '';
         }
@@ -687,7 +699,7 @@ let
             '';
       };
 
-      testCheck = cn: c: extra: bl.mkTestCheck (common // { name = cn; file = programFile c.file; inherit sourceRoots; }
+      testCheck = cn: c: extra: bl.mkTestCheck (common // { name = cn; file = programFile c.file; inherit sourceRoots pins; }
         // lib.optionalAttrs ((c.inputs or [ ]) != [ ]) { root = inputsRoot "check-${cn}" c.inputs; }
         // extra);
 
@@ -827,6 +839,7 @@ in
 
   inherit embedRoots;
   embedSources = lib.concatStringsSep ":" embedRoots;
+  pinnedSources = lib.concatStringsSep ":" (pinnedTrees builtins.fetchTree (readLock ../.));
 
   # `blue.lib.project { src = ./.; }`: the flake outputs of a blue project,
   # for every system blue itself is built for. The runner is `packages.default`

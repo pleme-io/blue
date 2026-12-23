@@ -19,6 +19,8 @@
 //! `blue-lang-host` seam (the keijo/unjou pattern — an embedded blue
 //! program driving a Rust tool), never a bespoke interpreter.
 
+pub mod zone;
+
 use blue_lang_ir::module::{Callee, Inst, Terminator};
 use cranelift_codegen::ir::condcodes::IntCC;
 use cranelift_codegen::ir::types;

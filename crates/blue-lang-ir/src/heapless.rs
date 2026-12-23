@@ -1,0 +1,268 @@
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::module::{Callee, Const, Function, Inst, Module, Terminator, ValueId};
+
+pub const SCALAR_BUILTINS: &[&str] = &[
+    "+", "-", "*", "mod", "<", ">", "<=", ">=", "equal?", "not", "min", "max", "abs", "nil?",
+];
+
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Violation {
+    Allocates { function: String, what: String },
+    Escapes { function: String, value: ValueId, how: String },
+    NotScalar { function: String, builtin: String },
+    Seam { function: String, what: String },
+    CallsAValue { function: String },
+    CallsOutside { function: String, callee: String },
+    Unmodeled { function: String, what: String },
+}
+
+impl Violation {
+    #[must_use]
+    pub fn function(&self) -> &str {
+        match self {
+            Violation::Allocates { function, .. }
+            | Violation::Escapes { function, .. }
+            | Violation::NotScalar { function, .. }
+            | Violation::Seam { function, .. }
+            | Violation::CallsAValue { function }
+            | Violation::CallsOutside { function, .. }
+            | Violation::Unmodeled { function, .. } => function,
+        }
+    }
+}
+
+impl std::fmt::Display for Violation {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Violation::Allocates { function, what } => {
+                write!(f, "{function} allocates {what}")
+            }
+            Violation::Escapes { function, value, how } => {
+                write!(f, "{function}: the record v{value} escapes ({how})")
+            }
+            Violation::NotScalar { function, builtin } => {
+                write!(f, "{function} calls `{builtin}`, which is not a scalar operation")
+            }
+            Violation::Seam { function, what } => write!(f, "{function} crosses a seam: {what}"),
+            Violation::CallsAValue { function } => {
+                write!(f, "{function} calls a value, whose target is not static")
+            }
+            Violation::CallsOutside { function, callee } => {
+                write!(f, "{function} calls {callee}, which is outside the heapless zone")
+            }
+            Violation::Unmodeled { function, what } => {
+                write!(f, "{function} uses {what}, which the heapless posture does not model")
+            }
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Zone {
+    pub members: BTreeSet<String>,
+    pub refused: BTreeMap<String, Vec<Violation>>,
+}
+
+impl Zone {
+    #[must_use]
+    pub fn admits(&self, function: &str) -> bool {
+        self.members.contains(function)
+    }
+}
+
+#[must_use]
+pub fn zone(modules: &[Module]) -> Zone {
+    let functions: BTreeMap<&str, &Function> = modules
+        .iter()
+        .flat_map(|m| m.functions.iter())
+        .map(|f| (f.name.as_str(), f))
+        .collect();
+    let mut refused: BTreeMap<String, Vec<Violation>> = BTreeMap::new();
+    let mut calls: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
+    for (name, f) in &functions {
+        let (own, callees) = local(f);
+        if !own.is_empty() {
+            refused.insert((*name).to_string(), own);
+        }
+        calls.insert(name, callees);
+    }
+    loop {
+        let mut grew = false;
+        for (name, callees) in &calls {
+            if refused.contains_key(*name) {
+                continue;
+            }
+            let outside: Vec<Violation> = callees
+                .iter()
+                .filter(|c| !functions.contains_key(c.as_str()) || refused.contains_key(*c))
+                .map(|c| Violation::CallsOutside {
+                    function: (*name).to_string(),
+                    callee: c.clone(),
+                })
+                .collect();
+            if !outside.is_empty() {
+                refused.insert((*name).to_string(), outside);
+                grew = true;
+            }
+        }
+        if !grew {
+            break;
+        }
+    }
+    let members = functions
+        .keys()
+        .filter(|n| !refused.contains_key(**n))
+        .map(|n| (*n).to_string())
+        .collect();
+    Zone { members, refused }
+}
+
+fn local(f: &Function) -> (Vec<Violation>, BTreeSet<String>) {
+    let name = || f.name.clone();
+    let mut out = Vec::new();
+    let mut callees = BTreeSet::new();
+    let records: BTreeSet<ValueId> = f
+        .blocks
+        .iter()
+        .flat_map(|b| b.insts.iter())
+        .filter_map(|i| match i {
+            Inst::Map { to, .. } | Inst::MakeRecord { to, .. } => Some(*to),
+            _ => None,
+        })
+        .collect();
+    if !f.captures.is_empty() {
+        out.push(Violation::Allocates {
+            function: name(),
+            what: "a closure environment".to_string(),
+        });
+    }
+    for block in &f.blocks {
+        for inst in &block.insts {
+            match inst {
+                Inst::Const { value, .. } => match value {
+                    Const::Int(_) | Const::Bool(_) | Const::Nil => {}
+                    Const::Str(_) => out.push(Violation::Allocates {
+                        function: name(),
+                        what: "a string".to_string(),
+                    }),
+                    Const::Quoted(_) => out.push(Violation::Allocates {
+                        function: name(),
+                        what: "a quoted form".to_string(),
+                    }),
+                    Const::Float(_) => out.push(Violation::Unmodeled {
+                        function: name(),
+                        what: "a float".to_string(),
+                    }),
+                    Const::Sym(_) | Const::Keyword(_) => out.push(Violation::Unmodeled {
+                        function: name(),
+                        what: "a symbol or keyword".to_string(),
+                    }),
+                },
+                Inst::List { .. } => out.push(Violation::Allocates {
+                    function: name(),
+                    what: "a list".to_string(),
+                }),
+                Inst::MakeClosure { .. } => out.push(Violation::Allocates {
+                    function: name(),
+                    what: "a closure".to_string(),
+                }),
+                Inst::Map { .. } | Inst::MakeRecord { .. } => {}
+                Inst::FieldGet { of, field, .. } if field != "nil?" && !records.contains(of) => {
+                    out.push(Violation::Unmodeled {
+                        function: name(),
+                        what: format!("the field {field} of a value it did not make"),
+                    });
+                }
+                Inst::FieldGet { .. } => {}
+                Inst::TagIs { .. } => out.push(Violation::Unmodeled {
+                    function: name(),
+                    what: "a union tag test".to_string(),
+                }),
+                Inst::Call { callee, .. } => match callee {
+                    Callee::Builtin(b) if SCALAR_BUILTINS.contains(&b.as_str()) => {}
+                    Callee::Builtin(b) => out.push(Violation::NotScalar {
+                        function: name(),
+                        builtin: b.clone(),
+                    }),
+                    Callee::Fun(g) => {
+                        callees.insert(g.clone());
+                    }
+                    Callee::Value(_) => out.push(Violation::CallsAValue { function: name() }),
+                },
+                Inst::SeamCall { seam, .. } => out.push(Violation::Seam {
+                    function: name(),
+                    what: format!("{seam:?}"),
+                }),
+            }
+        }
+        match &block.term {
+            Terminator::Ret { .. } | Terminator::Jump { .. } | Terminator::Branch { .. } => {}
+            Terminator::SwitchTag { .. } => out.push(Violation::Unmodeled {
+                function: name(),
+                what: "a union switch".to_string(),
+            }),
+            Terminator::Raise { .. } => out.push(Violation::Unmodeled {
+                function: name(),
+                what: "a raise".to_string(),
+            }),
+            Terminator::Refused { what } => out.push(Violation::Unmodeled {
+                function: name(),
+                what: what.clone(),
+            }),
+        }
+    }
+    out.extend(escapes(f, &records));
+    (out, callees)
+}
+
+fn escapes(f: &Function, records: &BTreeSet<ValueId>) -> Vec<Violation> {
+    let mut out = Vec::new();
+    let mut flag = |v: &ValueId, how: &str| {
+        if records.contains(v) {
+            out.push(Violation::Escapes {
+                function: f.name.clone(),
+                value: *v,
+                how: how.to_string(),
+            });
+        }
+    };
+    for block in &f.blocks {
+        for inst in &block.insts {
+            match inst {
+                Inst::List { items, .. } => items.iter().for_each(|v| flag(v, "a list item")),
+                Inst::Map { pairs, .. } => pairs.iter().for_each(|(_, v)| flag(v, "a record field")),
+                Inst::MakeRecord { fields, .. } => {
+                    fields.iter().for_each(|(_, v)| flag(v, "a record field"));
+                }
+                Inst::Call { args, callee, .. } | Inst::SeamCall { args, callee, .. } => {
+                    args.iter().for_each(|v| flag(v, "a call argument"));
+                    if let Callee::Value(v) = callee {
+                        flag(v, "called");
+                    }
+                }
+                Inst::MakeClosure { captures, .. } => {
+                    captures.iter().for_each(|(_, v)| flag(v, "a capture"));
+                }
+                Inst::TagIs { of, .. } => flag(of, "a tag test"),
+                Inst::FieldGet { of, field, .. } if field == "nil?" => flag(of, "a nil test"),
+                Inst::Const { .. } | Inst::FieldGet { .. } => {}
+            }
+        }
+        match &block.term {
+            Terminator::Ret { value } => flag(value, "returned"),
+            Terminator::Jump { args, .. } => args.iter().for_each(|v| flag(v, "a join")),
+            Terminator::Branch { cond, then, otherwise } => {
+                flag(cond, "a branch condition");
+                then.1.iter().chain(otherwise.1.iter()).for_each(|v| flag(v, "a join"));
+            }
+            Terminator::SwitchTag { subject, .. } => flag(subject, "a switch subject"),
+            Terminator::Raise { kind, message, .. } => {
+                flag(kind, "raised");
+                flag(message, "raised");
+            }
+            Terminator::Refused { .. } => {}
+        }
+    }
+    out
+}

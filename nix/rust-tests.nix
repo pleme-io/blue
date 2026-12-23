@@ -14,7 +14,7 @@ let
   reads = { blue-lang-kiwari = corpus; };
   testFeatures = {
     blue-lang-runtime = [ "threshold" ];
-    blue-lang-cli = [ "threshold" ];
+    blue-lang-cli = [ "threshold" "heapless" ];
   };
   testEnv = { BLUE_EMBED_SOURCES = embedSources; BLUE_TEST_SKIP = "allow"; } // lib.optionalAttrs (pinnedSources != "") { pins = pinnedSources; };
   seedInputs = [ pkgs.git pkgs.stdenv.cc ];

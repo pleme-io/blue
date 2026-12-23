@@ -26,6 +26,7 @@ serde_json = { workspace = true }
 
 [features]
 threshold = ["blue-lang-runtime/threshold"]
+heapless = ["dep:blue-lang-codegen"]
 
 [dependencies]
 blue-lang-runtime = { workspace = true, features = ["sys"] }
@@ -41,6 +42,7 @@ blue-lang-mondou = { workspace = true }
 tameshi = { version = "0.1.12", default-features = false, features = ["merkle"] }
 blue-lang-art = { workspace = true }
 blue-lang-ir = { workspace = true }
+blue-lang-codegen = { workspace = true, optional = true }
 blue-seam = { workspace = true }
 katsuji = "0.1"
 blue-lang-waku = { workspace = true }

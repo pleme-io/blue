@@ -103,6 +103,8 @@ mod surface;
 mod test_cache;
 mod watch;
 mod witness;
+#[cfg(feature = "heapless")]
+mod zone_door;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -1064,6 +1066,8 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             {
                 return Ok(ExitCode::SUCCESS);
             }
+            let door_env = std::env::var(door::ENV).ok();
+            let zone = zone_door(&file, door::heapless(door, door_env.as_deref()))?;
             let invoked = invoke(
                 &cfg,
                 Invocation {
@@ -1074,20 +1078,21 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
                     receipts: receipts.as_deref(),
                     receipt_steps,
                     no_memo,
-                    executor: door::executor(vm, door, std::env::var(door::ENV).ok().as_deref())
-                        .map_err(CliError::Fmt)?,
+                    executor: door::executor(vm, door, door_env.as_deref()).map_err(CliError::Fmt)?,
                     args: args.clone(),
                     taping: if record {
                         record::Taping::Record
                     } else {
                         record::Taping::Off
                     },
-                    watch: None,
+                    watch: zone.watch(),
                 },
             )?;
             let taken = invoked.account.door.lock().ok().and_then(|d| d.clone());
-            if let (Some(file), Some(taken)) = (&door_receipt, &taken) {
-                door::write(file, taken);
+            match (&door_receipt, zone.receipt(), &taken) {
+                (Some(file), Some(receipt), _) => door::write_json(file, &receipt),
+                (Some(file), None, Some(taken)) => door::write(file, taken),
+                _ => {}
             }
             if let Some(dir) = &receipts {
                 if record {
@@ -2533,6 +2538,58 @@ type Watch<'a> = Box<
         + 'a,
 >;
 
+#[cfg(feature = "heapless")]
+struct Zone(Option<std::sync::Arc<zone_door::ZoneDoor>>);
+
+#[cfg(feature = "heapless")]
+impl Zone {
+    fn watch<'a>(&self) -> Option<Watch<'a>> {
+        self.0.clone().map(|z| {
+            Box::new(move |_: &pipeline::Watched<'_>| {
+                z as std::sync::Arc<dyn blue_lang_runtime::observe::CallObserver>
+            }) as Watch<'a>
+        })
+    }
+
+    fn receipt(&self) -> Option<serde_json::Value> {
+        self.0.as_ref().map(|z| z.receipt())
+    }
+}
+
+#[cfg(feature = "heapless")]
+fn zone_door(file: &Path, wanted: bool) -> Result<Zone, CliError> {
+    if !wanted {
+        return Ok(Zone(None));
+    }
+    let src = read(file)?;
+    let loader = blue_lang_pkg::load_path::LoadPath::for_entry(file);
+    Ok(Zone(Some(zone_door::ZoneDoor::of(file, &src, &loader))))
+}
+
+#[cfg(not(feature = "heapless"))]
+struct Zone;
+
+#[cfg(not(feature = "heapless"))]
+impl Zone {
+    fn watch<'a>(&self) -> Option<Watch<'a>> {
+        None
+    }
+
+    fn receipt(&self) -> Option<serde_json::Value> {
+        None
+    }
+}
+
+#[cfg(not(feature = "heapless"))]
+fn zone_door(_: &Path, wanted: bool) -> Result<Zone, CliError> {
+    if wanted {
+        return Err(CliError::Fmt(
+            "the heapless door (B7) is in the blue-heapless host, packages.<system>.blue-heapless; this blue is the core host".into(),
+        ));
+    }
+    Ok(Zone)
+}
+
 struct Invoked {
     hold: Option<blue_lang_runtime::Hold>,
     account: blue_lang_runtime::Account,
@@ -2674,7 +2731,11 @@ fn invoke(cfg: &BlueConfig, inv: Invocation<'_>) -> Result<Invoked, CliError> {
         text: &src,
     };
     let inputs = bind_inputs(&src, inv.inputs, cfg)?;
-    let memo = if inv.receipt_steps || taped || inv.executor == pipeline::Executor::Vm {
+    let memo = if inv.receipt_steps
+        || taped
+        || inv.watch.is_some()
+        || inv.executor == pipeline::Executor::Vm
+    {
         memo::Mode::Off
     } else {
         memo::unless_bounded(

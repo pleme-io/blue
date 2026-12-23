@@ -11,6 +11,7 @@ pub(crate) enum DoorFlag {
     Auto,
     Walker,
     Vm,
+    Heapless,
 }
 
 impl DoorFlag {
@@ -19,6 +20,7 @@ impl DoorFlag {
             "" | "auto" => Some(DoorFlag::Auto),
             "walker" | "off" => Some(DoorFlag::Walker),
             "vm" => Some(DoorFlag::Vm),
+            "heapless" => Some(DoorFlag::Heapless),
             _ => None,
         }
     }
@@ -42,9 +44,31 @@ pub(crate) fn executor(
     };
     Ok(match chosen {
         DoorFlag::Auto => Executor::Auto,
-        DoorFlag::Walker => Executor::Walker,
+        DoorFlag::Walker | DoorFlag::Heapless => Executor::Walker,
         DoorFlag::Vm => Executor::Vm,
     })
+}
+
+pub(crate) fn heapless(flag: Option<DoorFlag>, env: Option<&str>) -> bool {
+    match flag {
+        Some(f) => f == DoorFlag::Heapless,
+        None => env.and_then(DoorFlag::parse) == Some(DoorFlag::Heapless),
+    }
+}
+
+pub(crate) fn write_json(file: &Path, value: &serde_json::Value) {
+    let text = blue_lang_proc::receipt::canonical(value);
+    let written = file
+        .parent()
+        .filter(|d| !d.as_os_str().is_empty())
+        .map_or(Ok(()), std::fs::create_dir_all)
+        .and_then(|()| std::fs::write(file, text));
+    if let Err(e) = written {
+        eprintln!(
+            "blue: the run's door could not be written to {}: {e}",
+            file.display()
+        );
+    }
 }
 
 pub(crate) struct Held {
@@ -87,18 +111,7 @@ pub(crate) fn settle(
 }
 
 pub(crate) fn write(file: &Path, door: &Door) {
-    let text = blue_lang_proc::receipt::canonical(&door.to_json());
-    let written = file
-        .parent()
-        .filter(|d| !d.as_os_str().is_empty())
-        .map_or(Ok(()), std::fs::create_dir_all)
-        .and_then(|()| std::fs::write(file, text));
-    if let Err(e) = written {
-        eprintln!(
-            "blue: the run's door could not be written to {}: {e}",
-            file.display()
-        );
-    }
+    write_json(file, &door.to_json());
 }
 
 #[cfg(test)]

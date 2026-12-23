@@ -49,7 +49,7 @@ corpus/programs, sorted so the matrix is deterministic (walk_dir orders
 nothing).
 
     program_ids == sort_keyed((p) -> p, program_ids) #=> true
-    length(program_ids) #=> 6
+    length(program_ids) #=> 7
 """
 def program_ids()
   dir = path_join(abi_root, "corpus/programs")
@@ -101,7 +101,7 @@ def run_words(backend, id, receipt_path)
     [blue_exe, "seam", last(split(id, "/"))]
   else
     [
-      blue_exe,
+      exe_of(backend),
       "run",
       "--quiet",
       "--door",
@@ -110,6 +110,37 @@ def run_words(backend, id, receipt_path)
       receipt_path,
       path_join(abi_root, "#{id}.b")
     ]
+  end
+end
+
+@doc """
+exe_of: the blue a backend row runs on: the binary running this harness,
+or, for a backend that lives in a host variant, the binary its `bin_env`
+names. An unset variable is nil, and a row that cannot spawn is red.
+
+    exe_of({"id" => "B0", "door" => "walker"}) == blue_exe #=> true
+    exe_of({"id" => "BX", "door" => "x", "bin_env" => "ABI_NO_SUCH_BIN"}) #=> nil
+"""
+def exe_of(backend)
+  if backend["bin_env"].nil?
+    blue_exe
+  else
+    getenv(backend["bin_env"], nil)
+  end
+end
+
+@doc """
+answered_of: how many calls a row's door answered from native code, read
+back from its door receipt; nil when the door keeps no such count.
+
+    answered_of("/tmp/abi-no-such-receipt.json") #=> nil
+"""
+def answered_of(receipt_path)
+  text = read_or(receipt_path, nil)
+  if text.nil?
+    nil
+  else
+    json_read(text)["answered"] rescue nil
   end
 end
 
@@ -148,7 +179,8 @@ def run_row(backend, id, args, scratch, index)
       exit: nil,
       stdout: nil,
       door: nil,
-      door_ok: false
+      door_ok: false,
+      answered: nil
     }
   elsif seam_row?(id)
     {
@@ -158,7 +190,8 @@ def run_row(backend, id, args, scratch, index)
       exit: status_of(cap),
       stdout: stdout_of(cap),
       door: SEAM_DOOR,
-      door_ok: true
+      door_ok: true,
+      answered: nil
     }
   else
     door = door_of(receipt_path)
@@ -169,7 +202,8 @@ def run_row(backend, id, args, scratch, index)
       exit: status_of(cap),
       stdout: stdout_of(cap),
       door:,
-      door_ok: door == backend["door"]
+      door_ok: door == backend["door"],
+      answered: answered_of(receipt_path)
     }
   end
 end
@@ -282,6 +316,41 @@ def failures(rows)
 end
 
 @doc """
+silent_failures: a backend declared `native` must answer at least one call
+from native code across the corpus. A native door whose every row ran on
+the walker agrees with B0 vacuously, and a vacuous agreement is not a pass.
+
+    silent_failures([{backend: "B7", row: "x", answered: 0}], [{"id" => "B7", "native" => true}]) #=> ["B7: no row was answered natively"]
+    silent_failures([{backend: "B7", row: "x", answered: 3}], [{"id" => "B7", "native" => true}]) #=> []
+    silent_failures([{backend: "B1", row: "x", answered: nil}], [{"id" => "B1"}]) #=> []
+"""
+def answered_count(row)
+  if row[:answered].nil?
+    0
+  else
+    row[:answered]
+  end
+end
+
+def silent_failures(rows, backends)
+  retsu::flat_map(
+    filter((b) -> b["native"] == true, backends),
+    fn(b)
+      answered = reduce(
+        (acc, r) -> acc + answered_count(r),
+        0,
+        filter((r) -> r[:backend] == b["id"], rows)
+      )
+      if answered == 0
+        ["#{b["id"]}: no row was answered natively"]
+      else
+        []
+      end
+    end
+  )
+end
+
+@doc """
 verdict_of: green only when no row failed; a backend without a green row is
 a prototype, whatever it compiles (BACKENDS-ABI.md §0).
 
@@ -340,12 +409,17 @@ def matrix()
       end
     end
   )
+  reasons = append(failures(rows), silent_failures(rows, backends))
   {
     schema: SCHEMA,
-    verdict: verdict_of(rows),
+    verdict: if reasons == []
+      "green"
+    else
+      "red"
+    end,
     backends:,
     rows:,
-    failures: failures(rows)
+    failures: reasons
   }
 end
 

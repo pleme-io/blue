@@ -32,7 +32,7 @@ are its rows.
 | B4 | Cranelift JIT | native, dev | ❌ Phase 4a |
 | B5 | LLVM AOT | native, release | ❌ Phase 4b |
 | B6 | kernel eBPF (--kernel) | native, kernel | ⏳ kernel programs run |
-| B7 | heapless native (no heap, no Arc) | native, bare | ❌ Phase 3 |
+| B7 | heapless native (no heap, no Arc) | native, bare | ✅ live 2026-12-23: the zone `blue_lang_ir::heapless` admits (integers, booleans, nil, records read only by field) on Cranelift; `blue-heapless` host, `--door heapless`; data stacks for variable-sized values pending |
 
 B0 and B1 are the parity precedent this program generalizes: sui-spec
 already proves two evaluators against one spec corpus with drift
@@ -120,7 +120,7 @@ proven.
   (✅ delivered 2026-11-29: `abi/`, `checks.abi-conformance`, both doors
   green on every row; the S1/S2/S6 rows wait on Phase 2)
 - With Phase 2 (blue-seam): S1, S2, S6 rows; the fault battery
-- With Phase 3: the heapless posture joins the matrix (B7)
+- With Phase 3: the heapless posture joins the matrix (B7) (✅ 2026-12-23: the `scalars` family, B7 answers its zone natively and the harness refuses a native row that answered nothing)
 - With Phase 4a/4b: Cranelift and LLVM rows; the artifact-level S3 in CD
 - With F8/WASI: B2/B3 rows; the matrix reaches the browser target
 - The showcase (Phase 6) is then a DEMONSTRATION, not a test — the proof

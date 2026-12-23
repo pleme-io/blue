@@ -8,9 +8,9 @@ matrix is the product; the backends are its rows.
 
 | Path | What it is |
 |---|---|
-| `backends.b` | the matrix declaration: live rows (B0 tree-walker, B1 tatara VM) and the pending census with reasons |
+| `backends.b` | the matrix declaration: live rows (B0 tree-walker, B1 tatara VM, B7 heapless native on the `blue-heapless` host, named by `BLUE_BIN_HEAPLESS`) and the pending census with reasons |
 | `corpus/values.b` | the value battery: every primitive, every composite, nesting to depth 5, unicode edge cases, empty-and-single cases |
-| `corpus/programs/` | one `.b` per language feature family (arithmetic, strings, lists, maps, closures, errors), each with a fixed input and a declared expected receipt |
+| `corpus/programs/` | one `.b` per language feature family (arithmetic, strings, lists, maps, closures, errors, scalars), each with a fixed input and a declared expected receipt; `scalars` is the family the heapless zone admits |
 | `corpus/faults.b` | the fault battery generator: deterministic bit flips at declared offsets (0, first byte after the header, middle, last) over each value's flat buffer |
 | `run.b` | the harness: runs every row on every live backend through `blue run --door`, reads each door receipt back, differentially compares against B0, writes the matrix |
 | `matrix.json` | the committed matrix, written by a fresh `blue run abi/run.b` — never by hand |

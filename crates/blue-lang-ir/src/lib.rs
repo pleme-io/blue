@@ -30,6 +30,7 @@
 //! tests in [`lower`].
 
 pub mod goals;
+pub mod heapless;
 pub mod lower;
 pub mod module;
 pub mod posture;

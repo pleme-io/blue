@@ -107,8 +107,8 @@ def surface()
             value_name: "VM"
           },
           {
-            choices: %w[auto walker vm],
-            help: "Which evaluator runs the program: `auto` (the default) takes the VM when every construct the program uses is agreed by the conformance columns and the walker otherwise; `walker` and `vm` name one. `BLUE_DOOR` sets it when the flag is absent, so `BLUE_DOOR=walker` turns the VM door off. The memo, `--record`, `--receipt-steps` and `blue watch` keep `auto` on the walker. With `--timings` the report names the door, and `--door-receipt FILE` writes which door ran and why",
+            choices: %w[auto walker vm heapless],
+            help: "Which evaluator runs the program: `auto` (the default) takes the VM when every construct the program uses is agreed by the conformance columns and the walker otherwise; `walker` and `vm` name one; `heapless` runs on the walker and answers each call of a function the heapless posture admits from Cranelift-compiled native code (B7). `BLUE_DOOR` sets it when the flag is absent, so `BLUE_DOOR=walker` turns the VM door off. The memo, `--record`, `--receipt-steps` and `blue watch` keep `auto` on the walker. With `--timings` the report names the door, and `--door-receipt FILE` writes which door ran and why",
             id: "door",
             long: "door",
             takes: "one",

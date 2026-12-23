@@ -83,6 +83,10 @@
         "relative_path": "crates/blue-lang-art"
       },
       {
+        "name": "blue-lang-codegen",
+        "relative_path": "crates/blue-lang-codegen"
+      },
+      {
         "name": "blue-lang-ir",
         "relative_path": "crates/blue-lang-ir"
       },
@@ -113,10 +117,6 @@
       {
         "name": "blue-lang-ios",
         "relative_path": "crates/blue-lang-ios"
-      },
-      {
-        "name": "blue-lang-codegen",
-        "relative_path": "crates/blue-lang-codegen"
       }
     ]
   },
@@ -4278,7 +4278,9 @@
         "kind": "path",
         "relative_path": "crates/blue-lang-test"
       },
-      "features": [],
+      "features": [
+        "threshold"
+      ],
       "proc_macro": false,
       "build_script": null,
       "links": null,
@@ -4394,6 +4396,9 @@
         "crateName": "blue-lang-test",
         "version": "0.0.192",
         "edition": "2021",
+        "features": [
+          "threshold"
+        ],
         "crateRenames": {
           "blue-lang-fmt": [
             {
@@ -15897,6 +15902,7 @@
     "blue-lang-wasm-0.0.192",
     "blue-lang-cli-0.0.192",
     "blue-lang-art-0.0.192",
+    "blue-lang-codegen-0.0.192",
     "blue-lang-ir-0.0.192",
     "blue-seam-0.0.192",
     "blue-lang-kiwari-0.0.192",
@@ -15904,8 +15910,7 @@
     "blue-lang-yaml-diff-0.0.192",
     "blue-lang-component-0.0.192",
     "blue-lang-appliance-0.0.192",
-    "blue-lang-ios-0.0.192",
-    "blue-lang-codegen-0.0.192"
+    "blue-lang-ios-0.0.192"
   ],
   "flake_metadata": {
     "blue-lang-appliance": {
@@ -17784,7 +17789,9 @@
           }
         ],
         "build_dependencies": [],
-        "features": []
+        "features": [
+          "threshold"
+        ]
       },
       "blue-lang-waku-0.0.192": {
         "runtime_dependencies": [
@@ -28665,14 +28672,14 @@
       }
     }
   },
-  "cargo_lock_sha256": "40b5f9b8e4fae9f9a9893dd201d67acf0799fd873994fefa6f52e93dfc3325f2",
+  "cargo_lock_sha256": "86946b7d81c55949c3833ca819b909603848a096e751b106b17a5b784d87744c",
   "manifest_sha256": {
     "Cargo.toml": "d174dcd1e421e1bb96839778aa36484fe1f889f7e1a0099d9af5397b8b22f988",
     "crates/blue-lang-appliance/Cargo.toml": "72da422691d14356450606a218eed12ed6a26ed3a23c64116dc3ef8546937526",
     "crates/blue-lang-art/Cargo.toml": "f6721f78c76a94d4915a455675cd05889176a43212494c53aa8a01dfc9dfe5ee",
     "crates/blue-lang-bidama/Cargo.toml": "7b29108c8c3d40b5cbaf9f427c4f0a0ace1e5b49e02bd7448dcb53d3ee91337f",
     "crates/blue-lang-check/Cargo.toml": "8e11f4b76e3ecef246fcac2ce0521a0960cb03b5d8e5ca996c151862d3eb6c87",
-    "crates/blue-lang-cli/Cargo.toml": "8f8dc4fa7bd371b5a360b18e7783adbea16432e79f1ff80aa0ad12c0ab47f635",
+    "crates/blue-lang-cli/Cargo.toml": "fba87339994883baad203f5986698e1000cb658ec3c419f5a5e804803912a112",
     "crates/blue-lang-codegen/Cargo.toml": "a537356dd18cf3b55b0fa77f78c87e6edfde3ad83c73a9df81cfe519f7ff3334",
     "crates/blue-lang-component/Cargo.toml": "70bb98db843f6b7db73b1541f1e5f3fcdf7b880f3b3cf21bf25384a5ba8e1b52",
     "crates/blue-lang-danpen-diff/Cargo.toml": "b7e792141144a87f38bf6e6f78365ddd1c3feabbae5097bc43e560fc2223dfbf",

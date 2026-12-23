@@ -38,7 +38,7 @@ Canonical: [`BACKENDS-PLAN.md`](BACKENDS-PLAN.md) (what) +
 | A0 | **Land Phase 1** (blue-lang-ir, 28 gates green on the land branch) | the land run greens; main fast-forwards |
 | A1 | ABI corpus skeleton + `abi/run.b` differential harness over B0/B1 | two-backend matrix green in CI |
 | A2 | Phase 2: blue-seam (flat layout, verifier, marshalers) + S1/S2/S6 corpus rows — spec: docs/BLUE-SEAM.md | fault battery red-run |
-| A3 | Phase 3: heapless posture (B7 row) | negative-test battery |
+| A3 | Phase 3: heapless posture (B7 row) | negative-test battery (✅ B7 live 2026-12-23 for the scalar zone; data stacks for strings and lists pending) |
 | A4 | Phase 4a/4b: Cranelift + LLVM rows; artifact-level S3 in CD | matrix on shipped artifacts |
 | A5 | Phases 5–6: capability codegen; the zero-trust showcase (a DEMONSTRATION by then) | composite-equals-monolithic |
 
@@ -337,7 +337,7 @@ as G1 to G38, ids the spec rows already used; each row took the id 38 above
 | G# | Missing part | Track | Size |
 |---|---|---|---|
 | G39 | blue-seam: flat ABI layouts, verifier, marshalers (Ph2) | A2 | L |
-| G40 | heapless posture + negative battery (Ph3) | A3 | L |
+| G40 | heapless posture + negative battery (Ph3): zone, battery and B7 done 2026-12-23; data stacks for variable-sized values open | A3 | M |
 | G41 | Cranelift backend (Ph4a) | A4 | XL |
 | G42 | LLVM AOT backend (Ph4b) | A4 | XL |
 | G43 | capability-enforced codegen (Ph5) | A5 | M |

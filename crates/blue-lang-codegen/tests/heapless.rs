@@ -1,0 +1,193 @@
+use blue_lang_codegen::zone::{Answer, Fault, HeaplessJit, Word};
+use blue_lang_ir::lower;
+use blue_lang_runtime::pipeline::{check_entry, Checking};
+use blue_lang_runtime::session::{Config, Session};
+use blue_lang_runtime::uses::{Entry, NoLoader};
+
+fn jit(src: &str) -> HeaplessJit {
+    let checked = check_entry(Entry::anonymous(src), &NoLoader, None, Checking::Program)
+        .expect("the program checks");
+    assert!(checked.outcome.ok());
+    HeaplessJit::new(lower(&checked).expect("the program lowers"))
+}
+
+fn vm(code: &str) -> String {
+    let mut session = Session::new(Config::new(Box::new(NoLoader)));
+    match session.eval(code, None, None).result {
+        Ok(text) => text,
+        Err(e) => format!("error: {e:?}"),
+    }
+}
+
+fn flat(s: &str) -> String {
+    s.split_whitespace().collect()
+}
+
+fn text(w: Word) -> String {
+    match w {
+        Word::Int(i) => i.to_string(),
+        Word::Bool(b) => b.to_string(),
+        Word::Nil => "nil".to_string(),
+    }
+}
+
+fn spell(w: Word) -> String {
+    match w {
+        Word::Int(i64::MIN) => "(0 - 9_223_372_036_854_775_807 - 1)".to_string(),
+        Word::Int(i) if i < 0 => format!("(0 - {})", i.unsigned_abs()),
+        other => text(other),
+    }
+}
+
+fn agrees(src: &str, function: &str, args: &[Word]) -> Word {
+    let j = jit(src);
+    let name = format!("%root/{function}");
+    assert!(j.zone().admits(&name), "{name} is outside the zone: {:?}", j.zone());
+    let native = match j.call(&name, args) {
+        Answer::Native(w) => w,
+        other => panic!("{function}({args:?}) did not answer natively: {other:?}"),
+    };
+    let call = format!(
+        "{src}{function}({})",
+        args.iter().map(|w| spell(*w)).collect::<Vec<_>>().join(", ")
+    );
+    assert_eq!(text(native), flat(&vm(&call)), "{function}({args:?})");
+    native
+}
+
+const GCD: &str = "def gcd(a, b)\n  if b == 0\n    a\n  else\n    gcd(b, a % b)\n  end\nend\n";
+
+const FIB: &str = "def fib(n)\n  if n < 2\n    n\n  else\n    fib(n - 1) + fib(n - 2)\n  end\nend\n";
+
+#[test]
+fn recursion_compiles_and_agrees_with_the_vm() {
+    assert_eq!(agrees(GCD, "gcd", &[Word::Int(1071), Word::Int(462)]), Word::Int(21));
+    assert_eq!(agrees(FIB, "fib", &[Word::Int(20)]), Word::Int(6765));
+}
+
+#[test]
+fn mod_follows_the_language_on_every_sign() {
+    let src = "def m(a, b)\n  a % b\nend\n";
+    for (a, b) in [(7, 2), (-7, 2), (7, -2), (-7, -2), (0, 5), (5, 5), (i64::MAX, 7), (i64::MIN, 7)] {
+        agrees(src, "m", &[Word::Int(a), Word::Int(b)]);
+    }
+}
+
+#[test]
+fn comparisons_min_max_abs_and_not_agree() {
+    let src = "def k(a, b)\n  if a < b and min(a, b) == a\n    max(a, b) - abs(a)\n  else\n    abs(b - a)\n  end\nend\n";
+    for (a, b) in [(1, 9), (9, 1), (-4, 4), (4, -4), (0, 0)] {
+        agrees(src, "k", &[Word::Int(a), Word::Int(b)]);
+    }
+}
+
+#[test]
+fn a_record_is_scalarized_and_agrees() {
+    let src = "def r(a, b)\n  p = {x: a, y: b + 1}\n  q = {s: p.x * p.y, d: p.y - p.x}\n  q.s + q.d\nend\n";
+    agrees(src, "r", &[Word::Int(6), Word::Int(7)]);
+}
+
+#[test]
+fn booleans_and_nil_cross_both_ways() {
+    let src = "def b(a)\n  if a.nil?\n    false\n  else\n    a > 3\n  end\nend\n";
+    assert_eq!(agrees(src, "b", &[Word::Int(5)]), Word::Bool(true));
+    assert_eq!(agrees(src, "b", &[Word::Int(1)]), Word::Bool(false));
+    assert_eq!(agrees(src, "b", &[Word::Nil]), Word::Bool(false));
+    let src = "def n(a)\n  if a\n    nil\n  else\n    nil\n  end\nend\n";
+    assert_eq!(agrees(src, "n", &[Word::Bool(true)]), Word::Nil);
+}
+
+#[test]
+fn an_int_is_truthy_and_nil_is_not() {
+    let src = "def t(a)\n  if a\n    1\n  else\n    2\n  end\nend\n";
+    assert_eq!(agrees(src, "t", &[Word::Int(0)]), Word::Int(1));
+    assert_eq!(agrees(src, "t", &[Word::Nil]), Word::Int(2));
+    assert_eq!(agrees(src, "t", &[Word::Bool(false)]), Word::Int(2));
+}
+
+#[test]
+fn overflow_declines_to_the_walker() {
+    let src = "def o(a, b)\n  a + b\nend\n";
+    let j = jit(src);
+    assert!(matches!(
+        j.call("%root/o", &[Word::Int(i64::MAX), Word::Int(1)]),
+        Answer::Declined(Fault::Overflow)
+    ));
+    assert!(vm(&format!("{src}o(9_223_372_036_854_775_807, 1)")).contains("overflow"));
+    let src = "def o(a)\n  abs(a) * 2\nend\n";
+    let j = jit(src);
+    assert!(matches!(j.call("%root/o", &[Word::Int(i64::MIN)]), Answer::Declined(Fault::Overflow)));
+    assert!(matches!(j.call("%root/o", &[Word::Int(i64::MAX)]), Answer::Declined(Fault::Overflow)));
+    assert!(matches!(j.call("%root/o", &[Word::Int(-3)]), Answer::Native(Word::Int(6))));
+}
+
+#[test]
+fn a_fault_deep_in_the_recursion_declines_the_whole_call() {
+    let src = "def p(n)\n  if n == 0\n    9_223_372_036_854_775_807\n  else\n    p(n - 1) + 1\n  end\nend\n";
+    let j = jit(src);
+    assert!(matches!(j.call("%root/p", &[Word::Int(5)]), Answer::Declined(Fault::Overflow)));
+    assert!(matches!(j.call("%root/p", &[Word::Int(0)]), Answer::Native(Word::Int(i64::MAX))));
+}
+
+#[test]
+fn division_by_zero_and_mod_overflow_decline() {
+    let src = "def m(a, b)\n  a % b\nend\n";
+    let j = jit(src);
+    assert!(matches!(j.call("%root/m", &[Word::Int(5), Word::Int(0)]), Answer::Declined(Fault::DivisionByZero)));
+    assert!(matches!(j.call("%root/m", &[Word::Int(i64::MIN), Word::Int(-1)]), Answer::Declined(Fault::Overflow)));
+}
+
+#[test]
+fn recursion_past_the_depth_declines_and_the_unit_recovers() {
+    let src = "def d(n)\n  if n == 0\n    0\n  else\n    d(n - 1) + 1\n  end\nend\n";
+    let j = jit(src);
+    assert!(matches!(j.call("%root/d", &[Word::Int(1_000_000)]), Answer::Declined(Fault::Depth)));
+    assert!(matches!(j.call("%root/d", &[Word::Int(500)]), Answer::Native(Word::Int(500))));
+}
+
+#[test]
+fn a_function_outside_the_zone_is_refused_not_run() {
+    let j = jit("def s(a)\n  \"x\"\nend\n");
+    assert!(matches!(j.call("%root/s", &[Word::Int(1)]), Answer::Refused(_)));
+}
+
+#[test]
+fn a_kind_clash_is_refused_at_compile_time() {
+    let j = jit("def c(a)\n  if a > 0\n    1\n  else\n    false\n  end\nend\n");
+    assert!(matches!(j.call("%root/c", &[Word::Int(1)]), Answer::Refused(r) if r.0.contains("join")));
+    assert!(matches!(j.call("%root/c", &[Word::Bool(true)]), Answer::Refused(_)));
+}
+
+#[test]
+fn each_argument_kind_is_its_own_instance() {
+    let src = "def e(a, b)\n  a == b\nend\n";
+    assert_eq!(agrees(src, "e", &[Word::Int(1), Word::Int(1)]), Word::Bool(true));
+    assert_eq!(agrees(src, "e", &[Word::Int(1), Word::Bool(true)]), Word::Bool(false));
+    assert_eq!(agrees(src, "e", &[Word::Nil, Word::Nil]), Word::Bool(true));
+    assert_eq!(agrees(src, "e", &[Word::Bool(false), Word::Bool(false)]), Word::Bool(true));
+}
+
+#[test]
+fn a_seeded_sweep_agrees_with_the_vm() {
+    let src = "def s(a, b)\n  x = a * 3 - b\n  if x % 5 > 2\n    min(x, b) + abs(a - b)\n  else\n    max(x, a) % (abs(b) + 1)\n  end\nend\n";
+    let j = jit(src);
+    let mut seed: u64 = 0x9e37_79b9_7f4a_7c15;
+    let mut next = || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        (seed % 2001) as i64 - 1000
+    };
+    let mut calls = String::new();
+    let mut natives = Vec::new();
+    for _ in 0..64 {
+        let (a, b) = (next(), next());
+        let Answer::Native(w) = j.call("%root/s", &[Word::Int(a), Word::Int(b)]) else {
+            panic!("s({a}, {b}) did not answer natively");
+        };
+        natives.push(text(w));
+        calls.push_str(&format!("s({}, {}), ", spell(Word::Int(a)), spell(Word::Int(b))));
+    }
+    let want = vm(&format!("{src}[{}]", calls.trim_end_matches(", ")));
+    assert_eq!(format!("[{}]", natives.join(",")), flat(&want));
+}

@@ -233,7 +233,7 @@ let
   #          caller has none, and an `image(...)` is then refused by name
   #   appliance  the `blue-appliance` runner for the system (static musl on
   #          Linux), or null, and an `app` then lowers to no appliance
-  projectFor = { pkgs, blue, core ? (blue.passthru.blue or blue), src, fetchTree ? builtins.fetchTree, base ? null, oci ? null, moduleTrio ? null, toolchainEntries ? null, legacy ? { }, chartLibraries ? { }, component ? null, appliance ? null, tameshi ? null, postMerge ? [ ], assurance ? { }, shards ? { } }:
+  projectFor = { pkgs, blue, core ? (blue.passthru.blue or blue), src, fetchTree ? builtins.fetchTree, base ? null, oci ? null, moduleTrio ? null, toolchainEntries ? null, legacy ? { }, chartLibraries ? { }, component ? null, appliance ? null, tameshi ? null, postMerge ? [ ], assurance ? { }, shards ? { }, hosts ? { }, checkHosts ? { } }:
     assert lib.assertMsg (builtins.isPath src)
       "lib.project: src must be a path; pass `src = ./.` from the project's flake.nix";
     let
@@ -701,7 +701,14 @@ let
 
       testCheck = cn: c: extra: bl.mkTestCheck (common // { name = cn; file = programFile c.file; inherit sourceRoots pins; }
         // lib.optionalAttrs ((c.inputs or [ ]) != [ ]) { root = inputsRoot "check-${cn}" c.inputs; }
+        // lib.optionalAttrs (checkHosts ? ${cn}) { env = hostBins cn checkHosts.${cn}; }
         // extra);
+
+      hostBins = cn: names: lib.listToAttrs (map
+        (h: lib.nameValuePair "BLUE_BIN_${lib.toUpper h}"
+          (if hosts ? ${h} then "${hosts.${h}}/bin/blue"
+          else throw "lib.project: check ${cn} names host ${h}; the hosts are ${lib.concatStringsSep ", " (attrNames hosts)}"))
+        names);
 
       filesUnder = dir: rel:
         lib.concatLists (lib.mapAttrsToList
@@ -850,7 +857,7 @@ in
   #   pkgsFor   system -> nixpkgs
   #   ociFor    system -> substrate's image builders, or null
   #   applianceFor  system -> the `blue-appliance` runner, or null
-  mkProjectOutputs = { systems, blueFor, coreFor ? blueFor, checkBlueFor ? blueFor, checkCoreFor ? coreFor, pkgsFor, ociFor ? (_: null), moduleTrio ? null, toolchainEntries ? null, chartLibraries ? { }, componentFor ? (_: null), applianceFor ? (_: null), tameshi ? null }: { src, legacy ? { }, shards ? { }, assurance ? { } }:
+  mkProjectOutputs = { systems, blueFor, coreFor ? blueFor, checkBlueFor ? blueFor, checkCoreFor ? coreFor, pkgsFor, ociFor ? (_: null), moduleTrio ? null, toolchainEntries ? null, chartLibraries ? { }, componentFor ? (_: null), applianceFor ? (_: null), tameshi ? null, hostsFor ? (_: { }), checkHosts ? { } }: { src, legacy ? { }, shards ? { }, assurance ? { } }:
     let
       perWith = blueOf: coreOf: lib.genAttrs systems (system: projectFor {
         inherit src moduleTrio toolchainEntries legacy chartLibraries tameshi shards assurance;
@@ -860,6 +867,8 @@ in
         oci = ociFor system;
         component = componentFor system;
         appliance = applianceFor system;
+        hosts = hostsFor system;
+        inherit checkHosts;
       });
       per = perWith blueFor coreFor;
       checked = perWith checkBlueFor checkCoreFor;

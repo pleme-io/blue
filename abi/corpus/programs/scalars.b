@@ -1,0 +1,100 @@
+@moduledoc """
+scalars: the heapless family of the ABI corpus (docs/BACKENDS-ABI.md §3):
+integer recursion, the language's `%` on every sign, comparisons, booleans
+and nil as values, and records read only by field. Every helper is in the
+heapless zone, so the heapless door (B7) answers each call from native
+code; `count_down` recurses past that door's depth and is answered by the
+walker, so the declined path is in the row too.
+
+    blue run --quiet abi/corpus/programs/scalars.b
+"""
+
+@doc """
+input_value: the family's fixed input.
+
+    input_value #=> {a: 1071, b: 462, n: 20}
+"""
+def input_value()
+  {a: 1071, b: 462, n: 20}
+end
+
+def gcd(a, b)
+  if b == 0
+    a
+  else
+    gcd(b, a % b)
+  end
+end
+
+def fib(n)
+  if n < 2
+    n
+  else
+    fib(n - 1) + fib(n - 2)
+  end
+end
+
+def signs(a, b)
+  a % b * 1000 + -a % b * 100 + a % -b * 10 + -a % -b
+end
+
+def box(a, b)
+  r = {lo: min(a, b), hi: max(a, b)}
+  s = {span: r.hi - r.lo, mid: r.lo + (r.hi - r.lo) % 7}
+  s.span * 10 + s.mid
+end
+
+def small?(a)
+  if a.nil?
+    nil
+  else
+    abs(a) < 10
+  end
+end
+
+def count_down(n)
+  if n == 0
+    0
+  else
+    count_down(n - 1) + 1
+  end
+end
+
+@doc """
+run: the family's program.
+
+    nth(0, run(input_value)) #=> 21
+    nth(1, run(input_value)) #=> 6765
+"""
+def run(input)
+  a = input[:a]
+  b = input[:b]
+  [
+    gcd(a, b),
+    fib(input[:n]),
+    signs(7, 3),
+    box(a, b),
+    small?(-4),
+    small?(nil),
+    small?(a),
+    count_down(20000)
+  ]
+end
+
+@doc """
+expected: the family's declared expected receipt.
+
+    expected #=> [21, 6765, 1212, 6552, true, nil, false, 20000]
+"""
+def expected()
+  [21, 6765, 1212, 6552, true, nil, false, 20000]
+end
+
+def main()
+  v = run(input_value)
+  write_stdout(
+    json_stringify(
+      {family: "scalars", value: v, expected:, agrees: v == expected}
+    )
+  )
+end

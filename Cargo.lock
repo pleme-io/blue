@@ -456,6 +456,7 @@ dependencies = [
  "blue-lang-art",
  "blue-lang-bidama",
  "blue-lang-check",
+ "blue-lang-codegen",
  "blue-lang-fmt",
  "blue-lang-ir",
  "blue-lang-lsp",

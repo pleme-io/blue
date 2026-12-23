@@ -64,11 +64,12 @@
       src = coreCrateSrc "blue-lang-pkg";
     };
 
-    coreFiles = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./Cargo.gen.lock ./Cargo.threshold.build-spec.json ./crates ./spec/rows ];
+    coreFiles = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./Cargo.gen.lock ./Cargo.threshold.build-spec.json ./Cargo.heapless.build-spec.json ./crates ./spec/rows ];
 
     hosts = {
       core = { };
       threshold = { specFile = "Cargo.threshold.build-spec.json"; };
+      heapless = { specFile = "Cargo.heapless.build-spec.json"; };
     };
 
     coreTree = lib.fileset.toSource { root = ./.; fileset = coreFiles; };
@@ -303,9 +304,8 @@
     releaseArgsWith = pkgSrc: src: {
       toolName = "blue";
       packageName = "blue-lang-cli";
-      variants = lib.optionalAttrs (builtins.pathExists "${src}/${hosts.threshold.specFile}") {
-        threshold = { inherit (hosts.threshold) specFile; };
-      };
+      variants = lib.mapAttrs (_: h: { inherit (h) specFile; })
+        (lib.filterAttrs (n: h: n != "core" && builtins.pathExists "${src}/${h.specFile}") hosts);
       inherit src;
       repo = "pleme-io/blue";
       memberSource = "own";
@@ -508,7 +508,7 @@
       checkBlueFor = system: standardWith (checkCoreFor system) system;
       projectCheckCoreFor = coreBy tiers.checks.project;
       projectCheckBlueFor = system: standardWith (projectCheckCoreFor system) system;
-      projectArgs = { inherit systems pkgsFor blueFor coreFor ociFor moduleTrio toolchainEntries chartLibraries componentFor applianceFor tameshi; };
+      projectArgs = { inherit systems pkgsFor blueFor coreFor ociFor moduleTrio toolchainEntries chartLibraries componentFor applianceFor tameshi; hostsFor = system: { heapless = standardWith (hostCoreFor "heapless" system) system; }; checkHosts = { abi-conformance = [ "heapless" ]; }; };
       standardFor = system: standardWith (coreFor system) system;
       standardWith = core: system:
         (bidamaLibFor (pkgsFor system)).mkBlueWithBidamas {

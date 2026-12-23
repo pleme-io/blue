@@ -40,16 +40,6 @@ clap = { workspace = true }
 thiserror = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-# The fleet ★★ CONFIGURATION MANAGEMENT surface. `cli` brings the
-# `config-show` clap factory, so `blue config <tier>` is one struct rather
-# than a hand-rolled subcommand — Pillar 12 at the config boundary.
-#
-# The `blue` feature is deliberately OFF. shikumi's blue front-end pins
-# `blue-lang-syntax = "0.0.2"` from crates.io; turning it on inside THIS
-# workspace would resolve a SECOND copy of the parser beside the local
-# path dep, and the `.b` config would be parsed by neither the version
-# blue ships nor the one it tests. See `blue.b` for the round-trip result.
-shikumi = { version = "0.1", features = ["cli"] }
 
 # `blue repl` turns ctrl-c into an interrupt of the running evaluation, and
 # `blue run` turns it into one stop line and exit 130: the crate's only unsafe

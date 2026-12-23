@@ -18,8 +18,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use blue_lang_saturate::{form_rule, Limits, Rule};
-use tatara_lisp::{Atom, Span, Spanned, SpannedForm};
+use tatara_lisp::{Atom, Spanned, SpannedForm};
 
 use crate::check_cache::{CheckCache, Pass};
 use crate::cost::{self, Table};
@@ -40,6 +39,7 @@ impl Held {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
+    #[cfg(test)]
     fn seen(&self, matched: &str) -> Option<usize> {
         self.lock().1.get(matched).copied()
     }
@@ -57,9 +57,10 @@ impl Held {
     }
 }
 
+#[cfg(test)]
 fn leaf(name: &str) -> Spanned {
     Spanned::new(
-        Span::synthetic(),
+        tatara_lisp::Span::synthetic(),
         SpannedForm::Atom(Atom::Symbol(name.to_string())),
     )
 }
@@ -67,8 +68,9 @@ fn leaf(name: &str) -> Spanned {
 /// The rules over the stage call `written`, whose tree the program's fusion
 /// plan gives as `fused`: one fusion rule per stage word, each offering that
 /// tree for that call and for nothing else.
+#[cfg(test)]
 #[must_use]
-pub fn rules(written: &Spanned, fused: &Spanned, held: &Held) -> Vec<Rule> {
+pub fn rules(written: &Spanned, fused: &Spanned, held: &Held) -> Vec<blue_lang_saturate::Rule> {
     let offer = Arc::new((written.to_sexp().to_string(), fused.clone()));
     [
         ("fuse-map", "(map ?f ?xs)"),
@@ -79,7 +81,7 @@ pub fn rules(written: &Spanned, fused: &Spanned, held: &Held) -> Vec<Rule> {
     .filter_map(|(name, pattern)| {
         let offer = Arc::clone(&offer);
         let held = held.clone();
-        form_rule(name, pattern, move |form: &Spanned| {
+        blue_lang_saturate::form_rule(name, pattern, move |form: &Spanned| {
             let matched = form.to_sexp().to_string();
             if matched != offer.0 {
                 return None;
@@ -127,38 +129,55 @@ pub fn node_price<'a>(
     }
 }
 
-fn expand(form: Spanned, held: &Held) -> Spanned {
-    if let Some(tree) = form
-        .as_symbol()
-        .and_then(fused_number)
-        .and_then(|i| held.get(i))
-    {
-        return expand(tree, held);
-    }
-    match form.form {
-        SpannedForm::List(items) => Spanned::new(
-            form.span,
-            SpannedForm::List(items.into_iter().map(|i| expand(i, held)).collect()),
-        ),
-        other => Spanned::new(form.span, other),
+fn price(form: &Spanned, f: &mut impl FnMut(&str, &[f64]) -> f64) -> f64 {
+    match &form.form {
+        SpannedForm::Nil => f("#nil", &[]),
+        SpannedForm::Atom(Atom::Symbol(s)) => f(s, &[]),
+        SpannedForm::Atom(_) => f("#atom", &[]),
+        SpannedForm::Quote(q) => {
+            let c = price(q, f);
+            f("#quote", &[c])
+        }
+        SpannedForm::Quasiquote(q) => {
+            let c = price(q, f);
+            f("#quasiquote", &[c])
+        }
+        SpannedForm::Unquote(q) => {
+            let c = price(q, f);
+            f("#unquote", &[c])
+        }
+        SpannedForm::UnquoteSplice(q) => {
+            let c = price(q, f);
+            f("#splice", &[c])
+        }
+        SpannedForm::List(items) => match items.split_first() {
+            Some((head, args)) if !args.is_empty() && head.as_symbol().is_some() => {
+                let children: Vec<f64> = args.iter().map(|a| price(a, f)).collect();
+                f(head.as_symbol().unwrap_or_default(), &children)
+            }
+            _ => {
+                let children: Vec<f64> = items.iter().map(|a| price(a, f)).collect();
+                f("#list", &children)
+            }
+        },
     }
 }
 
-/// The cheapest form the rules prove equal to the stage call `written`,
-/// whose fused tree is `fused`, under `table` with lists of 1000 elements,
-/// and its price before and after; `written` itself when nothing is cheaper.
+/// The cheaper of the stage call `written` and its fused tree `fused`, under
+/// `table` with lists of 1000 elements, and the price before and after;
+/// `written` itself when the fused tree is not cheaper.
 #[must_use]
-pub fn cheapest(
-    written: &Spanned,
-    fused: &Spanned,
-    table: &Table,
-    limits: Limits,
-) -> (Spanned, f64, f64) {
+pub fn cheapest(written: &Spanned, fused: &Spanned, table: &Table) -> (Spanned, f64, f64) {
     let held = Held::default();
-    let rules = rules(written, fused, &held);
-    let (out, before, after) =
-        blue_lang_saturate::cheapest(written, &rules, limits, node_price(table, 1000.0, &held));
-    (expand(out, &held), before, after)
+    let n = held.keep(String::new(), fused.clone());
+    let mut node = node_price(table, 1000.0, &held);
+    let before = price(written, &mut node);
+    let after = node(&format!("{FUSED}{n}"), &[]);
+    if after < before {
+        (fused.clone(), before, after)
+    } else {
+        (written.clone(), before, before)
+    }
 }
 
 /// Whether rule R19 runs: a measured cost table is installed
@@ -216,7 +235,7 @@ fn decided(
             return kept == b"fused";
         }
     }
-    let (_, before, after) = cheapest(written, fused, table, Limits::default());
+    let (_, before, after) = cheapest(written, fused, table);
     let take = after < before;
     if let Some((c, bucket, entry)) = memory {
         let decision: &[u8] = if take { b"fused" } else { b"kept" };
@@ -239,6 +258,24 @@ pub fn unmeasured() -> Table {
 
 #[cfg(test)]
 mod tests {
+    use blue_lang_saturate::Limits;
+
+    fn expand(form: Spanned, held: &Held) -> Spanned {
+        if let Some(tree) = form
+            .as_symbol()
+            .and_then(fused_number)
+            .and_then(|i| held.get(i))
+        {
+            return expand(tree, held);
+        }
+        match form.form {
+            SpannedForm::List(items) => Spanned::new(
+                form.span,
+                SpannedForm::List(items.into_iter().map(|i| expand(i, held)).collect()),
+            ),
+            other => Spanned::new(form.span, other),
+        }
+    }
     use super::*;
     use crate::cost::{Price, WordPrice};
 
@@ -357,10 +394,53 @@ mod tests {
         let [(written, fused)] = site.as_slice() else {
             panic!("one stage call is asked: {}", site.len());
         };
-        let (_, before, after) = cheapest(written, fused, &measured_like(), Limits::default());
+        let (_, before, after) = cheapest(written, fused, &measured_like());
         assert!(after < before, "{after} against {before}");
-        let (_, before, after) = cheapest(written, written, &measured_like(), Limits::default());
+        let (_, before, after) = cheapest(written, written, &measured_like());
         assert_eq!(after, before);
         assert!(asked("def g(xs)\n  map((x) -> x, xs)\nend\n").is_empty());
+    }
+
+    fn by_the_e_graph(written: &Spanned, fused: &Spanned, table: &Table) -> (Spanned, f64, f64) {
+        let held = Held::default();
+        let rules = rules(written, fused, &held);
+        let (out, before, after) = blue_lang_saturate::cheapest(
+            written,
+            &rules,
+            Limits::default(),
+            node_price(table, 1000.0, &held),
+        );
+        (expand(out, &held), before, after)
+    }
+
+    #[test]
+    fn the_direct_choice_is_the_e_graphs_choice_at_every_stage_call() {
+        let sources = [
+            "def f(xs)\n  reduce((a, x) -> a + x, 0, map((x) -> x * 3, xs))\nend\n",
+            "def f(xs)\n  map((x) -> x + 1, filter((x) -> x > 2, xs))\nend\n",
+            "def f(xs)\n  reduce((a, x) -> a + x, 0, filter((x) -> x > 0, map((x) -> x * x, xs)))\nend\n",
+            "def f(xs)\n  map((x) -> [x, :k, \"s\", 1.5, nil], map((x) -> x, xs))\nend\n",
+        ];
+        let tables = [measured_like(), unmeasured()];
+        let mut compared = 0;
+        for src in sources {
+            for (written, fused) in asked(src) {
+                for table in &tables {
+                    for candidate in [&fused, &written] {
+                        let direct = cheapest(&written, candidate, table);
+                        let graph = by_the_e_graph(&written, candidate, table);
+                        assert_eq!(direct.1.to_bits(), graph.1.to_bits(), "before, {src}");
+                        assert_eq!(direct.2.to_bits(), graph.2.to_bits(), "after, {src}");
+                        assert_eq!(
+                            direct.0.to_sexp().to_string(),
+                            graph.0.to_sexp().to_string(),
+                            "{src}"
+                        );
+                        compared += 1;
+                    }
+                }
+            }
+        }
+        assert!(compared >= 12, "{compared} comparisons");
     }
 }

@@ -1,4 +1,4 @@
-//! blue's typed configuration surface — [`shikumi::TieredConfig`], eight fields.
+//! blue's typed configuration surface — [`BlueConfig`], eight fields.
 //!
 //! ```text
 //! blue config bare        # zero-opinion floor
@@ -84,7 +84,192 @@
 //! justification.
 
 use serde::{Deserialize, Serialize};
-use shikumi::{ConfigTier, TieredConfig};
+use std::path::PathBuf;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ConfigTier {
+    Bare,
+    Discovered,
+    Default,
+    Custom(PathBuf),
+}
+
+impl ConfigTier {
+    #[must_use]
+    pub fn parse(raw: &str) -> Self {
+        let normalized = raw.trim().to_ascii_lowercase();
+        match normalized.as_str() {
+            "" | "default" => Self::Default,
+            "bare" => Self::Bare,
+            "discovered" => Self::Discovered,
+            _ => Self::Custom(PathBuf::from(normalized)),
+        }
+    }
+
+    #[must_use]
+    pub fn from_env(var: &str) -> Self {
+        std::env::var(var).map_or(Self::Default, |raw| Self::parse(&raw))
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum TierArg {
+    Bare,
+    Discovered,
+    Default,
+    Custom,
+    Env,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum OutputFormat {
+    Yaml,
+    Json,
+    Blue,
+}
+
+#[derive(Debug, Clone, clap::Args)]
+pub struct ConfigShowCommand {
+    #[arg(value_enum, default_value_t = TierArg::Env)]
+    pub tier: TierArg,
+    #[arg(long)]
+    pub path: Option<PathBuf>,
+    #[arg(value_enum, long, default_value_t = OutputFormat::Yaml)]
+    pub format: OutputFormat,
+    #[arg(long, value_enum)]
+    pub diff: Option<TierArg>,
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum ConfigShowError {
+    #[error("`tier custom` requires --path <FILE>")]
+    CustomTierWithoutPath,
+    #[error("JSON serialization failed: {0}")]
+    Json(#[from] serde_json::Error),
+}
+
+impl ConfigShowCommand {
+    fn tier_of(
+        arg: TierArg,
+        env_var: &str,
+        path: Option<&PathBuf>,
+    ) -> Result<ConfigTier, ConfigShowError> {
+        Ok(match arg {
+            TierArg::Bare => ConfigTier::Bare,
+            TierArg::Discovered => ConfigTier::Discovered,
+            TierArg::Default => ConfigTier::Default,
+            TierArg::Custom => ConfigTier::Custom(
+                path.cloned()
+                    .ok_or(ConfigShowError::CustomTierWithoutPath)?,
+            ),
+            TierArg::Env => ConfigTier::from_env(env_var),
+        })
+    }
+
+    pub fn render(&self, env_var: &str) -> Result<String, ConfigShowError> {
+        let cfg = BlueConfig::resolve_tier(Self::tier_of(self.tier, env_var, self.path.as_ref())?);
+        if let Some(arg) = self.diff {
+            let baseline =
+                BlueConfig::resolve_tier(Self::tier_of(arg, env_var, self.path.as_ref())?);
+            return Ok(unified_diff(&baseline.to_yaml(), &cfg.to_yaml()));
+        }
+        Ok(match self.format {
+            OutputFormat::Yaml => cfg.to_yaml(),
+            OutputFormat::Json => serde_json::to_string_pretty(&cfg)?,
+            OutputFormat::Blue => cfg.to_blue(),
+        })
+    }
+
+    pub fn run(&self, env_var: &str) -> Result<(), ConfigShowError> {
+        print!("{}", self.render(env_var)?);
+        Ok(())
+    }
+}
+
+fn unified_diff(baseline: &str, candidate: &str) -> String {
+    let a: Vec<&str> = baseline.lines().collect();
+    let b: Vec<&str> = candidate.lines().collect();
+    let mut out = String::new();
+    for i in 0..a.len().max(b.len()) {
+        match (a.get(i), b.get(i)) {
+            (Some(x), Some(y)) if x == y => out.push_str(&format!(" {x}\n")),
+            (x, y) => {
+                if let Some(x) = x {
+                    out.push_str(&format!("-{x}\n"));
+                }
+                if let Some(y) = y {
+                    out.push_str(&format!("+{y}\n"));
+                }
+            }
+        }
+    }
+    out
+}
+
+type Scalar = Option<u64>;
+
+fn yaml_scalar(raw: &str) -> Result<Scalar, String> {
+    let v = raw
+        .split(" #")
+        .next()
+        .unwrap_or("")
+        .trim()
+        .trim_matches(|c| c == '"' || c == '\'');
+    match v {
+        "null" | "~" | "" => Ok(None),
+        n => n
+            .replace('_', "")
+            .parse::<u64>()
+            .map(Some)
+            .map_err(|_| format!("`{n}` is not a whole number or null")),
+    }
+}
+
+fn read_yaml(src: &str) -> Result<Vec<(String, Scalar)>, String> {
+    let mut out = Vec::new();
+    for line in src.lines() {
+        let t = line.trim_end();
+        if t.trim().is_empty() || t.trim_start().starts_with('#') || t.trim() == "---" {
+            continue;
+        }
+        if t.starts_with(' ') || t.starts_with('\t') {
+            return Err(format!("nested YAML is not a bound: `{t}`"));
+        }
+        let (k, v) = t
+            .split_once(':')
+            .ok_or_else(|| format!("`{t}` is not `key: value`"))?;
+        out.push((k.trim().to_string(), yaml_scalar(v)?));
+    }
+    Ok(out)
+}
+
+fn read_blue(src: &str) -> Result<Vec<(String, Scalar)>, String> {
+    use blue_lang_syntax::{Atom, Sexp};
+    let forms = blue_lang_syntax::parse_program(src).map_err(|e| e.to_string())?;
+    let Some(Sexp::List(items)) = forms.first() else {
+        return Err("a blue config is one map literal".into());
+    };
+    let rest = match items.first() {
+        Some(Sexp::Atom(Atom::Symbol(s))) if s == blue_lang_syntax::LOWERED_MAP => &items[1..],
+        _ => return Err("a blue config is one map literal".into()),
+    };
+    rest.chunks(2)
+        .map(|pair| match pair {
+            [Sexp::Atom(Atom::Keyword(k)), Sexp::Atom(Atom::Int(n))] => u64::try_from(*n)
+                .map(|n| (k.clone(), Some(n)))
+                .map_err(|_| format!("`{k}` must not be negative")),
+            [Sexp::Atom(Atom::Keyword(k)), Sexp::Nil] => Ok((k.clone(), None)),
+            other => Err(format!(
+                "a bound is `key: integer` or `key: nil`, got {other:?}"
+            )),
+        })
+        .collect()
+}
+
+fn as_usize(key: &str, v: Scalar) -> Result<usize, String> {
+    v.and_then(|n| usize::try_from(n).ok())
+        .ok_or_else(|| format!("`{key}` must be a whole number"))
+}
 
 /// The environment variable naming which tier to materialize.
 pub const TIER_ENV: &str = "BLUE_TIER";
@@ -184,12 +369,115 @@ impl BlueConfig {
 
 impl Default for BlueConfig {
     fn default() -> Self {
-        <Self as TieredConfig>::prescribed_default()
+        Self::prescribed_default()
     }
 }
 
-impl TieredConfig for BlueConfig {
-    fn bare() -> Self {
+impl BlueConfig {
+    const KEYS: [&'static str; 8] = [
+        "solver_max_steps",
+        "max_expr_depth",
+        "max_call_depth",
+        "max_steps",
+        "max_alloc_bytes",
+        "guest_max_alloc_bytes",
+        "flash_bytes_per_second",
+        "schedulers",
+    ];
+
+    fn entries(&self) -> [(&'static str, Scalar); 8] {
+        [
+            (Self::KEYS[0], Some(self.solver_max_steps as u64)),
+            (Self::KEYS[1], Some(self.max_expr_depth as u64)),
+            (Self::KEYS[2], Some(self.max_call_depth as u64)),
+            (Self::KEYS[3], self.max_steps.map(|n| n as u64)),
+            (Self::KEYS[4], self.max_alloc_bytes),
+            (Self::KEYS[5], self.guest_max_alloc_bytes),
+            (Self::KEYS[6], Some(self.flash_bytes_per_second)),
+            (Self::KEYS[7], Some(self.schedulers as u64)),
+        ]
+    }
+
+    #[must_use]
+    pub fn to_yaml(&self) -> String {
+        self.entries()
+            .iter()
+            .map(|(k, v)| {
+                format!(
+                    "{k}: {}\n",
+                    v.map_or_else(|| "null".to_string(), |n| n.to_string())
+                )
+            })
+            .collect()
+    }
+
+    #[must_use]
+    pub fn to_blue(&self) -> String {
+        let body: Vec<String> = self
+            .entries()
+            .iter()
+            .map(|(k, v)| {
+                format!(
+                    "  {k}: {}",
+                    v.map_or_else(|| "nil".to_string(), |n| n.to_string())
+                )
+            })
+            .collect();
+        format!("{{\n{}\n}}\n", body.join(",\n"))
+    }
+
+    pub fn overlay(mut self, pairs: &[(String, Scalar)]) -> Result<Self, String> {
+        for (k, v) in pairs {
+            match k.as_str() {
+                "solver_max_steps" => self.solver_max_steps = as_usize(k, *v)?,
+                "max_expr_depth" => self.max_expr_depth = as_usize(k, *v)?,
+                "max_call_depth" => self.max_call_depth = as_usize(k, *v)?,
+                "max_steps" => self.max_steps = v.map(|n| n as usize),
+                "max_alloc_bytes" => self.max_alloc_bytes = *v,
+                "guest_max_alloc_bytes" => self.guest_max_alloc_bytes = *v,
+                "flash_bytes_per_second" => {
+                    self.flash_bytes_per_second =
+                        v.ok_or_else(|| format!("`{k}` must be a whole number"))?
+                }
+                "schedulers" => self.schedulers = as_usize(k, *v)?,
+                _ => {}
+            }
+        }
+        Ok(self)
+    }
+
+    pub fn from_source(path: &std::path::Path, src: &str) -> Result<Self, String> {
+        let pairs = if path.extension().is_some_and(|e| e == "b") {
+            read_blue(src)?
+        } else {
+            read_yaml(src)?
+        };
+        Self::prescribed_default().overlay(&pairs)
+    }
+
+    #[must_use]
+    pub fn resolve_tier(tier: ConfigTier) -> Self {
+        match tier {
+            ConfigTier::Bare | ConfigTier::Discovered => Self::bare(),
+            ConfigTier::Default => Self::prescribed_default(),
+            ConfigTier::Custom(path) => match std::fs::read_to_string(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|src| Self::from_source(&path, &src))
+            {
+                Ok(cfg) => cfg,
+                Err(e) => {
+                    eprintln!(
+                        "blue: config {} not used ({e}); running on the prescribed defaults",
+                        path.display()
+                    );
+                    Self::prescribed_default()
+                }
+            },
+        }
+    }
+
+    #[must_use]
+    pub fn bare() -> Self {
         Self {
             solver_max_steps: 0,
             max_expr_depth: 0,
@@ -202,7 +490,8 @@ impl TieredConfig for BlueConfig {
         }
     }
 
-    fn prescribed_default() -> Self {
+    #[must_use]
+    pub fn prescribed_default() -> Self {
         // The CONSTANTS, never copies of their values. A literal here would be
         // a second place for each bound to be stated, and the two would drift
         // the first time someone tuned one — the `INFIX`-table defect wearing
@@ -245,7 +534,7 @@ fn tier_from_env() -> ConfigTier {
     }
     match std::env::var_os(CONFIG_ENV) {
         Some(raw) => {
-            let path = std::path::PathBuf::from(raw);
+            let path = PathBuf::from(raw);
             if path.is_file() {
                 ConfigTier::Custom(path)
             } else {
@@ -367,7 +656,7 @@ mod tests {
     }
 
     #[test]
-    fn resolve_tier_dispatches_through_shikumi() {
+    fn resolve_tier_dispatches_each_tier() {
         assert_eq!(
             BlueConfig::resolve_tier(ConfigTier::Bare),
             BlueConfig::bare()
@@ -378,12 +667,74 @@ mod tests {
         );
     }
 
-    /// The progressive fold — the canonical shikumi resolution path — reaches
-    /// the same answer as the tier selector, and attributes each leaf.
     #[test]
-    fn the_progressive_fold_resolves_the_prescribed_tier() {
-        let resolved = BlueConfig::resolve_progressive();
-        assert_eq!(*resolved.value(), BlueConfig::prescribed_default());
+    fn the_deployed_yaml_and_blue_dot_b_resolve_to_the_same_config() {
+        let mut d = BlueConfig::prescribed_default();
+        d.solver_max_steps = 7;
+        d.max_steps = Some(9);
+        d.max_alloc_bytes = None;
+        let yaml =
+            BlueConfig::from_source(std::path::Path::new("blue.yaml"), &d.to_yaml()).expect("yaml");
+        let blue =
+            BlueConfig::from_source(std::path::Path::new("blue.b"), &d.to_blue()).expect("blue");
+        assert_eq!(yaml, d);
+        assert_eq!(blue, d);
+    }
+
+    #[test]
+    fn a_partial_file_overlays_the_prescribed_defaults() {
+        let cfg = BlueConfig::from_source(std::path::Path::new("blue.yaml"), "max_steps: 5\n")
+            .expect("yaml");
+        assert_eq!(cfg.max_steps, Some(5));
+        assert_eq!(
+            cfg.solver_max_steps,
+            BlueConfig::prescribed_default().solver_max_steps
+        );
+    }
+
+    #[test]
+    fn a_bad_value_refuses_the_file_and_runs_on_defaults() {
+        assert!(
+            BlueConfig::from_source(std::path::Path::new("blue.yaml"), "schedulers: lots\n")
+                .is_err()
+        );
+        assert!(
+            BlueConfig::from_source(std::path::Path::new("blue.yaml"), "a:\n  b: 1\n").is_err()
+        );
+    }
+
+    #[test]
+    fn the_shipped_blue_dot_b_is_read_as_the_prescribed_defaults() {
+        let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../blue.b"));
+        let src = std::fs::read_to_string(path).expect("blue.b sits at the workspace root");
+        assert_eq!(
+            BlueConfig::from_source(path, &src),
+            Ok(BlueConfig::prescribed_default())
+        );
+    }
+
+    #[test]
+    fn the_diff_marks_only_the_changed_bounds() {
+        let diff = unified_diff(
+            &BlueConfig::bare().to_yaml(),
+            &BlueConfig::prescribed_default().to_yaml(),
+        );
+        assert!(
+            diff.contains("-solver_max_steps: 0\n+solver_max_steps: 100000\n"),
+            "{diff}"
+        );
+        assert!(diff.contains(" schedulers: 1\n"), "{diff}");
+    }
+
+    #[test]
+    fn the_tier_names_parse_as_shikumi_parsed_them() {
+        assert_eq!(ConfigTier::parse(" Bare "), ConfigTier::Bare);
+        assert_eq!(ConfigTier::parse(""), ConfigTier::Default);
+        assert_eq!(ConfigTier::parse("discovered"), ConfigTier::Discovered);
+        assert_eq!(
+            ConfigTier::parse("/etc/blue.yaml"),
+            ConfigTier::Custom(PathBuf::from("/etc/blue.yaml"))
+        );
     }
 
     /// The nix module trio and this struct must agree on the YAML key names.

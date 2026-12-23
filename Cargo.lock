@@ -474,7 +474,6 @@ dependencies = [
  "rustix 1.1.6",
  "serde",
  "serde_json",
- "shikumi",
  "tameshi",
  "tatara-lisp",
  "tatara-lisp-eval",
@@ -3953,7 +3952,6 @@ checksum = "17202d92c18f23da527ddf8733c685f0eb981179f764a67f9d542f6117854f90"
 dependencies = [
  "arc-swap",
  "async-trait",
- "clap",
  "figment",
  "gen-platform",
  "gen-types",

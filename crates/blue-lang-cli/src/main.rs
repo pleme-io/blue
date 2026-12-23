@@ -745,10 +745,10 @@ enum Cmd {
     },
     /// Show the bounds `blue` is running with, at any tier.
     ///
-    /// The fleet-uniform `config-show` surface, supplied by shikumi rather
+    /// The fleet-uniform `config-show` surface, written in `config` rather
     /// than hand-rolled here — see `config` for what may live in it and why
     /// the surface is two fields.
-    Config(shikumi::cli::ConfigShowCommand),
+    Config(config::ConfigShowCommand),
     /// Start a program (a project with its own bidama), a `--bidama`, a
     /// `--script`, or a `--kernel` program, each passing `blue test` as written.
     New {
@@ -941,7 +941,7 @@ enum CliError {
     #[error("{0}")]
     Refused(#[from] blue_lang_pkg::canonical::Refusal),
     #[error("{0}")]
-    Config(#[from] shikumi::cli::ConfigShowError),
+    Config(#[from] config::ConfigShowError),
     #[error("{0}")]
     Bluefile(#[from] blue_lang_pkg::BluefileError),
     #[error("{0}")]
@@ -2126,7 +2126,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
         }
 
         Cmd::Config(cmd) => {
-            cmd.run::<BlueConfig>(config::TIER_ENV)?;
+            cmd.run(config::TIER_ENV)?;
             Ok(ExitCode::SUCCESS)
         }
 

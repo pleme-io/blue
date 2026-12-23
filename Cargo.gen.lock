@@ -1,13 +1,13 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "2a4330a7c17f799f0bbc1b9da704e72e6ae052265efb22115a672a5372af3853",
+  "cargo_lock_sha256": "da391fac70f7ec3750325d09dcb3abd2effac4cf2e77b40d4532deefd7b672ab",
   "manifest_sha256": {
     "Cargo.toml": "a36e5e3ba47c087025e57b96fceafa06cbbd37c2ce25745f52068e7a73b55df8",
     "crates/blue-lang-appliance/Cargo.toml": "72da422691d14356450606a218eed12ed6a26ed3a23c64116dc3ef8546937526",
     "crates/blue-lang-art/Cargo.toml": "f6721f78c76a94d4915a455675cd05889176a43212494c53aa8a01dfc9dfe5ee",
     "crates/blue-lang-bidama/Cargo.toml": "7b29108c8c3d40b5cbaf9f427c4f0a0ace1e5b49e02bd7448dcb53d3ee91337f",
     "crates/blue-lang-check/Cargo.toml": "8e11f4b76e3ecef246fcac2ce0521a0960cb03b5d8e5ca996c151862d3eb6c87",
-    "crates/blue-lang-cli/Cargo.toml": "a0d8ecfaa037ed9f7295809dce767a668a9f701e98034c5a97b8abf648622c56",
+    "crates/blue-lang-cli/Cargo.toml": "4dcdce3b80cf012e7f0946053b070edb87cdaaf468b992152be6ef56f0910fbd",
     "crates/blue-lang-codegen/Cargo.toml": "a537356dd18cf3b55b0fa77f78c87e6edfde3ad83c73a9df81cfe519f7ff3334",
     "crates/blue-lang-component/Cargo.toml": "70bb98db843f6b7db73b1541f1e5f3fcdf7b880f3b3cf21bf25384a5ba8e1b52",
     "crates/blue-lang-danpen-diff/Cargo.toml": "b7e792141144a87f38bf6e6f78365ddd1c3feabbae5097bc43e560fc2223dfbf",
@@ -22,7 +22,7 @@
     "crates/blue-lang-mondou/Cargo.toml": "062c1b9d28347c5f36a7e3c93b71f3e25b329773d224803ab52c7ba0f212bf5a",
     "crates/blue-lang-pkg/Cargo.toml": "3d83c634137f1f46025f22327a4026b36b82adc4dcb81d439cd2050c0fab8226",
     "crates/blue-lang-proc/Cargo.toml": "84d0fc0f2223461e180e38eb73bfd8a1e3e474b12d0eb8d9814198520ae9c48b",
-    "crates/blue-lang-runtime/Cargo.toml": "1e620eb73f2907e890430698a291beaacc42b2b889b1455d8aeef98f102f62c8",
+    "crates/blue-lang-runtime/Cargo.toml": "cf56a9902a49a2972b08c961e946d1f10773c01446dd7a9553e3acdde81b9d0c",
     "crates/blue-lang-saturate/Cargo.toml": "881f2bda6b530c1859af275845cc59d954a81b840a0c7f4240141a5456d00e07",
     "crates/blue-lang-senses/Cargo.toml": "b8a88a1d21769a74b0210bd6ad3aa3e91cbdb59f7f7f531c569bb20a040eb7f0",
     "crates/blue-lang-syntax/Cargo.toml": "9d405348af1d3f57fffd0a73ddf0776a933ce98bfbcaa60c53a1db55db4e75cd",
@@ -270,49 +270,6 @@
           "default",
           "std"
         ]
-      },
-      "async-trait-0.1.92": {
-        "runtime_dependencies": [
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-3.0.10",
-            "kind": "normal",
-            "features": [
-              "clone-impls",
-              "full",
-              "parsing",
-              "printing",
-              "proc-macro",
-              "visit-mut"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
       },
       "atomic-waker-1.1.2": {
         "runtime_dependencies": [],
@@ -707,18 +664,6 @@
             "package_key": "serde_json-1.0.157",
             "kind": "normal",
             "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "shikumi",
-            "package_key": "shikumi-0.1.1086",
-            "kind": "normal",
-            "features": [
-              "cli"
-            ],
             "uses_default_features": true,
             "optional": false,
             "target": null,
@@ -1554,16 +1499,6 @@
             "tree": "target"
           },
           {
-            "name": "blue_lang_saturate",
-            "package_key": "blue-lang-saturate-0.0.192",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
             "name": "blue_lang_senses",
             "package_key": "blue-lang-senses-0.0.192",
             "kind": "normal",
@@ -2241,58 +2176,6 @@
         "build_dependencies": [],
         "features": [
           "alloc"
-        ]
-      },
-      "chrono-0.4.46": {
-        "runtime_dependencies": [
-          {
-            "name": "iana_time_zone",
-            "package_key": "iana-time-zone-0.1.65",
-            "kind": "normal",
-            "features": [
-              "fallback"
-            ],
-            "uses_default_features": true,
-            "optional": true,
-            "target": "cfg(unix)",
-            "tree": "target"
-          },
-          {
-            "name": "num_traits",
-            "package_key": "num-traits-0.2.19",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.230",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "alloc",
-          "clock",
-          "default",
-          "iana-time-zone",
-          "js-sys",
-          "now",
-          "oldtime",
-          "serde",
-          "std",
-          "wasm-bindgen",
-          "wasmbind",
-          "winapi",
-          "windows-link"
         ]
       },
       "cipher-0.4.4": {
@@ -3287,11 +3170,6 @@
           "default"
         ]
       },
-      "dyn-clone-1.0.20": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "ed25519-2.2.3": {
         "runtime_dependencies": [
           {
@@ -3629,68 +3507,6 @@
           "std"
         ]
       },
-      "figment-0.10.19": {
-        "runtime_dependencies": [
-          {
-            "name": "pear",
-            "package_key": "pear-0.2.9",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.230",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "toml",
-            "package_key": "toml-0.8.23",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "uncased",
-            "package_key": "uncased-0.9.10",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [
-          {
-            "name": "version_check",
-            "package_key": "version_check-0.9.5",
-            "kind": "build",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          }
-        ],
-        "features": [
-          "env",
-          "parse-value",
-          "pear",
-          "toml"
-        ]
-      },
       "find-msvc-tools-0.1.18": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -3998,258 +3814,11 @@
           "std"
         ]
       },
-      "futures-task-0.3.34": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "alloc",
-          "std"
-        ]
-      },
-      "futures-util-0.3.34": {
-        "runtime_dependencies": [
-          {
-            "name": "futures_core",
-            "package_key": "futures-core-0.3.34",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "futures_task",
-            "package_key": "futures-task-0.3.34",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.19",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "slab",
-            "package_key": "slab-0.4.12",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "alloc",
-          "slab",
-          "std"
-        ]
-      },
       "fxhash-0.2.1": {
         "runtime_dependencies": [
           {
             "name": "byteorder",
             "package_key": "byteorder-1.5.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "gen-macros-0.1.59": {
-        "runtime_dependencies": [
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-2.0.119",
-            "kind": "normal",
-            "features": [
-              "extra-traits",
-              "full"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "gen-platform-0.1.59": {
-        "runtime_dependencies": [
-          {
-            "name": "gen_macros",
-            "package_key": "gen-macros-0.1.59",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          },
-          {
-            "name": "gen_types",
-            "package_key": "gen-types-0.1.59",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "inventory",
-            "package_key": "inventory-0.3.27",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.230",
-            "kind": "normal",
-            "features": [
-              "derive"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde_json",
-            "package_key": "serde_json-1.0.157",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "thiserror",
-            "package_key": "thiserror-2.0.21",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "gen-types-0.1.59": {
-        "runtime_dependencies": [
-          {
-            "name": "blake3",
-            "package_key": "blake3-1.8.9",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "chrono",
-            "package_key": "chrono-0.4.46",
-            "kind": "normal",
-            "features": [
-              "serde"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "indexmap",
-            "package_key": "indexmap-2.15.0",
-            "kind": "normal",
-            "features": [
-              "serde"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "inventory",
-            "package_key": "inventory-0.3.27",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.230",
-            "kind": "normal",
-            "features": [
-              "derive"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde_json",
-            "package_key": "serde_json-1.0.157",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "thiserror",
-            "package_key": "thiserror-2.0.21",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -4574,29 +4143,13 @@
             "optional": false,
             "target": null,
             "tree": "target"
-          },
-          {
-            "name": "serde_core",
-            "package_key": "serde_core-1.0.230",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
           }
         ],
         "build_dependencies": [],
         "features": [
           "default",
-          "serde",
           "std"
         ]
-      },
-      "inlinable_string-0.1.15": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
       },
       "inout-0.1.4": {
         "runtime_dependencies": [
@@ -4627,11 +4180,6 @@
             "tree": "target"
           }
         ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "inventory-0.3.27": {
-        "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
       },
@@ -4754,72 +4302,9 @@
           "std"
         ]
       },
-      "mio-1.2.6": {
-        "runtime_dependencies": [
-          {
-            "name": "libc",
-            "package_key": "libc-0.2.191",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": "cfg(any(unix, target_os = \"hermit\", target_os = \"wasi\"))",
-            "tree": "target"
-          },
-          {
-            "name": "log",
-            "package_key": "log-0.4.35",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "default",
-          "log",
-          "os-ext",
-          "os-poll"
-        ]
-      },
       "monosashi-0.4.31": {
         "runtime_dependencies": [],
         "build_dependencies": [],
-        "features": []
-      },
-      "notify-types-2.3.1": {
-        "runtime_dependencies": [
-          {
-            "name": "bitflags",
-            "package_key": "bitflags-2.13.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "num-traits-0.2.19": {
-        "runtime_dependencies": [],
-        "build_dependencies": [
-          {
-            "name": "autocfg",
-            "package_key": "autocfg-1.5.2",
-            "kind": "build",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          }
-        ],
         "features": []
       },
       "object-0.39.1": {
@@ -4859,101 +4344,6 @@
         ]
       },
       "opaque-debug-0.3.1": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
-      "pear-0.2.9": {
-        "runtime_dependencies": [
-          {
-            "name": "inlinable_string",
-            "package_key": "inlinable_string-0.1.15",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "pear_codegen",
-            "package_key": "pear_codegen-0.2.9",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          },
-          {
-            "name": "yansi",
-            "package_key": "yansi-1.0.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "color",
-          "default",
-          "yansi"
-        ]
-      },
-      "pear_codegen-0.2.9": {
-        "runtime_dependencies": [
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "proc_macro2_diagnostics",
-            "package_key": "proc-macro2-diagnostics-0.10.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-2.0.119",
-            "kind": "normal",
-            "features": [
-              "extra-traits",
-              "full",
-              "visit-mut"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "pin-project-lite-0.2.19": {
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
@@ -5018,67 +4408,6 @@
         "features": [
           "default",
           "proc-macro"
-        ]
-      },
-      "proc-macro2-diagnostics-0.10.1": {
-        "runtime_dependencies": [
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-2.0.119",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "yansi",
-            "package_key": "yansi-1.0.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [
-          {
-            "name": "version_check",
-            "package_key": "version_check-0.9.5",
-            "kind": "build",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          }
-        ],
-        "features": [
-          "colors",
-          "default",
-          "yansi"
         ]
       },
       "psm-0.1.32": {
@@ -5162,58 +4491,6 @@
           {
             "name": "rand_core",
             "package_key": "rand_core-0.9.5",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "ref-cast-1.0.27": {
-        "runtime_dependencies": [
-          {
-            "name": "ref_cast_impl",
-            "package_key": "ref-cast-impl-1.0.27",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "ref-cast-impl-1.0.27": {
-        "runtime_dependencies": [
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-3.0.10",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -5570,11 +4847,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "ryu-1.0.23": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "safe_arch-0.7.4": {
         "runtime_dependencies": [
           {
@@ -5593,122 +4865,6 @@
           "bytemuck",
           "default"
         ]
-      },
-      "same-file-1.0.6": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
-      "schemars-1.2.3": {
-        "runtime_dependencies": [
-          {
-            "name": "dyn_clone",
-            "package_key": "dyn-clone-1.0.20",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "ref_cast",
-            "package_key": "ref-cast-1.0.27",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "schemars_derive",
-            "package_key": "schemars_derive-1.2.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "host"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.230",
-            "kind": "normal",
-            "features": [
-              "alloc"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde_json",
-            "package_key": "serde_json-1.0.157",
-            "kind": "normal",
-            "features": [
-              "alloc"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "default",
-          "derive",
-          "schemars_derive",
-          "std"
-        ]
-      },
-      "schemars_derive-1.2.3": {
-        "runtime_dependencies": [
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde_derive_internals",
-            "package_key": "serde_derive_internals-0.30.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-3.0.10",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
       },
       "scopeguard-1.2.0": {
         "runtime_dependencies": [],
@@ -5814,47 +4970,6 @@
           "default"
         ]
       },
-      "serde_derive_internals-0.30.0": {
-        "runtime_dependencies": [
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-3.0.10",
-            "kind": "normal",
-            "features": [
-              "clone-impls",
-              "derive",
-              "parsing",
-              "printing"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
       "serde_json-1.0.157": {
         "runtime_dependencies": [
           {
@@ -5900,83 +5015,8 @@
         ],
         "build_dependencies": [],
         "features": [
-          "alloc",
           "default",
           "std"
-        ]
-      },
-      "serde_norway-0.9.42": {
-        "runtime_dependencies": [
-          {
-            "name": "indexmap",
-            "package_key": "indexmap-2.15.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "itoa",
-            "package_key": "itoa-1.0.19",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "ryu",
-            "package_key": "ryu-1.0.23",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.230",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "unsafe_libyaml_norway",
-            "package_key": "unsafe-libyaml-norway-0.2.15",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "serde_spanned-0.6.9": {
-        "runtime_dependencies": [
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.230",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "serde"
         ]
       },
       "serdect-0.2.0": {
@@ -6119,164 +5159,6 @@
         ],
         "build_dependencies": [],
         "features": []
-      },
-      "shikumi-0.1.1086": {
-        "runtime_dependencies": [
-          {
-            "name": "arc_swap",
-            "package_key": "arc-swap-1.9.5",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "async_trait",
-            "package_key": "async-trait-0.1.92",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          },
-          {
-            "name": "clap",
-            "package_key": "clap-4.6.10",
-            "kind": "normal",
-            "features": [
-              "derive"
-            ],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "figment",
-            "package_key": "figment-0.10.19",
-            "kind": "normal",
-            "features": [
-              "env",
-              "toml"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "gen_platform",
-            "package_key": "gen-platform-0.1.59",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "gen_types",
-            "package_key": "gen-types-0.1.59",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "notify",
-            "package_key": "notify-8.2.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "notify",
-            "package_key": "notify-8.2.2",
-            "kind": "normal",
-            "features": [
-              "macos_fsevent"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": "cfg(target_os = \"macos\")",
-            "tree": "target"
-          },
-          {
-            "name": "schemars",
-            "package_key": "schemars-1.2.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.230",
-            "kind": "normal",
-            "features": [
-              "derive"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde_json",
-            "package_key": "serde_json-1.0.157",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde_norway",
-            "package_key": "serde_norway-0.9.42",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "thiserror",
-            "package_key": "thiserror-2.0.21",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tracing",
-            "package_key": "tracing-0.1.45",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "cli",
-          "default"
-        ]
       },
       "shlex-2.0.1": {
         "runtime_dependencies": [],
@@ -6456,8 +5338,7 @@
           "parsing",
           "printing",
           "proc-macro",
-          "visit",
-          "visit-mut"
+          "visit"
         ]
       },
       "syn-3.0.10": {
@@ -6498,13 +5379,10 @@
           "clone-impls",
           "default",
           "derive",
-          "extra-traits",
           "full",
           "parsing",
           "printing",
-          "proc-macro",
-          "visit",
-          "visit-mut"
+          "proc-macro"
         ]
       },
       "tameshi-0.1.15": {
@@ -6989,279 +5867,11 @@
         "build_dependencies": [],
         "features": []
       },
-      "toml-0.8.23": {
-        "runtime_dependencies": [
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.230",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde_spanned",
-            "package_key": "serde_spanned-0.6.9",
-            "kind": "normal",
-            "features": [
-              "serde"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "toml_datetime",
-            "package_key": "toml_datetime-0.6.11",
-            "kind": "normal",
-            "features": [
-              "serde"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "toml_edit",
-            "package_key": "toml_edit-0.22.27",
-            "kind": "normal",
-            "features": [
-              "serde"
-            ],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "default",
-          "display",
-          "parse"
-        ]
-      },
-      "toml_datetime-0.6.11": {
-        "runtime_dependencies": [
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.230",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "serde"
-        ]
-      },
-      "toml_edit-0.22.27": {
-        "runtime_dependencies": [
-          {
-            "name": "indexmap",
-            "package_key": "indexmap-2.15.0",
-            "kind": "normal",
-            "features": [
-              "std"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.230",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde_spanned",
-            "package_key": "serde_spanned-0.6.9",
-            "kind": "normal",
-            "features": [
-              "serde"
-            ],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "toml_datetime",
-            "package_key": "toml_datetime-0.6.11",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "toml_write",
-            "package_key": "toml_write-0.1.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "winnow",
-            "package_key": "winnow-0.7.15",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "display",
-          "parse",
-          "serde"
-        ]
-      },
-      "toml_write-0.1.2": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "alloc",
-          "default",
-          "std"
-        ]
-      },
-      "tracing-0.1.45": {
-        "runtime_dependencies": [
-          {
-            "name": "pin_project_lite",
-            "package_key": "pin-project-lite-0.2.19",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "tracing_attributes",
-            "package_key": "tracing-attributes-0.1.32",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "host"
-          },
-          {
-            "name": "tracing_core",
-            "package_key": "tracing-core-0.1.37",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "attributes",
-          "default",
-          "std",
-          "tracing-attributes"
-        ]
-      },
-      "tracing-attributes-0.1.32": {
-        "runtime_dependencies": [
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-3.0.10",
-            "kind": "normal",
-            "features": [
-              "clone-impls",
-              "extra-traits",
-              "full",
-              "parsing",
-              "printing",
-              "proc-macro",
-              "visit-mut"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "tracing-core-0.1.37": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "std"
-        ]
-      },
       "typenum-1.20.1": {
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": [
           "const-generics"
-        ]
-      },
-      "uncased-0.9.10": {
-        "runtime_dependencies": [],
-        "build_dependencies": [
-          {
-            "name": "version_check",
-            "package_key": "version_check-0.9.5",
-            "kind": "build",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          }
-        ],
-        "features": [
-          "alloc",
-          "default"
         ]
       },
       "unicode-ident-1.0.27": {
@@ -7292,11 +5902,6 @@
             "tree": "target"
           }
         ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "unsafe-libyaml-norway-0.2.15": {
-        "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
       },
@@ -7346,22 +5951,6 @@
             "features": [
               "full"
             ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "walkdir-2.5.1": {
-        "runtime_dependencies": [
-          {
-            "name": "same_file",
-            "package_key": "same-file-1.0.6",
-            "kind": "normal",
-            "features": [],
             "uses_default_features": true,
             "optional": false,
             "target": null,
@@ -7486,15 +6075,6 @@
           "std"
         ]
       },
-      "winnow-0.7.15": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "alloc",
-          "default",
-          "std"
-        ]
-      },
       "x25519-dalek-3.0.0": {
         "runtime_dependencies": [
           {
@@ -7533,15 +6113,6 @@
           "precomputed-tables",
           "static_secrets",
           "zeroize"
-        ]
-      },
-      "yansi-1.0.1": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "alloc",
-          "default",
-          "std"
         ]
       },
       "zeroize-1.9.2": {
@@ -8279,24 +6850,6 @@
               "serde"
             ]
           },
-          "iana-time-zone-0.1.65": {
-            "runtime_dependencies": [
-              {
-                "name": "core_foundation_sys",
-                "package_key": "core-foundation-sys-0.8.7",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(target_vendor = \"apple\")",
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "fallback"
-            ]
-          },
           "io-kit-sys-0.4.1": {
             "runtime_dependencies": [
               {
@@ -8339,99 +6892,6 @@
             "build_dependencies": [],
             "features": [
               "default"
-            ]
-          },
-          "notify-8.2.2": {
-            "runtime_dependencies": [
-              {
-                "name": "bitflags",
-                "package_key": "bitflags-2.13.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(target_os = \"macos\")",
-                "tree": "target"
-              },
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "log",
-                "package_key": "log-0.4.35",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "notify_types",
-                "package_key": "notify-types-2.3.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2_core_foundation",
-                "package_key": "objc2-core-foundation-0.3.2",
-                "kind": "normal",
-                "features": [
-                  "CFArray",
-                  "CFDate",
-                  "CFError",
-                  "CFRunLoop",
-                  "CFString",
-                  "CFURL",
-                  "std"
-                ],
-                "uses_default_features": false,
-                "optional": true,
-                "target": "cfg(target_os = \"macos\")",
-                "tree": "target"
-              },
-              {
-                "name": "objc2_core_services",
-                "package_key": "objc2-core-services-0.3.2",
-                "kind": "normal",
-                "features": [
-                  "FSEvents",
-                  "libc",
-                  "std"
-                ],
-                "uses_default_features": false,
-                "optional": true,
-                "target": "cfg(target_os = \"macos\")",
-                "tree": "target"
-              },
-              {
-                "name": "walkdir",
-                "package_key": "walkdir-2.5.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "fsevent-sys",
-              "macos_fsevent",
-              "objc2-core-foundation",
-              "objc2-core-services"
             ]
           },
           "nusb-0.1.14": {
@@ -8569,48 +7029,11 @@
             ],
             "build_dependencies": [],
             "features": [
-              "CFArray",
               "CFCGTypes",
               "CFDate",
-              "CFError",
-              "CFRunLoop",
-              "CFString",
-              "CFURL",
-              "CFUUID",
               "alloc",
               "bitflags",
               "objc2",
-              "std"
-            ]
-          },
-          "objc2-core-services-0.3.2": {
-            "runtime_dependencies": [
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2_core_foundation",
-                "package_key": "objc2-core-foundation-0.3.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "FSEvents",
-              "alloc",
-              "libc",
               "std"
             ]
           },
@@ -9502,65 +7925,6 @@
               "serde"
             ]
           },
-          "iana-time-zone-0.1.65": {
-            "runtime_dependencies": [],
-            "build_dependencies": [],
-            "features": [
-              "fallback"
-            ]
-          },
-          "inotify-0.11.5": {
-            "runtime_dependencies": [
-              {
-                "name": "bitflags",
-                "package_key": "bitflags-2.13.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "inotify_sys",
-                "package_key": "inotify-sys-0.1.8",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": []
-          },
-          "inotify-sys-0.1.8": {
-            "runtime_dependencies": [
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": []
-          },
           "linux-raw-sys-0.12.1": {
             "runtime_dependencies": [],
             "build_dependencies": [],
@@ -9587,91 +7951,6 @@
               "netlink",
               "no_std",
               "xdp"
-            ]
-          },
-          "notify-8.2.2": {
-            "runtime_dependencies": [
-              {
-                "name": "inotify",
-                "package_key": "inotify-0.11.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": "cfg(any(target_os = \"linux\", target_os = \"android\"))",
-                "tree": "target"
-              },
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "log",
-                "package_key": "log-0.4.35",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "mio",
-                "package_key": "mio-1.2.6",
-                "kind": "normal",
-                "features": [
-                  "os-ext"
-                ],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(any(target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\", target_os = \"dragonflybsd\", target_os = \"ios\"))",
-                "tree": "target"
-              },
-              {
-                "name": "mio",
-                "package_key": "mio-1.2.6",
-                "kind": "normal",
-                "features": [
-                  "os-ext"
-                ],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(any(target_os = \"linux\", target_os = \"android\"))",
-                "tree": "target"
-              },
-              {
-                "name": "notify_types",
-                "package_key": "notify-types-2.3.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "walkdir",
-                "package_key": "walkdir-2.5.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "fsevent-sys",
-              "macos_fsevent",
-              "objc2-core-foundation",
-              "objc2-core-services"
             ]
           },
           "nusb-0.1.14": {
@@ -10760,65 +9039,6 @@
               "serde"
             ]
           },
-          "iana-time-zone-0.1.65": {
-            "runtime_dependencies": [],
-            "build_dependencies": [],
-            "features": [
-              "fallback"
-            ]
-          },
-          "inotify-0.11.5": {
-            "runtime_dependencies": [
-              {
-                "name": "bitflags",
-                "package_key": "bitflags-2.13.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "inotify_sys",
-                "package_key": "inotify-sys-0.1.8",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": []
-          },
-          "inotify-sys-0.1.8": {
-            "runtime_dependencies": [
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": []
-          },
           "linux-raw-sys-0.12.1": {
             "runtime_dependencies": [],
             "build_dependencies": [],
@@ -10845,91 +9065,6 @@
               "netlink",
               "no_std",
               "xdp"
-            ]
-          },
-          "notify-8.2.2": {
-            "runtime_dependencies": [
-              {
-                "name": "inotify",
-                "package_key": "inotify-0.11.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": "cfg(any(target_os = \"linux\", target_os = \"android\"))",
-                "tree": "target"
-              },
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "log",
-                "package_key": "log-0.4.35",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "mio",
-                "package_key": "mio-1.2.6",
-                "kind": "normal",
-                "features": [
-                  "os-ext"
-                ],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(any(target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\", target_os = \"dragonflybsd\", target_os = \"ios\"))",
-                "tree": "target"
-              },
-              {
-                "name": "mio",
-                "package_key": "mio-1.2.6",
-                "kind": "normal",
-                "features": [
-                  "os-ext"
-                ],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(any(target_os = \"linux\", target_os = \"android\"))",
-                "tree": "target"
-              },
-              {
-                "name": "notify_types",
-                "package_key": "notify-types-2.3.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "walkdir",
-                "package_key": "walkdir-2.5.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "fsevent-sys",
-              "macos_fsevent",
-              "objc2-core-foundation",
-              "objc2-core-services"
             ]
           },
           "nusb-0.1.14": {
@@ -12049,24 +10184,6 @@
               "serde"
             ]
           },
-          "iana-time-zone-0.1.65": {
-            "runtime_dependencies": [
-              {
-                "name": "core_foundation_sys",
-                "package_key": "core-foundation-sys-0.8.7",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(target_vendor = \"apple\")",
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "fallback"
-            ]
-          },
           "io-kit-sys-0.4.1": {
             "runtime_dependencies": [
               {
@@ -12109,99 +10226,6 @@
             "build_dependencies": [],
             "features": [
               "default"
-            ]
-          },
-          "notify-8.2.2": {
-            "runtime_dependencies": [
-              {
-                "name": "bitflags",
-                "package_key": "bitflags-2.13.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(target_os = \"macos\")",
-                "tree": "target"
-              },
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "log",
-                "package_key": "log-0.4.35",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "notify_types",
-                "package_key": "notify-types-2.3.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2_core_foundation",
-                "package_key": "objc2-core-foundation-0.3.2",
-                "kind": "normal",
-                "features": [
-                  "CFArray",
-                  "CFDate",
-                  "CFError",
-                  "CFRunLoop",
-                  "CFString",
-                  "CFURL",
-                  "std"
-                ],
-                "uses_default_features": false,
-                "optional": true,
-                "target": "cfg(target_os = \"macos\")",
-                "tree": "target"
-              },
-              {
-                "name": "objc2_core_services",
-                "package_key": "objc2-core-services-0.3.2",
-                "kind": "normal",
-                "features": [
-                  "FSEvents",
-                  "libc",
-                  "std"
-                ],
-                "uses_default_features": false,
-                "optional": true,
-                "target": "cfg(target_os = \"macos\")",
-                "tree": "target"
-              },
-              {
-                "name": "walkdir",
-                "package_key": "walkdir-2.5.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "fsevent-sys",
-              "macos_fsevent",
-              "objc2-core-foundation",
-              "objc2-core-services"
             ]
           },
           "nusb-0.1.14": {
@@ -12339,48 +10363,11 @@
             ],
             "build_dependencies": [],
             "features": [
-              "CFArray",
               "CFCGTypes",
               "CFDate",
-              "CFError",
-              "CFRunLoop",
-              "CFString",
-              "CFURL",
-              "CFUUID",
               "alloc",
               "bitflags",
               "objc2",
-              "std"
-            ]
-          },
-          "objc2-core-services-0.3.2": {
-            "runtime_dependencies": [
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "objc2_core_foundation",
-                "package_key": "objc2-core-foundation-0.3.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "FSEvents",
-              "alloc",
-              "libc",
               "std"
             ]
           },
@@ -13324,65 +11311,6 @@
               "serde"
             ]
           },
-          "iana-time-zone-0.1.65": {
-            "runtime_dependencies": [],
-            "build_dependencies": [],
-            "features": [
-              "fallback"
-            ]
-          },
-          "inotify-0.11.5": {
-            "runtime_dependencies": [
-              {
-                "name": "bitflags",
-                "package_key": "bitflags-2.13.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "inotify_sys",
-                "package_key": "inotify-sys-0.1.8",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": []
-          },
-          "inotify-sys-0.1.8": {
-            "runtime_dependencies": [
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": []
-          },
           "linux-raw-sys-0.12.1": {
             "runtime_dependencies": [],
             "build_dependencies": [],
@@ -13409,91 +11337,6 @@
               "netlink",
               "no_std",
               "xdp"
-            ]
-          },
-          "notify-8.2.2": {
-            "runtime_dependencies": [
-              {
-                "name": "inotify",
-                "package_key": "inotify-0.11.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": "cfg(any(target_os = \"linux\", target_os = \"android\"))",
-                "tree": "target"
-              },
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "log",
-                "package_key": "log-0.4.35",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "mio",
-                "package_key": "mio-1.2.6",
-                "kind": "normal",
-                "features": [
-                  "os-ext"
-                ],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(any(target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\", target_os = \"dragonflybsd\", target_os = \"ios\"))",
-                "tree": "target"
-              },
-              {
-                "name": "mio",
-                "package_key": "mio-1.2.6",
-                "kind": "normal",
-                "features": [
-                  "os-ext"
-                ],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(any(target_os = \"linux\", target_os = \"android\"))",
-                "tree": "target"
-              },
-              {
-                "name": "notify_types",
-                "package_key": "notify-types-2.3.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "walkdir",
-                "package_key": "walkdir-2.5.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "fsevent-sys",
-              "macos_fsevent",
-              "objc2-core-foundation",
-              "objc2-core-services"
             ]
           },
           "nusb-0.1.14": {
@@ -14634,65 +12477,6 @@
               "serde"
             ]
           },
-          "iana-time-zone-0.1.65": {
-            "runtime_dependencies": [],
-            "build_dependencies": [],
-            "features": [
-              "fallback"
-            ]
-          },
-          "inotify-0.11.5": {
-            "runtime_dependencies": [
-              {
-                "name": "bitflags",
-                "package_key": "bitflags-2.13.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "inotify_sys",
-                "package_key": "inotify-sys-0.1.8",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": []
-          },
-          "inotify-sys-0.1.8": {
-            "runtime_dependencies": [
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": []
-          },
           "linux-raw-sys-0.12.1": {
             "runtime_dependencies": [],
             "build_dependencies": [],
@@ -14719,91 +12503,6 @@
               "netlink",
               "no_std",
               "xdp"
-            ]
-          },
-          "notify-8.2.2": {
-            "runtime_dependencies": [
-              {
-                "name": "inotify",
-                "package_key": "inotify-0.11.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": "cfg(any(target_os = \"linux\", target_os = \"android\"))",
-                "tree": "target"
-              },
-              {
-                "name": "libc",
-                "package_key": "libc-0.2.191",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "log",
-                "package_key": "log-0.4.35",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "mio",
-                "package_key": "mio-1.2.6",
-                "kind": "normal",
-                "features": [
-                  "os-ext"
-                ],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(any(target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\", target_os = \"dragonflybsd\", target_os = \"ios\"))",
-                "tree": "target"
-              },
-              {
-                "name": "mio",
-                "package_key": "mio-1.2.6",
-                "kind": "normal",
-                "features": [
-                  "os-ext"
-                ],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(any(target_os = \"linux\", target_os = \"android\"))",
-                "tree": "target"
-              },
-              {
-                "name": "notify_types",
-                "package_key": "notify-types-2.3.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "walkdir",
-                "package_key": "walkdir-2.5.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "fsevent-sys",
-              "macos_fsevent",
-              "objc2-core-foundation",
-              "objc2-core-services"
             ]
           },
           "nusb-0.1.14": {
@@ -15280,10 +12979,6 @@
     "arrayvec-0.7.9": {
       "edition": "2018"
     },
-    "async-trait-0.1.92": {
-      "edition": "2021",
-      "proc_macro": true
-    },
     "atomic-waker-1.1.2": {
       "edition": "2018"
     },
@@ -15557,9 +13252,6 @@
     "chacha20poly1305-0.10.1": {
       "edition": "2021"
     },
-    "chrono-0.4.46": {
-      "edition": "2021"
-    },
     "cipher-0.4.4": {
       "edition": "2021"
     },
@@ -15710,9 +13402,6 @@
         "path": "lib.rs"
       }
     },
-    "dyn-clone-1.0.20": {
-      "edition": "2018"
-    },
     "ed25519-2.2.3": {
       "edition": "2021"
     },
@@ -15740,10 +13429,6 @@
     "errno-0.3.15": {
       "edition": "2018"
     },
-    "figment-0.10.19": {
-      "edition": "2018",
-      "build_script": "build.rs"
-    },
     "find-msvc-tools-0.1.18": {
       "edition": "2021"
     },
@@ -15759,28 +13444,12 @@
     "futures-core-0.3.34": {
       "edition": "2018"
     },
-    "futures-task-0.3.34": {
-      "edition": "2018"
-    },
-    "futures-util-0.3.34": {
-      "edition": "2018"
-    },
     "fxhash-0.2.1": {
       "edition": "2015",
       "lib_target": {
         "name": "fxhash",
         "path": "lib.rs"
       }
-    },
-    "gen-macros-0.1.59": {
-      "edition": "2024",
-      "proc_macro": true
-    },
-    "gen-platform-0.1.59": {
-      "edition": "2024"
-    },
-    "gen-types-0.1.59": {
-      "edition": "2024"
     },
     "generic-array-0.14.7": {
       "edition": "2015",
@@ -15823,9 +13492,6 @@
     "hybrid-array-0.4.16": {
       "edition": "2024"
     },
-    "iana-time-zone-0.1.65": {
-      "edition": "2021"
-    },
     "imbl-7.1.0": {
       "edition": "2018"
     },
@@ -15839,24 +13505,11 @@
     "indexmap-2.15.0": {
       "edition": "2024"
     },
-    "inlinable_string-0.1.15": {
-      "edition": "2018"
-    },
-    "inotify-0.11.5": {
-      "edition": "2018"
-    },
-    "inotify-sys-0.1.8": {
-      "edition": "2015",
-      "build_script": "build.rs"
-    },
     "inout-0.1.4": {
       "edition": "2021"
     },
     "instant-0.1.13": {
       "edition": "2018"
-    },
-    "inventory-0.3.27": {
-      "edition": "2021"
     },
     "io-kit-sys-0.4.1": {
       "edition": "2021",
@@ -15906,21 +13559,8 @@
     "memchr-2.8.4": {
       "edition": "2021"
     },
-    "mio-1.2.6": {
-      "edition": "2021"
-    },
     "monosashi-0.4.31": {
       "edition": "2021"
-    },
-    "notify-8.2.2": {
-      "edition": "2021"
-    },
-    "notify-types-2.3.1": {
-      "edition": "2024"
-    },
-    "num-traits-0.2.19": {
-      "edition": "2021",
-      "build_script": "build.rs"
     },
     "nusb-0.1.14": {
       "edition": "2021"
@@ -15930,9 +13570,6 @@
       "build_script": "build.rs"
     },
     "objc2-core-foundation-0.3.2": {
-      "edition": "2021"
-    },
-    "objc2-core-services-0.3.2": {
       "edition": "2021"
     },
     "objc2-encode-4.1.0": {
@@ -15948,16 +13585,6 @@
     "opaque-debug-0.3.1": {
       "edition": "2018"
     },
-    "pear-0.2.9": {
-      "edition": "2018"
-    },
-    "pear_codegen-0.2.9": {
-      "edition": "2018",
-      "proc_macro": true
-    },
-    "pin-project-lite-0.2.19": {
-      "edition": "2018"
-    },
     "poly1305-0.8.0": {
       "edition": "2021"
     },
@@ -15966,10 +13593,6 @@
     },
     "proc-macro2-1.0.107": {
       "edition": "2021",
-      "build_script": "build.rs"
-    },
-    "proc-macro2-diagnostics-0.10.1": {
-      "edition": "2018",
       "build_script": "build.rs"
     },
     "psm-0.1.32": {
@@ -15994,14 +13617,6 @@
     },
     "rand_xoshiro-0.7.0": {
       "edition": "2021"
-    },
-    "ref-cast-1.0.27": {
-      "edition": "2021",
-      "build_script": "build.rs"
-    },
-    "ref-cast-impl-1.0.27": {
-      "edition": "2021",
-      "proc_macro": true
     },
     "regalloc2-0.12.2": {
       "edition": "2018"
@@ -16059,21 +13674,8 @@
       "proc_macro": true,
       "build_script": "build/build.rs"
     },
-    "ryu-1.0.23": {
-      "edition": "2021"
-    },
     "safe_arch-0.7.4": {
       "edition": "2018"
-    },
-    "same-file-1.0.6": {
-      "edition": "2018"
-    },
-    "schemars-1.2.3": {
-      "edition": "2021"
-    },
-    "schemars_derive-1.2.3": {
-      "edition": "2021",
-      "proc_macro": true
     },
     "scopeguard-1.2.0": {
       "edition": "2015"
@@ -16093,22 +13695,9 @@
       "edition": "2021",
       "proc_macro": true
     },
-    "serde_derive_internals-0.30.0": {
-      "edition": "2021",
-      "lib_target": {
-        "name": "serde_derive_internals",
-        "path": "lib.rs"
-      }
-    },
     "serde_json-1.0.157": {
       "edition": "2021",
       "build_script": "build.rs"
-    },
-    "serde_norway-0.9.42": {
-      "edition": "2021"
-    },
-    "serde_spanned-0.6.9": {
-      "edition": "2021"
     },
     "serdect-0.2.0": {
       "edition": "2021"
@@ -16120,9 +13709,6 @@
       "edition": "2018"
     },
     "sha2-0.11.3": {
-      "edition": "2024"
-    },
-    "shikumi-0.1.1086": {
       "edition": "2024"
     },
     "shlex-2.0.1": {
@@ -16217,53 +13803,14 @@
       "edition": "2021",
       "proc_macro": true
     },
-    "toml-0.8.23": {
-      "edition": "2021"
-    },
-    "toml_datetime-0.6.11": {
-      "edition": "2021"
-    },
-    "toml_edit-0.22.27": {
-      "edition": "2021"
-    },
-    "toml_write-0.1.2": {
-      "edition": "2021"
-    },
-    "tracing-0.1.45": {
-      "edition": "2018"
-    },
-    "tracing-attributes-0.1.32": {
-      "edition": "2018",
-      "proc_macro": true
-    },
-    "tracing-core-0.1.37": {
-      "edition": "2018"
-    },
     "typenum-1.20.1": {
       "edition": "2018"
-    },
-    "uncased-0.9.10": {
-      "edition": "2018",
-      "build_script": "build.rs"
     },
     "unicode-ident-1.0.27": {
       "edition": "2021"
     },
     "universal-hash-0.5.1": {
       "edition": "2021"
-    },
-    "unsafe-libyaml-norway-0.2.15": {
-      "edition": "2021",
-      "binaries": [
-        {
-          "name": "run-emitter-test-suite",
-          "path": "src/bin/run-emitter-test-suite.rs"
-        },
-        {
-          "name": "run-parser-test-suite",
-          "path": "src/bin/run-parser-test-suite.rs"
-        }
-      ]
     },
     "untrusted-0.9.0": {
       "edition": "2018"
@@ -16277,9 +13824,6 @@
     "visibility-0.1.1": {
       "edition": "2021",
       "proc_macro": true
-    },
-    "walkdir-2.5.1": {
-      "edition": "2018"
     },
     "wasmtime-jit-icache-coherence-34.0.2": {
       "edition": "2024"
@@ -16296,14 +13840,8 @@
     "wide-0.7.33": {
       "edition": "2018"
     },
-    "winnow-0.7.15": {
-      "edition": "2021"
-    },
     "x25519-dalek-3.0.0": {
       "edition": "2024"
-    },
-    "yansi-1.0.1": {
-      "edition": "2021"
     },
     "zeroize-1.9.2": {
       "edition": "2024"

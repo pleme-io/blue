@@ -18,7 +18,6 @@ blue-lang-waku = { workspace = true }
 # Processes: every interpreter this crate builds runs its program against a
 # node, so `spawn`, `send` and `receive` are reachable from every door.
 blue-lang-proc = { workspace = true }
-blue-lang-saturate = { workspace = true }
 thiserror = { workspace = true }
 # Cryptography with no C (`crypto`, and `inputs`' content addressing). Features
 # are pinned, not defaulted, so a default that compiles C cannot arrive on a
@@ -79,6 +78,7 @@ kernel = ["host", "dep:blue-lang-kernel"]
 senses = ["host", "dep:blue-lang-senses"]
 
 [dev-dependencies]
+blue-lang-saturate = { path = "../blue-lang-saturate" }
 # Cyclic in dev only, which Cargo allows: the tests need the real filesystem
 # loader, the library must not (it targets wasm with no host imports).
 # PATH ONLY, deliberately no version — this is a publish-cycle break.

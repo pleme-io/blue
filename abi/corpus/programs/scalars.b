@@ -26,11 +26,11 @@ def gcd(a, b)
   end
 end
 
-def fib(n)
-  if n < 2
-    n
+def fib_step(n, a, b)
+  if n == 0
+    a
   else
-    fib(n - 1) + fib(n - 2)
+    fib_step(n - 1, b, a + b)
   end
 end
 
@@ -71,7 +71,7 @@ def run(input)
   b = input[:b]
   [
     gcd(a, b),
-    fib(input[:n]),
+    fib_step(input[:n], 0, 1),
     signs(7, 3),
     box(a, b),
     small?(-4),

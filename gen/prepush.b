@@ -187,6 +187,7 @@ it. A row of another stage, or with none (B0092), is no pre-push gate.
 
     map((g) -> g[:id], declared_gates({"land" => {"file" => "gen/land.b", "stage" => "push"}, "docs" => {"file" => "gen/docs.b", "stage" => "ci"}})) #=> ["check-land"]
     declared_gates({"land" => {"file" => "gen/land.b", "stage" => "push", "inputs" => ["gen"]}})[0][:inputs] #=> ["gen/land.b", "gen", "gen/**"]
+    declared_gates({"land" => {"file" => "gen/land.b", "stage" => "push"}})[0][:check_name] #=> "land"
     declared_gates(nil) #=> []
 """
 def declared_gates(checks)
@@ -195,6 +196,7 @@ def declared_gates(checks)
       row = last(e)
       {
         id: "check-#{first(e)}",
+        check_name: first(e),
         label: "check #{first(e)}",
         weight: :light,
         program: row["file"],
@@ -1550,8 +1552,8 @@ def main()
           [
             [
               g[:label],
-              if host_bound?(root, g[:id])
-                () -> mirrored(root, g[:id])
+              if host_bound?(root, g[:check_name])
+                () -> mirrored(root, g[:check_name])
               else
                 fn()
                   verdict(

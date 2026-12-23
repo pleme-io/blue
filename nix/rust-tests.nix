@@ -12,6 +12,10 @@ let
   corpus = map (p: lib.removePrefix "${toString root}/" (toString p))
     (lib.fileset.toList (lib.fileset.fileFilter (f: f.hasExt "b") (root + "/crates")));
   reads = { blue-lang-kiwari = corpus; };
+  testFeatures = {
+    blue-lang-runtime = [ "threshold" ];
+    blue-lang-cli = [ "threshold" ];
+  };
   testEnv = { BLUE_EMBED_SOURCES = embedSources; BLUE_TEST_SKIP = "allow"; };
   seedInputs = [ pkgs.git pkgs.stdenv.cc ];
   nativeBuildInputs = seedInputs ++ [ pkgs.duckdb pkgs.procps ] ++ extraNativeBuildInputs;
@@ -28,6 +32,7 @@ let
       others = others ++ reads.${crate} or [ ];
       name = "blue";
       skip = map (r: r.test) (rows.testsOff.${crate} or [ ]);
+      testArgs = lib.concatMap (f: [ "--features" f ]) (testFeatures.${crate} or [ ]);
       env = testEnv;
     });
   checks = lib.listToAttrs (map checkOf members);

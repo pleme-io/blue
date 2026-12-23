@@ -15,6 +15,14 @@ sources = ["../../spec/rows"]
 name = "blue"
 path = "src/main.rs"
 
+[[test]]
+name = "synod"
+path = "tests/synod.rs"
+required-features = ["threshold"]
+
+[features]
+threshold = ["blue-lang-runtime/threshold"]
+
 [dependencies]
 blue-lang-runtime = { workspace = true, features = ["sys"] }
 blue-lang-syntax = { workspace = true }

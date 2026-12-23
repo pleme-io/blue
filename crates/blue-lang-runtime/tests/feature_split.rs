@@ -11,7 +11,7 @@ const SPLIT: [(&str, &[&str]); 7] = [
     ("storage-append", &[]),
     ("kernel", &["blue-lang-kernel"]),
     ("senses", &["blue-lang-senses"]),
-    ("sys", &["tameshi", "blue-lang-senses", "blue-lang-kernel"]),
+    ("sys", &["blue-lang-senses", "blue-lang-kernel"]),
 ];
 
 fn workspace_root() -> PathBuf {

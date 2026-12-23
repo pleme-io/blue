@@ -462,3 +462,10 @@ row(
   covers("builtin:stdin_push", "builtin:stdin_pop", "builtin:read_line_stdin"),
   host()
 )
+
+row(
+  "host.absent.threshold_refuses_on_the_core",
+  "threshold_deal(2, 3)",
+  fails(:eval, "blue-threshold carries it"),
+  host()
+)

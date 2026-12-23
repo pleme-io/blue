@@ -75,6 +75,8 @@ pub fn install_sys_stdlib<H: 'static>(interp: &mut Interpreter<H>) {
     crate::wire::install_wire(interp);
     #[cfg(feature = "threshold")]
     crate::threshold::install_threshold(interp);
+    #[cfg(not(feature = "threshold"))]
+    install_absent(interp, THRESHOLD_WORDS, "threshold", "blue-threshold");
     #[cfg(feature = "storage-append")]
     crate::storage::install_storage(interp);
     #[cfg(feature = "kernel")]
@@ -83,6 +85,40 @@ pub fn install_sys_stdlib<H: 'static>(interp: &mut Interpreter<H>) {
     crate::audio::install_audio(interp);
     #[cfg(feature = "senses")]
     crate::display::install_display(interp);
+}
+
+pub const THRESHOLD_WORDS: &[(&str, usize)] = &[
+    ("threshold_deal", 2),
+    ("threshold_dkg_start", 3),
+    ("threshold_dkg_exchange", 2),
+    ("threshold_dkg_finish", 3),
+    ("threshold_commit", 2),
+    ("threshold_sign", 4),
+    ("threshold_aggregate", 4),
+    ("threshold_share_export", 1),
+    ("threshold_share_import", 1),
+];
+
+#[cfg(not(feature = "threshold"))]
+fn install_absent<H: 'static>(
+    interp: &mut Interpreter<H>,
+    words: &'static [(&'static str, usize)],
+    feature: &'static str,
+    host: &'static str,
+) {
+    for &(name, arity) in words {
+        interp.register_fn(
+            name,
+            Arity::Exact(arity),
+            move |_: &[Value], _h: &mut H, span| {
+                Err(crate::errors::raise_kind(
+                    "refused",
+                    format!("{name}: this blue is built without `{feature}`; {host} carries it"),
+                    span,
+                ))
+            },
+        );
+    }
 }
 
 // ── process ──────────────────────────────────────────────────────────────

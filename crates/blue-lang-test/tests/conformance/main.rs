@@ -54,7 +54,12 @@ fn repo_root() -> PathBuf {
 
 /// The binary the `cli` column runs: `BLUE_BIN`, else a workspace build.
 fn blue_bin(repo: &Path) -> Option<PathBuf> {
-    if let Some(p) = std::env::var_os("BLUE_BIN") {
+    let var = if built("threshold") {
+        "BLUE_BIN_THRESHOLD"
+    } else {
+        "BLUE_BIN"
+    };
+    if let Some(p) = std::env::var_os(var) {
         return Some(PathBuf::from(p));
     }
     let target =
@@ -253,6 +258,7 @@ fn controls(env: &mut Env) -> (usize, Vec<String>) {
         frontend: None,
         bidama: None,
         role: None,
+        feature: None,
     };
 
     let wrong = control(
@@ -635,6 +641,13 @@ fn json_line(o: &Outcome, ev: Ev) -> String {
     .to_string()
 }
 
+fn built(feature: &str) -> bool {
+    match feature {
+        "threshold" => cfg!(feature = "threshold"),
+        _ => false,
+    }
+}
+
 fn main() {
     // Before any interpreter exists: every in-process column, and every
     // isolated child (this same binary), runs rows under the suite's budget.
@@ -718,9 +731,14 @@ fn main() {
     let (all_rows, refusals) = rows::load(&repo.join("spec/rows"));
     // `--coverage-only`: the missing-row gate and the controls, no rows run.
     let coverage_only = args.iter().any(|a| a == "--coverage-only");
+    let unbuilt: Vec<&Row> = all_rows
+        .iter()
+        .filter(|r| r.feature.as_deref().is_some_and(|f| !built(f)))
+        .collect();
     let rows: Vec<&Row> = all_rows
         .iter()
         .filter(|_| !coverage_only)
+        .filter(|r| r.feature.as_deref().is_none_or(built))
         .filter(|r| filter.as_ref().is_none_or(|f| r.id.contains(f.as_str())))
         .collect();
 
@@ -728,6 +746,30 @@ fn main() {
     let mut out = std::io::stdout().lock();
 
     writeln!(out, "blue conformance: {} rows from spec/rows/", rows.len()).ok();
+    if !unbuilt.is_empty() {
+        let mut features: Vec<&str> = unbuilt
+            .iter()
+            .filter_map(|r| r.feature.as_deref())
+            .collect();
+        features.dedup();
+        writeln!(
+            out,
+            "  {} rows run only in a build with feature {} (cargo test --features ...)",
+            unbuilt.len(),
+            features.join(", ")
+        )
+        .ok();
+    }
+    for f in ["threshold"] {
+        if built(f) && !coverage_only && !rows.iter().any(|r| r.feature.as_deref() == Some(f)) {
+            writeln!(
+                out,
+                "FAIL feature {f}: this build has it, and no row asks for it"
+            )
+            .ok();
+            red = true;
+        }
+    }
     writeln!(
         out,
         "  cli column: {}",

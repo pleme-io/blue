@@ -16,14 +16,16 @@ row(
   ),
   value("[3, 2, 3, 64, [1, 2, 3], true]"),
   covers("builtin:threshold_deal"),
-  host()
+  host(),
+  feature("threshold")
 )
 
 row(
   "threshold.deal.below_two_refuses",
   "threshold_deal(1, 3)",
   fails(:eval, "2 <= k <= n"),
-  host()
+  host(),
+  feature("threshold")
 )
 
 row(
@@ -43,7 +45,8 @@ row(
   covers("builtin:threshold_commit"),
   covers("builtin:threshold_sign"),
   covers("builtin:threshold_aggregate"),
-  host()
+  host(),
+  feature("threshold")
 )
 
 row(
@@ -64,7 +67,8 @@ row(
     ]
   ),
   value("[:refused, 1, 2]"),
-  host()
+  host(),
+  feature("threshold")
 )
 
 row(
@@ -85,7 +89,8 @@ row(
     ]
   ),
   value("[:refused, true]"),
-  host()
+  host(),
+  feature("threshold")
 )
 
 row(
@@ -109,7 +114,8 @@ row(
   covers("builtin:threshold_dkg_start"),
   covers("builtin:threshold_dkg_exchange"),
   covers("builtin:threshold_dkg_finish"),
-  host()
+  host(),
+  feature("threshold")
 )
 
 row(
@@ -125,12 +131,14 @@ row(
   value("[2, 2, true, true, false]"),
   covers("builtin:threshold_share_export"),
   covers("builtin:threshold_share_import"),
-  host()
+  host(),
+  feature("threshold")
 )
 
 row(
   "threshold.share_import.not_a_share",
   "threshold_share_import(\"00ff\")",
   fails(:eval, "the share does not decode"),
-  host()
+  host(),
+  feature("threshold")
 )

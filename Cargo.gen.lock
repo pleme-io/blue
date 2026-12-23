@@ -7,7 +7,7 @@
     "crates/blue-lang-art/Cargo.toml": "f6721f78c76a94d4915a455675cd05889176a43212494c53aa8a01dfc9dfe5ee",
     "crates/blue-lang-bidama/Cargo.toml": "7b29108c8c3d40b5cbaf9f427c4f0a0ace1e5b49e02bd7448dcb53d3ee91337f",
     "crates/blue-lang-check/Cargo.toml": "8e11f4b76e3ecef246fcac2ce0521a0960cb03b5d8e5ca996c151862d3eb6c87",
-    "crates/blue-lang-cli/Cargo.toml": "4dcdce3b80cf012e7f0946053b070edb87cdaaf468b992152be6ef56f0910fbd",
+    "crates/blue-lang-cli/Cargo.toml": "a27b5f01b93a8fa290228a147ac7622a8f70088d3877ead748cdc79e28f48146",
     "crates/blue-lang-codegen/Cargo.toml": "a537356dd18cf3b55b0fa77f78c87e6edfde3ad83c73a9df81cfe519f7ff3334",
     "crates/blue-lang-component/Cargo.toml": "70bb98db843f6b7db73b1541f1e5f3fcdf7b880f3b3cf21bf25384a5ba8e1b52",
     "crates/blue-lang-danpen-diff/Cargo.toml": "b7e792141144a87f38bf6e6f78365ddd1c3feabbae5097bc43e560fc2223dfbf",
@@ -22,11 +22,11 @@
     "crates/blue-lang-mondou/Cargo.toml": "062c1b9d28347c5f36a7e3c93b71f3e25b329773d224803ab52c7ba0f212bf5a",
     "crates/blue-lang-pkg/Cargo.toml": "3d83c634137f1f46025f22327a4026b36b82adc4dcb81d439cd2050c0fab8226",
     "crates/blue-lang-proc/Cargo.toml": "84d0fc0f2223461e180e38eb73bfd8a1e3e474b12d0eb8d9814198520ae9c48b",
-    "crates/blue-lang-runtime/Cargo.toml": "cf56a9902a49a2972b08c961e946d1f10773c01446dd7a9553e3acdde81b9d0c",
+    "crates/blue-lang-runtime/Cargo.toml": "3564ea36e699a5219676875d2a0df3edd81198ce789c8cd58db61845194948c5",
     "crates/blue-lang-saturate/Cargo.toml": "881f2bda6b530c1859af275845cc59d954a81b840a0c7f4240141a5456d00e07",
     "crates/blue-lang-senses/Cargo.toml": "b8a88a1d21769a74b0210bd6ad3aa3e91cbdb59f7f7f531c569bb20a040eb7f0",
     "crates/blue-lang-syntax/Cargo.toml": "9d405348af1d3f57fffd0a73ddf0776a933ce98bfbcaa60c53a1db55db4e75cd",
-    "crates/blue-lang-test/Cargo.toml": "dcccfd80885c6dc3f1fa098263a62d380f6205233fcd9a1ad4b9980adc8d1865",
+    "crates/blue-lang-test/Cargo.toml": "90cdcdeaedc5337d8524b2c635bcc634f7569b7766094dc0758b856260a01556",
     "crates/blue-lang-waku/Cargo.toml": "04ab710d641ebe14de7777553f810c78f8a328357c845f02deed75e859f56de7",
     "crates/blue-lang-wasm/Cargo.toml": "3b83882820e8fae9e1a5b0d0c320f1c82de8b23ed3b2a399d4cf7a6ac027786f",
     "crates/blue-lang-worker/Cargo.toml": "7e4ed5e9ee691923c00d88804b0a4cad17ae5fe2bf29ec3d90ca64c11a52c20c",
@@ -306,13 +306,6 @@
         ],
         "build_dependencies": [],
         "features": []
-      },
-      "base16ct-0.2.0": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "alloc"
-        ]
       },
       "bitflags-1.3.2": {
         "runtime_dependencies": [],
@@ -1594,16 +1587,6 @@
             "tree": "target"
           },
           {
-            "name": "rand_core",
-            "package_key": "rand_core-0.6.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
             "name": "rnix",
             "package_key": "rnix-0.14.0",
             "kind": "normal",
@@ -1673,18 +1656,6 @@
             "tree": "target"
           },
           {
-            "name": "tameshi",
-            "package_key": "tameshi-0.1.15",
-            "kind": "normal",
-            "features": [
-              "threshold"
-            ],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
             "name": "tatara_lisp",
             "package_key": "tatara-lisp-0.4.31",
             "kind": "normal",
@@ -1745,8 +1716,7 @@
           "kernel",
           "senses",
           "storage-append",
-          "sys",
-          "threshold"
+          "sys"
         ]
       },
       "blue-lang-saturate-0.0.192": {
@@ -2359,28 +2329,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "cobs-0.3.0": {
-        "runtime_dependencies": [
-          {
-            "name": "thiserror",
-            "package_key": "thiserror-2.0.21",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
       "colorchoice-1.0.6": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
-      "const-crc32-nostd-1.3.1": {
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
@@ -3039,46 +2988,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "derive-getters-0.5.0": {
-        "runtime_dependencies": [
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-2.0.119",
-            "kind": "normal",
-            "features": [
-              "extra-traits"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "default"
-        ]
-      },
       "digest-0.10.7": {
         "runtime_dependencies": [
           {
@@ -3152,43 +3061,6 @@
           "default"
         ]
       },
-      "document-features-0.2.12": {
-        "runtime_dependencies": [
-          {
-            "name": "litrs",
-            "package_key": "litrs-1.1.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "default"
-        ]
-      },
-      "ed25519-2.2.3": {
-        "runtime_dependencies": [
-          {
-            "name": "signature",
-            "package_key": "signature-2.2.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "alloc",
-          "std"
-        ]
-      },
       "ed25519-3.0.0": {
         "runtime_dependencies": [
           {
@@ -3204,70 +3076,6 @@
         ],
         "build_dependencies": [],
         "features": []
-      },
-      "ed25519-dalek-2.2.0": {
-        "runtime_dependencies": [
-          {
-            "name": "curve25519_dalek",
-            "package_key": "curve25519-dalek-4.1.3",
-            "kind": "normal",
-            "features": [
-              "digest"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "ed25519",
-            "package_key": "ed25519-2.2.3",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "sha2",
-            "package_key": "sha2-0.10.9",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "subtle",
-            "package_key": "subtle-2.6.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "zeroize",
-            "package_key": "zeroize-1.9.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "alloc",
-          "default",
-          "fast",
-          "std",
-          "zeroize"
-        ]
       },
       "ed25519-dalek-3.0.0": {
         "runtime_dependencies": [
@@ -3441,11 +3249,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "either-1.19.0": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "env_logger-0.9.3": {
         "runtime_dependencies": [
           {
@@ -3511,299 +3314,6 @@
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
-      },
-      "frost-core-3.0.0": {
-        "runtime_dependencies": [
-          {
-            "name": "byteorder",
-            "package_key": "byteorder-1.5.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "const_crc32",
-            "package_key": "const-crc32-nostd-1.3.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "derive_getters",
-            "package_key": "derive-getters-0.5.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          },
-          {
-            "name": "document_features",
-            "package_key": "document-features-0.2.12",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          },
-          {
-            "name": "hex",
-            "package_key": "hex-0.4.3",
-            "kind": "normal",
-            "features": [
-              "alloc"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "itertools",
-            "package_key": "itertools-0.14.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "postcard",
-            "package_key": "postcard-1.2.0",
-            "kind": "normal",
-            "features": [
-              "alloc"
-            ],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rand_core",
-            "package_key": "rand_core-0.6.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.230",
-            "kind": "normal",
-            "features": [
-              "derive"
-            ],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serdect",
-            "package_key": "serdect-0.2.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "thiserror",
-            "package_key": "thiserror-2.0.21",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "visibility",
-            "package_key": "visibility-0.1.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          },
-          {
-            "name": "zeroize",
-            "package_key": "zeroize-1.9.2",
-            "kind": "normal",
-            "features": [
-              "alloc",
-              "derive"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "zeroize_derive",
-            "package_key": "zeroize_derive-1.5.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "internals",
-          "serde",
-          "serialization"
-        ]
-      },
-      "frost-ed25519-3.0.0": {
-        "runtime_dependencies": [
-          {
-            "name": "curve25519_dalek",
-            "package_key": "curve25519-dalek-4.1.3",
-            "kind": "normal",
-            "features": [
-              "rand_core"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "document_features",
-            "package_key": "document-features-0.2.12",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          },
-          {
-            "name": "frost_core",
-            "package_key": "frost-core-3.0.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "frost_rerandomized",
-            "package_key": "frost-rerandomized-3.0.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rand_core",
-            "package_key": "rand_core-0.6.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "sha2",
-            "package_key": "sha2-0.10.9",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "serde",
-          "serialization"
-        ]
-      },
-      "frost-rerandomized-3.0.0": {
-        "runtime_dependencies": [
-          {
-            "name": "derive_getters",
-            "package_key": "derive-getters-0.5.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          },
-          {
-            "name": "document_features",
-            "package_key": "document-features-0.2.12",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "host"
-          },
-          {
-            "name": "frost_core",
-            "package_key": "frost-core-3.0.0",
-            "kind": "normal",
-            "features": [
-              "internals"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "hex",
-            "package_key": "hex-0.4.3",
-            "kind": "normal",
-            "features": [
-              "alloc"
-            ],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rand_core",
-            "package_key": "rand_core-0.6.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "serde",
-          "serialization"
-        ]
       },
       "futures-core-0.3.34": {
         "runtime_dependencies": [],
@@ -3906,22 +3416,6 @@
           "write"
         ]
       },
-      "hash32-0.2.1": {
-        "runtime_dependencies": [
-          {
-            "name": "byteorder",
-            "package_key": "byteorder-1.5.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
       "hashbrown-0.12.3": {
         "runtime_dependencies": [
           {
@@ -3964,13 +3458,6 @@
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
-      },
-      "hex-0.4.3": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "alloc"
-        ]
       },
       "hmac-0.12.1": {
         "runtime_dependencies": [
@@ -4218,22 +3705,6 @@
           "default"
         ]
       },
-      "itertools-0.14.0": {
-        "runtime_dependencies": [
-          {
-            "name": "either",
-            "package_key": "either-1.19.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
       "itoa-1.0.19": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -4258,30 +3729,6 @@
         "build_dependencies": [],
         "features": [
           "arch",
-          "default"
-        ]
-      },
-      "litrs-1.1.0": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
-      "lock_api-0.4.14": {
-        "runtime_dependencies": [
-          {
-            "name": "scopeguard",
-            "package_key": "scopeguard-1.2.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "atomic_usize",
           "default"
         ]
       },
@@ -4347,49 +3794,6 @@
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
-      },
-      "postcard-1.2.0": {
-        "runtime_dependencies": [
-          {
-            "name": "cobs",
-            "package_key": "cobs-0.3.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "heapless",
-            "package_key": "heapless-0.7.17",
-            "kind": "normal",
-            "features": [
-              "serde"
-            ],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.230",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "alloc",
-          "default",
-          "heapless",
-          "heapless-cas"
-        ]
       },
       "proc-macro2-1.0.107": {
         "runtime_dependencies": [
@@ -4472,11 +3876,6 @@
         ]
       },
       "rand_core-0.10.1": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
-      "rand_core-0.6.4": {
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
@@ -4866,11 +4265,6 @@
           "default"
         ]
       },
-      "scopeguard-1.2.0": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "semver-1.0.28": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -4906,7 +4300,6 @@
         ],
         "build_dependencies": [],
         "features": [
-          "alloc",
           "default",
           "derive",
           "serde_derive",
@@ -4917,7 +4310,6 @@
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": [
-          "alloc",
           "result",
           "std"
         ]
@@ -5017,35 +4409,6 @@
         "features": [
           "default",
           "std"
-        ]
-      },
-      "serdect-0.2.0": {
-        "runtime_dependencies": [
-          {
-            "name": "base16ct",
-            "package_key": "base16ct-0.2.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "serde",
-            "package_key": "serde-1.0.230",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "alloc",
-          "default"
         ]
       },
       "sha1-0.10.7": {
@@ -5168,14 +4531,6 @@
           "std"
         ]
       },
-      "signature-2.2.0": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "alloc",
-          "std"
-        ]
-      },
       "signature-3.0.0": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -5196,11 +4551,6 @@
           "const_generics",
           "union"
         ]
-      },
-      "stable_deref_trait-1.2.1": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
       },
       "stacker-0.1.25": {
         "runtime_dependencies": [
@@ -5333,12 +4683,10 @@
           "clone-impls",
           "default",
           "derive",
-          "extra-traits",
           "full",
           "parsing",
           "printing",
-          "proc-macro",
-          "visit"
+          "proc-macro"
         ]
       },
       "syn-3.0.10": {
@@ -5408,38 +4756,6 @@
             "tree": "target"
           },
           {
-            "name": "ed25519_dalek",
-            "package_key": "ed25519-dalek-2.2.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "frost_ed25519",
-            "package_key": "frost-ed25519-3.0.0",
-            "kind": "normal",
-            "features": [
-              "serialization"
-            ],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "rand_core",
-            "package_key": "rand_core-0.6.4",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
             "name": "rs_merkle",
             "package_key": "rs_merkle-1.5.0",
             "kind": "normal",
@@ -5460,32 +4776,11 @@
             "optional": false,
             "target": null,
             "tree": "target"
-          },
-          {
-            "name": "thiserror",
-            "package_key": "thiserror-2.0.21",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "zeroize",
-            "package_key": "zeroize-1.9.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
           }
         ],
         "build_dependencies": [],
         "features": [
-          "merkle",
-          "threshold"
+          "merkle"
         ]
       },
       "target-lexicon-0.13.6": {
@@ -5922,44 +5217,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "visibility-0.1.1": {
-        "runtime_dependencies": [
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-2.0.119",
-            "kind": "normal",
-            "features": [
-              "full"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
-      },
       "wasmtime-jit-icache-coherence-34.0.2": {
         "runtime_dependencies": [
           {
@@ -6116,65 +5373,12 @@
         ]
       },
       "zeroize-1.9.2": {
-        "runtime_dependencies": [
-          {
-            "name": "zeroize_derive",
-            "package_key": "zeroize_derive-1.5.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "host"
-          }
-        ],
+        "runtime_dependencies": [],
         "build_dependencies": [],
         "features": [
           "alloc",
-          "default",
-          "derive",
-          "zeroize_derive"
+          "default"
         ]
-      },
-      "zeroize_derive-1.5.0": {
-        "runtime_dependencies": [
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-2.0.119",
-            "kind": "normal",
-            "features": [
-              "extra-traits",
-              "full",
-              "visit"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": []
       },
       "zmij-1.0.23": {
         "runtime_dependencies": [],
@@ -6660,80 +5864,6 @@
             "build_dependencies": [],
             "features": []
           },
-          "curve25519-dalek-4.1.3": {
-            "runtime_dependencies": [
-              {
-                "name": "cfg_if",
-                "package_key": "cfg-if-1.0.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "digest",
-                "package_key": "digest-0.10.7",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "rand_core",
-                "package_key": "rand_core-0.6.4",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "subtle",
-                "package_key": "subtle-2.6.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "zeroize",
-                "package_key": "zeroize-1.9.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [
-              {
-                "name": "rustc_version",
-                "package_key": "rustc_version-0.4.1",
-                "kind": "build",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              }
-            ],
-            "features": [
-              "alloc",
-              "default",
-              "digest",
-              "precomputed-tables",
-              "rand_core",
-              "zeroize"
-            ]
-          },
           "curve25519-dalek-5.1.0": {
             "runtime_dependencies": [
               {
@@ -6797,57 +5927,6 @@
               "digest",
               "precomputed-tables",
               "zeroize"
-            ]
-          },
-          "heapless-0.7.17": {
-            "runtime_dependencies": [
-              {
-                "name": "hash32",
-                "package_key": "hash32-0.2.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "serde",
-                "package_key": "serde-1.0.230",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "stable_deref_trait",
-                "package_key": "stable_deref_trait-1.2.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [
-              {
-                "name": "rustc_version",
-                "package_key": "rustc_version-0.4.1",
-                "kind": "build",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              }
-            ],
-            "features": [
-              "atomic-polyfill",
-              "cas",
-              "serde"
             ]
           },
           "io-kit-sys-0.4.1": {
@@ -7735,80 +6814,6 @@
             "build_dependencies": [],
             "features": []
           },
-          "curve25519-dalek-4.1.3": {
-            "runtime_dependencies": [
-              {
-                "name": "cfg_if",
-                "package_key": "cfg-if-1.0.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "digest",
-                "package_key": "digest-0.10.7",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "rand_core",
-                "package_key": "rand_core-0.6.4",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "subtle",
-                "package_key": "subtle-2.6.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "zeroize",
-                "package_key": "zeroize-1.9.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [
-              {
-                "name": "rustc_version",
-                "package_key": "rustc_version-0.4.1",
-                "kind": "build",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              }
-            ],
-            "features": [
-              "alloc",
-              "default",
-              "digest",
-              "precomputed-tables",
-              "rand_core",
-              "zeroize"
-            ]
-          },
           "curve25519-dalek-5.1.0": {
             "runtime_dependencies": [
               {
@@ -7872,57 +6877,6 @@
               "digest",
               "precomputed-tables",
               "zeroize"
-            ]
-          },
-          "heapless-0.7.17": {
-            "runtime_dependencies": [
-              {
-                "name": "hash32",
-                "package_key": "hash32-0.2.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "serde",
-                "package_key": "serde-1.0.230",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "stable_deref_trait",
-                "package_key": "stable_deref_trait-1.2.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [
-              {
-                "name": "rustc_version",
-                "package_key": "rustc_version-0.4.1",
-                "kind": "build",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              }
-            ],
-            "features": [
-              "atomic-polyfill",
-              "cas",
-              "serde"
             ]
           },
           "linux-raw-sys-0.12.1": {
@@ -8849,80 +7803,6 @@
             "build_dependencies": [],
             "features": []
           },
-          "curve25519-dalek-4.1.3": {
-            "runtime_dependencies": [
-              {
-                "name": "cfg_if",
-                "package_key": "cfg-if-1.0.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "digest",
-                "package_key": "digest-0.10.7",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "rand_core",
-                "package_key": "rand_core-0.6.4",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "subtle",
-                "package_key": "subtle-2.6.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "zeroize",
-                "package_key": "zeroize-1.9.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [
-              {
-                "name": "rustc_version",
-                "package_key": "rustc_version-0.4.1",
-                "kind": "build",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              }
-            ],
-            "features": [
-              "alloc",
-              "default",
-              "digest",
-              "precomputed-tables",
-              "rand_core",
-              "zeroize"
-            ]
-          },
           "curve25519-dalek-5.1.0": {
             "runtime_dependencies": [
               {
@@ -8986,57 +7866,6 @@
               "digest",
               "precomputed-tables",
               "zeroize"
-            ]
-          },
-          "heapless-0.7.17": {
-            "runtime_dependencies": [
-              {
-                "name": "hash32",
-                "package_key": "hash32-0.2.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "serde",
-                "package_key": "serde-1.0.230",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "stable_deref_trait",
-                "package_key": "stable_deref_trait-1.2.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [
-              {
-                "name": "rustc_version",
-                "package_key": "rustc_version-0.4.1",
-                "kind": "build",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              }
-            ],
-            "features": [
-              "atomic-polyfill",
-              "cas",
-              "serde"
             ]
           },
           "linux-raw-sys-0.12.1": {
@@ -9906,100 +8735,6 @@
             "build_dependencies": [],
             "features": []
           },
-          "curve25519-dalek-4.1.3": {
-            "runtime_dependencies": [
-              {
-                "name": "cfg_if",
-                "package_key": "cfg-if-1.0.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "cpufeatures",
-                "package_key": "cpufeatures-0.2.17",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(target_arch = \"x86_64\")",
-                "tree": "target"
-              },
-              {
-                "name": "curve25519_dalek_derive",
-                "package_key": "curve25519-dalek-derive-0.1.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))",
-                "tree": "host"
-              },
-              {
-                "name": "digest",
-                "package_key": "digest-0.10.7",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "rand_core",
-                "package_key": "rand_core-0.6.4",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "subtle",
-                "package_key": "subtle-2.6.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "zeroize",
-                "package_key": "zeroize-1.9.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [
-              {
-                "name": "rustc_version",
-                "package_key": "rustc_version-0.4.1",
-                "kind": "build",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              }
-            ],
-            "features": [
-              "alloc",
-              "default",
-              "digest",
-              "precomputed-tables",
-              "rand_core",
-              "zeroize"
-            ]
-          },
           "curve25519-dalek-5.1.0": {
             "runtime_dependencies": [
               {
@@ -10122,67 +8857,6 @@
             ],
             "build_dependencies": [],
             "features": []
-          },
-          "heapless-0.7.17": {
-            "runtime_dependencies": [
-              {
-                "name": "hash32",
-                "package_key": "hash32-0.2.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "serde",
-                "package_key": "serde-1.0.230",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "spin",
-                "package_key": "spin-0.9.9",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(target_arch = \"x86_64\")",
-                "tree": "target"
-              },
-              {
-                "name": "stable_deref_trait",
-                "package_key": "stable_deref_trait-1.2.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [
-              {
-                "name": "rustc_version",
-                "package_key": "rustc_version-0.4.1",
-                "kind": "build",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              }
-            ],
-            "features": [
-              "atomic-polyfill",
-              "cas",
-              "serde"
-            ]
           },
           "io-kit-sys-0.4.1": {
             "runtime_dependencies": [
@@ -10573,32 +9247,6 @@
               "std",
               "stdio",
               "thread"
-            ]
-          },
-          "spin-0.9.9": {
-            "runtime_dependencies": [
-              {
-                "name": "lock_api_crate",
-                "package_key": "lock_api-0.4.14",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "barrier",
-              "default",
-              "lazy",
-              "lock_api",
-              "lock_api_crate",
-              "mutex",
-              "once",
-              "rwlock",
-              "spin_mutex"
             ]
           }
         }
@@ -11033,100 +9681,6 @@
             "build_dependencies": [],
             "features": []
           },
-          "curve25519-dalek-4.1.3": {
-            "runtime_dependencies": [
-              {
-                "name": "cfg_if",
-                "package_key": "cfg-if-1.0.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "cpufeatures",
-                "package_key": "cpufeatures-0.2.17",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(target_arch = \"x86_64\")",
-                "tree": "target"
-              },
-              {
-                "name": "curve25519_dalek_derive",
-                "package_key": "curve25519-dalek-derive-0.1.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))",
-                "tree": "host"
-              },
-              {
-                "name": "digest",
-                "package_key": "digest-0.10.7",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "rand_core",
-                "package_key": "rand_core-0.6.4",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "subtle",
-                "package_key": "subtle-2.6.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "zeroize",
-                "package_key": "zeroize-1.9.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [
-              {
-                "name": "rustc_version",
-                "package_key": "rustc_version-0.4.1",
-                "kind": "build",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              }
-            ],
-            "features": [
-              "alloc",
-              "default",
-              "digest",
-              "precomputed-tables",
-              "rand_core",
-              "zeroize"
-            ]
-          },
           "curve25519-dalek-5.1.0": {
             "runtime_dependencies": [
               {
@@ -11249,67 +9803,6 @@
             ],
             "build_dependencies": [],
             "features": []
-          },
-          "heapless-0.7.17": {
-            "runtime_dependencies": [
-              {
-                "name": "hash32",
-                "package_key": "hash32-0.2.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "serde",
-                "package_key": "serde-1.0.230",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "spin",
-                "package_key": "spin-0.9.9",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(target_arch = \"x86_64\")",
-                "tree": "target"
-              },
-              {
-                "name": "stable_deref_trait",
-                "package_key": "stable_deref_trait-1.2.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [
-              {
-                "name": "rustc_version",
-                "package_key": "rustc_version-0.4.1",
-                "kind": "build",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              }
-            ],
-            "features": [
-              "atomic-polyfill",
-              "cas",
-              "serde"
-            ]
           },
           "linux-raw-sys-0.12.1": {
             "runtime_dependencies": [],
@@ -11739,32 +10232,6 @@
               "std",
               "stdio",
               "thread"
-            ]
-          },
-          "spin-0.9.9": {
-            "runtime_dependencies": [
-              {
-                "name": "lock_api_crate",
-                "package_key": "lock_api-0.4.14",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "barrier",
-              "default",
-              "lazy",
-              "lock_api",
-              "lock_api_crate",
-              "mutex",
-              "once",
-              "rwlock",
-              "spin_mutex"
             ]
           }
         }
@@ -12199,100 +10666,6 @@
             "build_dependencies": [],
             "features": []
           },
-          "curve25519-dalek-4.1.3": {
-            "runtime_dependencies": [
-              {
-                "name": "cfg_if",
-                "package_key": "cfg-if-1.0.5",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "cpufeatures",
-                "package_key": "cpufeatures-0.2.17",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(target_arch = \"x86_64\")",
-                "tree": "target"
-              },
-              {
-                "name": "curve25519_dalek_derive",
-                "package_key": "curve25519-dalek-derive-0.1.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))",
-                "tree": "host"
-              },
-              {
-                "name": "digest",
-                "package_key": "digest-0.10.7",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "rand_core",
-                "package_key": "rand_core-0.6.4",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "subtle",
-                "package_key": "subtle-2.6.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "zeroize",
-                "package_key": "zeroize-1.9.2",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [
-              {
-                "name": "rustc_version",
-                "package_key": "rustc_version-0.4.1",
-                "kind": "build",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              }
-            ],
-            "features": [
-              "alloc",
-              "default",
-              "digest",
-              "precomputed-tables",
-              "rand_core",
-              "zeroize"
-            ]
-          },
           "curve25519-dalek-5.1.0": {
             "runtime_dependencies": [
               {
@@ -12415,67 +10788,6 @@
             ],
             "build_dependencies": [],
             "features": []
-          },
-          "heapless-0.7.17": {
-            "runtime_dependencies": [
-              {
-                "name": "hash32",
-                "package_key": "hash32-0.2.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "serde",
-                "package_key": "serde-1.0.230",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              },
-              {
-                "name": "spin",
-                "package_key": "spin-0.9.9",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": "cfg(target_arch = \"x86_64\")",
-                "tree": "target"
-              },
-              {
-                "name": "stable_deref_trait",
-                "package_key": "stable_deref_trait-1.2.1",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": false,
-                "optional": false,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [
-              {
-                "name": "rustc_version",
-                "package_key": "rustc_version-0.4.1",
-                "kind": "build",
-                "features": [],
-                "uses_default_features": true,
-                "optional": false,
-                "target": null,
-                "tree": "host"
-              }
-            ],
-            "features": [
-              "atomic-polyfill",
-              "cas",
-              "serde"
-            ]
           },
           "linux-raw-sys-0.12.1": {
             "runtime_dependencies": [],
@@ -12906,32 +11218,6 @@
               "stdio",
               "thread"
             ]
-          },
-          "spin-0.9.9": {
-            "runtime_dependencies": [
-              {
-                "name": "lock_api_crate",
-                "package_key": "lock_api-0.4.14",
-                "kind": "normal",
-                "features": [],
-                "uses_default_features": true,
-                "optional": true,
-                "target": null,
-                "tree": "target"
-              }
-            ],
-            "build_dependencies": [],
-            "features": [
-              "barrier",
-              "default",
-              "lazy",
-              "lock_api",
-              "lock_api_crate",
-              "mutex",
-              "once",
-              "rwlock",
-              "spin_mutex"
-            ]
           }
         }
       }
@@ -12986,9 +11272,6 @@
       "edition": "2015"
     },
     "bao-0.13.1": {
-      "edition": "2021"
-    },
-    "base16ct-0.2.0": {
       "edition": "2021"
     },
     "bitflags-1.3.2": {
@@ -13274,13 +11557,7 @@
     "clap_lex-1.1.2": {
       "edition": "2024"
     },
-    "cobs-0.3.0": {
-      "edition": "2021"
-    },
     "colorchoice-1.0.6": {
-      "edition": "2021"
-    },
-    "const-crc32-nostd-1.3.1": {
       "edition": "2021"
     },
     "const-hex-1.20.0": {
@@ -13372,19 +11649,11 @@
     "crypto-common-0.2.2": {
       "edition": "2024"
     },
-    "curve25519-dalek-4.1.3": {
-      "edition": "2021",
-      "build_script": "build.rs"
-    },
     "curve25519-dalek-5.1.0": {
       "edition": "2024",
       "build_script": "build.rs"
     },
     "curve25519-dalek-derive-0.1.1": {
-      "edition": "2021",
-      "proc_macro": true
-    },
-    "derive-getters-0.5.0": {
       "edition": "2021",
       "proc_macro": true
     },
@@ -13394,31 +11663,14 @@
     "digest-0.11.3": {
       "edition": "2024"
     },
-    "document-features-0.2.12": {
-      "edition": "2018",
-      "proc_macro": true,
-      "lib_target": {
-        "name": "document_features",
-        "path": "lib.rs"
-      }
-    },
-    "ed25519-2.2.3": {
-      "edition": "2021"
-    },
     "ed25519-3.0.0": {
       "edition": "2024"
-    },
-    "ed25519-dalek-2.2.0": {
-      "edition": "2021"
     },
     "ed25519-dalek-3.0.0": {
       "edition": "2024"
     },
     "egg-0.9.5": {
       "edition": "2018"
-    },
-    "either-1.19.0": {
-      "edition": "2021"
     },
     "env_logger-0.9.3": {
       "edition": "2018"
@@ -13430,15 +11682,6 @@
       "edition": "2018"
     },
     "find-msvc-tools-0.1.18": {
-      "edition": "2021"
-    },
-    "frost-core-3.0.0": {
-      "edition": "2021"
-    },
-    "frost-ed25519-3.0.0": {
-      "edition": "2021"
-    },
-    "frost-rerandomized-3.0.0": {
       "edition": "2021"
     },
     "futures-core-0.3.34": {
@@ -13461,9 +11704,6 @@
     "gimli-0.31.1": {
       "edition": "2018"
     },
-    "hash32-0.2.1": {
-      "edition": "2015"
-    },
     "hashbrown-0.12.3": {
       "edition": "2021"
     },
@@ -13476,15 +11716,8 @@
     "hashbrown-0.17.2": {
       "edition": "2024"
     },
-    "heapless-0.7.17": {
-      "edition": "2018",
-      "build_script": "build.rs"
-    },
     "heck-0.5.0": {
       "edition": "2021"
-    },
-    "hex-0.4.3": {
-      "edition": "2018"
     },
     "hmac-0.12.1": {
       "edition": "2018"
@@ -13521,9 +11754,6 @@
     "is_terminal_polyfill-1.70.2": {
       "edition": "2021"
     },
-    "itertools-0.14.0": {
-      "edition": "2018"
-    },
     "itoa-1.0.19": {
       "edition": "2021"
     },
@@ -13542,12 +11772,6 @@
       "edition": "2021"
     },
     "linux-raw-sys-0.4.15": {
-      "edition": "2021"
-    },
-    "litrs-1.1.0": {
-      "edition": "2021"
-    },
-    "lock_api-0.4.14": {
       "edition": "2021"
     },
     "log-0.4.35": {
@@ -13588,9 +11812,6 @@
     "poly1305-0.8.0": {
       "edition": "2021"
     },
-    "postcard-1.2.0": {
-      "edition": "2021"
-    },
     "proc-macro2-1.0.107": {
       "edition": "2021",
       "build_script": "build.rs"
@@ -13608,9 +11829,6 @@
     },
     "rand_core-0.10.1": {
       "edition": "2024"
-    },
-    "rand_core-0.6.4": {
-      "edition": "2018"
     },
     "rand_core-0.9.5": {
       "edition": "2021"
@@ -13677,9 +11895,6 @@
     "safe_arch-0.7.4": {
       "edition": "2018"
     },
-    "scopeguard-1.2.0": {
-      "edition": "2015"
-    },
     "semver-1.0.28": {
       "edition": "2021"
     },
@@ -13699,9 +11914,6 @@
       "edition": "2021",
       "build_script": "build.rs"
     },
-    "serdect-0.2.0": {
-      "edition": "2021"
-    },
     "sha1-0.10.7": {
       "edition": "2018"
     },
@@ -13714,9 +11926,6 @@
     "shlex-2.0.1": {
       "edition": "2018"
     },
-    "signature-2.2.0": {
-      "edition": "2021"
-    },
     "signature-3.0.0": {
       "edition": "2024"
     },
@@ -13725,12 +11934,6 @@
     },
     "smallvec-1.16.7": {
       "edition": "2018"
-    },
-    "spin-0.9.9": {
-      "edition": "2015"
-    },
-    "stable_deref_trait-1.2.1": {
-      "edition": "2015"
     },
     "stacker-0.1.25": {
       "edition": "2021",
@@ -13821,10 +12024,6 @@
     "version_check-0.9.5": {
       "edition": "2015"
     },
-    "visibility-0.1.1": {
-      "edition": "2021",
-      "proc_macro": true
-    },
     "wasmtime-jit-icache-coherence-34.0.2": {
       "edition": "2024"
     },
@@ -13845,10 +12044,6 @@
     },
     "zeroize-1.9.2": {
       "edition": "2024"
-    },
-    "zeroize_derive-1.5.0": {
-      "edition": "2024",
-      "proc_macro": true
     },
     "zmij-1.0.23": {
       "edition": "2021",

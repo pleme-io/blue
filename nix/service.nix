@@ -54,7 +54,7 @@ let
     let port = toString (spec.port + 1); in
     pkgs.runCommand "service-${sn}-component-serves" { nativeBuildInputs = [ pkgs.curl pkgs.wasmtime ]; __darwinAllowLocalNetworking = true; } ''
       export HOME=$TMPDIR
-      wasmtime run -S inherit-network=y -S tcp=y \
+      wasmtime run -S inherit-network=y -S tcp=y -S cli-exit-with-code=y \
         --dir ${components.${sn}}/app::/app \
         --env BLUE_SERVICE=${sn} \
         --env ${envPrefix sn}DEFAULTS=/app/share/${sn}/defaults.yaml \

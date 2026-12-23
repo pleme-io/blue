@@ -64,7 +64,12 @@
       src = coreCrateSrc "blue-lang-pkg";
     };
 
-    coreFiles = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./Cargo.gen.lock ./crates ./spec/rows ];
+    coreFiles = lib.fileset.unions [ ./Cargo.toml ./Cargo.lock ./Cargo.gen.lock ./Cargo.threshold.build-spec.json ./crates ./spec/rows ];
+
+    hosts = {
+      core = { };
+      threshold = { specFile = "Cargo.threshold.build-spec.json"; };
+    };
 
     coreTree = lib.fileset.toSource { root = ./.; fileset = coreFiles; };
 
@@ -298,6 +303,9 @@
     releaseArgsWith = pkgSrc: src: {
       toolName = "blue";
       packageName = "blue-lang-cli";
+      variants = lib.optionalAttrs (builtins.pathExists "${src}/${hosts.threshold.specFile}") {
+        threshold = { inherit (hosts.threshold) specFile; };
+      };
       inherit src;
       repo = "pleme-io/blue";
       memberSource = "own";
@@ -484,10 +492,18 @@
       rustTestsFor = rustTestsWith substrate;
       coreFor = system: base.packages.${system}.default // { readsLaunchFile = true; };
       blueFor = system: standardFor system;
-      coreBy = choice: system:
-        if choice == "stage0" then stage0.packages.${system}.default
-        else if choice == "head" then coreFor system
+      hostCoreFor = host: system:
+        if host == "core" then coreFor system
+        else base.packages.${system}."blue-${host}" // { readsLaunchFile = true; };
+      stage0HostCoreFor = host: system:
+        if host != "core" && stage0.packages.${system} ? "blue-${host}" then stage0.packages.${system}."blue-${host}"
+        else stage0.packages.${system}.default;
+      coreByHost = host: choice: system:
+        if !(hosts ? ${host}) then throw "blue.lib.project: host is one of ${lib.concatStringsSep ", " (lib.attrNames hosts)}, not ${host}"
+        else if choice == "stage0" then stage0HostCoreFor host system
+        else if choice == "head" then hostCoreFor host system
         else throw "nix/ship-tier.json: a checks core is stage0 or head, not ${choice}";
+      coreBy = coreByHost "core";
       checkCoreFor = coreBy tiers.checks.blue;
       checkBlueFor = system: standardWith (checkCoreFor system) system;
       projectCheckCoreFor = coreBy tiers.checks.project;
@@ -692,7 +708,17 @@
     in
     base // {
       # `blue.lib.project { src = ./.; }` — a blue project's whole flake body.
-      lib.project = engine.mkProjectOutputs (projectArgs // { checkBlueFor = projectCheckBlueFor; checkCoreFor = projectCheckCoreFor; });
+      lib.project = args:
+        let
+          host = args.host or "core";
+          checkCore = coreByHost host tiers.checks.project;
+        in
+        engine.mkProjectOutputs (projectArgs // {
+          blueFor = system: standardWith (hostCoreFor host system) system;
+          coreFor = hostCoreFor host;
+          checkBlueFor = system: standardWith (checkCore system) system;
+          checkCoreFor = checkCore;
+        }) (builtins.removeAttrs args [ "host" ]);
 
       # `blue.lib.bidamas pkgs` — the bidama library for any package set.
       lib.bidamas = bidamaLibFor;
@@ -795,9 +821,13 @@
               src = ./.;
               name = "blue-conformance";
               config = {
-                runs = [ { args = [ "-p" "blue-lang-test" "--test" "conformance" ]; } ];
+                runs = [
+                  { args = [ "-p" "blue-lang-test" "--test" "conformance" ]; }
+                  { args = [ "-p" "blue-lang-test" "--features" "threshold" "--test" "conformance" ]; harnessArgs = [ "threshold." ]; }
+                ];
                 env = {
                   BLUE_BIN = "${blue}/bin/blue";
+                  BLUE_BIN_THRESHOLD = "${standardWith (hostCoreFor "threshold" system) system}/bin/blue";
                   BLUE_COMPONENT = "${componentFor system}";
                   BLUE_WASMTIME = "${pkgs.wasmtime}/bin/wasmtime";
                   BLUE_CONFORMANCE_STRICT = "1";

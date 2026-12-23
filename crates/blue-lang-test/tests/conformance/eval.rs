@@ -1072,6 +1072,11 @@ pub fn component(env: &mut Env, row: &Row, n: usize) -> Obs {
                 .unwrap_or_else(|| "no component".into()),
         );
     };
+    if let Some(feature) = &row.feature {
+        return Obs::Blind(format!(
+            "a `{feature}` row: the component is the core host, built without `{feature}`"
+        ));
+    }
     if !matches!(row.expect, Expect::Prints(_) | Expect::Fails(..)) {
         return Obs::Blind(format!(
             "a {} row is not a run; the component only runs programs",
@@ -1096,7 +1101,16 @@ pub fn component(env: &mut Env, row: &Row, n: usize) -> Obs {
         .collect();
     let mut cmd = Command::new(&placement.wasmtime);
     cmd.arg("run")
-        .args(["-S", "inherit-network=y", "-S", "tcp=y", "-S", "udp=y"])
+        .args([
+            "-S",
+            "inherit-network=y",
+            "-S",
+            "tcp=y",
+            "-S",
+            "udp=y",
+            "-S",
+            "cli-exit-with-code=y",
+        ])
         .arg("--dir")
         .arg(format!("{}::/row", dir.display()))
         .arg("--env")
@@ -1193,6 +1207,9 @@ fn door_failure(stderr: &str, door: &str) -> Obs {
 pub fn observes(ev: Ev, row: &Row) -> bool {
     if row.frontend.is_some() || row.bidama.is_some() || row.role.is_some() {
         return ev == Ev::Static;
+    }
+    if row.feature.is_some() && ev == Ev::Component {
+        return false;
     }
     if ev == Ev::Scheduled && !schedules(row) {
         return false;

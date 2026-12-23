@@ -38,7 +38,7 @@ def component(program)
     env_required("WASM_SEAM"),
     path_join(path_dirname(program), "out")
   )
-  printed(["wasmtime", "run", image])
+  printed(["wasmtime", "run", "-S", "cli-exit-with-code=y", image])
 end
 
 def seeds()

@@ -657,6 +657,20 @@ mod tests {
     }
 
     #[test]
+    fn the_core_binds_every_word_this_module_installs_and_no_other() {
+        let source = module_source();
+        let installed: Vec<&str> = source
+            .match_indices("key(\"")
+            .map(|(i, m)| {
+                let rest = &source[i + m.len()..];
+                &rest[..rest.find('"').expect("a closing quote")]
+            })
+            .collect();
+        let absent: Vec<&str> = crate::sys::THRESHOLD_WORDS.iter().map(|w| w.0).collect();
+        assert_eq!(installed, absent);
+    }
+
+    #[test]
     fn the_module_names_no_frost_item_that_holds_or_rebuilds_a_whole_key() {
         let source = module_source();
         assert!(source.contains("keygen::trusted_dealer_with_rng"));

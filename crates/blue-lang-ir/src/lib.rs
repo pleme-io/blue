@@ -34,6 +34,7 @@ pub mod heapless;
 pub mod lower;
 pub mod module;
 pub mod posture;
+pub mod seam;
 mod print;
 pub mod verify;
 

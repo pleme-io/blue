@@ -4,10 +4,10 @@
 //! (`BLUE-SEAM.md` §1: no usize, no guessing).
 
 use blue_lang_check::Ty;
-use blue_lang_ir::{Module, RecordDef, UnionDef};
+use blue_seam::fault::{Fault, LayoutRefusal};
+use blue_seam::ty::{SeamType, StructField, Variant};
 
-use crate::fault::{Fault, LayoutRefusal};
-use crate::ty::{SeamType, StructField, Variant};
+use crate::{Module, RecordDef, UnionDef};
 
 pub fn seam_type_of_ty(ty: &Ty) -> Result<SeamType, Fault> {
     Ok(match ty {
@@ -62,7 +62,7 @@ pub fn seam_type_of_union(union: &UnionDef) -> Result<SeamType, Fault> {
     Ok(SeamType::Enum(variants))
 }
 
-fn arm_struct(fields: &[blue_lang_ir::FieldDef]) -> Result<SeamType, Fault> {
+fn arm_struct(fields: &[crate::FieldDef]) -> Result<SeamType, Fault> {
     let mut out = Vec::with_capacity(fields.len());
     for f in fields {
         out.push(StructField {

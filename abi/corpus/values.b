@@ -120,6 +120,33 @@ def row_receipt(row)
   {name: row[:name], text: to_s(v), json: json_stringify(v), wire: wire_of(v)}
 end
 
+@doc """
+exchange: the battery's side of the S3 triangle (docs/BACKENDS-ABI.md §2).
+`["emit"]` is the whole corpus as one seam buffer, in hex; `["take", hex]`
+takes the buffer back, refuses it unless it holds this side's own corpus,
+and emits it again. Equal hex from every side is the triangle.
+
+    exchange(["take", exchange(["emit"])]) == exchange(["emit"]) #=> true
+"""
+def exchange(args)
+  values = map((r) -> r[:value], corpus)
+  if args == ["emit"]
+    seam_emit(values)
+  elsif length(args) == 2 and first(args) == "take"
+    taken = seam_take(args[1])
+    if taken != values
+      raise(:abi_exchange, "the buffer holds another value than this corpus")
+    end
+    seam_emit(taken)
+  else
+    raise(:abi_exchange, "exchange takes [\"emit\"] or [\"take\", hex]")
+  end
+end
+
 def main()
-  write_stdout(json_stringify(map(row_receipt, corpus)))
+  if argv == []
+    write_stdout(json_stringify(map(row_receipt, corpus)))
+  else
+    write_stdout(exchange(argv))
+  end
 end

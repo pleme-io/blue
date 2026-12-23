@@ -43,7 +43,8 @@ row so a run that silently took another evaluator cannot read as executed.
 
 ## What is not here yet
 
-S1 and S2 run as the seam rows. S6 holds for tier-0 types in
+S1 and S2 run as the seam rows. S3 runs as the triangles: each ordered
+pair of live backends exchanges the value battery as one seam buffer. S6 holds for tier-0 types in
 `crates/blue-seam/tests/s6_cost.rs`; its report in `blue check` is open.
 B2 needs an output channel (F8), B4 and B5 need full-language codegen, B6
 needs a seam. A corpus row lands in the same commit as the feature it

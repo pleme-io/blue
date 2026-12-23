@@ -19,9 +19,11 @@ green; the door receipt is read back on every row so a run that silently
 took another door cannot read as executed.
 """
 
+use("jisho", [:from_entries])
 use("moji", %i[ends_with includes starts_with take_chars])
 use("retsu", [:last])
 use("shisutemu", %i[blue_exe read_or status_of stdout_of])
+use("shuugou", [:unique])
 
 REFERENCE_ID = "B0"
 
@@ -434,7 +436,11 @@ def matrix()
       end
     end
   )
-  reasons = append(failures(rows), silent_failures(rows, backends))
+  s3 = triangles(backends, scratch)
+  reasons = append(
+    append(failures(rows), silent_failures(rows, backends)),
+    triangle_failures(s3)
+  )
   {
     schema: SCHEMA,
     verdict: if reasons == []
@@ -444,8 +450,85 @@ def matrix()
     end,
     backends:,
     rows:,
+    triangles: s3,
     failures: reasons
   }
+end
+
+@doc """
+triangle: the S3 receipt for one ordered pair of live backends: `from`
+emits the value battery as a seam buffer, `to` takes it and emits it again,
+`from` takes that back. The pair agrees when all three runs exit clean and
+all three buffers are the same bytes.
+
+    triangle_agrees?(["ab", "ab", "ab"], [0, 0, 0]) #=> true
+    triangle_agrees?(["ab", "ac", "ab"], [0, 0, 0]) #=> false
+    triangle_agrees?(["ab", "ab", "ab"], [0, 1, 0]) #=> false
+"""
+def triangle_agrees?(buffers, exits)
+  every?((e) -> e == 0, exits) and
+    length(unique(buffers)) == 1 and
+    not retsu::first(buffers).nil?
+end
+
+def triangles(backends, scratch)
+  emits = from_entries(
+    map(
+      fn(b)
+        [
+          b["id"],
+          run_row(b, "corpus/values", ["emit"], scratch, "s3-#{b["id"]}")
+        ]
+      end,
+      backends
+    )
+  )
+  retsu::flat_map(
+    backends,
+    fn(from)
+      a = get(emits, from["id"])
+      map(
+        fn(to)
+          b = run_row(
+            to,
+            "corpus/values",
+            ["take", a[:stdout] or ""],
+            scratch,
+            "s3-#{from["id"]}-#{to["id"]}"
+          )
+          c = run_row(
+            from,
+            "corpus/values",
+            ["take", b[:stdout] or ""],
+            scratch,
+            "s3-#{from["id"]}-#{to["id"]}-back"
+          )
+          {
+            from: from["id"],
+            to: to["id"],
+            agrees: triangle_agrees?(
+              [a[:stdout], b[:stdout], c[:stdout]],
+              [a[:exit], b[:exit], c[:exit]]
+            )
+          }
+        end,
+        retsu::reject((t) -> t["id"] == from["id"], backends)
+      )
+    end
+  )
+end
+
+@doc """
+triangle_failures: every ordered pair whose triangle disagrees.
+
+    triangle_failures([{from: "B0", to: "B1", agrees: false}]) #=> ["S3 B0→B1: the triangle disagrees"]
+    triangle_failures([{from: "B0", to: "B1", agrees: true}]) #=> []
+"""
+def triangle_failures(ts)
+  map(
+    (t) -> "S3 #{t[:from]}→#{t[:to]}: the triangle disagrees",
+    retsu::reject((t) -> t[:agrees], ts)
+  )
 end
 
 @doc """
@@ -487,6 +570,19 @@ def table(m)
     m[:backends]
   )
   seam_line = "SEAM blue-seam (#{SEAM_DOOR}): #{join(map(row_mark, filter((r) -> r[:backend] == SEAM_ID, m[:rows])), " ")}"
+  s3_line = "S3 triangles (#{length(m[:triangles] or [])} ordered pairs): #{join(
+  map(
+    fn(t)
+      if t[:agrees]
+        "✅"
+      else
+        "❌"
+      end
+    end,
+    m[:triangles] or []
+  ),
+  " "
+)}"
   pending_lines = retsu::flat_map(
     declaration["pending"],
     (b) -> ["#{b["id"]} #{b["name"]}: ➖ pending — #{b["reason"]}"]
@@ -501,7 +597,7 @@ def table(m)
     append(
       ["blue ABI conformance matrix (#{SCHEMA})"],
       append(
-        append(live_lines, [seam_line]),
+        append(live_lines, [seam_line, s3_line]),
         append(pending_lines, append([verdict_line], failure_lines))
       )
     ),

@@ -39,7 +39,6 @@ pub mod cost;
 pub mod fault;
 pub mod fuel;
 pub mod hash;
-pub mod ir;
 pub mod marshal;
 pub mod ownership;
 pub mod read;

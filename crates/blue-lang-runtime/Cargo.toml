@@ -15,6 +15,7 @@ blue-lang-syntax = { workspace = true }
 blue-lang-check = { workspace = true }
 blue-lang-fmt = { workspace = true }
 blue-lang-waku = { workspace = true }
+blue-seam = { workspace = true }
 # Processes: every interpreter this crate builds runs its program against a
 # node, so `spawn`, `send` and `receive` are reachable from every door.
 blue-lang-proc = { workspace = true }

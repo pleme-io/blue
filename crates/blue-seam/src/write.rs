@@ -168,7 +168,7 @@ fn scalar_bytes(s: Scalar, value: &Value) -> Result<Vec<u8>, Fault> {
     let mismatch = |expected: String| {
         Fault::Marshal(MarshalRefusal::TypeMismatch {
             expected,
-            found: format!("{value:?}"),
+            found: shown(value),
         })
     };
     Ok(match s {
@@ -260,7 +260,7 @@ fn struct_fields<'a>(
         SeamType::Struct(fields) => Ok(fields),
         _ => Err(Fault::Marshal(MarshalRefusal::TypeMismatch {
             expected: ty.to_string(),
-            found: format!("{value:?}"),
+            found: shown(value),
         })),
     }
 }
@@ -290,7 +290,7 @@ fn emit_field(
             }
             _ => Err(Fault::Marshal(MarshalRefusal::TypeMismatch {
                 expected: ty.to_string(),
-                found: format!("{value:?}"),
+                found: shown(value),
             })),
         },
     }
@@ -305,7 +305,7 @@ fn emit_fixed_array(
     let SeamType::FixedArray { elem, len } = ty else {
         return Err(Fault::Marshal(MarshalRefusal::TypeMismatch {
             expected: ty.to_string(),
-            found: format!("{value:?}"),
+            found: shown(value),
         }));
     };
     let items = list_items(value, *len as usize)?;
@@ -336,7 +336,7 @@ fn emit_fixed_array(
             None => {
                 return Err(Fault::Marshal(MarshalRefusal::TypeMismatch {
                     expected: elem.to_string(),
-                    found: format!("{item:?}"),
+                    found: shown(item),
                 }))
             }
         }
@@ -351,7 +351,7 @@ fn list_items(value: &Value, expect: usize) -> Result<Vec<Value>, Fault> {
     let Value::List(l) = value else {
         return Err(Fault::Marshal(MarshalRefusal::TypeMismatch {
             expected: "list".to_string(),
-            found: format!("{value:?}"),
+            found: shown(value),
         }));
     };
     let items: Vec<Value> = l.iter().cloned().collect();
@@ -371,7 +371,7 @@ fn emit_enum(ctx: &mut Emit, variants: &[crate::ty::Variant], value: &Value) -> 
         .ok_or_else(|| {
             Fault::Marshal(MarshalRefusal::TypeMismatch {
                 expected: "enum variant".to_string(),
-                found: format!("{value:?}"),
+                found: shown(value),
             })
         })?;
     let payload = &variants[idx].ty;
@@ -409,7 +409,7 @@ fn map_get<'a>(value: &'a Value, name: &str) -> Result<&'a Value, Fault> {
     let Value::Map(m) = value else {
         return Err(Fault::Marshal(MarshalRefusal::TypeMismatch {
             expected: format!("record with field {name}"),
-            found: format!("{value:?}"),
+            found: shown(value),
         }));
     };
     m.get(&MapKey::Keyword(Arc::from(name.to_string())))
@@ -591,7 +591,7 @@ fn too_large(what: &str, size: u64) -> Fault {
 fn mismatch(expected: String, value: &Value) -> Fault {
     Fault::Marshal(MarshalRefusal::TypeMismatch {
         expected,
-        found: format!("{value:?}"),
+        found: shown(value),
     })
 }
 
@@ -747,5 +747,14 @@ pub fn canonical_key_cmp(a: &MapKey, b: &MapKey) -> Ordering {
         (MapKey::Symbol(x), MapKey::Symbol(y)) => x.cmp(y),
         (MapKey::Keyword(x), MapKey::Keyword(y)) => x.cmp(y),
         _ => Ordering::Equal,
+    }
+}
+
+pub fn shown(value: &Value) -> String {
+    match value {
+        Value::Closure(_) | Value::NativeFn(_) | Value::Foreign(_) => {
+            "a function or host object".to_string()
+        }
+        other => format!("{other:?}"),
     }
 }

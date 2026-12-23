@@ -13,7 +13,11 @@ fn main() -> ExitCode {
         eprintln!("blue-component: name the program to run (argv[1])");
         return ExitCode::from(64);
     };
-    blue_lang_runtime::sys::set_program_args(args.collect());
+    let mut rest: Vec<String> = args.collect();
+    if rest.first().map(String::as_str) == Some("--") {
+        rest.remove(0);
+    }
+    blue_lang_runtime::sys::set_program_args(rest);
     if let Some(dir) = file.parent().filter(|d| *d != Path::new("")) {
         if let Err(e) = std::env::set_current_dir(dir) {
             eprintln!("blue-component: {}: {e}", dir.display());

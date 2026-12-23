@@ -48,8 +48,8 @@ testable properties:
 |---|---|
 | **S1 Round-trip**: `flat(sexp_to_flat(s)) == s` for every corpus value | marshal/unmarshal over every corpus constant, compared structurally |
 | **S2 Verifier soundness**: a corrupted buffer never passes; the verifier is linear-time | the fault-injection battery (below) |
-| **S3 Zero-copy exchange**: a value crosses any two backends losslessly — B_i emits, B_j consumes, B_i consumes back, all three agree | the triangle test: every ordered pair of live backends |
-| **S4 Determinism**: the same program on every backend produces the identical receipt (value + effect log) | the differential runner: one corpus, N backends, byte-compared receipts |
+| **S3 Zero-copy exchange**: a value crosses any two backends losslessly — B_i emits, B_j consumes, B_i consumes back, all three agree | the triangle test: every ordered pair of live backends (✅ 2026-12-23: 12 ordered pairs over B0, B1, B3, B7; the value battery crosses as one seam buffer through `seam_emit` and `seam_take`, and all three buffers are the same bytes) |
+| **S4 Determinism**: the same program on every backend produces the identical receipt (value + effect log) | the differential runner: one corpus, N backends, byte-compared receipts (✅ 2026-12-23 on the corpus rows and the seam buffers; a seam refusal names the blue kind, never the evaluator's form, locked by `spec/rows/seam.b`) |
 | **S5 Capability wall**: a backend refuses to emit or link a host-call stub beyond the granted set; the refusal is a typed error naming the capability | negative corpus rows per capability |
 | **S6 Cost honesty**: seam-cost reported by check matches measured crossings at runtime within a stated bound | instrumented runs vs static report (✅ 2026-12-23 for tier 0, bound 0: `blue_seam::cost` gives each fixed type its path, registers or slice, and its bytes, equal to what the writer emits; a tier-1 type is `Sized`, never given a static cost; the `blue check` and LSP report is open) |
 

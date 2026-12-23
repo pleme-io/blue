@@ -68,6 +68,7 @@ pub mod host_surface;
 pub mod hosted;
 pub mod inputs;
 pub mod json;
+pub mod seam;
 #[cfg(feature = "kernel")]
 pub mod kernel;
 pub mod kitei;
@@ -160,6 +161,7 @@ pub fn interpreter<H: 'static>(host: &mut H) -> Interpreter<H> {
     // `wasm32-unknown-unknown` consumer keeps it. See `json` for why objects
     // arrive as alists rather than Maps.
     json::install_json_stdlib(&mut interp);
+    seam::install_seam_stdlib(&mut interp);
     // Layer 4b: cryptography — BLAKE3 and Ed25519. Pure for the same reason
     // JSON is: a deterministic function of its arguments, with the keypair's
     // seed supplied by the caller rather than drawn from an entropy source,

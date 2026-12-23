@@ -11,8 +11,6 @@ readme.workspace = true
 
 [dependencies]
 blake3 = { version = "1", default-features = false, features = ["std", "pure"] }
-blue-lang-check = { workspace = true }
-blue-lang-ir = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tatara-lisp-eval = { workspace = true }

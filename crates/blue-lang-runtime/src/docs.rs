@@ -52,6 +52,7 @@ pub enum Topic {
     Predicate,
     Error,
     Json,
+    Seam,
     Nix,
     Xml,
     File,
@@ -93,6 +94,7 @@ impl Topic {
         Topic::Predicate,
         Topic::Error,
         Topic::Json,
+        Topic::Seam,
         Topic::Nix,
         Topic::Xml,
         Topic::File,
@@ -126,6 +128,7 @@ impl Topic {
             Topic::Predicate => "Predicates",
             Topic::Error => "Errors",
             Topic::Json => "JSON",
+            Topic::Seam => "The seam's flat layout",
             Topic::Nix => "Nix source",
             Topic::Xml => "XML",
             Topic::File => "Files and paths",
@@ -164,6 +167,7 @@ impl Topic {
             | Topic::Predicate
             | Topic::Error
             | Topic::Json
+            | Topic::Seam
             | Topic::Nix
             | Topic::Xml
             | Topic::Crypto
@@ -470,6 +474,9 @@ pub const NAMES: &[NameDoc] = names! {
     Json: "json_canonical" "json_canonical(text)" "The JSON document in text as canonical JSON: every object's keys sorted, no whitespace, numbers and strings as serde_json writes them, so equal documents hash alike. Unlike json_stringify(json_read(text)), an array of [string, value] pairs stays an array. Raises when text is not JSON.";
     Json: "json_get" "json_get(obj, key)" "The field of a parsed JSON object, or nil. Raises when obj is not an object.";
     Json: "json_get_or" "json_get_or(obj, key, default)" "The field of a parsed JSON object, or default.";
+    // ── the seam ───────────────────────────────────────────────
+    Seam: "seam_emit" "seam_emit(v)" "v in the seam's flat layout (docs/BLUE-SEAM.md) as hex text: canonical, so equal values emit equal text on every backend. Raises when v has no seam form, a function for one.";
+    Seam: "seam_take" "seam_take(hex)" "The value a seam buffer holds, after the verifier admits it. Raises when hex is not hex or the verifier refuses the buffer, and names the fault.";
     Nix: "nix_parse" "nix_parse(source)" "Nix source as rnix's lossless syntax tree: {root, errors}. A node is {kind, start, end, children}, a token {kind, start, end, text}; kinds are rnix's names (NODE_ATTR_SET, TOKEN_IDENT), offsets count characters, and each error is {message, start, end}. The nikkusu bidama queries it.";
     Xml: "xml_parse" "xml_parse(text)" "Parse an XML document to its root element, a map {name, attributes, children, text}: name keeps its namespace prefix, attributes maps each name to its unescaped value, children lists the child elements, text joins the element's own character data (whitespace between child elements dropped). Comments, processing instructions and the DOCTYPE are dropped. Only the five predefined entities and character references expand: a DTD entity declaration or any other reference raises :xml_refused, so nothing is fetched or multiplied. A document that is not well-formed raises :xml_malformed. The maakuappu bidama queries it.";
     Xml: "xml_render" "xml_render(element)" "An element map as XML text, escaped so xml_parse reads it back equal: attributes in key order, an element with no text and no children as <name/>. A name that is not an XML name, a character XML 1.0 cannot hold or a value of the wrong kind raises :xml_refused.";

@@ -12,6 +12,7 @@ readme.workspace = true
 [dependencies]
 blue-lang-check = { workspace = true }
 blue-lang-runtime = { workspace = true }
+blue-seam = { workspace = true }
 blue-lang-syntax = { workspace = true }
 blue-lang-waku = { workspace = true }
 tatara-lisp = { workspace = true }

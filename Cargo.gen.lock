@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "86946b7d81c55949c3833ca819b909603848a096e751b106b17a5b784d87744c",
+  "cargo_lock_sha256": "ae73314fdef1217773573425d71c0c1bdb1e0f1f2f8e806d63b58ac33b25bc16",
   "manifest_sha256": {
     "Cargo.toml": "d174dcd1e421e1bb96839778aa36484fe1f889f7e1a0099d9af5397b8b22f988",
     "crates/blue-lang-appliance/Cargo.toml": "72da422691d14356450606a218eed12ed6a26ed3a23c64116dc3ef8546937526",
@@ -15,14 +15,14 @@
     "crates/blue-lang-host-macros/Cargo.toml": "f8efb27bcf0512036b610e3c3d54b0d237f00c812e8a29e0c3adaaa662e74d60",
     "crates/blue-lang-host/Cargo.toml": "397f5d3f4efe6ea7ad812e187bb8c35f2db0c67d66182c2b49b92af8fd3debd7",
     "crates/blue-lang-ios/Cargo.toml": "21c49295c9761896613ed93a938a165cf62e3e5d2119462ee670fc6335a7bf88",
-    "crates/blue-lang-ir/Cargo.toml": "441a79539dfd242496f197ab77d59b89a73100ad215bfd3a49f676a597750fe8",
+    "crates/blue-lang-ir/Cargo.toml": "28da28ca2743d6085c71c5981c632a335bf2d2747f71b358f3fc39002710016d",
     "crates/blue-lang-kernel/Cargo.toml": "ade0db0e2d949194ab8c8441e2e8d6dba03a4b60e1587dda9a92441fe4043ba6",
     "crates/blue-lang-kiwari/Cargo.toml": "0fc2e8eebc9c29350a8e8ec7ad48771ade15f1b72638b78daf1740317b460b66",
     "crates/blue-lang-lsp/Cargo.toml": "6ee650c395599803eaa4f13f2194ea1a1145a5f5f491e27a1e90a95e183fce00",
     "crates/blue-lang-mondou/Cargo.toml": "062c1b9d28347c5f36a7e3c93b71f3e25b329773d224803ab52c7ba0f212bf5a",
     "crates/blue-lang-pkg/Cargo.toml": "3d83c634137f1f46025f22327a4026b36b82adc4dcb81d439cd2050c0fab8226",
     "crates/blue-lang-proc/Cargo.toml": "84d0fc0f2223461e180e38eb73bfd8a1e3e474b12d0eb8d9814198520ae9c48b",
-    "crates/blue-lang-runtime/Cargo.toml": "e8f69b26ac76508cb0ddd0e48f3cbba7256d1fbe466a00e8a453f4fdc896ef27",
+    "crates/blue-lang-runtime/Cargo.toml": "f8db1e8d14935e378d89b106d841d6ed2bcb8d3c4e8caa3c8b797640cd301c4b",
     "crates/blue-lang-saturate/Cargo.toml": "881f2bda6b530c1859af275845cc59d954a81b840a0c7f4240141a5456d00e07",
     "crates/blue-lang-senses/Cargo.toml": "b8a88a1d21769a74b0210bd6ad3aa3e91cbdb59f7f7f531c569bb20a040eb7f0",
     "crates/blue-lang-syntax/Cargo.toml": "9d405348af1d3f57fffd0a73ddf0776a933ce98bfbcaa60c53a1db55db4e75cd",
@@ -31,7 +31,7 @@
     "crates/blue-lang-wasm/Cargo.toml": "3b83882820e8fae9e1a5b0d0c320f1c82de8b23ed3b2a399d4cf7a6ac027786f",
     "crates/blue-lang-worker/Cargo.toml": "7e4ed5e9ee691923c00d88804b0a4cad17ae5fe2bf29ec3d90ca64c11a52c20c",
     "crates/blue-lang-yaml-diff/Cargo.toml": "2aaacab66724df4d7d7e6065adcfa1d6c2aa330596abd1012f3c3e38a16eedbf",
-    "crates/blue-seam/Cargo.toml": "8595a49d2c100285f6d4c8d51549107f7e392dab95a3391bd89560b81234dd7e"
+    "crates/blue-seam/Cargo.toml": "2d38667f8171fc4c833f1a10909ab967040bb78fc8df5d86dc1d63668640e503"
   },
   "target_resolves": {
     "base": {
@@ -889,6 +889,16 @@
             "tree": "target"
           },
           {
+            "name": "blue_seam",
+            "package_key": "blue-seam-0.0.192",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
             "name": "tatara_lisp",
             "package_key": "tatara-lisp-0.4.31",
             "kind": "normal",
@@ -1429,6 +1439,16 @@
             "tree": "target"
           },
           {
+            "name": "blue_seam",
+            "package_key": "blue-seam-0.0.192",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
             "name": "chacha20poly1305",
             "package_key": "chacha20poly1305-0.10.1",
             "kind": "normal",
@@ -1862,26 +1882,6 @@
               "std"
             ],
             "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "blue_lang_check",
-            "package_key": "blue-lang-check-0.0.192",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "blue_lang_ir",
-            "package_key": "blue-lang-ir-0.0.192",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
             "optional": false,
             "target": null,
             "tree": "target"
@@ -11061,6 +11061,7 @@
     },
     "blue-lang-component-0.0.192": {
       "edition": "2021",
+      "build_script": "build.rs",
       "binaries": [
         {
           "name": "blue-component",

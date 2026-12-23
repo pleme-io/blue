@@ -42,14 +42,19 @@ Canonical: [`BACKENDS-PLAN.md`](BACKENDS-PLAN.md) (what) +
 | A4 | Phase 4a/4b: Cranelift + LLVM rows; artifact-level S3 in CD | matrix on shipped artifacts |
 | A5 | Phases 5–6: capability codegen; the zero-trust showcase (a DEMONSTRATION by then) | composite-equals-monolithic |
 
-**Next action: A3** — measured 2026-12-19, two steps further than the
-rows said: A0 DONE (blue-lang-ir on main, green in every land since),
-A1 DONE (abi/ harness: 10 rows, 2 live backends, committed matrix,
-push-stage check), A2's S1/S2 DONE (19 tests green over the corpus,
-seam roundtrip + fault battery wired through run.b; S6 unverified
-this pass). A3: the heapless posture (B7, `pending — Phase 3` in the
-matrix). This is V6's dependency chain (RATTLE.md): A3 → A4 buys the
-backend the `IsCompiledFrom` theorem is stated over.
+**Next action: A4 (4a)**, measured 2026-12-23. The matrix has 11 rows and
+4 live backends: B0 walker, B1 VM, B3 WASI, B7 heapless Cranelift. It is
+green on aarch64-darwin and x86_64-linux.
+
+| Step | State |
+|---|---|
+| A0, A1 | ✅ |
+| A2 | ✅ S1, S2. ✅ S6 for tier-0 types (`crates/blue-seam/tests/s6_cost.rs`). ⏳ S6 report in `blue check`; S3 and S4 |
+| A3 | ✅ scalar zone (B7). ⏳ data stacks for strings and lists |
+| A4 | ⏳ 4a: full-language Cranelift (B4), then 4b LLVM (B5) |
+
+A4 buys the backend that V6's `IsCompiledFrom` theorem is stated over
+(RATTLE.md).
 
 ## Track B — the frontend framework (the product surface)
 

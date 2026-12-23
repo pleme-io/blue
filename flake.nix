@@ -508,7 +508,7 @@
       checkBlueFor = system: standardWith (checkCoreFor system) system;
       projectCheckCoreFor = coreBy tiers.checks.project;
       projectCheckBlueFor = system: standardWith (projectCheckCoreFor system) system;
-      projectArgs = { inherit systems pkgsFor blueFor coreFor ociFor moduleTrio toolchainEntries chartLibraries componentFor applianceFor tameshi; hostsFor = system: { heapless = standardWith (hostCoreFor "heapless" system) system; }; checkHosts = { abi-conformance = [ "heapless" ]; }; };
+      projectArgs = { inherit systems pkgsFor blueFor coreFor ociFor moduleTrio toolchainEntries chartLibraries componentFor applianceFor tameshi; };
       standardFor = system: standardWith (coreFor system) system;
       standardWith = core: system:
         (bidamaLibFor (pkgsFor system)).mkBlueWithBidamas {
@@ -608,6 +608,16 @@
       # ARE the public distribution every other project composes over.
       tiers = import ./nix/check-tiers.nix;
 
+      checkEnvFor = system:
+        let
+          made = {
+            heapless = "${standardWith (hostCoreFor "heapless" system) system}/bin/blue";
+            component = "${componentFor system}";
+            wasmtime = "${(pkgsFor system).wasmtime}/bin/wasmtime";
+          };
+        in
+        lib.mapAttrs (_: lib.mapAttrs (_: n: made.${n})) (lib.importJSON ./nix/check-env.json);
+
       repositoryFor = assurance: repositoryWith blueFor coreFor assurance;
       repositoryWith = blueOf: coreOf: assurance: lib.genAttrs systems (system: engine.projectFor {
         pkgs = (pkgsFor system).extend (import ./nix/grammar-tools.nix);
@@ -622,6 +632,7 @@
         inherit (tiers) postMerge;
         inherit assurance;
         shards.heni-mutations = { env = "HENI_SPEC"; dir = "bidamas/heni/mutations"; suffix = ".json"; };
+        checkEnv = checkEnvFor system;
       });
 
       repository = repositoryFor tiers.assurance;

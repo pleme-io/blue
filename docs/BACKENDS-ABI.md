@@ -27,8 +27,8 @@ are its rows.
 |---|---|---|---|
 | B0 | Rust tree-walker (the runtime) | hosted, erased | ✅ exists — the reference |
 | B1 | tatara-lisp VM | hosted | ✅ exists |
-| B2 | WASM (zero-import, blue-lang-wasm) | sandboxed | ⏳ F8 |
-| B3 | WASI | sandboxed + syscalls | ❌ |
+| B2 | WASM (zero-import, blue-lang-wasm) | sandboxed | ⏳ F8: a program's value returns, its output does not; the stdout rows need F8's output channel |
+| B3 | WASI | sandboxed + syscalls | ✅ live 2026-12-23: `blue-component` (wasm32-wasip2, 64 MiB shadow stack) under wasmtime with a 256 MiB wasm stack; the door receipt is written by the component |
 | B4 | Cranelift JIT | native, dev | ❌ Phase 4a |
 | B5 | LLVM AOT | native, release | ❌ Phase 4b |
 | B6 | kernel eBPF (--kernel) | native, kernel | ⏳ kernel programs run |
@@ -51,7 +51,7 @@ testable properties:
 | **S3 Zero-copy exchange**: a value crosses any two backends losslessly — B_i emits, B_j consumes, B_i consumes back, all three agree | the triangle test: every ordered pair of live backends |
 | **S4 Determinism**: the same program on every backend produces the identical receipt (value + effect log) | the differential runner: one corpus, N backends, byte-compared receipts |
 | **S5 Capability wall**: a backend refuses to emit or link a host-call stub beyond the granted set; the refusal is a typed error naming the capability | negative corpus rows per capability |
-| **S6 Cost honesty**: seam-cost reported by check matches measured crossings at runtime within a stated bound | instrumented runs vs static report |
+| **S6 Cost honesty**: seam-cost reported by check matches measured crossings at runtime within a stated bound | instrumented runs vs static report (✅ 2026-12-23 for tier 0, bound 0: `blue_seam::cost` gives each fixed type its path, registers or slice, and its bytes, equal to what the writer emits; a tier-1 type is `Sized`, never given a static cost; the `blue check` and LSP report is open) |
 
 **S3 is the cross-backend communication proof**: it is not "each backend
 works", it is "every pair talks". Pair coverage is O(n²) in live backends

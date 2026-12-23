@@ -2,7 +2,13 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    let mut args = std::env::args().skip(1);
+    let mut args = std::env::args().skip(1).peekable();
+    let receipt = if args.peek().map(String::as_str) == Some("--door-receipt") {
+        args.next();
+        args.next().map(PathBuf::from)
+    } else {
+        None
+    };
     let Some(file) = args.next().map(PathBuf::from) else {
         eprintln!("blue-component: name the program to run (argv[1])");
         return ExitCode::from(64);
@@ -21,6 +27,13 @@ fn main() -> ExitCode {
             return ExitCode::from(66);
         }
     };
+    if let Some(receipt) = &receipt {
+        let door = r#"{"constructs":[],"door":"wasi","format":"blue-door","version":1,"why":"the blue-component, the whole pipeline compiled to wasm32-wasip2, under a WASI host"}"#;
+        if let Err(e) = std::fs::write(receipt, door) {
+            eprintln!("blue-component: {}: {e}", receipt.display());
+            return ExitCode::from(73);
+        }
+    }
     let loader = blue_lang_pkg::load_path::LoadPath::for_entry(&file);
     match blue_lang_runtime::pipeline::run_framed(
         blue_lang_runtime::uses::Entry {

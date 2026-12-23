@@ -35,6 +35,7 @@
 //!   become seam types; `Dyn` is refused by name.
 
 pub mod capability;
+pub mod cost;
 pub mod fault;
 pub mod fuel;
 pub mod hash;

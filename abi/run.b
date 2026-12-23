@@ -32,6 +32,7 @@ SEAM_ID = "SEAM"
 SEAM_DOOR = "seam"
 
 SCHEMA = "blue-abi-matrix/1"
+WASM_STACK = 268_435_456
 
 @doc """
 abi_root: the corpus tree this harness reads: $GEN_ROOT/abi under a nix
@@ -97,8 +98,28 @@ alone. A seam row runs `blue seam roundtrip` or `blue seam battery`. A row
 that takes arguments passes them after `--`.
 """
 def run_words(backend, id, receipt_path)
+  program = path_join(abi_root, "#{id}.b")
   if seam_row?(id)
     [blue_exe, "seam", last(split(id, "/"))]
+  elsif backend["runner"] == "wasi"
+    [
+      getenv("BLUE_WASMTIME", nil),
+      "run",
+      "-C",
+      "cache=n",
+      "-S",
+      "cli-exit-with-code",
+      "-W",
+      "max-wasm-stack=#{WASM_STACK}",
+      "--dir",
+      path_dirname(program),
+      "--dir",
+      path_dirname(receipt_path),
+      getenv("BLUE_COMPONENT", nil),
+      "--door-receipt",
+      receipt_path,
+      program
+    ]
   else
     [
       exe_of(backend),
@@ -108,7 +129,7 @@ def run_words(backend, id, receipt_path)
       backend["door"],
       "--door-receipt",
       receipt_path,
-      path_join(abi_root, "#{id}.b")
+      program
     ]
   end
 end
@@ -247,6 +268,8 @@ door than the one asked for.
 
     execution_failures([{backend: "B1", row: "backends", executed: false, exit: nil, stdout: nil, door: nil, door_ok: false}]) #=> ["B1/backends: did not execute"]
     execution_failures([{backend: "B1", row: "backends", executed: true, exit: 0, stdout: "", door: "vm", door_ok: true}]) #=> []
+    execution_failures([{backend: "B3", row: "backends", executed: true, exit: 1, stdout: "", door: nil, door_ok: false}]) #=> ["B3/backends: exit 1, wrote no door receipt"]
+    execution_failures([{backend: "B1", row: "backends", executed: true, exit: 0, stdout: "", door: "walker", door_ok: false}]) #=> ["B1/backends: ran door walker, declared another"]
 """
 def execution_failures(rows)
   retsu::flat_map(
@@ -254,6 +277,8 @@ def execution_failures(rows)
     fn(r)
       if not r[:executed]
         ["#{r[:backend]}/#{r[:row]}: did not execute"]
+      elsif r[:door].nil?
+        ["#{r[:backend]}/#{r[:row]}: exit #{r[:exit]}, wrote no door receipt"]
       elsif not r[:door_ok]
         ["#{r[:backend]}/#{r[:row]}: ran door #{r[:door]}, declared another"]
       elsif r[:exit] != 0

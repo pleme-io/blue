@@ -1112,6 +1112,16 @@ def gate_build(root, id)
 end
 
 @doc """
+host_bound?: Whether a declared check runs host binaries the core blue does not carry. `nix/check-env.json` names them for the nix check, so pre-push builds that check through nix rather than running a `blue test` that cannot see them.
+"""
+def host_bound?(root, id)
+  hosts = json_read(
+    shisutemu::read_or(path_join(root, "nix/check-env.json"), "{}")
+  )
+  not get(hosts, id).nil?
+end
+
+@doc """
 mirrored: A `workspaceTests` flake check, built as CI builds it: the check itself, through nix, so its tests run once per input and every later run, CI's included, reads the result from the store. No host `target/` is involved.
 """
 def mirrored(root, attr)
@@ -1540,10 +1550,18 @@ def main()
           [
             [
               g[:label],
-              fn()
-                verdict(
-                  exec_capture("#{bin}/blue", "test", "#{root}/#{g[:program]}")
-                )
+              if host_bound?(root, g[:id])
+                () -> mirrored(root, g[:id])
+              else
+                fn()
+                  verdict(
+                    exec_capture(
+                      "#{bin}/blue",
+                      "test",
+                      "#{root}/#{g[:program]}"
+                    )
+                  )
+                end
               end
             ]
           ]
@@ -1941,6 +1959,13 @@ test "only prose a code path never reads scopes a landing as prose, and an unkno
   assert land_scope(%w[docs/a.md flake.nix], gate_table) == "whole"
   assert land_scope([".github/workflows/land.yml"], gate_table) == "whole"
   assert land_scope([], gate_table) == "whole"
+end
+
+test "a check that runs host binaries is built through nix, every other check runs here"
+  root = getenv("GEN_ROOT", ".")
+  assert host_bound?(root, "abi-conformance")
+  assert not host_bound?(root, "land")
+  assert not host_bound?("/nonexistent", "abi-conformance")
 end
 
 test "the prose gates come from the lock, and the real lock names the gates that read prose"

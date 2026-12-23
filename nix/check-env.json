@@ -1,0 +1,7 @@
+{
+  "abi-conformance": {
+    "BLUE_BIN_HEAPLESS": "heapless",
+    "BLUE_COMPONENT": "component",
+    "BLUE_WASMTIME": "wasmtime"
+  }
+}

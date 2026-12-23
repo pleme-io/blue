@@ -6,59 +6,24 @@ use blue_lang_check::relations::{CANDIDATES, KINDS, RELATIONS};
 use blue_lang_check::RULES;
 use serde_json::{json, Value as Json};
 
-#[derive(clap::Subcommand)]
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum ObligationsCmd {
-    #[command(
-        about = "Every obligation, relation kind and ratified relation, as the registry states them"
-    )]
     List {
-        #[arg(long, help = "Print the rows as one JSON object")]
         json: bool,
     },
-    #[command(
-        about = "The evidence discovery reads: one JSON line per registry row, the form denominator and every obligation site (finding or waiver) under ROOT. The same tree gives the same bytes"
-    )]
     Facts {
-        #[arg(default_value = ".")]
         root: PathBuf,
-        #[arg(
-            long = "in",
-            value_name = "DIR",
-            help = "Read only these paths under ROOT (repeatable); every .b file under ROOT when none is given"
-        )]
         dirs: Vec<String>,
     },
-    #[command(
-        about = "Mine relations between obligations and candidate obligations from the facts of ROOT, the recorded history and the consumer rows, and print the discovery report; --check fails when the committed report differs"
-    )]
     Discover {
-        #[arg(default_value = ".")]
         root: PathBuf,
-        #[arg(
-            long = "in",
-            value_name = "DIR",
-            help = "Read only these paths under ROOT (repeatable); every .b file under ROOT when none is given"
-        )]
         dirs: Vec<String>,
-        #[arg(long, help = "Print the report as JSON instead of Markdown")]
         json: bool,
-        #[arg(
-            long,
-            value_name = "FILE",
-            help = "Compare the report with FILE and exit 1 when they differ"
-        )]
         check: Option<PathBuf>,
     },
-    #[command(
-        about = "Append the registry's debt per code to the history file when it moved since the last row, or with --backfill rebuild it from git; the history discovery reads for trades and fixes made together"
-    )]
     History {
-        #[arg(default_value = "gen/obligation-debt.tsv")]
         file: PathBuf,
-        #[arg(
-            long,
-            help = "Rebuild the file from every commit of git's first-parent history that moved a ratchet or a held count"
-        )]
         backfill: bool,
     },
 }

@@ -79,6 +79,7 @@ mod facts;
 mod inputs;
 mod junit;
 mod launch;
+mod literal;
 mod memo;
 mod native;
 mod obligations;
@@ -98,6 +99,7 @@ mod seam;
 mod sigint;
 mod source_lines;
 mod stage;
+mod surface;
 mod test_cache;
 mod watch;
 mod witness;
@@ -107,7 +109,6 @@ use std::process::ExitCode;
 
 use blue_lang_pkg::lock::{Freshness, LOCK_FILE};
 use blue_lang_runtime::{pipeline, uses};
-use clap::{CommandFactory, Parser, Subcommand};
 
 use config::BlueConfig;
 
@@ -116,18 +117,13 @@ use config::BlueConfig;
 #[global_allocator]
 static ALLOC: blue_lang_runtime::alloc::Counting = blue_lang_runtime::alloc::Counting;
 
-#[derive(Parser)]
-#[command(
-    name = "blue",
-    version,
-    about = "The blue language: a Ruby/Elixir surface on tatara-lisp and Rust."
-)]
+#[derive(Debug, serde::Deserialize)]
 struct Cli {
-    #[command(subcommand)]
     cmd: Cmd,
 }
 
-#[derive(Subcommand)]
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 enum Cmd {
     /// Parse, type-check, erase, and execute a program.
     Run {
@@ -137,29 +133,18 @@ enum Cmd {
         /// The program must also `definput(name, "b3:…")`; the bytes are
         /// verified against that hash before any macro can read them. A
         /// mismatch is refused — see `blue_lang_runtime::inputs`.
-        #[arg(long = "input", value_name = "NAME=PATH")]
         inputs: Vec<String>,
-        #[arg(
-            long = "allow",
-            value_name = "CAPABILITY",
-            help = repl::allow_help(
-                "Hold the run to these host capabilities",
-                "A host name the file writes outside them refuses the program before it runs; one reached through a bidama or a process is refused where it is called. A script's line 1 declares its own (`#!/usr/bin/env -S blue --allow filesystem`), and `--allow` and a Bluefile's `allow` only narrow them. A script that declares none, and that no Bluefile holds, runs with none. A file that is not a script runs with every capability, unless a Bluefile's `allow` holds it."
-            )
-        )]
         allow: Vec<String>,
         /// Write an execution receipt into DIR for the run and for each
         /// process when an incarnation ends: the definition's `def_hash`, the
         /// frame (granted, provided, withheld), the exit, and the host calls
         /// made through granted names. Each is canonical JSON named by the
         /// BLAKE3 hash of its bytes; `blue receipt verify` checks one.
-        #[arg(long, value_name = "DIR")]
         receipts: Option<PathBuf>,
         /// With `--receipts`, each receipt also counts the steps its run or
         /// incarnation spent: `blue-receipt` version 3. Off by default, since
         /// a count moves with the code blue emits and so renames the receipt;
         /// the call memo is off under it, so the count is the evaluation's.
-        #[arg(long, requires = "receipts")]
         receipt_steps: bool,
         /// With `--receipts`, record the run so `blue replay RECEIPT` runs it
         /// again: the run's receipt becomes `blue-receipt` version 6, naming
@@ -167,33 +152,26 @@ enum Cmd {
         /// goes `<receipt hash>.run.json` with the source, the arguments and
         /// the tape of every host call's answer. A recorded run reads the
         /// virtual node clock and answers no call from the memo.
-        #[arg(long, requires = "receipts")]
         record: bool,
         /// Do not print the program's final value. An installed command's
         /// output is what it writes (`write_stdout`), not the value its last
         /// expression happens to leave; `mkBlueApp` passes this, so a blue
         /// executable on PATH never ends its output with a stray `nil`.
-        #[arg(long, short = 'q')]
         quiet: bool,
         /// Print the final value as one line of blue literal (a string keeps
         /// its quotes, `2.0` its point), after anything the program writes.
-        #[arg(long)]
         literal: bool,
         /// `json` prints a runtime error as one JSON object on stdout, with
         /// its position and blue call stack.
-        #[arg(long, value_enum, default_value_t = Format::Text)]
         format: Format,
         /// Print the wall time of each pipeline stage to stderr after the run.
-        #[arg(long)]
         timings: bool,
         /// Run every call, answering none from the memo `BLUE_MEMO` turns on.
-        #[arg(long)]
         no_memo: bool,
         /// Evaluate on the bytecode VM instead of the tree-walker: the whole
         /// program, its `main` call included, compiled to one chunk. Every
         /// stage before evaluation is the same; the memo is off. The same
         /// as `--door vm`.
-        #[arg(long)]
         vm: bool,
         /// Which evaluator runs the program: `auto` (the default) takes the
         /// VM when every construct the program uses is agreed by the
@@ -203,17 +181,14 @@ enum Cmd {
         /// `--receipt-steps` and `blue watch` keep `auto` on the walker.
         /// With `--timings` the report names the door, and
         /// `--door-receipt FILE` writes which door ran and why.
-        #[arg(long, value_enum)]
         door: Option<DoorFlag>,
         /// Write the run's door receipt to FILE: canonical JSON (`blue-door`
         /// version 1) naming the door that ran, why, and the constructs that
         /// decided it.
-        #[arg(long, value_name = "FILE")]
         door_receipt: Option<PathBuf>,
         /// The program's own arguments, after the file (use `--` before any
         /// that start with a dash): what `argv()` returns. Before 2026-09-27
         /// `run` refused any, so no blue program could take arguments.
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
     /// Format a program. There is one formatting; this produces it.
@@ -223,13 +198,10 @@ enum Cmd {
     /// is what lets a gate hold a whole tree canonical in ONE command
     /// (`mkFmtCheck`, and `mkBidama`'s own build) rather than in a loop.
     Fmt {
-        #[arg(required = true)]
         file: Vec<PathBuf>,
         /// Report drift and exit non-zero instead of rewriting.
-        #[arg(long)]
         check: bool,
         /// Rewrite the file in place.
-        #[arg(long)]
         write: bool,
     },
     /// Print the tatara-lisp form, annotations intact.
@@ -247,22 +219,19 @@ enum Cmd {
     /// (`nix/native-defs.nix`).
     Ast {
         file: PathBuf,
-        #[arg(long)]
         resolved: bool,
         /// Print the parsed tree as JSON, one node `[start, end, kind,
         /// payload]` per form with byte spans (a synthetic span is null):
         /// the oracle blue's own reader is held to (F1 of docs/PURE-BLUE.md).
-        #[arg(long, conflicts_with = "resolved")]
         tree_json: bool,
-        #[arg(long, requires = "resolved")]
         json: bool,
-        #[arg(long, requires = "resolved")]
         lines: bool,
-        #[arg(long, requires = "resolved")]
         defs: bool,
     },
     /// Print the tatara-lisp form after type erasure — what actually runs.
-    Erase { file: PathBuf },
+    Erase {
+        file: PathBuf,
+    },
     /// Print the mid-level IR (docs/BACKENDS-PLAN.md, Phase 1): the checked
     /// program lowered to type-preserving SSA blocks — one module per
     /// package-or-file with its posture, record and union layouts, declared
@@ -276,7 +245,6 @@ enum Cmd {
         /// Print the program's proof obligations instead of the modules:
         /// every partial operation the IR carries (Track V, V2 — the
         /// `proof(:audit)` posture's surface), one line per goal.
-        #[arg(long)]
         goals: bool,
     },
     /// The seam verbs over the ABI corpus (docs/BLUE-SEAM.md): `roundtrip`
@@ -286,7 +254,6 @@ enum Cmd {
     /// its typed refusal (S2). Each prints one JSON receipt and exits
     /// non-zero on a failure or an accepted fault.
     Seam {
-        #[command(subcommand)]
         cmd: seam::SeamCmd,
     },
     /// Check a program against every rule in the registry — unbound names,
@@ -303,39 +270,21 @@ enum Cmd {
     /// Exits non-zero when any error-severity diagnostic remains. Test blocks
     /// are checked too. `blue explain CODE` says what a code means.
     Check {
-        #[arg(required_unless_present = "hook")]
         file: Option<PathBuf>,
-        #[arg(
-            long,
-            conflicts_with_all = ["fix", "only"],
-            help = "Print only each B0070 in FILE, with the word to use and its import line, one per line, and exit 0"
-        )]
         reuse: bool,
-        #[arg(
-            long,
-            requires = "reuse",
-            help = "With --reuse: read Claude Code's PostToolUse JSON from stdin instead of FILE, take tool_input.file_path, stay silent unless it ends in .b and exists, and always exit 0"
-        )]
         hook: bool,
         /// `text` for people; `json` prints one JSON object per diagnostic
         /// per line on stdout (JSON Lines). The fields are documented in
         /// docs/DIAGNOSTICS.md and are stable.
-        #[arg(long, value_enum, default_value_t = Format::Text)]
         format: Format,
         /// Apply every machine-applicable fix to the file, re-format it, and
         /// check again. Suggestions marked maybe-incorrect are never applied.
-        #[arg(long)]
         fix: bool,
         /// With `--fix`: apply only these codes' machine fixes, to the file
         /// as written, with no re-format and no Bluefile edit. A project
         /// pinned to an older blue takes one rule's fix from this blue and
         /// formats with its own (`blue check --fix --only B0062 FILE`).
-        #[arg(long, requires = "fix", value_name = "CODE")]
         only: Vec<String>,
-        #[arg(
-            long,
-            help = "Check every definition again, reading and writing nothing in the check cache (BLUE_CHECK_CACHE=off does the same)"
-        )]
         no_cache: bool,
     },
     /// Every definition under PATH (files, or directories of `.b` files; `.`
@@ -358,7 +307,6 @@ enum Cmd {
         paths: Vec<PathBuf>,
         /// One JSON object per hit per line: file, line, column, definition,
         /// key, kind, bindings, reach.
-        #[arg(long)]
         json: bool,
     },
     /// Make every reference each FILE makes to another bidama's definition
@@ -368,7 +316,6 @@ enum Cmd {
     Migrate {
         /// FILE... to make explicit, or `--strip PREFIX BIDAMA CALLER...` to
         /// strip a bidama's hand-made prefix and rewrite its callers.
-        #[arg(required = true, trailing_var_arg = true, allow_hyphen_values = true)]
         files: Vec<String>,
     },
     /// Scaffold DIR as a bidama ported from Rust: a stub per drivable `pub
@@ -378,29 +325,27 @@ enum Cmd {
     /// compiled with rustc) or `CRATE_DIR[::module::name]` (a path
     /// dependency, built with cargo). The tool is the blue program
     /// `zenbu/cli/naturalize.b` of the distribution.
-    Naturalize { target: String, dir: PathBuf },
+    Naturalize {
+        target: String,
+        dir: PathBuf,
+    },
     /// What NAME is: its signature, doc line, namespace, tier and an example,
     /// for a builtin, `pkg::name`, or a bare name across the builtins and
     /// every bidama on BLUE_PATH; a bidama's name lists the package. The
     /// tool is the blue program `zenbu/cli/doc.b` of the distribution.
     Doc {
-        #[arg(required_unless_present = "rows")]
         name: Option<String>,
         /// Look NAME up as this file reaches it: its own definitions first,
         /// and each answer's tier is how the file reaches it.
-        #[arg(long)]
         file: Option<PathBuf>,
         /// One JSON object per answer.
-        #[arg(long)]
         json: bool,
         /// The conformance rows compiled into this binary, as JSON; what
         /// `doc.b` reads a builtin's example from.
-        #[arg(long, hide = true)]
         rows: bool,
         /// What blue derives about NAME, defined in FILE, as one JSON object:
         /// mondou's view (signature, rung, contract row, space, callers,
         /// refusals), which `doc.b` renders beside the `@doc`.
-        #[arg(long, hide = true, requires = "file")]
         derived: bool,
     },
     /// The verb graph (`bidamas/mokuroku/graph`): `import` region or merged
@@ -409,14 +354,15 @@ enum Cmd {
     /// TSV directory. The tool is the blue program
     /// `zenbu/cli/verbs.b` of the distribution.
     Verbs {
-        #[arg(required = true, trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
     /// Each definition of FILE with its predicted price, in steps and
     /// allocations, its lists taken to hold 1000 elements (S1 of
     /// docs/ENGINES.md). The price table is measured once per binary from
     /// probe programs and kept in the cache.
-    Cost { file: PathBuf },
+    Cost {
+        file: PathBuf,
+    },
     /// The execution bounds FILE's run measures to (W5.2 of docs/FACTS.md):
     /// it runs once, counting steps and allocated bytes, and proposes
     /// `bounds({steps:, alloc_bytes:})` at ten times each. `--accept` writes
@@ -424,7 +370,6 @@ enum Cmd {
     /// written without it. The tool is the blue program
     /// `zenbu/cli/bounds.b` of the distribution.
     Bounds {
-        #[arg(required = true, trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
     /// Project health, the SDLC's `git status` (`docs/SDLC.md` §2 row S5):
@@ -438,7 +383,6 @@ enum Cmd {
     /// unpinned or stray, a check finding is an error, or a test fails. The
     /// tool is the blue program `zenbu/cli/status.b` of the distribution.
     Status {
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
     /// How a bare NAME resolves at FILE:LINE: every tier of the resolution
@@ -452,60 +396,25 @@ enum Cmd {
     /// still being ratcheted in, and fail unless each count equals its
     /// registry row's `ratchet`. `--findings` lists them.
     Census {
-        #[arg(default_value = ".")]
         root: PathBuf,
-        #[arg(long)]
         findings: bool,
-        #[arg(
-            long,
-            help = "Judge definition copies instead: every definition of 12 or more nodes whose shape_hash is another scope's, per package, against the hadome baseline. A grown or new row exits 1; a shrink passes; a gone row is advisory; an absent baseline enforces nothing. docs/DIAGNOSTICS.md, \"The reuse ratchet\""
-        )]
         reuse: bool,
-        #[arg(
-            long,
-            requires = "reuse",
-            help = "With --reuse: the baseline file (default ROOT/reuse.baseline)"
-        )]
         baseline: Option<PathBuf>,
-        #[arg(
-            long,
-            requires = "reuse",
-            help = "With --reuse: write the measured rows to the baseline. A raised or new row needs --receipt"
-        )]
         record: bool,
-        #[arg(
-            long,
-            requires = "record",
-            help = "With --record: why a row rises or is new, kept as a # line in the baseline"
-        )]
         receipt: Option<String>,
-        #[arg(
-            long,
-            requires = "reuse",
-            help = "With --reuse: one JSON document: rows that broke, every copy with its home, the denominators"
-        )]
         json: bool,
-        #[arg(
-            long,
-            requires = "reuse",
-            help = "With --reuse: one JSON object per definition of 12 or more nodes, with its shape_hash, and exit 0"
-        )]
         facts: bool,
     },
     /// Explain a diagnostic code (`blue explain B0001`), or list them all.
-    #[command(group(clap::ArgGroup::new("which").required(true).args(["code", "list", "memory"])))]
     Explain {
         code: Option<String>,
         /// List every code with its severity and one-line law.
-        #[arg(long)]
         list: bool,
         /// Print the ownership facts kuzushi reads from FILE, one per line (M2).
-        #[arg(long, value_name = "FILE")]
         memory: Option<PathBuf>,
         /// With `--memory`, print each fact as a JSON hint placed at the
         /// local it is about: `{"line", "column", "label"}`, one per line, the
         /// form the language server serves as inlay hints.
-        #[arg(long, requires = "memory")]
         hints: bool,
     },
     /// Check the file (as `blue check` does), then run its `test` blocks. A
@@ -517,62 +426,38 @@ enum Cmd {
         file: PathBuf,
         /// Run the `check` rows of the project in FILE whose row declares
         /// this stage: push, ci, post_merge or release.
-        #[arg(long, value_name = "STAGE")]
         stage: Option<String>,
         /// With `--stage`, only the rows that declare this test kind.
-        #[arg(long, value_name = "KIND", requires = "stage")]
         kind: Option<String>,
         /// Write the run as JUnit XML to FILE: a suite per file, a case per
         /// test.
-        #[arg(long, value_name = "FILE")]
         junit: Option<PathBuf>,
         /// Run only shard I of N of a directory's files (`--shard 2/4`): the
         /// shards of one tree are disjoint and together hold it.
-        #[arg(long, value_name = "I/N")]
         shard: Option<String>,
         /// Run the tests N times, the cache off after the first, and fail
         /// on a test whose verdict differs between runs: a flaky test.
-        #[arg(long, value_name = "N", default_value_t = 1)]
         rerun: usize,
         /// Run only the tests whose name contains PATTERN.
-        #[arg(long, value_name = "PATTERN")]
         filter: Option<String>,
         /// Count each definition's calls across the tests and list the
         /// definitions no test reached.
-        #[arg(long)]
         coverage: bool,
         /// Print coverage as one JSON object per file.
-        #[arg(long, requires = "coverage")]
         json: bool,
         /// Run every call, answering none from the memo `BLUE_MEMO` turns
         /// on. Coverage always does.
-        #[arg(long)]
         no_memo: bool,
         /// Run every test, reporting none as cached from the test cache,
         /// which is on unless `BLUE_TEST_CACHE=off`, and check every form
         /// afresh. Coverage and facts always run every test.
-        #[arg(long)]
         no_cache: bool,
-        #[arg(
-            long = "allow",
-            value_name = "CAPABILITY",
-            help = repl::allow_help(
-                "Hold the tests to these host capabilities, as `blue run --allow` holds a program",
-                "A host name a test reaches outside them is a capability breach, which fails that test; no `rescue` sees it. Without the flag the tests have every capability."
-            )
-        )]
         allow: Vec<String>,
         /// Write the run's facts for tameshi to FILE: the assertion tally,
         /// the steps and the frame. `blue-test-evidence.json` beside it
         /// names each test's controls, its target's `def_hash` and its own.
         /// `TAMESHI_FACTS` names FILE when the flag is not given.
-        #[arg(long, value_name = "FILE")]
         facts: Option<PathBuf>,
-        #[arg(
-            long,
-            value_name = "FILE",
-            help = "Write to FILE the test cache's Merkle root over every passed key and, for each test reported cached, its key with an inclusion proof against that root"
-        )]
         proofs: Option<PathBuf>,
     },
     /// Run a program and report every function it called: calls, inclusive
@@ -580,16 +465,12 @@ enum Cmd {
     Profile {
         file: PathBuf,
         /// How many functions to list.
-        #[arg(long, default_value_t = 20)]
         top: usize,
-        #[arg(long)]
         json: bool,
         /// Profile with every call run, none answered from the memo
         /// `BLUE_MEMO` turns on.
-        #[arg(long)]
         no_memo: bool,
         /// The program's own arguments, after the file.
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
     /// Run a program and print each call of DEF with its arguments, and each
@@ -599,28 +480,26 @@ enum Cmd {
         def: String,
         file: PathBuf,
         /// Stop printing after this many lines (the count still runs).
-        #[arg(long, default_value_t = 200)]
         limit: usize,
         /// The program's own arguments, after the file.
-        #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
         args: Vec<String>,
     },
     /// Resolve a Bluefile's dependencies. Does not fetch.
-    Deps { file: PathBuf },
+    Deps {
+        file: PathBuf,
+    },
     /// Report the posture a Bluefile's declared floor requires.
-    Posture { file: PathBuf },
+    Posture {
+        file: PathBuf,
+    },
     /// Print a Bluefile's evaluated manifest, or confirm its lock is fresh.
-    #[command(group(clap::ArgGroup::new("mode").required(true).args(["json", "confirm"])))]
     Bluefile {
         /// Print the evaluated manifest as JSON — what `Bluefile.lock` records
         /// under `manifest`.
-        #[arg(long)]
         json: bool,
         /// Exit non-zero unless the `Bluefile.lock` beside every named
         /// Bluefile is blue's evaluation of it. Offline.
-        #[arg(long)]
         confirm: bool,
-        #[arg(required = true)]
         files: Vec<PathBuf>,
     },
     /// Evaluate each directory's Bluefile, pin every `source(...)` with
@@ -630,7 +509,6 @@ enum Cmd {
         dirs: Vec<PathBuf>,
         /// Keep each source the lock pins at the same URL at its locked
         /// revision, and pin only new or changed sources.
-        #[arg(long)]
         keep: bool,
     },
     /// Seal FILE into an appliance payload: the program compiled (every `use`
@@ -643,15 +521,12 @@ enum Cmd {
     Bundle {
         file: PathBuf,
         /// The sealed payload, or the executable with `--runner`.
-        #[arg(long, short = 'o', value_name = "OUT")]
         output: PathBuf,
         /// The `blue-appliance` runner to seal the payload onto.
-        #[arg(long, value_name = "RUNNER", conflicts_with = "sources")]
         runner: Option<PathBuf>,
         /// Write the program's sources in place of a payload: its text and
         /// the text of every bidama it reaches, as JSON an engine with no
         /// filesystem (the wasm module in a page) runs from.
-        #[arg(long)]
         sources: bool,
     },
     /// Run the language server, speaking LSP over stdin/stdout.
@@ -672,11 +547,15 @@ enum Cmd {
     /// context, and print its value.
     Eval {
         target: String,
-        #[command(flatten)]
+        #[serde(flatten)]
         session: repl::SessionArgs,
     },
     /// Print blue's wordmark.
     Banner,
+    /// Print the command surface as a blue table.
+    Surface {
+        golden: bool,
+    },
     /// Report the blueshift: how far this program is shifted, and what is
     /// shifting it.
     Shift {
@@ -684,12 +563,10 @@ enum Cmd {
         /// One JSON object: `rung` (or null with no declarations), `typed`,
         /// `total`, `analysed_nodes`, and `holding_back` with each factor's
         /// `kind`, `subject`, 1-based `line` and `detail`.
-        #[arg(long)]
         json: bool,
         /// Per definition: its facts, the defaults they fire (memo, fusion,
         /// folding, the membership index, the native tier, stored results)
         /// and the fact a default that does not fire is missing.
-        #[arg(long)]
         defaults: bool,
     },
     /// The morphology: what each posture grants, what it forfeits, which pairs
@@ -706,41 +583,29 @@ enum Cmd {
     /// a fatal exit's as a `.bluecrash`, which replays under its recorded
     /// hold. TRACE is a file or a crash hash (`b3:<hex>`, 8 digits at least)
     /// resolved in that directory.
-    Replay { trace: String },
+    Replay {
+        trace: String,
+    },
     /// A crash trace, by its file or its crash hash: `dump` what it violated
     /// and where, `bisect` it to the fewest messages that still replay to
     /// it, `immunize` it into a test that locks the fix.
     Crash {
-        #[command(subcommand)]
         cmd: crash::CrashCmd,
     },
-    #[command(
-        about = "The obligation graph: list the registry, print the facts discovery reads, discover relations and candidate obligations, keep the history"
-    )]
     Obligations {
-        #[command(subcommand)]
         cmd: obligations::ObligationsCmd,
     },
-    #[command(
-        about = "arika, blue's word search: the word a draft already is (like), or a word by name (word)"
-    )]
     Arika {
-        #[command(subcommand)]
         cmd: arika::ArikaCmd,
     },
-    #[command(
-        about = "One bounded answer to write against a word (blue arika context): its id, kind, import line, doc, reach, the laws that hold it, its callers, its tests and what it calls, at most 8192 bytes of JSON"
-    )]
     Context {
         word: String,
-        #[arg(long, help = "Print the answer as one JSON object")]
         json: bool,
-        #[command(flatten)]
+        #[serde(flatten)]
         from: arika::FactsFrom,
     },
     /// Execution receipts `blue run --receipts DIR` writes.
     Receipt {
-        #[command(subcommand)]
         cmd: receipt::ReceiptCmd,
     },
     /// Show the bounds `blue` is running with, at any tier.
@@ -754,43 +619,32 @@ enum Cmd {
     New {
         /// The directory to create, or with `--script` the file.
         name: PathBuf,
-        #[arg(long, conflicts_with_all = ["script", "kernel"])]
         bidama: bool,
-        #[arg(long, conflicts_with = "kernel")]
         script: bool,
         /// A kernel program with its loader: `blue test` runs it on the pure
         /// machine with no kernel, and `--allow kernel_bpf` loads it.
-        #[arg(long)]
         kernel: bool,
     },
     /// Rerun `check` (the default), `test` or `run` over each PATH whenever a
     /// watched file changes: `blue watch test lib.b`.
     Watch {
-        #[arg(required = true, value_name = "[CMD] PATH")]
         targets: Vec<String>,
         /// The program's arguments, for `run`, after `--`.
-        #[arg(last = true)]
         args: Vec<String>,
     },
     /// The Bluefile's `image(...)` entries, built through nix.
     Image {
-        #[command(subcommand)]
         cmd: deploy::ImageCmd,
     },
     /// The Bluefile's `workload(...)` entries, rendered for GitOps.
     Workload {
-        #[command(subcommand)]
         cmd: deploy::WorkloadCmd,
     },
     /// Compare the committed workload files with a cluster, read-only: exit 0
     /// when they agree, 1 when they differ, 2 when the comparison failed.
     /// There is no `blue apply`; a GitOps reconciler applies the commit.
     Diff(deploy::DiffArgs),
-    #[command(
-        about = "The Bluefile's `registry(...)` entries: each backend's publish workflow rendered from Bluefile.lock, and the sui state of every pin (docs/REGISTRY.md)"
-    )]
     Registry {
-        #[command(subcommand)]
         cmd: registry::RegistryCmd,
     },
 }
@@ -803,8 +657,12 @@ fn main() -> ExitCode {
         blue_lang_pkg::load_path::restore_sources_with(Box::new(prefetch::NixPrefetch));
     }
     // `blue FILE [ARGS]` is `blue run --quiet FILE -- ARGS` (`script`).
-    let argv = script::route(std::env::args_os().collect(), &Cli::command());
-    let code = match dispatch(Cli::parse_from(argv)) {
+    let argv = script::route(std::env::args_os().collect(), surface::table());
+    let cli = match surface::cli(&argv) {
+        Ok(cli) => cli,
+        Err(code) => return code,
+    };
+    let code = match dispatch(cli) {
         Ok(code) => code,
         Err(e) => {
             eprintln!("blue: {e}");
@@ -906,7 +764,8 @@ fn failure_code(e: &blue_lang_runtime::RunError) -> ExitCode {
 use door::DoorFlag;
 
 /// `blue check`'s output shape.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 enum Format {
     Text,
     Json,
@@ -1482,7 +1341,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             no_cache,
             ..
         } => check(
-            &file.expect("clap requires a file unless --hook"),
+            &file.expect("the surface requires a file unless --hook"),
             format,
             fix,
             &only,
@@ -2116,6 +1975,18 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             Ok(ExitCode::SUCCESS)
         }
 
+        Cmd::Surface { golden } => {
+            let table = surface::table();
+            print!(
+                "{}",
+                if golden {
+                    surface::golden(table)
+                } else {
+                    surface::write(table)
+                }
+            );
+            Ok(ExitCode::SUCCESS)
+        }
         Cmd::Banner => {
             // The version comes from the crate, never a literal — mado shipped a
             // 0.1.0 wordmark against a 0.1.98 binary from exactly that mistake.

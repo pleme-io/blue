@@ -1,0 +1,8336 @@
+[
+  {
+    "argv": [],
+    "answer": "missing"
+  },
+  {
+    "argv": [
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "run"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "run",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [\"x.b\"] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "--input",
+      "s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [\"s\"], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "--input",
+      "s",
+      "x.b",
+      "--input",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [\"s\", \"s\"], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "--input=s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [\"s\"], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "x.b",
+      "--input"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--allow",
+      "s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [\"s\"], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "--allow",
+      "s",
+      "x.b",
+      "--allow",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [\"s\", \"s\"], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "--allow=s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [\"s\"], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "x.b",
+      "--allow"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--receipts",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: Some(\"x.b\"), receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "--receipts",
+      "x.b",
+      "x.b",
+      "--receipts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--receipts=x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: Some(\"x.b\"), receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "x.b",
+      "--receipts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--receipt-steps",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--receipt-steps",
+      "x.b",
+      "--receipt-steps"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--record",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--record",
+      "x.b",
+      "--record"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--quiet",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: true, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "--quiet",
+      "x.b",
+      "--quiet"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--literal",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: true, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "--literal",
+      "x.b",
+      "--literal"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--format",
+      "json",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Json, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "--format",
+      "json",
+      "x.b",
+      "--format",
+      "json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--format=json",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Json, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "x.b",
+      "--format"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--format",
+      "not-a-value",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--timings",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: true, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "--timings",
+      "x.b",
+      "--timings"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--no-memo",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: true, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "--no-memo",
+      "x.b",
+      "--no-memo"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--vm",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: true, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "--vm",
+      "x.b",
+      "--vm"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--door",
+      "vm",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: Some(Vm), door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "--door",
+      "vm",
+      "x.b",
+      "--door",
+      "vm"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--door=vm",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: Some(Vm), door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "x.b",
+      "--door"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--door",
+      "not-a-value",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--door-receipt",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: Some(\"x.b\"), args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "--door-receipt",
+      "x.b",
+      "x.b",
+      "--door-receipt",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "--door-receipt=x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: Some(\"x.b\"), args: [] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "x.b",
+      "--door-receipt"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "run",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [\"s\"] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [\"--no-such-flag\"] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [\"after\", \"-x\"] } }"
+  },
+  {
+    "argv": [
+      "fmt"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "fmt",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "fmt",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Fmt { file: [\"x.b\"], check: false, write: false } }"
+  },
+  {
+    "argv": [
+      "fmt",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Fmt { file: [\"x.b\", \"x.b\"], check: false, write: false } }"
+  },
+  {
+    "argv": [
+      "fmt",
+      "--check",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Fmt { file: [\"x.b\"], check: true, write: false } }"
+  },
+  {
+    "argv": [
+      "fmt",
+      "--check",
+      "x.b",
+      "--check"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "fmt",
+      "--write",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Fmt { file: [\"x.b\"], check: false, write: true } }"
+  },
+  {
+    "argv": [
+      "fmt",
+      "--write",
+      "x.b",
+      "--write"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "fmt",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "fmt",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "ok Cli { cmd: Fmt { file: [\"x.b\", \"after\", \"-x\"], check: false, write: false } }"
+  },
+  {
+    "argv": [
+      "ast"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ast",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "ast",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Ast { file: \"x.b\", resolved: false, tree_json: false, json: false, lines: false, defs: false } }"
+  },
+  {
+    "argv": [
+      "ast",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ast",
+      "--resolved",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Ast { file: \"x.b\", resolved: true, tree_json: false, json: false, lines: false, defs: false } }"
+  },
+  {
+    "argv": [
+      "ast",
+      "--resolved",
+      "x.b",
+      "--resolved"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ast",
+      "--tree-json",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Ast { file: \"x.b\", resolved: false, tree_json: true, json: false, lines: false, defs: false } }"
+  },
+  {
+    "argv": [
+      "ast",
+      "--tree-json",
+      "x.b",
+      "--tree-json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ast",
+      "--json",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ast",
+      "--json",
+      "x.b",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ast",
+      "--lines",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ast",
+      "--lines",
+      "x.b",
+      "--lines"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ast",
+      "--defs",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ast",
+      "--defs",
+      "x.b",
+      "--defs"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ast",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ast",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "erase"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "erase",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "erase",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Erase { file: \"x.b\" } }"
+  },
+  {
+    "argv": [
+      "erase",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "erase",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "erase",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ir"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ir",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "ir",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Ir { file: \"x.b\", goals: false } }"
+  },
+  {
+    "argv": [
+      "ir",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ir",
+      "--goals",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Ir { file: \"x.b\", goals: true } }"
+  },
+  {
+    "argv": [
+      "ir",
+      "--goals",
+      "x.b",
+      "--goals"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ir",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ir",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "seam"
+    ],
+    "answer": "missing"
+  },
+  {
+    "argv": [
+      "seam",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "seam",
+      "roundtrip"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "seam",
+      "roundtrip",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "seam",
+      "roundtrip",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Seam { cmd: Roundtrip { values: \"x.b\" } } }"
+  },
+  {
+    "argv": [
+      "seam",
+      "roundtrip",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "seam",
+      "roundtrip",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "seam",
+      "roundtrip",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "seam",
+      "battery"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "seam",
+      "battery",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "seam",
+      "battery",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Seam { cmd: Battery { values: \"x.b\" } } }"
+  },
+  {
+    "argv": [
+      "seam",
+      "battery",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "seam",
+      "battery",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "seam",
+      "battery",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "check"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Check { file: Some(\"x.b\"), reuse: false, hook: false, format: Text, fix: false, only: [], no_cache: false } }"
+  },
+  {
+    "argv": [
+      "check",
+      "--reuse"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--reuse",
+      "--reuse"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--hook"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--hook",
+      "--hook"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--format",
+      "json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--format",
+      "json",
+      "--format",
+      "json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--format=json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--format"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--format",
+      "not-a-value"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--fix"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--fix",
+      "--fix"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--only",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--only",
+      "s",
+      "--only",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--only=s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--only"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--no-cache"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--no-cache",
+      "--no-cache"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "query"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "query",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "query",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Query { query: \"s\", paths: [], json: false } }"
+  },
+  {
+    "argv": [
+      "query",
+      "s",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Query { query: \"s\", paths: [\"s\"], json: false } }"
+  },
+  {
+    "argv": [
+      "query",
+      "s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Query { query: \"s\", paths: [\"x.b\"], json: false } }"
+  },
+  {
+    "argv": [
+      "query",
+      "--json",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Query { query: \"s\", paths: [], json: true } }"
+  },
+  {
+    "argv": [
+      "query",
+      "--json",
+      "s",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "query",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "query",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "ok Cli { cmd: Query { query: \"s\", paths: [\"after\", \"-x\"], json: false } }"
+  },
+  {
+    "argv": [
+      "migrate"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "migrate",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "migrate",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Migrate { files: [\"s\"] } }"
+  },
+  {
+    "argv": [
+      "migrate",
+      "s",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Migrate { files: [\"s\", \"s\"] } }"
+  },
+  {
+    "argv": [
+      "migrate",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "ok Cli { cmd: Migrate { files: [\"s\", \"--no-such-flag\"] } }"
+  },
+  {
+    "argv": [
+      "migrate",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "ok Cli { cmd: Migrate { files: [\"s\", \"--\", \"after\", \"-x\"] } }"
+  },
+  {
+    "argv": [
+      "naturalize"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "naturalize",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "naturalize",
+      "s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Naturalize { target: \"s\", dir: \"x.b\" } }"
+  },
+  {
+    "argv": [
+      "naturalize",
+      "s",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "naturalize",
+      "s",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "naturalize",
+      "s",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "naturalize",
+      "s",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "doc"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "doc",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "doc"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "doc",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Doc { name: Some(\"s\"), file: None, json: false, rows: false, derived: false } }"
+  },
+  {
+    "argv": [
+      "doc",
+      "--file",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "doc",
+      "--file",
+      "x.b",
+      "--file",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "doc",
+      "--file=x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "doc",
+      "--file"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "doc",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "doc",
+      "--json",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "doc",
+      "--rows"
+    ],
+    "answer": "ok Cli { cmd: Doc { name: None, file: None, json: false, rows: true, derived: false } }"
+  },
+  {
+    "argv": [
+      "doc",
+      "--rows",
+      "--rows"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "doc",
+      "--derived"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "doc",
+      "--derived",
+      "--derived"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "doc",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "doc",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "verbs"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "verbs",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "verbs",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Verbs { args: [\"s\"] } }"
+  },
+  {
+    "argv": [
+      "verbs",
+      "s",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Verbs { args: [\"s\", \"s\"] } }"
+  },
+  {
+    "argv": [
+      "verbs",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "ok Cli { cmd: Verbs { args: [\"s\", \"--no-such-flag\"] } }"
+  },
+  {
+    "argv": [
+      "verbs",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "ok Cli { cmd: Verbs { args: [\"s\", \"--\", \"after\", \"-x\"] } }"
+  },
+  {
+    "argv": [
+      "cost"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "cost",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "cost",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Cost { file: \"x.b\" } }"
+  },
+  {
+    "argv": [
+      "cost",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "cost",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "cost",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bounds"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bounds",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "bounds",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Bounds { args: [\"s\"] } }"
+  },
+  {
+    "argv": [
+      "bounds",
+      "s",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Bounds { args: [\"s\", \"s\"] } }"
+  },
+  {
+    "argv": [
+      "bounds",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "ok Cli { cmd: Bounds { args: [\"s\", \"--no-such-flag\"] } }"
+  },
+  {
+    "argv": [
+      "bounds",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "ok Cli { cmd: Bounds { args: [\"s\", \"--\", \"after\", \"-x\"] } }"
+  },
+  {
+    "argv": [
+      "status"
+    ],
+    "answer": "ok Cli { cmd: Status { args: [] } }"
+  },
+  {
+    "argv": [
+      "status",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "status"
+    ],
+    "answer": "ok Cli { cmd: Status { args: [] } }"
+  },
+  {
+    "argv": [
+      "status",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Status { args: [\"s\"] } }"
+  },
+  {
+    "argv": [
+      "status",
+      "--no-such-flag"
+    ],
+    "answer": "ok Cli { cmd: Status { args: [\"--no-such-flag\"] } }"
+  },
+  {
+    "argv": [
+      "status",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "ok Cli { cmd: Status { args: [\"after\", \"-x\"] } }"
+  },
+  {
+    "argv": [
+      "explain-name"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain-name",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "explain-name",
+      "s",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: ExplainName { name: \"s\", at: \"s\" } }"
+  },
+  {
+    "argv": [
+      "explain-name",
+      "s",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain-name",
+      "s",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain-name",
+      "s",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain-name",
+      "s",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census"
+    ],
+    "answer": "ok Cli { cmd: Census { root: \".\", findings: false, reuse: false, baseline: None, record: false, receipt: None, json: false, facts: false } }"
+  },
+  {
+    "argv": [
+      "census",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "census"
+    ],
+    "answer": "ok Cli { cmd: Census { root: \".\", findings: false, reuse: false, baseline: None, record: false, receipt: None, json: false, facts: false } }"
+  },
+  {
+    "argv": [
+      "census",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Census { root: \"x.b\", findings: false, reuse: false, baseline: None, record: false, receipt: None, json: false, facts: false } }"
+  },
+  {
+    "argv": [
+      "census",
+      "--findings"
+    ],
+    "answer": "ok Cli { cmd: Census { root: \".\", findings: true, reuse: false, baseline: None, record: false, receipt: None, json: false, facts: false } }"
+  },
+  {
+    "argv": [
+      "census",
+      "--findings",
+      "--findings"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--reuse"
+    ],
+    "answer": "ok Cli { cmd: Census { root: \".\", findings: false, reuse: true, baseline: None, record: false, receipt: None, json: false, facts: false } }"
+  },
+  {
+    "argv": [
+      "census",
+      "--reuse",
+      "--reuse"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--baseline",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--baseline",
+      "x.b",
+      "--baseline",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--baseline=x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--baseline"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--record"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--record",
+      "--record"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--receipt",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--receipt",
+      "s",
+      "--receipt",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--receipt=s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--receipt"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--json",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--facts",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "explain"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Explain { code: Some(\"s\"), list: false, memory: None, hints: false } }"
+  },
+  {
+    "argv": [
+      "explain",
+      "--list"
+    ],
+    "answer": "ok Cli { cmd: Explain { code: None, list: true, memory: None, hints: false } }"
+  },
+  {
+    "argv": [
+      "explain",
+      "--list",
+      "--list"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain",
+      "--memory",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Explain { code: None, list: false, memory: Some(\"x.b\"), hints: false } }"
+  },
+  {
+    "argv": [
+      "explain",
+      "--memory",
+      "x.b",
+      "--memory",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain",
+      "--memory=x.b"
+    ],
+    "answer": "ok Cli { cmd: Explain { code: None, list: false, memory: Some(\"x.b\"), hints: false } }"
+  },
+  {
+    "argv": [
+      "explain",
+      "--memory"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain",
+      "--hints"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain",
+      "--hints",
+      "--hints"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "test",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: None, rerun: 1, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--stage",
+      "s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: Some(\"s\"), kind: None, junit: None, shard: None, rerun: 1, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "--stage",
+      "s",
+      "x.b",
+      "--stage",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--stage=s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: Some(\"s\"), kind: None, junit: None, shard: None, rerun: 1, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "x.b",
+      "--stage"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--kind",
+      "s",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--kind",
+      "s",
+      "x.b",
+      "--kind",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--kind=s",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "x.b",
+      "--kind"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--junit",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: Some(\"x.b\"), shard: None, rerun: 1, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "--junit",
+      "x.b",
+      "x.b",
+      "--junit",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--junit=x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: Some(\"x.b\"), shard: None, rerun: 1, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "x.b",
+      "--junit"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--shard",
+      "s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: Some(\"s\"), rerun: 1, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "--shard",
+      "s",
+      "x.b",
+      "--shard",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--shard=s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: Some(\"s\"), rerun: 1, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "x.b",
+      "--shard"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--rerun",
+      "3",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: None, rerun: 3, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "--rerun",
+      "3",
+      "x.b",
+      "--rerun",
+      "3"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--rerun=3",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: None, rerun: 3, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "x.b",
+      "--rerun"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--rerun",
+      "not-a-value",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--filter",
+      "s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: None, rerun: 1, filter: Some(\"s\"), coverage: false, json: false, no_memo: false, no_cache: false, allow: [], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "--filter",
+      "s",
+      "x.b",
+      "--filter",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--filter=s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: None, rerun: 1, filter: Some(\"s\"), coverage: false, json: false, no_memo: false, no_cache: false, allow: [], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "x.b",
+      "--filter"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--coverage",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: None, rerun: 1, filter: None, coverage: true, json: false, no_memo: false, no_cache: false, allow: [], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "--coverage",
+      "x.b",
+      "--coverage"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--json",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--json",
+      "x.b",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--no-memo",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: None, rerun: 1, filter: None, coverage: false, json: false, no_memo: true, no_cache: false, allow: [], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "--no-memo",
+      "x.b",
+      "--no-memo"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--no-cache",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: None, rerun: 1, filter: None, coverage: false, json: false, no_memo: false, no_cache: true, allow: [], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "--no-cache",
+      "x.b",
+      "--no-cache"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--allow",
+      "s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: None, rerun: 1, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [\"s\"], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "--allow",
+      "s",
+      "x.b",
+      "--allow",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: None, rerun: 1, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [\"s\", \"s\"], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "--allow=s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: None, rerun: 1, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [\"s\"], facts: None, proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "x.b",
+      "--allow"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--facts",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: None, rerun: 1, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [], facts: Some(\"x.b\"), proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "--facts",
+      "x.b",
+      "x.b",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--facts=x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: None, rerun: 1, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [], facts: Some(\"x.b\"), proofs: None } }"
+  },
+  {
+    "argv": [
+      "test",
+      "x.b",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--proofs",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: None, rerun: 1, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [], facts: None, proofs: Some(\"x.b\") } }"
+  },
+  {
+    "argv": [
+      "test",
+      "--proofs",
+      "x.b",
+      "x.b",
+      "--proofs",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "--proofs=x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Test { file: \"x.b\", stage: None, kind: None, junit: None, shard: None, rerun: 1, filter: None, coverage: false, json: false, no_memo: false, no_cache: false, allow: [], facts: None, proofs: Some(\"x.b\") } }"
+  },
+  {
+    "argv": [
+      "test",
+      "x.b",
+      "--proofs"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "test",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "profile"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "profile",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "profile",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Profile { file: \"x.b\", top: 20, json: false, no_memo: false, args: [] } }"
+  },
+  {
+    "argv": [
+      "profile",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Profile { file: \"x.b\", top: 20, json: false, no_memo: false, args: [\"x.b\"] } }"
+  },
+  {
+    "argv": [
+      "profile",
+      "--top",
+      "3",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Profile { file: \"x.b\", top: 3, json: false, no_memo: false, args: [] } }"
+  },
+  {
+    "argv": [
+      "profile",
+      "--top",
+      "3",
+      "x.b",
+      "--top",
+      "3"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "profile",
+      "--top=3",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Profile { file: \"x.b\", top: 3, json: false, no_memo: false, args: [] } }"
+  },
+  {
+    "argv": [
+      "profile",
+      "x.b",
+      "--top"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "profile",
+      "--top",
+      "not-a-value",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "profile",
+      "--json",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Profile { file: \"x.b\", top: 20, json: true, no_memo: false, args: [] } }"
+  },
+  {
+    "argv": [
+      "profile",
+      "--json",
+      "x.b",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "profile",
+      "--no-memo",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Profile { file: \"x.b\", top: 20, json: false, no_memo: true, args: [] } }"
+  },
+  {
+    "argv": [
+      "profile",
+      "--no-memo",
+      "x.b",
+      "--no-memo"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "profile",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Profile { file: \"x.b\", top: 20, json: false, no_memo: false, args: [\"s\"] } }"
+  },
+  {
+    "argv": [
+      "profile",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "ok Cli { cmd: Profile { file: \"x.b\", top: 20, json: false, no_memo: false, args: [\"--no-such-flag\"] } }"
+  },
+  {
+    "argv": [
+      "profile",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "ok Cli { cmd: Profile { file: \"x.b\", top: 20, json: false, no_memo: false, args: [\"after\", \"-x\"] } }"
+  },
+  {
+    "argv": [
+      "trace"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "trace",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "trace",
+      "s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Trace { def: \"s\", file: \"x.b\", limit: 200, args: [] } }"
+  },
+  {
+    "argv": [
+      "trace",
+      "s",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Trace { def: \"s\", file: \"x.b\", limit: 200, args: [\"s\"] } }"
+  },
+  {
+    "argv": [
+      "trace",
+      "s",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Trace { def: \"s\", file: \"x.b\", limit: 200, args: [\"x.b\"] } }"
+  },
+  {
+    "argv": [
+      "trace",
+      "--limit",
+      "3",
+      "s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Trace { def: \"s\", file: \"x.b\", limit: 3, args: [] } }"
+  },
+  {
+    "argv": [
+      "trace",
+      "--limit",
+      "3",
+      "s",
+      "x.b",
+      "--limit",
+      "3"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "trace",
+      "--limit=3",
+      "s",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Trace { def: \"s\", file: \"x.b\", limit: 3, args: [] } }"
+  },
+  {
+    "argv": [
+      "trace",
+      "s",
+      "x.b",
+      "--limit"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "trace",
+      "--limit",
+      "not-a-value",
+      "s",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "trace",
+      "s",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Trace { def: \"s\", file: \"x.b\", limit: 200, args: [\"s\"] } }"
+  },
+  {
+    "argv": [
+      "trace",
+      "s",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "ok Cli { cmd: Trace { def: \"s\", file: \"x.b\", limit: 200, args: [\"--no-such-flag\"] } }"
+  },
+  {
+    "argv": [
+      "trace",
+      "s",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "ok Cli { cmd: Trace { def: \"s\", file: \"x.b\", limit: 200, args: [\"after\", \"-x\"] } }"
+  },
+  {
+    "argv": [
+      "deps"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "deps",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "deps",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Deps { file: \"x.b\" } }"
+  },
+  {
+    "argv": [
+      "deps",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "deps",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "deps",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "posture"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "posture",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "posture",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Posture { file: \"x.b\" } }"
+  },
+  {
+    "argv": [
+      "posture",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "posture",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "posture",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bluefile"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bluefile",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "bluefile",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bluefile",
+      "--json",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Bluefile { json: true, confirm: false, files: [\"x.b\"] } }"
+  },
+  {
+    "argv": [
+      "bluefile",
+      "--json",
+      "x.b",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bluefile",
+      "--confirm",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Bluefile { json: false, confirm: true, files: [\"x.b\"] } }"
+  },
+  {
+    "argv": [
+      "bluefile",
+      "--confirm",
+      "x.b",
+      "--confirm"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bluefile",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bluefile",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bluefile",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "lock"
+    ],
+    "answer": "ok Cli { cmd: Lock { dirs: [], keep: false } }"
+  },
+  {
+    "argv": [
+      "lock",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "lock"
+    ],
+    "answer": "ok Cli { cmd: Lock { dirs: [], keep: false } }"
+  },
+  {
+    "argv": [
+      "lock",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Lock { dirs: [\"x.b\"], keep: false } }"
+  },
+  {
+    "argv": [
+      "lock",
+      "--keep"
+    ],
+    "answer": "ok Cli { cmd: Lock { dirs: [], keep: true } }"
+  },
+  {
+    "argv": [
+      "lock",
+      "--keep",
+      "--keep"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "lock",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "lock",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "ok Cli { cmd: Lock { dirs: [\"after\", \"-x\"], keep: false } }"
+  },
+  {
+    "argv": [
+      "bundle"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bundle",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "bundle",
+      "--output",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Bundle { file: \"x.b\", output: \"x.b\", runner: None, sources: false } }"
+  },
+  {
+    "argv": [
+      "bundle",
+      "--output",
+      "x.b",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bundle",
+      "--output",
+      "x.b",
+      "--output",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bundle",
+      "--output",
+      "x.b",
+      "--output",
+      "x.b",
+      "x.b",
+      "--output",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bundle",
+      "--output=x.b",
+      "--output",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bundle",
+      "--output",
+      "x.b",
+      "x.b",
+      "--output"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bundle",
+      "--runner",
+      "x.b",
+      "--output",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Bundle { file: \"x.b\", output: \"x.b\", runner: Some(\"x.b\"), sources: false } }"
+  },
+  {
+    "argv": [
+      "bundle",
+      "--runner",
+      "x.b",
+      "--output",
+      "x.b",
+      "x.b",
+      "--runner",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bundle",
+      "--runner=x.b",
+      "--output",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Bundle { file: \"x.b\", output: \"x.b\", runner: Some(\"x.b\"), sources: false } }"
+  },
+  {
+    "argv": [
+      "bundle",
+      "--output",
+      "x.b",
+      "x.b",
+      "--runner"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bundle",
+      "--sources",
+      "--output",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Bundle { file: \"x.b\", output: \"x.b\", runner: None, sources: true } }"
+  },
+  {
+    "argv": [
+      "bundle",
+      "--sources",
+      "--output",
+      "x.b",
+      "x.b",
+      "--sources"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bundle",
+      "--output",
+      "x.b",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "bundle",
+      "--output",
+      "x.b",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "lsp"
+    ],
+    "answer": "ok Cli { cmd: Lsp }"
+  },
+  {
+    "argv": [
+      "lsp",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "lsp"
+    ],
+    "answer": "ok Cli { cmd: Lsp }"
+  },
+  {
+    "argv": [
+      "lsp",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "lsp",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "debug"
+    ],
+    "answer": "ok Cli { cmd: Debug }"
+  },
+  {
+    "argv": [
+      "debug",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "debug"
+    ],
+    "answer": "ok Cli { cmd: Debug }"
+  },
+  {
+    "argv": [
+      "debug",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "debug",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "serve"
+    ],
+    "answer": "ok Cli { cmd: Serve(SessionArgs { allow: [], budget: None }) }"
+  },
+  {
+    "argv": [
+      "serve",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "serve"
+    ],
+    "answer": "ok Cli { cmd: Serve(SessionArgs { allow: [], budget: None }) }"
+  },
+  {
+    "argv": [
+      "serve",
+      "--allow",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Serve(SessionArgs { allow: [\"s\"], budget: None }) }"
+  },
+  {
+    "argv": [
+      "serve",
+      "--allow",
+      "s",
+      "--allow",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Serve(SessionArgs { allow: [\"s\", \"s\"], budget: None }) }"
+  },
+  {
+    "argv": [
+      "serve",
+      "--allow=s"
+    ],
+    "answer": "ok Cli { cmd: Serve(SessionArgs { allow: [\"s\"], budget: None }) }"
+  },
+  {
+    "argv": [
+      "serve",
+      "--allow"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "serve",
+      "--budget",
+      "3"
+    ],
+    "answer": "ok Cli { cmd: Serve(SessionArgs { allow: [], budget: Some(3) }) }"
+  },
+  {
+    "argv": [
+      "serve",
+      "--budget",
+      "3",
+      "--budget",
+      "3"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "serve",
+      "--budget=3"
+    ],
+    "answer": "ok Cli { cmd: Serve(SessionArgs { allow: [], budget: Some(3) }) }"
+  },
+  {
+    "argv": [
+      "serve",
+      "--budget"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "serve",
+      "--budget",
+      "not-a-value"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "serve",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "serve",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "repl"
+    ],
+    "answer": "ok Cli { cmd: Repl(SessionArgs { allow: [], budget: None }) }"
+  },
+  {
+    "argv": [
+      "repl",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "repl"
+    ],
+    "answer": "ok Cli { cmd: Repl(SessionArgs { allow: [], budget: None }) }"
+  },
+  {
+    "argv": [
+      "repl",
+      "--allow",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Repl(SessionArgs { allow: [\"s\"], budget: None }) }"
+  },
+  {
+    "argv": [
+      "repl",
+      "--allow",
+      "s",
+      "--allow",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Repl(SessionArgs { allow: [\"s\", \"s\"], budget: None }) }"
+  },
+  {
+    "argv": [
+      "repl",
+      "--allow=s"
+    ],
+    "answer": "ok Cli { cmd: Repl(SessionArgs { allow: [\"s\"], budget: None }) }"
+  },
+  {
+    "argv": [
+      "repl",
+      "--allow"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "repl",
+      "--budget",
+      "3"
+    ],
+    "answer": "ok Cli { cmd: Repl(SessionArgs { allow: [], budget: Some(3) }) }"
+  },
+  {
+    "argv": [
+      "repl",
+      "--budget",
+      "3",
+      "--budget",
+      "3"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "repl",
+      "--budget=3"
+    ],
+    "answer": "ok Cli { cmd: Repl(SessionArgs { allow: [], budget: Some(3) }) }"
+  },
+  {
+    "argv": [
+      "repl",
+      "--budget"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "repl",
+      "--budget",
+      "not-a-value"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "repl",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "repl",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "eval"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "eval",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "eval",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Eval { target: \"s\", session: SessionArgs { allow: [], budget: None } } }"
+  },
+  {
+    "argv": [
+      "eval",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "eval",
+      "--allow",
+      "s",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Eval { target: \"s\", session: SessionArgs { allow: [\"s\"], budget: None } } }"
+  },
+  {
+    "argv": [
+      "eval",
+      "--allow",
+      "s",
+      "s",
+      "--allow",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Eval { target: \"s\", session: SessionArgs { allow: [\"s\", \"s\"], budget: None } } }"
+  },
+  {
+    "argv": [
+      "eval",
+      "--allow=s",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Eval { target: \"s\", session: SessionArgs { allow: [\"s\"], budget: None } } }"
+  },
+  {
+    "argv": [
+      "eval",
+      "s",
+      "--allow"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "eval",
+      "--budget",
+      "3",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Eval { target: \"s\", session: SessionArgs { allow: [], budget: Some(3) } } }"
+  },
+  {
+    "argv": [
+      "eval",
+      "--budget",
+      "3",
+      "s",
+      "--budget",
+      "3"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "eval",
+      "--budget=3",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Eval { target: \"s\", session: SessionArgs { allow: [], budget: Some(3) } } }"
+  },
+  {
+    "argv": [
+      "eval",
+      "s",
+      "--budget"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "eval",
+      "--budget",
+      "not-a-value",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "eval",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "eval",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "banner"
+    ],
+    "answer": "ok Cli { cmd: Banner }"
+  },
+  {
+    "argv": [
+      "banner",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "banner"
+    ],
+    "answer": "ok Cli { cmd: Banner }"
+  },
+  {
+    "argv": [
+      "banner",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "banner",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "surface"
+    ],
+    "answer": "ok Cli { cmd: Surface { golden: false } }"
+  },
+  {
+    "argv": [
+      "surface",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "surface"
+    ],
+    "answer": "ok Cli { cmd: Surface { golden: false } }"
+  },
+  {
+    "argv": [
+      "surface",
+      "--golden"
+    ],
+    "answer": "ok Cli { cmd: Surface { golden: true } }"
+  },
+  {
+    "argv": [
+      "surface",
+      "--golden",
+      "--golden"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "surface",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "surface",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "shift"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "shift",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "shift",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Shift { file: \"x.b\", json: false, defaults: false } }"
+  },
+  {
+    "argv": [
+      "shift",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "shift",
+      "--json",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Shift { file: \"x.b\", json: true, defaults: false } }"
+  },
+  {
+    "argv": [
+      "shift",
+      "--json",
+      "x.b",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "shift",
+      "--defaults",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Shift { file: \"x.b\", json: false, defaults: true } }"
+  },
+  {
+    "argv": [
+      "shift",
+      "--defaults",
+      "x.b",
+      "--defaults"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "shift",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "shift",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "morph"
+    ],
+    "answer": "ok Cli { cmd: Morph }"
+  },
+  {
+    "argv": [
+      "morph",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "morph"
+    ],
+    "answer": "ok Cli { cmd: Morph }"
+  },
+  {
+    "argv": [
+      "morph",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "morph",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "reference"
+    ],
+    "answer": "ok Cli { cmd: Reference }"
+  },
+  {
+    "argv": [
+      "reference",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "reference"
+    ],
+    "answer": "ok Cli { cmd: Reference }"
+  },
+  {
+    "argv": [
+      "reference",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "reference",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "replay"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "replay",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "replay",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Replay { trace: \"s\" } }"
+  },
+  {
+    "argv": [
+      "replay",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "replay",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "replay",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash"
+    ],
+    "answer": "missing"
+  },
+  {
+    "argv": [
+      "crash",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "crash",
+      "dump"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash",
+      "dump",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "crash",
+      "dump",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Crash { cmd: Dump { crash: \"s\", json: false } } }"
+  },
+  {
+    "argv": [
+      "crash",
+      "dump",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash",
+      "dump",
+      "--json",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Crash { cmd: Dump { crash: \"s\", json: true } } }"
+  },
+  {
+    "argv": [
+      "crash",
+      "dump",
+      "--json",
+      "s",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash",
+      "dump",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash",
+      "dump",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash",
+      "bisect"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash",
+      "bisect",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "crash",
+      "bisect",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Crash { cmd: Bisect { crash: \"s\", json: false } } }"
+  },
+  {
+    "argv": [
+      "crash",
+      "bisect",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash",
+      "bisect",
+      "--json",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Crash { cmd: Bisect { crash: \"s\", json: true } } }"
+  },
+  {
+    "argv": [
+      "crash",
+      "bisect",
+      "--json",
+      "s",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash",
+      "bisect",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash",
+      "bisect",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash",
+      "immunize"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash",
+      "immunize",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "crash",
+      "immunize",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Crash { cmd: Immunize { crash: \"s\", into: None } } }"
+  },
+  {
+    "argv": [
+      "crash",
+      "immunize",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash",
+      "immunize",
+      "--into",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Crash { cmd: Immunize { crash: \"s\", into: Some(\"x.b\") } } }"
+  },
+  {
+    "argv": [
+      "crash",
+      "immunize",
+      "--into",
+      "x.b",
+      "s",
+      "--into",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash",
+      "immunize",
+      "--into=x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Crash { cmd: Immunize { crash: \"s\", into: Some(\"x.b\") } } }"
+  },
+  {
+    "argv": [
+      "crash",
+      "immunize",
+      "s",
+      "--into"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash",
+      "immunize",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "crash",
+      "immunize",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "obligations"
+    ],
+    "answer": "missing"
+  },
+  {
+    "argv": [
+      "obligations",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "obligations",
+      "list"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: List { json: false } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "list",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "obligations",
+      "list"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: List { json: false } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "list",
+      "--json"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: List { json: true } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "list",
+      "--json",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "obligations",
+      "list",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "obligations",
+      "list",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "obligations",
+      "facts"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: Facts { root: \".\", dirs: [] } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "facts",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "obligations",
+      "facts"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: Facts { root: \".\", dirs: [] } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "facts",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: Facts { root: \"x.b\", dirs: [] } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "facts",
+      "--in",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: Facts { root: \".\", dirs: [\"s\"] } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "facts",
+      "--in",
+      "s",
+      "--in",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: Facts { root: \".\", dirs: [\"s\", \"s\"] } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "facts",
+      "--in=s"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: Facts { root: \".\", dirs: [\"s\"] } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "facts",
+      "--in"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "obligations",
+      "facts",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "obligations",
+      "facts",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: Discover { root: \".\", dirs: [], json: false, check: None } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: Discover { root: \".\", dirs: [], json: false, check: None } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: Discover { root: \"x.b\", dirs: [], json: false, check: None } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover",
+      "--in",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: Discover { root: \".\", dirs: [\"s\"], json: false, check: None } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover",
+      "--in",
+      "s",
+      "--in",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: Discover { root: \".\", dirs: [\"s\", \"s\"], json: false, check: None } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover",
+      "--in=s"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: Discover { root: \".\", dirs: [\"s\"], json: false, check: None } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover",
+      "--in"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover",
+      "--json"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: Discover { root: \".\", dirs: [], json: true, check: None } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover",
+      "--json",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover",
+      "--check",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: Discover { root: \".\", dirs: [], json: false, check: Some(\"x.b\") } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover",
+      "--check",
+      "x.b",
+      "--check",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover",
+      "--check=x.b"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: Discover { root: \".\", dirs: [], json: false, check: Some(\"x.b\") } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover",
+      "--check"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "obligations",
+      "discover",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "obligations",
+      "history"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: History { file: \"gen/obligation-debt.tsv\", backfill: false } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "history",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "obligations",
+      "history"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: History { file: \"gen/obligation-debt.tsv\", backfill: false } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "history",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: History { file: \"x.b\", backfill: false } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "history",
+      "--backfill"
+    ],
+    "answer": "ok Cli { cmd: Obligations { cmd: History { file: \"gen/obligation-debt.tsv\", backfill: true } } }"
+  },
+  {
+    "argv": [
+      "obligations",
+      "history",
+      "--backfill",
+      "--backfill"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "obligations",
+      "history",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "obligations",
+      "history",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika"
+    ],
+    "answer": "missing"
+  },
+  {
+    "argv": [
+      "arika",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "like"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "like"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Like { target: Some(\"s\"), json: false, hook: false, snapshot: None, facts: None } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "--json",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "--hook"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Like { target: None, json: false, hook: true, snapshot: None, facts: None } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "--hook",
+      "--hook"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "--snapshot",
+      "x.b",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "--snapshot=x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "--snapshot"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "--facts",
+      "x.b",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "--facts=x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "like",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "word"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "word",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "word",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Word { name: \"s\", json: false, snapshot: None, facts: None } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "word",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "word",
+      "--json",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Word { name: \"s\", json: true, snapshot: None, facts: None } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "word",
+      "--json",
+      "s",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "word",
+      "--snapshot",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "word",
+      "--snapshot",
+      "x.b",
+      "s",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "word",
+      "--snapshot=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "word",
+      "s",
+      "--snapshot"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "word",
+      "--facts",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "word",
+      "--facts",
+      "x.b",
+      "s",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "word",
+      "--facts=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "word",
+      "s",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "word",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "word",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "emit"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Emit { roots: [\"bidamas\"], out: None, facts: None } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "emit",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "emit"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Emit { roots: [\"bidamas\"], out: None, facts: None } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "emit",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Emit { roots: [\"x.b\"], out: None, facts: None } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "emit",
+      "--out",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Emit { roots: [\"bidamas\"], out: Some(\"x.b\"), facts: None } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "emit",
+      "--out",
+      "x.b",
+      "--out",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "emit",
+      "--out=x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Emit { roots: [\"bidamas\"], out: Some(\"x.b\"), facts: None } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "emit",
+      "--out"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "emit",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Emit { roots: [\"bidamas\"], out: None, facts: Some(\"x.b\") } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "emit",
+      "--facts",
+      "x.b",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "emit",
+      "--facts=x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Emit { roots: [\"bidamas\"], out: None, facts: Some(\"x.b\") } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "emit",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "emit",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "emit",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Emit { roots: [\"after\", \"-x\"], out: None, facts: None } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "find"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Find { text: \"s\", limit: 12, json: false, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--limit",
+      "3",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Find { text: \"s\", limit: 3, json: false, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--limit",
+      "3",
+      "s",
+      "--limit",
+      "3"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--limit=3",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Find { text: \"s\", limit: 3, json: false, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "s",
+      "--limit"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--limit",
+      "not-a-value",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--json",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Find { text: \"s\", limit: 12, json: true, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--json",
+      "s",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--snapshot",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--snapshot",
+      "x.b",
+      "s",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--snapshot=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "s",
+      "--snapshot"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--facts",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--facts",
+      "x.b",
+      "s",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--facts=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "s",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--root",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Find { text: \"s\", limit: 12, json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--root",
+      "x.b",
+      "s",
+      "--root",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "--root=x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Find { text: \"s\", limit: 12, json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "s",
+      "--root"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "find",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "get"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Get { word: \"s\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "--json",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Get { word: \"s\", json: true, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "--json",
+      "s",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "--snapshot",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "--snapshot",
+      "x.b",
+      "s",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "--snapshot=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "s",
+      "--snapshot"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "--facts",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "--facts",
+      "x.b",
+      "s",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "--facts=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "s",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "--root",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Get { word: \"s\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "--root",
+      "x.b",
+      "s",
+      "--root",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "--root=x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Get { word: \"s\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "s",
+      "--root"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "get",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Uses { word: \"s\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "--json",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Uses { word: \"s\", json: true, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "--json",
+      "s",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "--snapshot",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "--snapshot",
+      "x.b",
+      "s",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "--snapshot=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "s",
+      "--snapshot"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "--facts",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "--facts",
+      "x.b",
+      "s",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "--facts=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "s",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "--root",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Uses { word: \"s\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "--root",
+      "x.b",
+      "s",
+      "--root",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "--root=x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Uses { word: \"s\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "s",
+      "--root"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "uses",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "why"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Why { word: \"s\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "--json",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Why { word: \"s\", json: true, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "--json",
+      "s",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "--snapshot",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "--snapshot",
+      "x.b",
+      "s",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "--snapshot=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "s",
+      "--snapshot"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "--facts",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "--facts",
+      "x.b",
+      "s",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "--facts=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "s",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "--root",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Why { word: \"s\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "--root",
+      "x.b",
+      "s",
+      "--root",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "--root=x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Why { word: \"s\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "s",
+      "--root"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "why",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "context"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Context { word: \"s\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "--json",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Context { word: \"s\", json: true, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "--json",
+      "s",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "--snapshot",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "--snapshot",
+      "x.b",
+      "s",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "--snapshot=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "s",
+      "--snapshot"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "--facts",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "--facts",
+      "x.b",
+      "s",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "--facts=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "s",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "--root",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Context { word: \"s\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "--root",
+      "x.b",
+      "s",
+      "--root",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "--root=x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Context { word: \"s\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "s",
+      "--root"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "context",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Groups { min: 12, json: false, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Groups { min: 12, json: false, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--min",
+      "3"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Groups { min: 3, json: false, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--min",
+      "3",
+      "--min",
+      "3"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--min=3"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Groups { min: 3, json: false, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--min"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--min",
+      "not-a-value"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--json"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Groups { min: 12, json: true, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--json",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--snapshot",
+      "x.b",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--snapshot=x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--snapshot"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--facts",
+      "x.b",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--facts=x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--root",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Groups { min: 12, json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--root",
+      "x.b",
+      "--root",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--root=x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Groups { min: 12, json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--root"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "groups",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--since",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Changed { package: \"s\", since: \"x.b\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--since",
+      "x.b",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--since",
+      "x.b",
+      "--since",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--since",
+      "x.b",
+      "--since",
+      "x.b",
+      "s",
+      "--since",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--since=x.b",
+      "--since",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--since",
+      "x.b",
+      "s",
+      "--since"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--json",
+      "--since",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Changed { package: \"s\", since: \"x.b\", json: true, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--json",
+      "--since",
+      "x.b",
+      "s",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--snapshot",
+      "x.b",
+      "--since",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--snapshot",
+      "x.b",
+      "--since",
+      "x.b",
+      "s",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--snapshot=x.b",
+      "--since",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--since",
+      "x.b",
+      "s",
+      "--snapshot"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--facts",
+      "x.b",
+      "--since",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--facts",
+      "x.b",
+      "--since",
+      "x.b",
+      "s",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--facts=x.b",
+      "--since",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--since",
+      "x.b",
+      "s",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--root",
+      "x.b",
+      "--since",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Changed { package: \"s\", since: \"x.b\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--root",
+      "x.b",
+      "--since",
+      "x.b",
+      "s",
+      "--root",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--root=x.b",
+      "--since",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Changed { package: \"s\", since: \"x.b\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--since",
+      "x.b",
+      "s",
+      "--root"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--since",
+      "x.b",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "changed",
+      "--since",
+      "x.b",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Ask { question: \"s\", json: false, store: None, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "--json",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Ask { question: \"s\", json: true, store: None, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "--json",
+      "s",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "--store",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Ask { question: \"s\", json: false, store: Some(\"x.b\"), from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "--store",
+      "x.b",
+      "s",
+      "--store",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "--store=x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Ask { question: \"s\", json: false, store: Some(\"x.b\"), from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "s",
+      "--store"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "--snapshot",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "--snapshot",
+      "x.b",
+      "s",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "--snapshot=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "s",
+      "--snapshot"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "--facts",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "--facts",
+      "x.b",
+      "s",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "--facts=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "s",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "--root",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Ask { question: \"s\", json: false, store: None, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "--root",
+      "x.b",
+      "s",
+      "--root",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "--root=x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Ask { question: \"s\", json: false, store: None, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "s",
+      "--root"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "ask",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Golden { file: \"x.b\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "--json",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Golden { file: \"x.b\", json: true, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "--json",
+      "x.b",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "--snapshot",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "--snapshot",
+      "x.b",
+      "x.b",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "--snapshot=x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "x.b",
+      "--snapshot"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "--facts",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "--facts",
+      "x.b",
+      "x.b",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "--facts=x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "x.b",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "--root",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Golden { file: \"x.b\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "--root",
+      "x.b",
+      "x.b",
+      "--root",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "--root=x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Golden { file: \"x.b\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "x.b",
+      "--root"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "golden",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Quads { out: \"x.b\", from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "--snapshot",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "--snapshot",
+      "x.b",
+      "x.b",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "--snapshot=x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "x.b",
+      "--snapshot"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "--facts",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "--facts",
+      "x.b",
+      "x.b",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "--facts=x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "x.b",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "--root",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Quads { out: \"x.b\", from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "--root",
+      "x.b",
+      "x.b",
+      "--root",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "--root=x.b",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Quads { out: \"x.b\", from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "x.b",
+      "--root"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "quads",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "tools"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Tools } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "tools",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "tools"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Tools } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "tools",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "tools",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Mcp { request: \"s\", from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "--snapshot",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "--snapshot",
+      "x.b",
+      "s",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "--snapshot=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "s",
+      "--snapshot"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "--facts",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "--facts",
+      "x.b",
+      "s",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "--facts=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "s",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "--root",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Mcp { request: \"s\", from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "--root",
+      "x.b",
+      "s",
+      "--root",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "--root=x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Mcp { request: \"s\", from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "s",
+      "--root"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "mcp",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Serve { addr: \"127.0.0.1:8433\", store: None, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Serve { addr: \"127.0.0.1:8433\", store: None, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Serve { addr: \"s\", store: None, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--store",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Serve { addr: \"127.0.0.1:8433\", store: Some(\"x.b\"), from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--store",
+      "x.b",
+      "--store",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--store=x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Serve { addr: \"127.0.0.1:8433\", store: Some(\"x.b\"), from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--store"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--snapshot",
+      "x.b",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--snapshot=x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--snapshot"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--facts",
+      "x.b",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--facts=x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--root",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Serve { addr: \"127.0.0.1:8433\", store: None, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--root",
+      "x.b",
+      "--root",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--root=x.b"
+    ],
+    "answer": "ok Cli { cmd: Arika { cmd: Serve { addr: \"127.0.0.1:8433\", store: None, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } } }"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--root"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "arika",
+      "serve",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "context"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "context",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "context",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Context { word: \"s\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } }"
+  },
+  {
+    "argv": [
+      "context",
+      "s",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "context",
+      "--json",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Context { word: \"s\", json: true, from: FactsFrom { snapshot: None, facts: None, root: \"bidamas\" } } }"
+  },
+  {
+    "argv": [
+      "context",
+      "--json",
+      "s",
+      "--json"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "context",
+      "--snapshot",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "context",
+      "--snapshot",
+      "x.b",
+      "s",
+      "--snapshot",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "context",
+      "--snapshot=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "context",
+      "s",
+      "--snapshot"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "context",
+      "--facts",
+      "x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "context",
+      "--facts",
+      "x.b",
+      "s",
+      "--facts",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "context",
+      "--facts=x.b",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "context",
+      "s",
+      "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "context",
+      "--root",
+      "x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Context { word: \"s\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } }"
+  },
+  {
+    "argv": [
+      "context",
+      "--root",
+      "x.b",
+      "s",
+      "--root",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "context",
+      "--root=x.b",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Context { word: \"s\", json: false, from: FactsFrom { snapshot: None, facts: None, root: \"x.b\" } } }"
+  },
+  {
+    "argv": [
+      "context",
+      "s",
+      "--root"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "context",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "context",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "receipt"
+    ],
+    "answer": "missing"
+  },
+  {
+    "argv": [
+      "receipt",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "receipt",
+      "verify"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "receipt",
+      "verify",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "receipt",
+      "verify",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Receipt { cmd: Verify { file: \"x.b\" } } }"
+  },
+  {
+    "argv": [
+      "receipt",
+      "verify",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "receipt",
+      "verify",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "receipt",
+      "verify",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "config"
+    ],
+    "answer": "ok Cli { cmd: Config(ConfigShowCommand { tier: Env, path: None, format: Yaml, diff: None }) }"
+  },
+  {
+    "argv": [
+      "config",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "config"
+    ],
+    "answer": "ok Cli { cmd: Config(ConfigShowCommand { tier: Env, path: None, format: Yaml, diff: None }) }"
+  },
+  {
+    "argv": [
+      "config",
+      "env"
+    ],
+    "answer": "ok Cli { cmd: Config(ConfigShowCommand { tier: Env, path: None, format: Yaml, diff: None }) }"
+  },
+  {
+    "argv": [
+      "config",
+      "--path",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Config(ConfigShowCommand { tier: Env, path: Some(\"x.b\"), format: Yaml, diff: None }) }"
+  },
+  {
+    "argv": [
+      "config",
+      "--path",
+      "x.b",
+      "--path",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "config",
+      "--path=x.b"
+    ],
+    "answer": "ok Cli { cmd: Config(ConfigShowCommand { tier: Env, path: Some(\"x.b\"), format: Yaml, diff: None }) }"
+  },
+  {
+    "argv": [
+      "config",
+      "--path"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "config",
+      "--format",
+      "blue"
+    ],
+    "answer": "ok Cli { cmd: Config(ConfigShowCommand { tier: Env, path: None, format: Blue, diff: None }) }"
+  },
+  {
+    "argv": [
+      "config",
+      "--format",
+      "blue",
+      "--format",
+      "blue"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "config",
+      "--format=blue"
+    ],
+    "answer": "ok Cli { cmd: Config(ConfigShowCommand { tier: Env, path: None, format: Blue, diff: None }) }"
+  },
+  {
+    "argv": [
+      "config",
+      "--format"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "config",
+      "--format",
+      "not-a-value"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "config",
+      "--diff",
+      "env"
+    ],
+    "answer": "ok Cli { cmd: Config(ConfigShowCommand { tier: Env, path: None, format: Yaml, diff: Some(Env) }) }"
+  },
+  {
+    "argv": [
+      "config",
+      "--diff",
+      "env",
+      "--diff",
+      "env"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "config",
+      "--diff=env"
+    ],
+    "answer": "ok Cli { cmd: Config(ConfigShowCommand { tier: Env, path: None, format: Yaml, diff: Some(Env) }) }"
+  },
+  {
+    "argv": [
+      "config",
+      "--diff"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "config",
+      "--diff",
+      "not-a-value"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "config",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "config",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "new"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "new",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "new",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: New { name: \"x.b\", bidama: false, script: false, kernel: false } }"
+  },
+  {
+    "argv": [
+      "new",
+      "x.b",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "new",
+      "--bidama",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: New { name: \"x.b\", bidama: true, script: false, kernel: false } }"
+  },
+  {
+    "argv": [
+      "new",
+      "--bidama",
+      "x.b",
+      "--bidama"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "new",
+      "--script",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: New { name: \"x.b\", bidama: false, script: true, kernel: false } }"
+  },
+  {
+    "argv": [
+      "new",
+      "--script",
+      "x.b",
+      "--script"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "new",
+      "--kernel",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: New { name: \"x.b\", bidama: false, script: false, kernel: true } }"
+  },
+  {
+    "argv": [
+      "new",
+      "--kernel",
+      "x.b",
+      "--kernel"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "new",
+      "x.b",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "new",
+      "x.b",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "watch"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "watch",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "watch",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Watch { targets: [\"s\"], args: [] } }"
+  },
+  {
+    "argv": [
+      "watch",
+      "s",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Watch { targets: [\"s\", \"s\"], args: [] } }"
+  },
+  {
+    "argv": [
+      "watch",
+      "s",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Watch { targets: [\"s\", \"s\"], args: [] } }"
+  },
+  {
+    "argv": [
+      "watch",
+      "s",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "watch",
+      "s",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "ok Cli { cmd: Watch { targets: [\"s\"], args: [\"after\", \"-x\"] } }"
+  },
+  {
+    "argv": [
+      "image"
+    ],
+    "answer": "missing"
+  },
+  {
+    "argv": [
+      "image",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "image",
+      "build"
+    ],
+    "answer": "ok Cli { cmd: Image { cmd: Build { name: None, dir: \".\", system: None, nix_args: [] } } }"
+  },
+  {
+    "argv": [
+      "image",
+      "build",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "image",
+      "build"
+    ],
+    "answer": "ok Cli { cmd: Image { cmd: Build { name: None, dir: \".\", system: None, nix_args: [] } } }"
+  },
+  {
+    "argv": [
+      "image",
+      "build",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Image { cmd: Build { name: Some(\"s\"), dir: \".\", system: None, nix_args: [] } } }"
+  },
+  {
+    "argv": [
+      "image",
+      "build",
+      "--dir",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Image { cmd: Build { name: None, dir: \"x.b\", system: None, nix_args: [] } } }"
+  },
+  {
+    "argv": [
+      "image",
+      "build",
+      "--dir",
+      "x.b",
+      "--dir",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "image",
+      "build",
+      "--dir=x.b"
+    ],
+    "answer": "ok Cli { cmd: Image { cmd: Build { name: None, dir: \"x.b\", system: None, nix_args: [] } } }"
+  },
+  {
+    "argv": [
+      "image",
+      "build",
+      "--dir"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "image",
+      "build",
+      "--system",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Image { cmd: Build { name: None, dir: \".\", system: Some(\"s\"), nix_args: [] } } }"
+  },
+  {
+    "argv": [
+      "image",
+      "build",
+      "--system",
+      "s",
+      "--system",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "image",
+      "build",
+      "--system=s"
+    ],
+    "answer": "ok Cli { cmd: Image { cmd: Build { name: None, dir: \".\", system: Some(\"s\"), nix_args: [] } } }"
+  },
+  {
+    "argv": [
+      "image",
+      "build",
+      "--system"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "image",
+      "build",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Image { cmd: Build { name: Some(\"s\"), dir: \".\", system: None, nix_args: [] } } }"
+  },
+  {
+    "argv": [
+      "image",
+      "build",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "image",
+      "build",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "ok Cli { cmd: Image { cmd: Build { name: None, dir: \".\", system: None, nix_args: [\"after\", \"-x\"] } } }"
+  },
+  {
+    "argv": [
+      "workload"
+    ],
+    "answer": "missing"
+  },
+  {
+    "argv": [
+      "workload",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "workload",
+      "render"
+    ],
+    "answer": "ok Cli { cmd: Workload { cmd: Render { name: None, lock: \"Bluefile.lock\", write: false } } }"
+  },
+  {
+    "argv": [
+      "workload",
+      "render",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "workload",
+      "render"
+    ],
+    "answer": "ok Cli { cmd: Workload { cmd: Render { name: None, lock: \"Bluefile.lock\", write: false } } }"
+  },
+  {
+    "argv": [
+      "workload",
+      "render",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Workload { cmd: Render { name: Some(\"s\"), lock: \"Bluefile.lock\", write: false } } }"
+  },
+  {
+    "argv": [
+      "workload",
+      "render",
+      "--lock",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Workload { cmd: Render { name: None, lock: \"x.b\", write: false } } }"
+  },
+  {
+    "argv": [
+      "workload",
+      "render",
+      "--lock",
+      "x.b",
+      "--lock",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "workload",
+      "render",
+      "--lock=x.b"
+    ],
+    "answer": "ok Cli { cmd: Workload { cmd: Render { name: None, lock: \"x.b\", write: false } } }"
+  },
+  {
+    "argv": [
+      "workload",
+      "render",
+      "--lock"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "workload",
+      "render",
+      "--write"
+    ],
+    "answer": "ok Cli { cmd: Workload { cmd: Render { name: None, lock: \"Bluefile.lock\", write: true } } }"
+  },
+  {
+    "argv": [
+      "workload",
+      "render",
+      "--write",
+      "--write"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "workload",
+      "render",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "workload",
+      "render",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "diff"
+    ],
+    "answer": "ok Cli { cmd: Diff(DiffArgs { name: None, context: None, lock: \"Bluefile.lock\", kubectl: \"kubectl\" }) }"
+  },
+  {
+    "argv": [
+      "diff",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "diff"
+    ],
+    "answer": "ok Cli { cmd: Diff(DiffArgs { name: None, context: None, lock: \"Bluefile.lock\", kubectl: \"kubectl\" }) }"
+  },
+  {
+    "argv": [
+      "diff",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Diff(DiffArgs { name: Some(\"s\"), context: None, lock: \"Bluefile.lock\", kubectl: \"kubectl\" }) }"
+  },
+  {
+    "argv": [
+      "diff",
+      "--context",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Diff(DiffArgs { name: None, context: Some(\"s\"), lock: \"Bluefile.lock\", kubectl: \"kubectl\" }) }"
+  },
+  {
+    "argv": [
+      "diff",
+      "--context",
+      "s",
+      "--context",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "diff",
+      "--context=s"
+    ],
+    "answer": "ok Cli { cmd: Diff(DiffArgs { name: None, context: Some(\"s\"), lock: \"Bluefile.lock\", kubectl: \"kubectl\" }) }"
+  },
+  {
+    "argv": [
+      "diff",
+      "--context"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "diff",
+      "--lock",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Diff(DiffArgs { name: None, context: None, lock: \"x.b\", kubectl: \"kubectl\" }) }"
+  },
+  {
+    "argv": [
+      "diff",
+      "--lock",
+      "x.b",
+      "--lock",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "diff",
+      "--lock=x.b"
+    ],
+    "answer": "ok Cli { cmd: Diff(DiffArgs { name: None, context: None, lock: \"x.b\", kubectl: \"kubectl\" }) }"
+  },
+  {
+    "argv": [
+      "diff",
+      "--lock"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "diff",
+      "--kubectl",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Diff(DiffArgs { name: None, context: None, lock: \"Bluefile.lock\", kubectl: \"x.b\" }) }"
+  },
+  {
+    "argv": [
+      "diff",
+      "--kubectl",
+      "x.b",
+      "--kubectl",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "diff",
+      "--kubectl=x.b"
+    ],
+    "answer": "ok Cli { cmd: Diff(DiffArgs { name: None, context: None, lock: \"Bluefile.lock\", kubectl: \"x.b\" }) }"
+  },
+  {
+    "argv": [
+      "diff",
+      "--kubectl"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "diff",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "diff",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "registry"
+    ],
+    "answer": "missing"
+  },
+  {
+    "argv": [
+      "registry",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "registry",
+      "render"
+    ],
+    "answer": "ok Cli { cmd: Registry { cmd: Render { backend: None, lock: \"Bluefile.lock\", write: false } } }"
+  },
+  {
+    "argv": [
+      "registry",
+      "render",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "registry",
+      "render"
+    ],
+    "answer": "ok Cli { cmd: Registry { cmd: Render { backend: None, lock: \"Bluefile.lock\", write: false } } }"
+  },
+  {
+    "argv": [
+      "registry",
+      "render",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Registry { cmd: Render { backend: Some(\"s\"), lock: \"Bluefile.lock\", write: false } } }"
+  },
+  {
+    "argv": [
+      "registry",
+      "render",
+      "--lock",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Registry { cmd: Render { backend: None, lock: \"x.b\", write: false } } }"
+  },
+  {
+    "argv": [
+      "registry",
+      "render",
+      "--lock",
+      "x.b",
+      "--lock",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "registry",
+      "render",
+      "--lock=x.b"
+    ],
+    "answer": "ok Cli { cmd: Registry { cmd: Render { backend: None, lock: \"x.b\", write: false } } }"
+  },
+  {
+    "argv": [
+      "registry",
+      "render",
+      "--lock"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "registry",
+      "render",
+      "--write"
+    ],
+    "answer": "ok Cli { cmd: Registry { cmd: Render { backend: None, lock: \"Bluefile.lock\", write: true } } }"
+  },
+  {
+    "argv": [
+      "registry",
+      "render",
+      "--write",
+      "--write"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "registry",
+      "render",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "registry",
+      "render",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "registry",
+      "status"
+    ],
+    "answer": "ok Cli { cmd: Registry { cmd: Status { lock: \"Bluefile.lock\" } } }"
+  },
+  {
+    "argv": [
+      "registry",
+      "status",
+      "--help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "registry",
+      "status"
+    ],
+    "answer": "ok Cli { cmd: Registry { cmd: Status { lock: \"Bluefile.lock\" } } }"
+  },
+  {
+    "argv": [
+      "registry",
+      "status",
+      "--lock",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Registry { cmd: Status { lock: \"x.b\" } } }"
+  },
+  {
+    "argv": [
+      "registry",
+      "status",
+      "--lock",
+      "x.b",
+      "--lock",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "registry",
+      "status",
+      "--lock=x.b"
+    ],
+    "answer": "ok Cli { cmd: Registry { cmd: Status { lock: \"x.b\" } } }"
+  },
+  {
+    "argv": [
+      "registry",
+      "status",
+      "--lock"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "registry",
+      "status",
+      "--no-such-flag"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "registry",
+      "status",
+      "--",
+      "after",
+      "-x"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "--version"
+    ],
+    "answer": "version"
+  },
+  {
+    "argv": [
+      "-V"
+    ],
+    "answer": "version"
+  },
+  {
+    "argv": [
+      "help"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "help",
+      "run"
+    ],
+    "answer": "help"
+  },
+  {
+    "argv": [
+      "run",
+      "x.b",
+      "--",
+      "a",
+      "-b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [\"a\", \"-b\"] } }"
+  },
+  {
+    "argv": [
+      "run",
+      "--allow",
+      "filesystem",
+      "--allow",
+      "network",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [\"filesystem\", \"network\"], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "nope"
+    ],
+    "answer": "refused"
+  }
+]

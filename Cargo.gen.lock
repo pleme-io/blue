@@ -1,13 +1,13 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "da391fac70f7ec3750325d09dcb3abd2effac4cf2e77b40d4532deefd7b672ab",
+  "cargo_lock_sha256": "40b5f9b8e4fae9f9a9893dd201d67acf0799fd873994fefa6f52e93dfc3325f2",
   "manifest_sha256": {
-    "Cargo.toml": "a36e5e3ba47c087025e57b96fceafa06cbbd37c2ce25745f52068e7a73b55df8",
+    "Cargo.toml": "d174dcd1e421e1bb96839778aa36484fe1f889f7e1a0099d9af5397b8b22f988",
     "crates/blue-lang-appliance/Cargo.toml": "72da422691d14356450606a218eed12ed6a26ed3a23c64116dc3ef8546937526",
     "crates/blue-lang-art/Cargo.toml": "f6721f78c76a94d4915a455675cd05889176a43212494c53aa8a01dfc9dfe5ee",
     "crates/blue-lang-bidama/Cargo.toml": "7b29108c8c3d40b5cbaf9f427c4f0a0ace1e5b49e02bd7448dcb53d3ee91337f",
     "crates/blue-lang-check/Cargo.toml": "8e11f4b76e3ecef246fcac2ce0521a0960cb03b5d8e5ca996c151862d3eb6c87",
-    "crates/blue-lang-cli/Cargo.toml": "a27b5f01b93a8fa290228a147ac7622a8f70088d3877ead748cdc79e28f48146",
+    "crates/blue-lang-cli/Cargo.toml": "8f8dc4fa7bd371b5a360b18e7783adbea16432e79f1ff80aa0ad12c0ab47f635",
     "crates/blue-lang-codegen/Cargo.toml": "a537356dd18cf3b55b0fa77f78c87e6edfde3ad83c73a9df81cfe519f7ff3334",
     "crates/blue-lang-component/Cargo.toml": "70bb98db843f6b7db73b1541f1e5f3fcdf7b880f3b3cf21bf25384a5ba8e1b52",
     "crates/blue-lang-danpen-diff/Cargo.toml": "b7e792141144a87f38bf6e6f78365ddd1c3feabbae5097bc43e560fc2223dfbf",
@@ -22,7 +22,7 @@
     "crates/blue-lang-mondou/Cargo.toml": "062c1b9d28347c5f36a7e3c93b71f3e25b329773d224803ab52c7ba0f212bf5a",
     "crates/blue-lang-pkg/Cargo.toml": "3d83c634137f1f46025f22327a4026b36b82adc4dcb81d439cd2050c0fab8226",
     "crates/blue-lang-proc/Cargo.toml": "84d0fc0f2223461e180e38eb73bfd8a1e3e474b12d0eb8d9814198520ae9c48b",
-    "crates/blue-lang-runtime/Cargo.toml": "3564ea36e699a5219676875d2a0df3edd81198ce789c8cd58db61845194948c5",
+    "crates/blue-lang-runtime/Cargo.toml": "e8f69b26ac76508cb0ddd0e48f3cbba7256d1fbe466a00e8a453f4fdc896ef27",
     "crates/blue-lang-saturate/Cargo.toml": "881f2bda6b530c1859af275845cc59d954a81b840a0c7f4240141a5456d00e07",
     "crates/blue-lang-senses/Cargo.toml": "b8a88a1d21769a74b0210bd6ad3aa3e91cbdb59f7f7f531c569bb20a040eb7f0",
     "crates/blue-lang-syntax/Cargo.toml": "9d405348af1d3f57fffd0a73ddf0776a933ce98bfbcaa60c53a1db55db4e75cd",
@@ -108,108 +108,6 @@
         "features": [
           "alloc"
         ]
-      },
-      "anstream-1.0.1": {
-        "runtime_dependencies": [
-          {
-            "name": "anstyle",
-            "package_key": "anstyle-1.0.15",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "anstyle_parse",
-            "package_key": "anstyle-parse-1.0.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "anstyle_query",
-            "package_key": "anstyle-query-1.1.6",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "colorchoice",
-            "package_key": "colorchoice-1.0.6",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "is_terminal_polyfill",
-            "package_key": "is_terminal_polyfill-1.70.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "utf8parse",
-            "package_key": "utf8parse-0.2.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "auto",
-          "default",
-          "wincon"
-        ]
-      },
-      "anstyle-1.0.15": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "default",
-          "std"
-        ]
-      },
-      "anstyle-parse-1.0.1": {
-        "runtime_dependencies": [
-          {
-            "name": "utf8parse",
-            "package_key": "utf8parse-0.2.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "default",
-          "utf8"
-        ]
-      },
-      "anstyle-query-1.1.6": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
       },
       "anyhow-1.0.105": {
         "runtime_dependencies": [],
@@ -596,18 +494,6 @@
             "tree": "target"
           },
           {
-            "name": "clap",
-            "package_key": "clap-4.6.10",
-            "kind": "normal",
-            "features": [
-              "derive"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
             "name": "katsuji",
             "package_key": "katsuji-0.1.1",
             "kind": "normal",
@@ -705,7 +591,28 @@
             "tree": "target"
           }
         ],
-        "build_dependencies": [],
+        "build_dependencies": [
+          {
+            "name": "blue_lang_syntax",
+            "package_key": "blue-lang-syntax-0.0.192",
+            "kind": "build",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "host"
+          },
+          {
+            "name": "serde_json",
+            "package_key": "serde_json-1.0.157",
+            "kind": "build",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "host"
+          }
+        ],
         "features": []
       },
       "blue-lang-codegen-0.0.192": {
@@ -2186,154 +2093,6 @@
           "zeroize"
         ]
       },
-      "clap-4.6.10": {
-        "runtime_dependencies": [
-          {
-            "name": "clap_builder",
-            "package_key": "clap_builder-4.6.10",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "clap_derive",
-            "package_key": "clap_derive-4.6.9",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "host"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "color",
-          "default",
-          "derive",
-          "error-context",
-          "help",
-          "std",
-          "suggestions",
-          "usage"
-        ]
-      },
-      "clap_builder-4.6.10": {
-        "runtime_dependencies": [
-          {
-            "name": "anstream",
-            "package_key": "anstream-1.0.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "anstyle",
-            "package_key": "anstyle-1.0.15",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "clap_lex",
-            "package_key": "clap_lex-1.1.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "strsim",
-            "package_key": "strsim-0.11.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "color",
-          "error-context",
-          "help",
-          "std",
-          "suggestions",
-          "usage"
-        ]
-      },
-      "clap_derive-4.6.9": {
-        "runtime_dependencies": [
-          {
-            "name": "heck",
-            "package_key": "heck-0.5.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-3.0.10",
-            "kind": "normal",
-            "features": [
-              "full"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "default"
-        ]
-      },
-      "clap_lex-1.1.2": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
-      "colorchoice-1.0.6": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "constant_time_eq-0.6.2": {
         "runtime_dependencies": [],
         "build_dependencies": [
@@ -3454,11 +3213,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "heck-0.5.0": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "hmac-0.12.1": {
         "runtime_dependencies": [
           {
@@ -3697,13 +3451,6 @@
         ],
         "build_dependencies": [],
         "features": []
-      },
-      "is_terminal_polyfill-1.70.2": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "default"
-        ]
       },
       "itoa-1.0.19": {
         "runtime_dependencies": [],
@@ -4599,11 +4346,6 @@
         ],
         "features": []
       },
-      "strsim-0.11.1": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "subtle-2.6.1": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -4727,7 +4469,6 @@
           "clone-impls",
           "default",
           "derive",
-          "full",
           "parsing",
           "printing",
           "proc-macro"
@@ -5204,13 +4945,6 @@
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
-      },
-      "utf8parse-0.2.2": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "default"
-        ]
       },
       "version_check-0.9.5": {
         "runtime_dependencies": [],
@@ -11234,18 +10968,6 @@
     "allocator-api2-0.2.22": {
       "edition": "2018"
     },
-    "anstream-1.0.1": {
-      "edition": "2021"
-    },
-    "anstyle-1.0.15": {
-      "edition": "2021"
-    },
-    "anstyle-parse-1.0.1": {
-      "edition": "2021"
-    },
-    "anstyle-query-1.1.6": {
-      "edition": "2021"
-    },
     "anyhow-1.0.105": {
       "edition": "2021",
       "build_script": "build.rs"
@@ -11538,28 +11260,6 @@
     "cipher-0.4.4": {
       "edition": "2021"
     },
-    "clap-4.6.10": {
-      "edition": "2024",
-      "binaries": [
-        {
-          "name": "stdio-fixture",
-          "path": "src/bin/stdio-fixture.rs"
-        }
-      ]
-    },
-    "clap_builder-4.6.10": {
-      "edition": "2024"
-    },
-    "clap_derive-4.6.9": {
-      "edition": "2024",
-      "proc_macro": true
-    },
-    "clap_lex-1.1.2": {
-      "edition": "2024"
-    },
-    "colorchoice-1.0.6": {
-      "edition": "2021"
-    },
     "const-hex-1.20.0": {
       "edition": "2024"
     },
@@ -11716,9 +11416,6 @@
     "hashbrown-0.17.2": {
       "edition": "2024"
     },
-    "heck-0.5.0": {
-      "edition": "2021"
-    },
     "hmac-0.12.1": {
       "edition": "2018"
     },
@@ -11750,9 +11447,6 @@
     },
     "irodori-0.2.0": {
       "edition": "2024"
-    },
-    "is_terminal_polyfill-1.70.2": {
-      "edition": "2021"
     },
     "itoa-1.0.19": {
       "edition": "2021"
@@ -11939,9 +11633,6 @@
       "edition": "2021",
       "build_script": "build.rs"
     },
-    "strsim-0.11.1": {
-      "edition": "2015"
-    },
     "subtle-2.6.1": {
       "edition": "2018"
     },
@@ -12016,9 +11707,6 @@
       "edition": "2021"
     },
     "untrusted-0.9.0": {
-      "edition": "2018"
-    },
-    "utf8parse-0.2.2": {
       "edition": "2018"
     },
     "version_check-0.9.5": {

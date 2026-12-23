@@ -26,7 +26,8 @@ use crate::replay;
 /// The control an immunizing test declares: incident handling.
 const LOCK_CONTROL: &str = "nist_ir_4";
 
-#[derive(clap::Subcommand)]
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum CrashCmd {
     /// What a crash violated and where: its class, the host name and
     /// capability a breach demanded, the breaching call's file, line and
@@ -34,24 +35,18 @@ pub enum CrashCmd {
     Dump {
         /// A trace file, or a crash hash (`b3:<hex>`, 8 digits at least).
         crash: String,
-        #[arg(long)]
         json: bool,
     },
     /// The fewest messages the process took that still replay to the same
     /// crash, found by delta debugging against deterministic replay; the
     /// reduced trace is written beside the original under its own hash.
-    Bisect {
-        crash: String,
-        #[arg(long)]
-        json: bool,
-    },
+    Bisect { crash: String, json: bool },
     /// The crash's regression lock: a test that spawns the target, sends it
     /// the fewest messages that crashed it and asserts it took them, red
     /// until the target is fixed. Written into FILE, by default the file
     /// that defines the target.
     Immunize {
         crash: String,
-        #[arg(long, value_name = "FILE")]
         into: Option<PathBuf>,
     },
 }

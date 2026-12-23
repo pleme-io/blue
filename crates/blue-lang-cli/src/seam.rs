@@ -6,28 +6,11 @@ use blue_seam::{Fault, SeamBudget};
 use serde_json::{json, Value as Json};
 use tatara_lisp_eval::Value;
 
-#[derive(clap::Subcommand)]
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum SeamCmd {
-    #[command(
-        about = "S1: marshal every corpus value through the seam — emit, verify, read back, compare structurally, and re-emit to compare bytes. The receipt is green only when every row round-trips and the canonical emission is byte-stable"
-    )]
-    Roundtrip {
-        #[arg(
-            value_name = "VALUES_JSON",
-            help = "the value battery's receipt (rows with a wire column)"
-        )]
-        values: PathBuf,
-    },
-    #[command(
-        about = "S2: derive the deterministic fault rows from the corpus buffers — bit flips at declared offsets (version byte, node pad, relative-offset high bit, length high bit), cyclic zero offsets, overlapping regions, misaligned targets, invalid UTF-8, trailing garbage — and refuse every one with its typed refusal. The receipt is green only when no row is accepted"
-    )]
-    Battery {
-        #[arg(
-            value_name = "VALUES_JSON",
-            help = "the value battery's receipt (rows with a wire column)"
-        )]
-        values: PathBuf,
-    },
+    Roundtrip { values: PathBuf },
+    Battery { values: PathBuf },
 }
 
 pub fn run(cmd: SeamCmd) -> Result<ExitCode, String> {

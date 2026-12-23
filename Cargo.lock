@@ -468,7 +468,6 @@ dependencies = [
  "blue-lang-waku",
  "blue-lang-wasm",
  "blue-seam",
- "clap",
  "katsuji",
  "libc",
  "rustix 1.1.6",

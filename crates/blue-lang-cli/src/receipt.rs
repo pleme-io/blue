@@ -11,7 +11,8 @@ use std::process::ExitCode;
 use blue_lang_runtime::pipeline::{Run, RunError};
 use blue_lang_runtime::{Account, Hold};
 
-#[derive(clap::Subcommand)]
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum ReceiptCmd {
     /// Recompute a receipt's name from its bytes and check its form; any
     /// edit fails.

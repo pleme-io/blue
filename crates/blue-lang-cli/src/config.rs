@@ -112,7 +112,8 @@ impl ConfigTier {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum TierArg {
     Bare,
     Discovered,
@@ -121,22 +122,19 @@ pub enum TierArg {
     Env,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum OutputFormat {
     Yaml,
     Json,
     Blue,
 }
 
-#[derive(Debug, Clone, clap::Args)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct ConfigShowCommand {
-    #[arg(value_enum, default_value_t = TierArg::Env)]
     pub tier: TierArg,
-    #[arg(long)]
     pub path: Option<PathBuf>,
-    #[arg(value_enum, long, default_value_t = OutputFormat::Yaml)]
     pub format: OutputFormat,
-    #[arg(long, value_enum)]
     pub diff: Option<TierArg>,
 }
 
@@ -244,23 +242,18 @@ fn read_yaml(src: &str) -> Result<Vec<(String, Scalar)>, String> {
 }
 
 fn read_blue(src: &str) -> Result<Vec<(String, Scalar)>, String> {
-    use blue_lang_syntax::{Atom, Sexp};
-    let forms = blue_lang_syntax::parse_program(src).map_err(|e| e.to_string())?;
-    let Some(Sexp::List(items)) = forms.first() else {
+    let serde_json::Value::Object(map) = crate::literal::read(src)? else {
         return Err("a blue config is one map literal".into());
     };
-    let rest = match items.first() {
-        Some(Sexp::Atom(Atom::Symbol(s))) if s == blue_lang_syntax::LOWERED_MAP => &items[1..],
-        _ => return Err("a blue config is one map literal".into()),
-    };
-    rest.chunks(2)
-        .map(|pair| match pair {
-            [Sexp::Atom(Atom::Keyword(k)), Sexp::Atom(Atom::Int(n))] => u64::try_from(*n)
+    map.into_iter()
+        .map(|(k, v)| match v {
+            serde_json::Value::Null => Ok((k, None)),
+            serde_json::Value::Number(n) => n
+                .as_u64()
                 .map(|n| (k.clone(), Some(n)))
-                .map_err(|_| format!("`{k}` must not be negative")),
-            [Sexp::Atom(Atom::Keyword(k)), Sexp::Nil] => Ok((k.clone(), None)),
+                .ok_or_else(|| format!("`{k}` must not be negative")),
             other => Err(format!(
-                "a bound is `key: integer` or `key: nil`, got {other:?}"
+                "a bound is `key: integer` or `key: nil`, got {k}: {other}"
             )),
         })
         .collect()

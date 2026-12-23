@@ -5,7 +5,8 @@ use blue_lang_runtime::pipeline::Executor;
 
 pub(crate) const ENV: &str = "BLUE_DOOR";
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub(crate) enum DoorFlag {
     Auto,
     Walker,

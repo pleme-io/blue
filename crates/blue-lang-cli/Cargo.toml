@@ -20,6 +20,10 @@ name = "synod"
 path = "tests/synod.rs"
 required-features = ["threshold"]
 
+[build-dependencies]
+blue-lang-syntax = { workspace = true }
+serde_json = { workspace = true }
+
 [features]
 threshold = ["blue-lang-runtime/threshold"]
 
@@ -44,7 +48,6 @@ blue-lang-bidama = { workspace = true }
 blue-lang-proc = { workspace = true }
 tatara-lisp = { workspace = true }
 tatara-lisp-eval = { workspace = true }
-clap = { workspace = true }
 thiserror = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:8a16c8db7e7863e7626551b876a2239308804fb1eb59de67b03099820f59c67f",
+  "bluefile_b3": "b3:f8ff43a3373aed41f50f64be3bf8baece72294c2cdee333cf7e967e7fad40505",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -850,6 +850,10 @@
           "rules",
           "spec"
         ]
+      },
+      "surface": {
+        "output": "crates/blue-lang-cli/surface.json",
+        "program": "gen/surface.b"
       },
       "verbs-table": {
         "output": "docs/verbs/merged/verbs.tsv",

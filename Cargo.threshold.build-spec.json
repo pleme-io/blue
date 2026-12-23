@@ -295,236 +295,6 @@
         "preBuild": "export CARGO_CRATE_NAME=allocator_api2;"
       }
     },
-    "anstream-1.0.1": {
-      "name": "anstream",
-      "version": "1.0.1",
-      "edition": "2021",
-      "source": {
-        "kind": "registry",
-        "url": "https://static.crates.io/crates/anstream/anstream-1.0.1.crate",
-        "sha256": "85c097ce94629611e0a15ef1078a2fe2ce3b4a0f4b44708e85eeb09dd5f188eb",
-        "name_with_ext": "anstream-1.0.1.tar.gz"
-      },
-      "features": [
-        "auto",
-        "default",
-        "wincon"
-      ],
-      "proc_macro": false,
-      "build_script": null,
-      "links": null,
-      "binaries": [],
-      "lib_target": null,
-      "runtime_dependencies": [
-        {
-          "name": "anstyle",
-          "package_key": "anstyle-1.0.15",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": true,
-          "optional": false,
-          "target": null,
-          "tree": "target"
-        },
-        {
-          "name": "anstyle_parse",
-          "package_key": "anstyle-parse-1.0.1",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": true,
-          "optional": false,
-          "target": null,
-          "tree": "target"
-        },
-        {
-          "name": "anstyle_query",
-          "package_key": "anstyle-query-1.1.6",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": true,
-          "optional": true,
-          "target": null,
-          "tree": "target"
-        },
-        {
-          "name": "colorchoice",
-          "package_key": "colorchoice-1.0.6",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": true,
-          "optional": false,
-          "target": null,
-          "tree": "target"
-        },
-        {
-          "name": "is_terminal_polyfill",
-          "package_key": "is_terminal_polyfill-1.70.2",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": true,
-          "optional": false,
-          "target": null,
-          "tree": "target"
-        },
-        {
-          "name": "utf8parse",
-          "package_key": "utf8parse-0.2.2",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": true,
-          "optional": false,
-          "target": null,
-          "tree": "target"
-        }
-      ],
-      "build_dependencies": [],
-      "crate_renames": {
-        "anstyle-parse": [
-          {
-            "version": "1.0.1",
-            "rename": "anstyle_parse"
-          }
-        ],
-        "anstyle-query": [
-          {
-            "version": "1.1.6",
-            "rename": "anstyle_query"
-          }
-        ]
-      },
-      "build_rust_crate_args": {
-        "crateName": "anstream",
-        "version": "1.0.1",
-        "edition": "2021",
-        "features": [
-          "auto",
-          "default",
-          "wincon"
-        ],
-        "crateRenames": {
-          "anstyle-parse": [
-            {
-              "version": "1.0.1",
-              "rename": "anstyle_parse"
-            }
-          ],
-          "anstyle-query": [
-            {
-              "version": "1.1.6",
-              "rename": "anstyle_query"
-            }
-          ]
-        },
-        "release": true,
-        "preBuild": "export CARGO_CRATE_NAME=anstream;"
-      }
-    },
-    "anstyle-1.0.15": {
-      "name": "anstyle",
-      "version": "1.0.15",
-      "edition": "2021",
-      "source": {
-        "kind": "registry",
-        "url": "https://static.crates.io/crates/anstyle/anstyle-1.0.15.crate",
-        "sha256": "6c7a9e344b352bef7873e51ff425c2f90d5aa2a252db2b84289c93ff30beb3d7",
-        "name_with_ext": "anstyle-1.0.15.tar.gz"
-      },
-      "features": [
-        "default",
-        "std"
-      ],
-      "proc_macro": false,
-      "build_script": null,
-      "links": null,
-      "binaries": [],
-      "lib_target": null,
-      "runtime_dependencies": [],
-      "build_dependencies": [],
-      "crate_renames": {},
-      "build_rust_crate_args": {
-        "crateName": "anstyle",
-        "version": "1.0.15",
-        "edition": "2021",
-        "features": [
-          "default",
-          "std"
-        ],
-        "release": true,
-        "preBuild": "export CARGO_CRATE_NAME=anstyle;"
-      }
-    },
-    "anstyle-parse-1.0.1": {
-      "name": "anstyle-parse",
-      "version": "1.0.1",
-      "edition": "2021",
-      "source": {
-        "kind": "registry",
-        "url": "https://static.crates.io/crates/anstyle-parse/anstyle-parse-1.0.1.crate",
-        "sha256": "a0571a23d2188b4aae7adc1df454cc81d6232cf37674fa717ac119f6c74d0dc1",
-        "name_with_ext": "anstyle-parse-1.0.1.tar.gz"
-      },
-      "features": [
-        "default",
-        "utf8"
-      ],
-      "proc_macro": false,
-      "build_script": null,
-      "links": null,
-      "binaries": [],
-      "lib_target": null,
-      "runtime_dependencies": [
-        {
-          "name": "utf8parse",
-          "package_key": "utf8parse-0.2.2",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": true,
-          "optional": true,
-          "target": null,
-          "tree": "target"
-        }
-      ],
-      "build_dependencies": [],
-      "crate_renames": {},
-      "build_rust_crate_args": {
-        "crateName": "anstyle-parse",
-        "version": "1.0.1",
-        "edition": "2021",
-        "features": [
-          "default",
-          "utf8"
-        ],
-        "release": true,
-        "preBuild": "export CARGO_CRATE_NAME=anstyle_parse;"
-      }
-    },
-    "anstyle-query-1.1.6": {
-      "name": "anstyle-query",
-      "version": "1.1.6",
-      "edition": "2021",
-      "source": {
-        "kind": "registry",
-        "url": "https://static.crates.io/crates/anstyle-query/anstyle-query-1.1.6.crate",
-        "sha256": "76a5cf9d05ffa9c878c447b33b069605e890ebcd36d2761f86367873c2ecaa7f",
-        "name_with_ext": "anstyle-query-1.1.6.tar.gz"
-      },
-      "features": [],
-      "proc_macro": false,
-      "build_script": null,
-      "links": null,
-      "binaries": [],
-      "lib_target": null,
-      "runtime_dependencies": [],
-      "build_dependencies": [],
-      "crate_renames": {},
-      "build_rust_crate_args": {
-        "crateName": "anstyle-query",
-        "version": "1.1.6",
-        "edition": "2021",
-        "release": true,
-        "preBuild": "export CARGO_CRATE_NAME=anstyle_query;"
-      }
-    },
     "anyhow-1.0.105": {
       "name": "anyhow",
       "version": "1.0.105",
@@ -1555,18 +1325,6 @@
           "tree": "target"
         },
         {
-          "name": "clap",
-          "package_key": "clap-4.6.10",
-          "kind": "normal",
-          "features": [
-            "derive"
-          ],
-          "uses_default_features": true,
-          "optional": false,
-          "target": null,
-          "tree": "target"
-        },
-        {
           "name": "katsuji",
           "package_key": "katsuji-0.1.1",
           "kind": "normal",
@@ -1664,7 +1422,28 @@
           "tree": "target"
         }
       ],
-      "build_dependencies": [],
+      "build_dependencies": [
+        {
+          "name": "blue_lang_syntax",
+          "package_key": "blue-lang-syntax-0.0.192",
+          "kind": "build",
+          "features": [],
+          "uses_default_features": true,
+          "optional": false,
+          "target": null,
+          "tree": "host"
+        },
+        {
+          "name": "serde_json",
+          "package_key": "serde_json-1.0.157",
+          "kind": "build",
+          "features": [],
+          "uses_default_features": true,
+          "optional": false,
+          "target": null,
+          "tree": "host"
+        }
+      ],
       "crate_renames": {
         "blue-lang-art": [
           {
@@ -1727,6 +1506,10 @@
           }
         ],
         "blue-lang-syntax": [
+          {
+            "version": "0.0.192",
+            "rename": "blue_lang_syntax"
+          },
           {
             "version": "0.0.192",
             "rename": "blue_lang_syntax"
@@ -1832,6 +1615,10 @@
             }
           ],
           "blue-lang-syntax": [
+            {
+              "version": "0.0.192",
+              "rename": "blue_lang_syntax"
+            },
             {
               "version": "0.0.192",
               "rename": "blue_lang_syntax"
@@ -5621,279 +5408,6 @@
         "preBuild": "export CARGO_CRATE_NAME=cipher;"
       }
     },
-    "clap-4.6.10": {
-      "name": "clap",
-      "version": "4.6.10",
-      "edition": "2024",
-      "source": {
-        "kind": "registry",
-        "url": "https://static.crates.io/crates/clap/clap-4.6.10.crate",
-        "sha256": "50066ca966813ca8957ee15361752f19424a8ff620dbe9c8993d9f99d99b04b3",
-        "name_with_ext": "clap-4.6.10.tar.gz"
-      },
-      "features": [
-        "color",
-        "default",
-        "derive",
-        "error-context",
-        "help",
-        "std",
-        "suggestions",
-        "usage"
-      ],
-      "proc_macro": false,
-      "build_script": null,
-      "links": null,
-      "binaries": [
-        {
-          "name": "stdio-fixture",
-          "path": "src/bin/stdio-fixture.rs"
-        }
-      ],
-      "lib_target": null,
-      "runtime_dependencies": [
-        {
-          "name": "clap_builder",
-          "package_key": "clap_builder-4.6.10",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": false,
-          "optional": false,
-          "target": null,
-          "tree": "target"
-        },
-        {
-          "name": "clap_derive",
-          "package_key": "clap_derive-4.6.9",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": true,
-          "optional": true,
-          "target": null,
-          "tree": "host"
-        }
-      ],
-      "build_dependencies": [],
-      "crate_renames": {},
-      "build_rust_crate_args": {
-        "crateName": "clap",
-        "version": "4.6.10",
-        "edition": "2024",
-        "features": [
-          "color",
-          "default",
-          "derive",
-          "error-context",
-          "help",
-          "std",
-          "suggestions",
-          "usage"
-        ],
-        "release": true,
-        "preBuild": "export CARGO_CRATE_NAME=clap;"
-      }
-    },
-    "clap_builder-4.6.10": {
-      "name": "clap_builder",
-      "version": "4.6.10",
-      "edition": "2024",
-      "source": {
-        "kind": "registry",
-        "url": "https://static.crates.io/crates/clap_builder/clap_builder-4.6.10.crate",
-        "sha256": "a0ed97c96ef4efb3cc84e09fa388df4463e7cc3224ec38d7b1d9e45749333590",
-        "name_with_ext": "clap_builder-4.6.10.tar.gz"
-      },
-      "features": [
-        "color",
-        "error-context",
-        "help",
-        "std",
-        "suggestions",
-        "usage"
-      ],
-      "proc_macro": false,
-      "build_script": null,
-      "links": null,
-      "binaries": [],
-      "lib_target": null,
-      "runtime_dependencies": [
-        {
-          "name": "anstream",
-          "package_key": "anstream-1.0.1",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": true,
-          "optional": true,
-          "target": null,
-          "tree": "target"
-        },
-        {
-          "name": "anstyle",
-          "package_key": "anstyle-1.0.15",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": true,
-          "optional": false,
-          "target": null,
-          "tree": "target"
-        },
-        {
-          "name": "clap_lex",
-          "package_key": "clap_lex-1.1.2",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": true,
-          "optional": false,
-          "target": null,
-          "tree": "target"
-        },
-        {
-          "name": "strsim",
-          "package_key": "strsim-0.11.1",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": true,
-          "optional": true,
-          "target": null,
-          "tree": "target"
-        }
-      ],
-      "build_dependencies": [],
-      "crate_renames": {},
-      "build_rust_crate_args": {
-        "crateName": "clap_builder",
-        "version": "4.6.10",
-        "edition": "2024",
-        "features": [
-          "color",
-          "error-context",
-          "help",
-          "std",
-          "suggestions",
-          "usage"
-        ],
-        "release": true,
-        "preBuild": "export CARGO_CRATE_NAME=clap_builder;"
-      }
-    },
-    "clap_derive-4.6.9": {
-      "name": "clap_derive",
-      "version": "4.6.9",
-      "edition": "2024",
-      "source": {
-        "kind": "registry",
-        "url": "https://static.crates.io/crates/clap_derive/clap_derive-4.6.9.crate",
-        "sha256": "b4c174f11f949b9ca8c60580925e282b9cbd5454750e506f08648b2038080cd7",
-        "name_with_ext": "clap_derive-4.6.9.tar.gz"
-      },
-      "features": [
-        "default"
-      ],
-      "proc_macro": true,
-      "build_script": null,
-      "links": null,
-      "binaries": [],
-      "lib_target": null,
-      "runtime_dependencies": [
-        {
-          "name": "heck",
-          "package_key": "heck-0.5.0",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": true,
-          "optional": false,
-          "target": null,
-          "tree": "target"
-        },
-        {
-          "name": "proc_macro2",
-          "package_key": "proc-macro2-1.0.107",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": true,
-          "optional": false,
-          "target": null,
-          "tree": "target"
-        },
-        {
-          "name": "quote",
-          "package_key": "quote-1.0.47",
-          "kind": "normal",
-          "features": [],
-          "uses_default_features": true,
-          "optional": false,
-          "target": null,
-          "tree": "target"
-        },
-        {
-          "name": "syn",
-          "package_key": "syn-3.0.10",
-          "kind": "normal",
-          "features": [
-            "full"
-          ],
-          "uses_default_features": true,
-          "optional": false,
-          "target": null,
-          "tree": "target"
-        }
-      ],
-      "build_dependencies": [],
-      "crate_renames": {
-        "proc-macro2": [
-          {
-            "version": "1.0.107",
-            "rename": "proc_macro2"
-          }
-        ]
-      },
-      "build_rust_crate_args": {
-        "crateName": "clap_derive",
-        "version": "4.6.9",
-        "edition": "2024",
-        "features": [
-          "default"
-        ],
-        "crateRenames": {
-          "proc-macro2": [
-            {
-              "version": "1.0.107",
-              "rename": "proc_macro2"
-            }
-          ]
-        },
-        "release": true,
-        "procMacro": true,
-        "preBuild": "export CARGO_CRATE_NAME=clap_derive;"
-      }
-    },
-    "clap_lex-1.1.2": {
-      "name": "clap_lex",
-      "version": "1.1.2",
-      "edition": "2024",
-      "source": {
-        "kind": "registry",
-        "url": "https://static.crates.io/crates/clap_lex/clap_lex-1.1.2.crate",
-        "sha256": "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79",
-        "name_with_ext": "clap_lex-1.1.2.tar.gz"
-      },
-      "features": [],
-      "proc_macro": false,
-      "build_script": null,
-      "links": null,
-      "binaries": [],
-      "lib_target": null,
-      "runtime_dependencies": [],
-      "build_dependencies": [],
-      "crate_renames": {},
-      "build_rust_crate_args": {
-        "crateName": "clap_lex",
-        "version": "1.1.2",
-        "edition": "2024",
-        "release": true,
-        "preBuild": "export CARGO_CRATE_NAME=clap_lex;"
-      }
-    },
     "cobs-0.3.0": {
       "name": "cobs",
       "version": "0.3.0",
@@ -5930,33 +5444,6 @@
         "edition": "2021",
         "release": true,
         "preBuild": "export CARGO_CRATE_NAME=cobs;"
-      }
-    },
-    "colorchoice-1.0.6": {
-      "name": "colorchoice",
-      "version": "1.0.6",
-      "edition": "2021",
-      "source": {
-        "kind": "registry",
-        "url": "https://static.crates.io/crates/colorchoice/colorchoice-1.0.6.crate",
-        "sha256": "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e",
-        "name_with_ext": "colorchoice-1.0.6.tar.gz"
-      },
-      "features": [],
-      "proc_macro": false,
-      "build_script": null,
-      "links": null,
-      "binaries": [],
-      "lib_target": null,
-      "runtime_dependencies": [],
-      "build_dependencies": [],
-      "crate_renames": {},
-      "build_rust_crate_args": {
-        "crateName": "colorchoice",
-        "version": "1.0.6",
-        "edition": "2021",
-        "release": true,
-        "preBuild": "export CARGO_CRATE_NAME=colorchoice;"
       }
     },
     "const-crc32-nostd-1.3.1": {
@@ -10094,33 +9581,6 @@
         "preBuild": "export CARGO_CRATE_NAME=heapless;"
       }
     },
-    "heck-0.5.0": {
-      "name": "heck",
-      "version": "0.5.0",
-      "edition": "2021",
-      "source": {
-        "kind": "registry",
-        "url": "https://static.crates.io/crates/heck/heck-0.5.0.crate",
-        "sha256": "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea",
-        "name_with_ext": "heck-0.5.0.tar.gz"
-      },
-      "features": [],
-      "proc_macro": false,
-      "build_script": null,
-      "links": null,
-      "binaries": [],
-      "lib_target": null,
-      "runtime_dependencies": [],
-      "build_dependencies": [],
-      "crate_renames": {},
-      "build_rust_crate_args": {
-        "crateName": "heck",
-        "version": "0.5.0",
-        "edition": "2021",
-        "release": true,
-        "preBuild": "export CARGO_CRATE_NAME=heck;"
-      }
-    },
     "hex-0.4.3": {
       "name": "hex",
       "version": "0.4.3",
@@ -10706,38 +10166,6 @@
         "edition": "2024",
         "release": true,
         "preBuild": "export CARGO_CRATE_NAME=irodori;"
-      }
-    },
-    "is_terminal_polyfill-1.70.2": {
-      "name": "is_terminal_polyfill",
-      "version": "1.70.2",
-      "edition": "2021",
-      "source": {
-        "kind": "registry",
-        "url": "https://static.crates.io/crates/is_terminal_polyfill/is_terminal_polyfill-1.70.2.crate",
-        "sha256": "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695",
-        "name_with_ext": "is_terminal_polyfill-1.70.2.tar.gz"
-      },
-      "features": [
-        "default"
-      ],
-      "proc_macro": false,
-      "build_script": null,
-      "links": null,
-      "binaries": [],
-      "lib_target": null,
-      "runtime_dependencies": [],
-      "build_dependencies": [],
-      "crate_renames": {},
-      "build_rust_crate_args": {
-        "crateName": "is_terminal_polyfill",
-        "version": "1.70.2",
-        "edition": "2021",
-        "features": [
-          "default"
-        ],
-        "release": true,
-        "preBuild": "export CARGO_CRATE_NAME=is_terminal_polyfill;"
       }
     },
     "itertools-0.14.0": {
@@ -14381,33 +13809,6 @@
         "preBuild": "export CARGO_CRATE_NAME=stacker;"
       }
     },
-    "strsim-0.11.1": {
-      "name": "strsim",
-      "version": "0.11.1",
-      "edition": "2015",
-      "source": {
-        "kind": "registry",
-        "url": "https://static.crates.io/crates/strsim/strsim-0.11.1.crate",
-        "sha256": "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f",
-        "name_with_ext": "strsim-0.11.1.tar.gz"
-      },
-      "features": [],
-      "proc_macro": false,
-      "build_script": null,
-      "links": null,
-      "binaries": [],
-      "lib_target": null,
-      "runtime_dependencies": [],
-      "build_dependencies": [],
-      "crate_renames": {},
-      "build_rust_crate_args": {
-        "crateName": "strsim",
-        "version": "0.11.1",
-        "edition": "2015",
-        "release": true,
-        "preBuild": "export CARGO_CRATE_NAME=strsim;"
-      }
-    },
     "subtle-2.6.1": {
       "name": "subtle",
       "version": "2.6.1",
@@ -14642,7 +14043,6 @@
         "clone-impls",
         "default",
         "derive",
-        "full",
         "parsing",
         "printing",
         "proc-macro"
@@ -14707,7 +14107,6 @@
           "clone-impls",
           "default",
           "derive",
-          "full",
           "parsing",
           "printing",
           "proc-macro"
@@ -15861,38 +15260,6 @@
         "preBuild": "export CARGO_CRATE_NAME=untrusted;"
       }
     },
-    "utf8parse-0.2.2": {
-      "name": "utf8parse",
-      "version": "0.2.2",
-      "edition": "2018",
-      "source": {
-        "kind": "registry",
-        "url": "https://static.crates.io/crates/utf8parse/utf8parse-0.2.2.crate",
-        "sha256": "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821",
-        "name_with_ext": "utf8parse-0.2.2.tar.gz"
-      },
-      "features": [
-        "default"
-      ],
-      "proc_macro": false,
-      "build_script": null,
-      "links": null,
-      "binaries": [],
-      "lib_target": null,
-      "runtime_dependencies": [],
-      "build_dependencies": [],
-      "crate_renames": {},
-      "build_rust_crate_args": {
-        "crateName": "utf8parse",
-        "version": "0.2.2",
-        "edition": "2018",
-        "features": [
-          "default"
-        ],
-        "release": true,
-        "preBuild": "export CARGO_CRATE_NAME=utf8parse;"
-      }
-    },
     "version_check-0.9.5": {
       "name": "version_check",
       "version": "0.9.5",
@@ -16734,108 +16101,6 @@
           "alloc"
         ]
       },
-      "anstream-1.0.1": {
-        "runtime_dependencies": [
-          {
-            "name": "anstyle",
-            "package_key": "anstyle-1.0.15",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "anstyle_parse",
-            "package_key": "anstyle-parse-1.0.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "anstyle_query",
-            "package_key": "anstyle-query-1.1.6",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "colorchoice",
-            "package_key": "colorchoice-1.0.6",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "is_terminal_polyfill",
-            "package_key": "is_terminal_polyfill-1.70.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "utf8parse",
-            "package_key": "utf8parse-0.2.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "auto",
-          "default",
-          "wincon"
-        ]
-      },
-      "anstyle-1.0.15": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "default",
-          "std"
-        ]
-      },
-      "anstyle-parse-1.0.1": {
-        "runtime_dependencies": [
-          {
-            "name": "utf8parse",
-            "package_key": "utf8parse-0.2.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "default",
-          "utf8"
-        ]
-      },
-      "anstyle-query-1.1.6": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "anyhow-1.0.105": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -17228,18 +16493,6 @@
             "tree": "target"
           },
           {
-            "name": "clap",
-            "package_key": "clap-4.6.10",
-            "kind": "normal",
-            "features": [
-              "derive"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
             "name": "katsuji",
             "package_key": "katsuji-0.1.1",
             "kind": "normal",
@@ -17337,7 +16590,28 @@
             "tree": "target"
           }
         ],
-        "build_dependencies": [],
+        "build_dependencies": [
+          {
+            "name": "blue_lang_syntax",
+            "package_key": "blue-lang-syntax-0.0.192",
+            "kind": "build",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "host"
+          },
+          {
+            "name": "serde_json",
+            "package_key": "serde_json-1.0.157",
+            "kind": "build",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "host"
+          }
+        ],
         "features": [
           "threshold"
         ]
@@ -18843,149 +18117,6 @@
           "zeroize"
         ]
       },
-      "clap-4.6.10": {
-        "runtime_dependencies": [
-          {
-            "name": "clap_builder",
-            "package_key": "clap_builder-4.6.10",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": false,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "clap_derive",
-            "package_key": "clap_derive-4.6.9",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "host"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "color",
-          "default",
-          "derive",
-          "error-context",
-          "help",
-          "std",
-          "suggestions",
-          "usage"
-        ]
-      },
-      "clap_builder-4.6.10": {
-        "runtime_dependencies": [
-          {
-            "name": "anstream",
-            "package_key": "anstream-1.0.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "anstyle",
-            "package_key": "anstyle-1.0.15",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "clap_lex",
-            "package_key": "clap_lex-1.1.2",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "strsim",
-            "package_key": "strsim-0.11.1",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": true,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "color",
-          "error-context",
-          "help",
-          "std",
-          "suggestions",
-          "usage"
-        ]
-      },
-      "clap_derive-4.6.9": {
-        "runtime_dependencies": [
-          {
-            "name": "heck",
-            "package_key": "heck-0.5.0",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "proc_macro2",
-            "package_key": "proc-macro2-1.0.107",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "quote",
-            "package_key": "quote-1.0.47",
-            "kind": "normal",
-            "features": [],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          },
-          {
-            "name": "syn",
-            "package_key": "syn-3.0.10",
-            "kind": "normal",
-            "features": [
-              "full"
-            ],
-            "uses_default_features": true,
-            "optional": false,
-            "target": null,
-            "tree": "target"
-          }
-        ],
-        "build_dependencies": [],
-        "features": [
-          "default"
-        ]
-      },
-      "clap_lex-1.1.2": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "cobs-0.3.0": {
         "runtime_dependencies": [
           {
@@ -18999,11 +18130,6 @@
             "tree": "target"
           }
         ],
-        "build_dependencies": [],
-        "features": []
-      },
-      "colorchoice-1.0.6": {
-        "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
       },
@@ -20587,11 +19713,6 @@
         "build_dependencies": [],
         "features": []
       },
-      "heck-0.5.0": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "hex-0.4.3": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -20837,13 +19958,6 @@
         ],
         "build_dependencies": [],
         "features": []
-      },
-      "is_terminal_polyfill-1.70.2": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "default"
-        ]
       },
       "itertools-0.14.0": {
         "runtime_dependencies": [
@@ -21876,11 +20990,6 @@
         ],
         "features": []
       },
-      "strsim-0.11.1": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": []
-      },
       "subtle-2.6.1": {
         "runtime_dependencies": [],
         "build_dependencies": [],
@@ -22006,7 +21115,6 @@
           "clone-impls",
           "default",
           "derive",
-          "full",
           "parsing",
           "printing",
           "proc-macro"
@@ -22536,13 +21644,6 @@
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
-      },
-      "utf8parse-0.2.2": {
-        "runtime_dependencies": [],
-        "build_dependencies": [],
-        "features": [
-          "default"
-        ]
       },
       "version_check-0.9.5": {
         "runtime_dependencies": [],
@@ -29564,14 +28665,14 @@
       }
     }
   },
-  "cargo_lock_sha256": "da391fac70f7ec3750325d09dcb3abd2effac4cf2e77b40d4532deefd7b672ab",
+  "cargo_lock_sha256": "40b5f9b8e4fae9f9a9893dd201d67acf0799fd873994fefa6f52e93dfc3325f2",
   "manifest_sha256": {
-    "Cargo.toml": "a36e5e3ba47c087025e57b96fceafa06cbbd37c2ce25745f52068e7a73b55df8",
+    "Cargo.toml": "d174dcd1e421e1bb96839778aa36484fe1f889f7e1a0099d9af5397b8b22f988",
     "crates/blue-lang-appliance/Cargo.toml": "72da422691d14356450606a218eed12ed6a26ed3a23c64116dc3ef8546937526",
     "crates/blue-lang-art/Cargo.toml": "f6721f78c76a94d4915a455675cd05889176a43212494c53aa8a01dfc9dfe5ee",
     "crates/blue-lang-bidama/Cargo.toml": "7b29108c8c3d40b5cbaf9f427c4f0a0ace1e5b49e02bd7448dcb53d3ee91337f",
     "crates/blue-lang-check/Cargo.toml": "8e11f4b76e3ecef246fcac2ce0521a0960cb03b5d8e5ca996c151862d3eb6c87",
-    "crates/blue-lang-cli/Cargo.toml": "a27b5f01b93a8fa290228a147ac7622a8f70088d3877ead748cdc79e28f48146",
+    "crates/blue-lang-cli/Cargo.toml": "8f8dc4fa7bd371b5a360b18e7783adbea16432e79f1ff80aa0ad12c0ab47f635",
     "crates/blue-lang-codegen/Cargo.toml": "a537356dd18cf3b55b0fa77f78c87e6edfde3ad83c73a9df81cfe519f7ff3334",
     "crates/blue-lang-component/Cargo.toml": "70bb98db843f6b7db73b1541f1e5f3fcdf7b880f3b3cf21bf25384a5ba8e1b52",
     "crates/blue-lang-danpen-diff/Cargo.toml": "b7e792141144a87f38bf6e6f78365ddd1c3feabbae5097bc43e560fc2223dfbf",
@@ -29586,7 +28687,7 @@
     "crates/blue-lang-mondou/Cargo.toml": "062c1b9d28347c5f36a7e3c93b71f3e25b329773d224803ab52c7ba0f212bf5a",
     "crates/blue-lang-pkg/Cargo.toml": "3d83c634137f1f46025f22327a4026b36b82adc4dcb81d439cd2050c0fab8226",
     "crates/blue-lang-proc/Cargo.toml": "84d0fc0f2223461e180e38eb73bfd8a1e3e474b12d0eb8d9814198520ae9c48b",
-    "crates/blue-lang-runtime/Cargo.toml": "3564ea36e699a5219676875d2a0df3edd81198ce789c8cd58db61845194948c5",
+    "crates/blue-lang-runtime/Cargo.toml": "e8f69b26ac76508cb0ddd0e48f3cbba7256d1fbe466a00e8a453f4fdc896ef27",
     "crates/blue-lang-saturate/Cargo.toml": "881f2bda6b530c1859af275845cc59d954a81b840a0c7f4240141a5456d00e07",
     "crates/blue-lang-senses/Cargo.toml": "b8a88a1d21769a74b0210bd6ad3aa3e91cbdb59f7f7f531c569bb20a040eb7f0",
     "crates/blue-lang-syntax/Cargo.toml": "9d405348af1d3f57fffd0a73ddf0776a933ce98bfbcaa60c53a1db55db4e75cd",

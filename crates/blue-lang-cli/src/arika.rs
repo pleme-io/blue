@@ -10,228 +10,107 @@ use serde_json::{json, Value as Json};
 
 pub const REPO: &str = "blue";
 
-#[derive(clap::Subcommand)]
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum ArikaCmd {
-    #[command(
-        about = "The words a draft already is: each definition of FILE (or the one at FILE:LINE) matched to a blue word by def hash (T0), written shape (T1) and shape through a wrapper (T2), with the word's id and import line"
-    )]
     Like {
-        #[arg(required_unless_present = "hook", value_name = "FILE[:LINE]")]
         target: Option<String>,
-        #[arg(long, help = "Print the facts as one JSON object")]
         json: bool,
-        #[arg(
-            long,
-            conflicts_with = "json",
-            help = "Read Claude Code's PreToolUse JSON from stdin, lower the draft a Write, Edit or MultiEdit would leave in a .b file, print one advice line per word it already is, and always exit 0"
-        )]
         hook: bool,
-        #[arg(
-            long,
-            value_name = "SNAPSHOT.json",
-            requires = "facts",
-            help = "Read each home word from the facts under this header (blue arika emit) instead of checking its package; facts whose root is not the header's are refused as blind"
-        )]
         snapshot: Option<PathBuf>,
-        #[arg(
-            long,
-            value_name = "FACTS.jsonl",
-            requires = "snapshot",
-            help = "The facts the header roots (nix build .#arika-facts)"
-        )]
         facts: Option<PathBuf>,
     },
-    #[command(
-        about = "Find a blue word by NAME: its canonical spelling, an old spelling's new home, and catalogue glosses that mention NAME (T5)"
-    )]
     Word {
         name: String,
-        #[arg(long, help = "Print the facts as one JSON object")]
         json: bool,
-        #[arg(
-            long,
-            value_name = "SNAPSHOT.json",
-            requires = "facts",
-            help = "Search every word, old spelling and doc gloss of the facts under this header (blue arika emit) instead of WORD_SHAPES, the packages' sources and CATALOG.md; facts whose root is not the header's are refused as blind"
-        )]
         snapshot: Option<PathBuf>,
-        #[arg(
-            long,
-            value_name = "FACTS.jsonl",
-            requires = "snapshot",
-            help = "The facts the header roots (nix build .#arika-facts)"
-        )]
         facts: Option<PathBuf>,
     },
-    #[command(
-        about = "Write the header SNAPSHOT.json for the bidamas under ROOT (each package's RFC 9162 unit_root and row count, and the snapshot_root over them) and, with --facts, the facts: every definition the engine sees as one JSON line (readable id, def_hash, shape hashes, gloss, file, line, legacy names). The same tree gives the same bytes"
-    )]
     Emit {
-        #[arg(default_value = "bidamas", num_args = 1..)]
         roots: Vec<PathBuf>,
-        #[arg(
-            long,
-            help = "Where to write the snapshot (default ROOT/SNAPSHOT.json)"
-        )]
         out: Option<PathBuf>,
-        #[arg(
-            long,
-            value_name = "FACTS.jsonl",
-            help = "Also write the facts, one row per line"
-        )]
         facts: Option<PathBuf>,
     },
-    #[command(
-        about = "Blue words whose name, package or doc gloss match TEXT, ranked by BM25 (the junni words), from the facts"
-    )]
     Find {
         text: String,
-        #[arg(long, default_value_t = 12)]
         limit: usize,
-        #[arg(long, help = "Print the answer as one JSON object")]
         json: bool,
-        #[command(flatten)]
+        #[serde(flatten)]
         from: FactsFrom,
     },
-    #[command(about = "Every fact of one word, by pkg::name or readable id")]
     Get {
         word: String,
-        #[arg(long, help = "Print the answer as one JSON object")]
         json: bool,
-        #[command(flatten)]
+        #[serde(flatten)]
         from: FactsFrom,
     },
-    #[command(about = "The definitions that call a word, by pkg::name or readable id")]
     Uses {
         word: String,
-        #[arg(long, help = "Print the answer as one JSON object")]
         json: bool,
-        #[command(flatten)]
+        #[serde(flatten)]
         from: FactsFrom,
     },
-    #[command(
-        about = "Why a word exists and is shaped as it is: the reasons recorded for it (its @doc, the commits and docs/ROADMAP.md and docs/HORIZON.md lines that name it), what pins it (the tests that name it, its callers, the commit that first wrote it), each cited; `no recorded reason` when every source was read and none says why, blind when one could not be read"
-    )]
     Why {
         word: String,
-        #[arg(long, help = "Print the answer as one JSON object")]
         json: bool,
-        #[command(flatten)]
+        #[serde(flatten)]
         from: FactsFrom,
     },
-    #[command(
-        about = "One bounded answer to write against a word: its id, kind, import line, doc, reach, the laws that hold it, its callers, its tests and what it calls, each list capped with its total, the whole at most 8192 bytes of JSON"
-    )]
     Context {
         word: String,
-        #[arg(long, help = "Print the answer as one JSON object")]
         json: bool,
-        #[command(flatten)]
+        #[serde(flatten)]
         from: FactsFrom,
     },
-    #[command(
-        about = "Functions of MIN nodes or more that share one computed shape across words (T2 over the whole tree)"
-    )]
     Groups {
-        #[arg(long, default_value_t = 12)]
         min: usize,
-        #[arg(long, help = "Print the answer as one JSON object")]
         json: bool,
-        #[command(flatten)]
+        #[serde(flatten)]
         from: FactsFrom,
     },
-    #[command(
-        about = "How PACKAGE's words moved since an older facts file: added, removed, and code or doc moved"
-    )]
     Changed {
         package: String,
-        #[arg(long, value_name = "FACTS.jsonl", help = "The older facts")]
         since: PathBuf,
-        #[arg(long, help = "Print the answer as one JSON object")]
         json: bool,
-        #[command(flatten)]
+        #[serde(flatten)]
         from: FactsFrom,
     },
-    #[command(
-        about = "Answer a named question over blue's knowledge graph (definitions, tests, docs and rules as khipu quads, asked through DuckDB): untested-CAPABILITY is every definition that reaches the capability and that no test or doc example names"
-    )]
     Ask {
         question: String,
-        #[arg(long, help = "Print the answer as one JSON object")]
         json: bool,
-        #[arg(
-            long,
-            value_name = "FILE",
-            help = "Where to write the quad store (default: a file in the temp dir, removed after)"
-        )]
         store: Option<PathBuf>,
-        #[command(flatten)]
+        #[serde(flatten)]
         from: FactsFrom,
     },
-    #[command(
-        about = "Ask every golden question of FILE (one `intent<TAB>word` per line, # comments) through find and name each whose word is no longer the top hit (G5)"
-    )]
     Golden {
         file: PathBuf,
-        #[arg(long, help = "Print the answer as one JSON object")]
         json: bool,
-        #[command(flatten)]
+        #[serde(flatten)]
         from: FactsFrom,
     },
-    #[command(about = "Write blue's definitions, tests, docs and rules as N-Quads to OUT")]
     Quads {
         out: PathBuf,
-        #[command(flatten)]
+        #[serde(flatten)]
         from: FactsFrom,
     },
-    #[command(about = "Print the MCP tool list, rendered from the blue schema TOOLS in arika.b")]
     Tools,
-    #[command(
-        about = "Answer one MCP JSON-RPC request (REQUEST is the JSON text) from the facts, as the service would; a notification prints nothing"
-    )]
     Mcp {
         request: String,
-        #[command(flatten)]
+        #[serde(flatten)]
         from: FactsFrom,
     },
-    #[command(
-        about = "Serve the blue_word_* tools as an MCP server over Streamable HTTP (POST JSON-RPC to any path; /healthz answers ok)"
-    )]
     Serve {
-        #[arg(default_value = "127.0.0.1:8433")]
         addr: String,
-        #[arg(
-            long,
-            value_name = "FILE",
-            help = "Where blue_word_ask writes its quad store"
-        )]
         store: Option<PathBuf>,
-        #[command(flatten)]
+        #[serde(flatten)]
         from: FactsFrom,
     },
 }
 
-#[derive(clap::Args)]
+#[derive(Debug, serde::Deserialize)]
 pub struct FactsFrom {
-    #[arg(
-        long,
-        value_name = "SNAPSHOT.json",
-        requires = "facts",
-        help = "Answer from the facts under this header; facts whose root is not the header's are refused as blind. Without it the facts of ROOT are built in process"
-    )]
     snapshot: Option<PathBuf>,
-    #[arg(
-        long,
-        value_name = "FACTS.jsonl",
-        requires = "snapshot",
-        help = "The facts the header roots (nix build .#arika-facts)"
-    )]
     facts: Option<PathBuf>,
-    #[arg(
-        long,
-        default_value = "bidamas",
-        help = "The bidamas to build the facts of when no header is given; `why` reads the git history holding it and the docs/ROADMAP.md and docs/HORIZON.md beside it"
-    )]
     root: PathBuf,
 }
 

@@ -21,7 +21,8 @@ use blue_lang_pkg::deploy::render::{render_text, workloads, RenderError};
 use blue_lang_pkg::lock::{Lock, ManifestRecord, LOCK_FILE};
 
 /// `blue image …`.
-#[derive(clap::Subcommand)]
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum ImageCmd {
     /// Build an `image(...)` through nix and report the tarball, its size and
     /// its layers. With no NAME, every image the Bluefile declares.
@@ -33,42 +34,35 @@ pub enum ImageCmd {
     Build {
         name: Option<String>,
         /// The project directory: its Bluefile.lock and its flake.
-        #[arg(long, default_value = ".")]
         dir: PathBuf,
         /// The Linux system to build for.
-        #[arg(long)]
         system: Option<String>,
-        #[arg(last = true)]
         nix_args: Vec<String>,
     },
 }
 
 /// `blue workload …`.
-#[derive(clap::Subcommand)]
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum WorkloadCmd {
     /// Print a workload's rendered objects, or with `--write` rewrite every
     /// workload's committed `output` file. Reads Bluefile.lock, as nix does.
     Render {
         name: Option<String>,
-        #[arg(long, default_value = LOCK_FILE)]
         lock: PathBuf,
-        #[arg(long)]
         write: bool,
     },
 }
 
 /// `blue diff`.
-#[derive(clap::Args)]
+#[derive(Debug, serde::Deserialize)]
 pub struct DiffArgs {
     /// One workload; every workload when omitted.
     name: Option<String>,
     /// The kubeconfig context to read. Required: there is no default.
-    #[arg(long)]
     context: Option<String>,
-    #[arg(long, default_value = LOCK_FILE)]
     lock: PathBuf,
     /// The kubectl to run.
-    #[arg(long, default_value = "kubectl")]
     kubectl: PathBuf,
 }
 

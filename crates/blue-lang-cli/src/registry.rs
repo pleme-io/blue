@@ -9,23 +9,15 @@ pub const NETRC_VAR: &str = "BLUE_FLAKEHUB_NETRC";
 pub const DETERMINATE_NETRC: &str = "/nix/var/determinate/netrc";
 pub const SUI_ORIGIN_VAR: &str = "SUI_CACHE_URL";
 
-#[derive(clap::Subcommand)]
+#[derive(Debug, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
 pub enum RegistryCmd {
-    #[command(
-        about = "Print one backend's workflow, or with --write rewrite every standing backend's committed output"
-    )]
     Render {
         backend: Option<String>,
-        #[arg(long, default_value = LOCK_FILE)]
         lock: PathBuf,
-        #[arg(long)]
         write: bool,
     },
-    #[command(
-        about = "The sui state of every pin: warm on the origin SUI_CACHE_URL names, cold, or absent; never fails"
-    )]
     Status {
-        #[arg(long, default_value = LOCK_FILE)]
         lock: PathBuf,
     },
 }

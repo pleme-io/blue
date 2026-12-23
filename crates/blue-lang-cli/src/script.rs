@@ -33,7 +33,7 @@ use std::path::Path;
 
 /// The argument vector clap should parse: `argv` itself, or, when its first
 /// argument is a script, the `run --quiet` form of it.
-pub fn route(argv: Vec<OsString>, cli: &clap::Command) -> Vec<OsString> {
+pub fn route(argv: Vec<OsString>, cli: &crate::surface::Command) -> Vec<OsString> {
     let words: Vec<&str> = argv.iter().skip(1).map_while(|a| a.to_str()).collect();
     let mut at = 0;
     while let Some((_, taken)) = blue_lang_syntax::shebang::allow_word(&words[at..]) {
@@ -52,7 +52,7 @@ pub fn route(argv: Vec<OsString>, cli: &clap::Command) -> Vec<OsString> {
     let Some(name) = first.to_str() else {
         return argv;
     };
-    let subcommand = name == "help" || cli.find_subcommand(name).is_some();
+    let subcommand = name == "help" || cli.find(name).is_some();
     if name.starts_with('-') || subcommand || !is_script(Path::new(name)) {
         return argv;
     }
@@ -103,11 +103,10 @@ pub fn declaration(text: &str) -> Declaration {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use clap::CommandFactory;
 
     fn routed(args: &[&str]) -> Vec<String> {
         let argv = args.iter().map(OsString::from).collect();
-        route(argv, &crate::Cli::command())
+        route(argv, crate::surface::table())
             .into_iter()
             .map(|a| a.to_string_lossy().into_owned())
             .collect()
@@ -155,7 +154,7 @@ mod tests {
 
     #[test]
     fn an_empty_argument_vector_is_left_to_clap() {
-        assert!(route(Vec::new(), &crate::Cli::command()).is_empty());
+        assert!(route(Vec::new(), crate::surface::table()).is_empty());
     }
 
     #[test]

@@ -15,19 +15,10 @@ use blue_lang_waku::Capability;
 
 /// What every session door takes: the frame it evaluates in, and the step
 /// budget of a request that names none.
-#[derive(clap::Args, Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, serde::Deserialize)]
 pub struct SessionArgs {
-    #[arg(
-        long = "allow",
-        value_name = "CAPABILITY",
-        help = allow_help(
-            "Let evaluation reach these host capabilities",
-            "Without it, code that reaches the host is refused as volatile."
-        )
-    )]
     allow: Vec<String>,
     /// Steps a request may take before it is stopped as exhausted.
-    #[arg(long, value_name = "STEPS")]
     budget: Option<usize>,
 }
 

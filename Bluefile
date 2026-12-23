@@ -229,6 +229,10 @@ check(
 # runs on) and, to say which built-in names a bidama redefines, the bidamas.
 generate("reference", "docs/REFERENCE.md", "gen/reference.b", ["bidamas"])
 
+# blue's command surface, every command and argument as data: the core reads the
+# JSON, gen/surface.b is its source.
+generate("surface", "crates/blue-lang-cli/surface.json", "gen/surface.b", [])
+
 generate(
   "diagnostics",
   "docs/DIAGNOSTICS.md",

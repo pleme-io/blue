@@ -255,88 +255,84 @@ pub fn reference() -> Reference {
             .collect(),
         relation_kinds: crate::obligations::registry()["kinds"].clone(),
         relations: crate::obligations::registry()["relations"].clone(),
-        commands: commands(&<crate::Cli as clap::CommandFactory>::command()),
+        commands: commands(crate::surface::table()),
     }
 }
 
 pub const SCRIPT_ABOUT: &str =
     "Run a program as a script: quiet, and every argument after the file reaches `argv`.";
 
-pub fn commands(cli: &clap::Command) -> Vec<CommandRow> {
+pub fn commands(cli: &crate::surface::Command) -> Vec<CommandRow> {
     let mut rows = vec![CommandRow {
         name: String::new(),
         usage: "FILE [ARGS]...".into(),
         about: SCRIPT_ABOUT.into(),
         flags: vec!["--allow CAPABILITY".into()],
     }];
-    for sub in cli.get_subcommands() {
+    for sub in &cli.commands {
         command_rows(sub, "", &mut rows);
     }
     rows
 }
 
-fn command_rows(cmd: &clap::Command, above: &str, rows: &mut Vec<CommandRow>) {
-    if cmd.is_hide_set() || cmd.get_name() == "help" {
+fn command_rows(cmd: &crate::surface::Command, above: &str, rows: &mut Vec<CommandRow>) {
+    use crate::surface::Takes;
+    if cmd.hide {
         return;
     }
     let name = if above.is_empty() {
-        cmd.get_name().to_string()
+        cmd.name.clone()
     } else {
-        format!("{above} {}", cmd.get_name())
+        format!("{above} {}", cmd.name)
     };
-    if cmd.has_subcommands() {
-        for sub in cmd.get_subcommands() {
+    if !cmd.commands.is_empty() {
+        for sub in &cmd.commands {
             command_rows(sub, &name, rows);
         }
         return;
     }
+    let mut positionals: Vec<&crate::surface::Arg> = cmd
+        .args
+        .iter()
+        .filter(|a| a.position.is_some() && !a.hide)
+        .collect();
+    positionals.sort_by_key(|a| a.position);
+    let value_name =
+        |a: &crate::surface::Arg| a.value_name.clone().unwrap_or_else(|| a.id.to_uppercase());
     rows.push(CommandRow {
-        usage: cmd
-            .get_positionals()
-            .filter(|a| !a.is_hide_set())
-            .map(positional)
+        usage: positionals
+            .iter()
+            .map(|a| {
+                let many = if a.takes == Takes::Many { "..." } else { "" };
+                let after = if a.last { "-- " } else { "" };
+                if a.required {
+                    format!("{after}{}{many}", value_name(a))
+                } else {
+                    format!("[{after}{}]{many}", value_name(a))
+                }
+            })
             .collect::<Vec<_>>()
             .join(" "),
         about: cmd
-            .get_about()
-            .map(|a| a.to_string().trim().to_string())
+            .about
+            .as_deref()
+            .map(|a| a.trim().to_string())
             .unwrap_or_default(),
         flags: cmd
-            .get_arguments()
-            .filter(|a| !a.is_positional() && !a.is_hide_set())
-            .filter_map(flag)
+            .args
+            .iter()
+            .filter(|a| a.position.is_none() && !a.hide)
+            .filter_map(|a| {
+                let long = a.long.as_ref()?;
+                Some(if a.takes == Takes::Flag {
+                    format!("--{long}")
+                } else {
+                    format!("--{long} {}", value_name(a))
+                })
+            })
             .collect(),
         name,
     });
-}
-
-fn value_name(arg: &clap::Arg) -> String {
-    arg.get_value_names()
-        .and_then(|v| v.first())
-        .map_or_else(|| arg.get_id().as_str().to_uppercase(), ToString::to_string)
-}
-
-fn positional(arg: &clap::Arg) -> String {
-    let many = if matches!(arg.get_action(), clap::ArgAction::Append) {
-        "..."
-    } else {
-        ""
-    };
-    let after = if arg.is_last_set() { "-- " } else { "" };
-    if arg.is_required_set() {
-        format!("{after}{}{many}", value_name(arg))
-    } else {
-        format!("[{after}{}]{many}", value_name(arg))
-    }
-}
-
-fn flag(arg: &clap::Arg) -> Option<String> {
-    let long = arg.get_long()?;
-    Some(if arg.get_action().takes_values() {
-        format!("--{long} {}", value_name(arg))
-    } else {
-        format!("--{long}")
-    })
 }
 
 /// The parameter counts a signature states: (required, optional, variadic).
@@ -485,7 +481,7 @@ mod tests {
     }
 
     fn listed() -> Vec<CommandRow> {
-        commands(&<crate::Cli as clap::CommandFactory>::command())
+        commands(crate::surface::table())
     }
 
     #[test]

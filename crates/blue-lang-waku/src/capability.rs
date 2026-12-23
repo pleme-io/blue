@@ -286,8 +286,18 @@ const FILESYSTEM_NAMES: &[&str] = &[
     "cwd",
 ];
 /// `blue_lang_runtime::sys::install_env`, 2026-08-13.
-const ENVIRONMENT_NAMES: &[&str] = &["getenv", "env_required", "argv", "argv_get", "self_exe"];
-const TERMINAL_NAMES: &[&str] = &["read_line", "is_terminal"];
+const ENVIRONMENT_NAMES: &[&str] = &[
+    "getenv",
+    "env_required",
+    "argv",
+    "argv_get",
+    "self_exe",
+    "env_push",
+    "env_pop",
+    "stdin_push",
+    "stdin_pop",
+];
+const TERMINAL_NAMES: &[&str] = &["read_line", "read_line_stdin", "is_terminal"];
 /// `blue_lang_runtime::net::install_net`, 2026-10-27.
 const NETWORK_NAMES: &[&str] = &[
     "nats_connect",

@@ -2036,33 +2036,32 @@ mod tests {
 
     #[test]
     fn an_env_layer_answers_first_and_its_pop_restores() {
-        assert_eq!(
-            run(
-                r#"(begin (env_push (list (list "BLUE_SYS_LAYER" "held"))) (getenv "BLUE_SYS_LAYER"))"#
-            ),
-            Value::Str(Arc::from("held"))
-        );
-        assert_eq!(
-            run(
-                r#"(begin (env_push (list (list "BLUE_SYS_LAYER2" "a"))) (env_push (list (list "BLUE_SYS_LAYER2" "b"))) (env_pop) (getenv "BLUE_SYS_LAYER2"))"#
-            ),
-            Value::Str(Arc::from("a"))
-        );
-        assert_eq!(
+        assert!(matches!(
+            run(r#"(begin (env_push (list (list "BLUE_SYS_LAYER" "held"))) (getenv "BLUE_SYS_LAYER"))"#),
+            Value::Str(v) if &*v == "held"
+        ));
+        assert!(matches!(
+            run(r#"(begin (env_push (list (list "BLUE_SYS_LAYER2" "a"))) (env_push (list (list "BLUE_SYS_LAYER2" "b"))) (env_pop) (getenv "BLUE_SYS_LAYER2"))"#),
+            Value::Str(v) if &*v == "a"
+        ));
+        assert!(matches!(
             run(
                 r#"(begin (env_push (list (list "BLUE_SYS_LAYER3" "x"))) (env_pop) (getenv "BLUE_SYS_LAYER3"))"#
             ),
             Value::Nil
-        );
+        ));
     }
 
     #[test]
     fn a_stdin_layer_answers_its_lines_then_nil() {
         assert_eq!(
-            run(
-                r#"(begin (stdin_push (list "one" "two")) (list (read_line_stdin) (read_line_stdin) (read_line_stdin)))"#
+            format!(
+                "{:?}",
+                run(
+                    r#"(begin (stdin_push (list "one" "two")) (list (read_line_stdin) (read_line_stdin) (read_line_stdin)))"#
+                )
             ),
-            run(r#"(list "one" "two" nil)"#)
+            format!("{:?}", run(r#"(list "one" "two" ())"#))
         );
     }
 

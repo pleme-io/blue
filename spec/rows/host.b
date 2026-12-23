@@ -430,3 +430,35 @@ row(
   covers("builtin:read_bytes", "builtin:read_u32s", "builtin:write_bytes"),
   host()
 )
+
+row(
+  "host.env_layer.innermost_answers_and_pop_restores",
+  join_lines(
+    [
+      "env_push([[\"BLUE_ROW_LAYER\", \"a\"]])",
+      "env_push([[\"BLUE_ROW_LAYER\", \"b\"]])",
+      "inner = getenv(\"BLUE_ROW_LAYER\")",
+      "env_pop",
+      "[inner, getenv(\"BLUE_ROW_LAYER\")]"
+    ]
+  ),
+  value("[\"b\", \"a\"]"),
+  covers("builtin:env_push", "builtin:env_pop"),
+  host()
+)
+
+row(
+  "host.stdin_layer.lines_then_nil",
+  join_lines(
+    [
+      "stdin_push([\"a\"])",
+      "stdin_push([\"one\", \"two\"])",
+      "lines = [read_line_stdin, read_line_stdin, read_line_stdin]",
+      "stdin_pop",
+      "[lines, read_line_stdin]"
+    ]
+  ),
+  value("[[\"one\", \"two\", nil], \"a\"]"),
+  covers("builtin:stdin_push", "builtin:stdin_pop", "builtin:read_line_stdin"),
+  host()
+)

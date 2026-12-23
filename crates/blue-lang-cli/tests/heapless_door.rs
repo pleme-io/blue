@@ -21,7 +21,10 @@ struct Ran {
 }
 
 fn run(name: &str, src: &str, door: &str) -> Ran {
-    let dir = std::env::temp_dir().join(format!("blue-heapless-door-{name}-{door}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!(
+        "blue-heapless-door-{name}-{door}-{}",
+        std::process::id()
+    ));
     std::fs::create_dir_all(&dir).expect("scratch dir");
     let program: PathBuf = dir.join(format!("{name}.b"));
     std::fs::write(&program, src).expect("write program");
@@ -61,7 +64,10 @@ fn the_heapless_door_answers_the_zone_natively_and_agrees_with_the_walker() {
         .iter()
         .filter_map(|v| v.as_str())
         .collect();
-    assert!(zone.contains(&"%root/gcd") && zone.contains(&"%root/small?"), "{zone:?}");
+    assert!(
+        zone.contains(&"%root/gcd") && zone.contains(&"%root/small?"),
+        "{zone:?}"
+    );
     assert!(!zone.contains(&"%root/main"), "{zone:?}");
 }
 
@@ -82,8 +88,17 @@ fn an_overflow_declines_and_the_walker_raises_the_same_error() {
     assert_ne!(native.code, Some(0));
     assert_eq!(native.code, walker.code);
     assert_eq!(native.stdout, walker.stdout);
-    assert!(native.stderr.contains("integer overflow in `*`"), "{}", native.stderr);
-    assert_eq!(native.receipt["declined"].as_u64().map(|d| d >= 1), Some(true), "{}", native.receipt);
+    assert!(
+        native.stderr.contains("integer overflow in `*`"),
+        "{}",
+        native.stderr
+    );
+    assert_eq!(
+        native.receipt["declined"].as_u64().map(|d| d >= 1),
+        Some(true),
+        "{}",
+        native.receipt
+    );
 }
 
 #[test]
@@ -93,5 +108,11 @@ fn a_program_that_does_not_lower_runs_on_the_walker_and_says_why() {
     assert_eq!(native.code, Some(0), "{}", native.stderr);
     assert_eq!(native.stdout, "1");
     assert_eq!(native.receipt["answered"], 0);
-    assert!(native.receipt["why"].as_str().is_some_and(|w| w.contains("zone is empty")), "{}", native.receipt);
+    assert!(
+        native.receipt["why"]
+            .as_str()
+            .is_some_and(|w| w.contains("zone is empty")),
+        "{}",
+        native.receipt
+    );
 }

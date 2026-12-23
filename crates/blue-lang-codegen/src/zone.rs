@@ -107,8 +107,12 @@ struct Analysis {
 fn successors(term: &Terminator) -> Vec<usize> {
     match term {
         Terminator::Jump { to, .. } => vec![*to as usize],
-        Terminator::Branch { then, otherwise, .. } => vec![then.0 as usize, otherwise.0 as usize],
-        Terminator::SwitchTag { arms, otherwise, .. } => arms
+        Terminator::Branch {
+            then, otherwise, ..
+        } => vec![then.0 as usize, otherwise.0 as usize],
+        Terminator::SwitchTag {
+            arms, otherwise, ..
+        } => arms
             .iter()
             .map(|(_, b)| *b as usize)
             .chain(otherwise.iter().map(|b| *b as usize))
@@ -160,11 +164,18 @@ fn join(f: &Function, into: &mut Option<Kind>, k: Option<Kind>) -> Result<(), Re
     }
 }
 
-fn scalar(shapes: &BTreeMap<ValueId, Shape>, f: &Function, v: ValueId) -> Result<Option<Kind>, Refusal> {
+fn scalar(
+    shapes: &BTreeMap<ValueId, Shape>,
+    f: &Function,
+    v: ValueId,
+) -> Result<Option<Kind>, Refusal> {
     match shapes.get(&v) {
         None => Ok(None),
         Some(Shape::Scalar(k)) => Ok(Some(*k)),
-        Some(Shape::Record(_)) => Err(refuse(f, format!("v{v} is a record where a scalar is read"))),
+        Some(Shape::Record(_)) => Err(refuse(
+            f,
+            format!("v{v} is a record where a scalar is read"),
+        )),
     }
 }
 
@@ -184,7 +195,11 @@ fn builtin_kind(f: &Function, name: &str, args: &[Option<Kind>]) -> Result<Optio
             if !all(Kind::Int) {
                 return Err(refuse(f, format!("`{name}` of {args:?}")));
             }
-            let out = if matches!(name, "<" | ">" | "<=" | ">=") { Kind::Bool } else { Kind::Int };
+            let out = if matches!(name, "<" | ">" | "<=" | ">=") {
+                Kind::Bool
+            } else {
+                Kind::Int
+            };
             Ok(known.then_some(out))
         }
         "abs" => {
@@ -202,7 +217,10 @@ fn builtin_kind(f: &Function, name: &str, args: &[Option<Kind>]) -> Result<Optio
             arity(1)?;
             Ok(known.then_some(Kind::Bool))
         }
-        other => Err(refuse(f, format!("the builtin `{other}` is outside the heapless zone"))),
+        other => Err(refuse(
+            f,
+            format!("the builtin `{other}` is outside the heapless zone"),
+        )),
     }
 }
 
@@ -216,7 +234,14 @@ fn analyze(
         return Err(refuse(f, "no blocks"));
     };
     if entry.param_values.len() != params.len() {
-        return Err(refuse(f, format!("{} parameters, called with {}", entry.param_values.len(), params.len())));
+        return Err(refuse(
+            f,
+            format!(
+                "{} parameters, called with {}",
+                entry.param_values.len(),
+                params.len()
+            ),
+        ));
     }
     let order = order(f)?;
     let mut known: BTreeMap<ValueId, bool> = BTreeMap::new();
@@ -269,7 +294,10 @@ fn analyze(
                 }
                 Inst::FieldGet { to, of, field, .. } => {
                     let Some(Shape::Record(fields)) = shapes.get(of) else {
-                        return Err(refuse(f, format!("the field {field} of v{of}, not a record made here")));
+                        return Err(refuse(
+                            f,
+                            format!("the field {field} of v{of}, not a record made here"),
+                        ));
                     };
                     let Some((_, src)) = fields.iter().find(|(n, _)| n == field) else {
                         return Err(refuse(f, format!("the record v{of} has no field {field}")));
@@ -278,8 +306,16 @@ fn analyze(
                         shapes.insert(*to, s);
                     }
                 }
-                Inst::Call { to, callee: Callee::Builtin(name), args, .. } => {
-                    let kinds = args.iter().map(|a| scalar(&shapes, f, *a)).collect::<Result<Vec<_>, _>>()?;
+                Inst::Call {
+                    to,
+                    callee: Callee::Builtin(name),
+                    args,
+                    ..
+                } => {
+                    let kinds = args
+                        .iter()
+                        .map(|a| scalar(&shapes, f, *a))
+                        .collect::<Result<Vec<_>, _>>()?;
                     if let Some(k) = builtin_kind(f, name, &kinds)? {
                         shapes.insert(*to, Shape::Scalar(k));
                     }
@@ -287,7 +323,9 @@ fn analyze(
                         ("nil?", [Some(k)]) => Some(*k == Kind::Nil),
                         ("not", [Some(Kind::Int)]) => Some(false),
                         ("not", [Some(Kind::Nil)]) => Some(true),
-                        ("not", [Some(Kind::Bool)]) => args.first().and_then(|a| known.get(a)).map(|b| !b),
+                        ("not", [Some(Kind::Bool)]) => {
+                            args.first().and_then(|a| known.get(a)).map(|b| !b)
+                        }
                         ("equal?", [Some(Kind::Nil), Some(Kind::Nil)]) => Some(true),
                         ("equal?", [Some(x), Some(y)]) if x != y => Some(false),
                         _ => None,
@@ -296,11 +334,19 @@ fn analyze(
                         known.insert(*to, b);
                     }
                 }
-                Inst::Call { to, callee: Callee::Fun(g), args, .. } => {
+                Inst::Call {
+                    to,
+                    callee: Callee::Fun(g),
+                    args,
+                    ..
+                } => {
                     if !zone.admits(g) {
                         return Err(refuse(f, format!("{g} is outside the heapless zone")));
                     }
-                    let kinds = args.iter().map(|a| scalar(&shapes, f, *a)).collect::<Result<Vec<_>, _>>()?;
+                    let kinds = args
+                        .iter()
+                        .map(|a| scalar(&shapes, f, *a))
+                        .collect::<Result<Vec<_>, _>>()?;
                     if let Some(kinds) = kinds.into_iter().collect::<Option<Vec<Kind>>>() {
                         let instance = (g.clone(), kinds);
                         if let Some(Some(k)) = rets.get(&instance) {
@@ -312,9 +358,17 @@ fn analyze(
                 other => return Err(refuse(f, format!("the instruction {other:?}"))),
             }
         }
-        let mut edge = |to: usize, args: &[ValueId], shapes: &BTreeMap<ValueId, Shape>| -> Result<(), Refusal> {
-            let kinds = args.iter().map(|a| scalar(shapes, f, *a)).collect::<Result<Vec<_>, _>>()?;
-            let slot = incoming.entry(to).or_insert_with(|| vec![None; kinds.len()]);
+        let mut edge = |to: usize,
+                        args: &[ValueId],
+                        shapes: &BTreeMap<ValueId, Shape>|
+         -> Result<(), Refusal> {
+            let kinds = args
+                .iter()
+                .map(|a| scalar(shapes, f, *a))
+                .collect::<Result<Vec<_>, _>>()?;
+            let slot = incoming
+                .entry(to)
+                .or_insert_with(|| vec![None; kinds.len()]);
             for (i, k) in kinds.into_iter().enumerate() {
                 join(f, &mut slot[i], k)?;
             }
@@ -327,9 +381,15 @@ fn analyze(
                 join(f, &mut ret, k)?;
             }
             Terminator::Jump { to, args } => edge(*to as usize, args, &shapes)?,
-            Terminator::Branch { cond, then, otherwise } => match scalar(&shapes, f, *cond)? {
+            Terminator::Branch {
+                cond,
+                then,
+                otherwise,
+            } => match scalar(&shapes, f, *cond)? {
                 None => {}
-                Some(Kind::Bool) if known.get(cond) == Some(&true) => edge(then.0 as usize, &then.1, &shapes)?,
+                Some(Kind::Bool) if known.get(cond) == Some(&true) => {
+                    edge(then.0 as usize, &then.1, &shapes)?
+                }
                 Some(Kind::Bool) if known.get(cond) == Some(&false) => {
                     edge(otherwise.0 as usize, &otherwise.1, &shapes)?;
                 }
@@ -343,7 +403,13 @@ fn analyze(
             other => return Err(refuse(f, format!("the terminator {other:?}"))),
         }
     }
-    Ok(Analysis { order, shapes, reachable, ret, callees })
+    Ok(Analysis {
+        order,
+        shapes,
+        reachable,
+        ret,
+        callees,
+    })
 }
 
 struct Plan<'m> {
@@ -383,7 +449,10 @@ fn plan<'m>(modules: &'m [Module], zone: &Zone, root: &Instance) -> Result<Plan<
             if let Some((i, _)) = rets.iter().find(|(_, k)| k.is_none()) {
                 return Err(Refusal(format!("{} never returns a value", i.0)));
             }
-            return Ok(Plan { functions, analyses });
+            return Ok(Plan {
+                functions,
+                analyses,
+            });
         }
     }
     Err(Refusal(format!("{}: the kinds did not settle", root.0)))
@@ -408,7 +477,11 @@ impl HeaplessJit {
     #[must_use]
     pub fn new(modules: Vec<Module>) -> Self {
         let zone = heapless::zone(&modules);
-        Self { modules, zone, units: Mutex::new(HashMap::new()) }
+        Self {
+            modules,
+            zone,
+            units: Mutex::new(HashMap::new()),
+        }
     }
 
     #[must_use]
@@ -431,14 +504,21 @@ impl HeaplessJit {
         if !self.zone.admits(function) {
             return Answer::Refused(Refusal(format!("{function} is outside the heapless zone")));
         }
-        let instance: Instance = (function.to_string(), args.iter().map(|w| w.kind()).collect());
+        let instance: Instance = (
+            function.to_string(),
+            args.iter().map(|w| w.kind()).collect(),
+        );
         let unit = {
             let Ok(mut units) = self.units.lock() else {
                 return Answer::Refused(Refusal("the unit cache is poisoned".into()));
             };
             units
                 .entry(instance.clone())
-                .or_insert_with(|| compile(&self.modules, &self.zone, &instance).map(Arc::new).map_err(|r| r.0))
+                .or_insert_with(|| {
+                    compile(&self.modules, &self.zone, &instance)
+                        .map(Arc::new)
+                        .map_err(|r| r.0)
+                })
                 .clone()
         };
         match unit {
@@ -453,7 +533,11 @@ fn run(unit: &Unit, args: &[Word]) -> Answer {
         return Answer::Refused(Refusal("the unit is poisoned".into()));
     };
     if args.len() != unit.arity {
-        return Answer::Refused(Refusal(format!("{} arguments for arity {}", args.len(), unit.arity)));
+        return Answer::Refused(Refusal(format!(
+            "{} arguments for arity {}",
+            args.len(),
+            unit.arity
+        )));
     }
     let bits: Vec<i64> = args.iter().map(|w| w.bits()).collect();
     let (out, fault) = unsafe {
@@ -485,9 +569,14 @@ fn compile(modules: &[Module], zone: &Zone, root: &Instance) -> Result<Unit, Ref
         .map_err(|e| err(&e))?
         .finish(settings::Flags::new(flags))
         .map_err(|e| err(&e))?;
-    let mut module = JITModule::new(JITBuilder::with_isa(isa, cranelift_module::default_libcall_names()));
+    let mut module = JITModule::new(JITBuilder::with_isa(
+        isa,
+        cranelift_module::default_libcall_names(),
+    ));
     let cell = |module: &mut JITModule| -> Result<DataId, Refusal> {
-        let id = module.declare_anonymous_data(true, false).map_err(|e| err(&e))?;
+        let id = module
+            .declare_anonymous_data(true, false)
+            .map_err(|e| err(&e))?;
         let mut desc = DataDescription::new();
         desc.define_zeroinit(8);
         module.define_data(id, &desc).map_err(|e| err(&e))?;
@@ -498,7 +587,8 @@ fn compile(modules: &[Module], zone: &Zone, root: &Instance) -> Result<Unit, Ref
     let mut ids: BTreeMap<&Instance, FuncId> = BTreeMap::new();
     for (n, instance) in plan.analyses.keys().enumerate() {
         let mut sig = module.make_signature();
-        sig.params.extend(instance.1.iter().map(|_| AbiParam::new(types::I64)));
+        sig.params
+            .extend(instance.1.iter().map(|_| AbiParam::new(types::I64)));
         sig.returns.push(AbiParam::new(types::I64));
         let id = module
             .declare_function(&format!("i{n}"), Linkage::Local, &sig)
@@ -509,24 +599,35 @@ fn compile(modules: &[Module], zone: &Zone, root: &Instance) -> Result<Unit, Ref
     let mut fctx = FunctionBuilderContext::new();
     for (instance, analysis) in &plan.analyses {
         let f = plan.functions[instance.0.as_str()];
-        ctx.func.signature = module.declarations().get_function_decl(ids[instance]).signature.clone();
+        ctx.func.signature = module
+            .declarations()
+            .get_function_decl(ids[instance])
+            .signature
+            .clone();
         {
             let fault_gv = module.declare_data_in_func(fault_id, &mut ctx.func);
             let depth_gv = module.declare_data_in_func(depth_id, &mut ctx.func);
             let mut refs = BTreeMap::new();
             for c in &analysis.callees {
-                refs.insert(c.clone(), module.declare_func_in_func(ids[c], &mut ctx.func));
+                refs.insert(
+                    c.clone(),
+                    module.declare_func_in_func(ids[c], &mut ctx.func),
+                );
             }
             let fb = FunctionBuilder::new(&mut ctx.func, &mut fctx);
             emit(fb, f, analysis, &refs, fault_gv, depth_gv)?;
         }
-        module.define_function(ids[instance], &mut ctx).map_err(|e| err(&e))?;
+        module
+            .define_function(ids[instance], &mut ctx)
+            .map_err(|e| err(&e))?;
         module.clear_context(&mut ctx);
     }
     let mut sig = module.make_signature();
     sig.params.push(AbiParam::new(types::I64));
     sig.returns.push(AbiParam::new(types::I64));
-    let entry = module.declare_function("entry", Linkage::Export, &sig).map_err(|e| err(&e))?;
+    let entry = module
+        .declare_function("entry", Linkage::Export, &sig)
+        .map_err(|e| err(&e))?;
     ctx.func.signature = sig;
     {
         let callee = module.declare_func_in_func(ids[root], &mut ctx.func);
@@ -537,14 +638,19 @@ fn compile(modules: &[Module], zone: &Zone, root: &Instance) -> Result<Unit, Ref
         fb.seal_block(b);
         let ptr = fb.block_params(b)[0];
         let args: Vec<_> = (0..root.1.len())
-            .map(|i| fb.ins().load(types::I64, MemFlags::trusted(), ptr, (8 * i) as i32))
+            .map(|i| {
+                fb.ins()
+                    .load(types::I64, MemFlags::trusted(), ptr, (8 * i) as i32)
+            })
             .collect();
         let call = fb.ins().call(callee, &args);
         let out = fb.inst_results(call)[0];
         fb.ins().return_(&[out]);
         fb.finalize();
     }
-    module.define_function(entry, &mut ctx).map_err(|e| err(&e))?;
+    module
+        .define_function(entry, &mut ctx)
+        .map_err(|e| err(&e))?;
     module.clear_context(&mut ctx);
     module.finalize_definitions().map_err(|e| err(&e))?;
     let unit = Unit {
@@ -552,7 +658,9 @@ fn compile(modules: &[Module], zone: &Zone, root: &Instance) -> Result<Unit, Ref
         fault: module.get_finalized_data(fault_id).0 as usize,
         depth: module.get_finalized_data(depth_id).0 as usize,
         arity: root.1.len(),
-        ret: plan.analyses[root].ret.ok_or_else(|| Refusal(format!("{} never returns", root.0)))?,
+        ret: plan.analyses[root]
+            .ret
+            .ok_or_else(|| Refusal(format!("{} never returns", root.0)))?,
         lock: Mutex::new(()),
     };
     Box::leak(Box::new(module));
@@ -583,16 +691,21 @@ fn emit(
         depth: fb.ins().global_value(types::I64, depth_gv),
     };
     let entry_params = fb.block_params(prologue).to_vec();
-    let d = fb.ins().load(types::I64, MemFlags::trusted(), cells.depth, 0);
+    let d = fb
+        .ins()
+        .load(types::I64, MemFlags::trusted(), cells.depth, 0);
     let d1 = fb.ins().iadd_imm(d, 1);
     fb.ins().store(MemFlags::trusted(), d1, cells.depth, 0);
     let deep = fb.ins().icmp_imm(IntCC::SignedGreaterThan, d1, DEPTH);
     let code = fb.ins().iconst(types::I64, Fault::Depth.code());
     let pass: Vec<BlockArg> = entry_params.iter().map(|v| BlockArg::Value(*v)).collect();
-    fb.ins().brif(deep, bail, &[BlockArg::Value(code)], blocks[0], &pass);
+    fb.ins()
+        .brif(deep, bail, &[BlockArg::Value(code)], blocks[0], &pass);
 
     let mut regs: BTreeMap<ValueId, cranelift_codegen::ir::Value> = BTreeMap::new();
-    let rest: Vec<usize> = (0..f.blocks.len()).filter(|b| !a.order.contains(b)).collect();
+    let rest: Vec<usize> = (0..f.blocks.len())
+        .filter(|b| !a.order.contains(b))
+        .collect();
     for &bi in a.order.iter().chain(rest.iter()) {
         let block = &f.blocks[bi];
         fb.switch_to_block(blocks[bi]);
@@ -606,15 +719,24 @@ fn emit(
         for inst in &block.insts {
             lower(&mut fb, f, a, refs, &cells, bail, &mut regs, inst)?;
         }
-        let args_of = |regs: &BTreeMap<ValueId, cranelift_codegen::ir::Value>, vs: &[ValueId]| -> Result<Vec<BlockArg>, Refusal> {
+        let args_of = |regs: &BTreeMap<ValueId, cranelift_codegen::ir::Value>,
+                       vs: &[ValueId]|
+         -> Result<Vec<BlockArg>, Refusal> {
             vs.iter()
-                .map(|v| regs.get(v).copied().map(BlockArg::Value).ok_or_else(|| refuse(f, format!("v{v} has no register"))))
+                .map(|v| {
+                    regs.get(v)
+                        .copied()
+                        .map(BlockArg::Value)
+                        .ok_or_else(|| refuse(f, format!("v{v} has no register")))
+                })
                 .collect()
         };
         match &block.term {
             Terminator::Ret { value } => {
                 let v = reg(&regs, f, *value)?;
-                let d = fb.ins().load(types::I64, MemFlags::trusted(), cells.depth, 0);
+                let d = fb
+                    .ins()
+                    .load(types::I64, MemFlags::trusted(), cells.depth, 0);
                 let d0 = fb.ins().iadd_imm(d, -1);
                 fb.ins().store(MemFlags::trusted(), d0, cells.depth, 0);
                 fb.ins().return_(&[v]);
@@ -623,13 +745,23 @@ fn emit(
                 let vals = args_of(&regs, args)?;
                 fb.ins().jump(blocks[*to as usize], &vals);
             }
-            Terminator::Branch { cond, then, otherwise } => {
+            Terminator::Branch {
+                cond,
+                then,
+                otherwise,
+            } => {
                 let t = args_of(&regs, &then.1)?;
                 let o = args_of(&regs, &otherwise.1)?;
                 match a.shapes.get(cond) {
                     Some(Shape::Scalar(Kind::Bool)) => {
                         let c = reg(&regs, f, *cond)?;
-                        fb.ins().brif(c, blocks[then.0 as usize], &t, blocks[otherwise.0 as usize], &o);
+                        fb.ins().brif(
+                            c,
+                            blocks[then.0 as usize],
+                            &t,
+                            blocks[otherwise.0 as usize],
+                            &o,
+                        );
                     }
                     Some(Shape::Scalar(Kind::Int)) => {
                         fb.ins().jump(blocks[then.0 as usize], &t);
@@ -658,7 +790,9 @@ fn reg(
     f: &Function,
     v: ValueId,
 ) -> Result<cranelift_codegen::ir::Value, Refusal> {
-    regs.get(&v).copied().ok_or_else(|| refuse(f, format!("v{v} has no register")))
+    regs.get(&v)
+        .copied()
+        .ok_or_else(|| refuse(f, format!("v{v} has no register")))
 }
 
 fn kind(a: &Analysis, v: ValueId) -> Option<Kind> {
@@ -676,7 +810,8 @@ fn guard(
 ) {
     let code = fb.ins().iconst(types::I64, fault.code());
     let next = fb.create_block();
-    fb.ins().brif(bad, bail, &[BlockArg::Value(code)], next, &[]);
+    fb.ins()
+        .brif(bad, bail, &[BlockArg::Value(code)], next, &[]);
     fb.switch_to_block(next);
 }
 
@@ -708,7 +843,9 @@ fn lower(
         }
         Inst::Map { .. } | Inst::MakeRecord { .. } => {}
         Inst::FieldGet { to, of, field, .. } if field == "nil?" => {
-            let v = fb.ins().iconst(types::I64, i64::from(kind(a, *of) == Some(Kind::Nil)));
+            let v = fb
+                .ins()
+                .iconst(types::I64, i64::from(kind(a, *of) == Some(Kind::Nil)));
             regs.insert(*to, v);
         }
         Inst::FieldGet { to, of, field, .. } => {
@@ -723,7 +860,12 @@ fn lower(
             let v = reg(regs, f, src)?;
             regs.insert(*to, v);
         }
-        Inst::Call { to, callee: Callee::Fun(g), args, .. } => {
+        Inst::Call {
+            to,
+            callee: Callee::Fun(g),
+            args,
+            ..
+        } => {
             let kinds: Vec<Kind> = args
                 .iter()
                 .map(|v| kind(a, *v).ok_or_else(|| refuse(f, format!("v{v} has no kind"))))
@@ -732,17 +874,31 @@ fn lower(
                 .get(&(g.clone(), kinds))
                 .copied()
                 .ok_or_else(|| refuse(f, format!("{g} has no compiled instance")))?;
-            let vals = args.iter().map(|v| reg(regs, f, *v)).collect::<Result<Vec<_>, _>>()?;
+            let vals = args
+                .iter()
+                .map(|v| reg(regs, f, *v))
+                .collect::<Result<Vec<_>, _>>()?;
             let call = fb.ins().call(callee, &vals);
             let out = fb.inst_results(call)[0];
-            let fault = fb.ins().load(types::I64, MemFlags::trusted(), cells.fault, 0);
+            let fault = fb
+                .ins()
+                .load(types::I64, MemFlags::trusted(), cells.fault, 0);
             let next = fb.create_block();
-            fb.ins().brif(fault, bail, &[BlockArg::Value(fault)], next, &[]);
+            fb.ins()
+                .brif(fault, bail, &[BlockArg::Value(fault)], next, &[]);
             fb.switch_to_block(next);
             regs.insert(*to, out);
         }
-        Inst::Call { to, callee: Callee::Builtin(name), args, .. } => {
-            let vals = args.iter().map(|v| reg(regs, f, *v)).collect::<Result<Vec<_>, _>>()?;
+        Inst::Call {
+            to,
+            callee: Callee::Builtin(name),
+            args,
+            ..
+        } => {
+            let vals = args
+                .iter()
+                .map(|v| reg(regs, f, *v))
+                .collect::<Result<Vec<_>, _>>()?;
             let kinds: Vec<Option<Kind>> = args.iter().map(|v| kind(a, *v)).collect();
             let v = match name.as_str() {
                 "+" | "-" | "*" => {
@@ -802,7 +958,9 @@ fn lower(
                     Some(Kind::Int) => fb.ins().iconst(types::I64, 0),
                     _ => fb.ins().iconst(types::I64, 1),
                 },
-                "nil?" => fb.ins().iconst(types::I64, i64::from(kinds[0] == Some(Kind::Nil))),
+                "nil?" => fb
+                    .ins()
+                    .iconst(types::I64, i64::from(kinds[0] == Some(Kind::Nil))),
                 other => return Err(refuse(f, format!("the builtin `{other}`"))),
             };
             regs.insert(*to, v);

@@ -39,9 +39,16 @@ pub(crate) struct ZoneDoor {
 }
 
 impl ZoneDoor {
-    pub(crate) fn of(file: &Path, src: &str, loader: &dyn blue_lang_runtime::uses::Loader) -> Arc<Self> {
+    pub(crate) fn of(
+        file: &Path,
+        src: &str,
+        loader: &dyn blue_lang_runtime::uses::Loader,
+    ) -> Arc<Self> {
         let lowered = blue_lang_runtime::pipeline::check_entry(
-            blue_lang_runtime::uses::Entry { path: Some(file), text: src },
+            blue_lang_runtime::uses::Entry {
+                path: Some(file),
+                text: src,
+            },
             loader,
             None,
             blue_lang_runtime::pipeline::Checking::Program,

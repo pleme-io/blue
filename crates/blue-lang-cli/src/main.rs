@@ -1078,7 +1078,8 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
                     receipts: receipts.as_deref(),
                     receipt_steps,
                     no_memo,
-                    executor: door::executor(vm, door, door_env.as_deref()).map_err(CliError::Fmt)?,
+                    executor: door::executor(vm, door, door_env.as_deref())
+                        .map_err(CliError::Fmt)?,
                     args: args.clone(),
                     taping: if record {
                         record::Taping::Record

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:d8d9de034ad92588747f4c0d7fcb2a969d9859be11f0a9fc416e8ee998215bfc",
+  "bluefile_b3": "b3:c7a9b64ec0063697c0809a71c974d5dc2ea9f02225d88fbd4a9addf2836e0765",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -520,6 +520,7 @@
         "file": "gen/prepush.b",
         "inputs": [
           "Bluefile.lock",
+          "nix/check-env.json",
           "nix/source-fixture",
           "nix/project-fixture/bidamas",
           "nix/bidama-root-fixture"

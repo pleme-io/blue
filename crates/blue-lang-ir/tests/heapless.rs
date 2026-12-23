@@ -13,7 +13,10 @@ fn zone_of(src: &str) -> blue_lang_ir::heapless::Zone {
 fn refused(src: &str, function: &str) -> Vec<Violation> {
     let z = zone_of(src);
     assert!(!z.admits(function), "{function} was admitted: {z:?}");
-    z.refused.get(function).cloned().expect("a refused function keeps its violations")
+    z.refused
+        .get(function)
+        .cloned()
+        .expect("a refused function keeps its violations")
 }
 
 #[test]
@@ -23,7 +26,10 @@ fn integer_arithmetic_branches_and_recursion_are_admitted() {
     );
     assert!(z.admits("%root/gcd"), "{z:?}");
     assert!(z.admits("%root/fact"), "{z:?}");
-    assert!(!z.admits("%root/lcm"), "`/` answers a float, outside the zone: {z:?}");
+    assert!(
+        !z.admits("%root/lcm"),
+        "`/` answers a float, outside the zone: {z:?}"
+    );
 }
 
 #[test]
@@ -41,32 +47,57 @@ fn booleans_and_nil_are_scalars() {
 #[test]
 fn a_string_allocates() {
     let v = refused("def f()\n  \"s\"\nend\n", "%root/f");
-    assert!(matches!(&v[0], Violation::Allocates { what, .. } if what == "a string"), "{v:?}");
+    assert!(
+        matches!(&v[0], Violation::Allocates { what, .. } if what == "a string"),
+        "{v:?}"
+    );
 }
 
 #[test]
 fn a_list_allocates() {
     let v = refused("def f(a)\n  [a, a]\nend\n", "%root/f");
-    assert!(v.iter().any(|x| matches!(x, Violation::Allocates { what, .. } if what == "a list")), "{v:?}");
+    assert!(
+        v.iter()
+            .any(|x| matches!(x, Violation::Allocates { what, .. } if what == "a list")),
+        "{v:?}"
+    );
 }
 
 #[test]
 fn a_lambda_allocates_a_closure() {
     let v = refused("def f(a)\n  g = (x) -> x + a\n  g(1)\nend\n", "%root/f");
-    assert!(v.iter().any(|x| matches!(x, Violation::Allocates { what, .. } if what == "a closure")), "{v:?}");
-    assert!(v.iter().any(|x| matches!(x, Violation::CallsAValue { .. })), "{v:?}");
+    assert!(
+        v.iter()
+            .any(|x| matches!(x, Violation::Allocates { what, .. } if what == "a closure")),
+        "{v:?}"
+    );
+    assert!(
+        v.iter().any(|x| matches!(x, Violation::CallsAValue { .. })),
+        "{v:?}"
+    );
 }
 
 #[test]
 fn a_returned_record_escapes() {
     let v = refused("def f(a)\n  {x: a}\nend\n", "%root/f");
-    assert!(v.iter().any(|x| matches!(x, Violation::Escapes { how, .. } if how == "returned")), "{v:?}");
+    assert!(
+        v.iter()
+            .any(|x| matches!(x, Violation::Escapes { how, .. } if how == "returned")),
+        "{v:?}"
+    );
 }
 
 #[test]
 fn a_record_passed_to_a_call_escapes() {
-    let v = refused("def g(r)\n  1\nend\n\ndef f(a)\n  g({x: a})\nend\n", "%root/f");
-    assert!(v.iter().any(|x| matches!(x, Violation::Escapes { how, .. } if how == "a call argument")), "{v:?}");
+    let v = refused(
+        "def g(r)\n  1\nend\n\ndef f(a)\n  g({x: a})\nend\n",
+        "%root/f",
+    );
+    assert!(
+        v.iter()
+            .any(|x| matches!(x, Violation::Escapes { how, .. } if how == "a call argument")),
+        "{v:?}"
+    );
 }
 
 #[test]
@@ -75,20 +106,30 @@ fn a_record_through_a_join_escapes() {
         "def f(a)\n  r = if a > 0\n    {x: 1}\n  else\n    {x: 2}\n  end\n  r.x\nend\n",
         "%root/f",
     );
-    assert!(v.iter().any(|x| matches!(x, Violation::Escapes { how, .. } if how == "a join")), "{v:?}");
+    assert!(
+        v.iter()
+            .any(|x| matches!(x, Violation::Escapes { how, .. } if how == "a join")),
+        "{v:?}"
+    );
 }
 
 #[test]
 fn a_field_of_a_parameter_is_unmodeled() {
     let v = refused("def f(r)\n  r.x\nend\n", "%root/f");
-    assert!(v.iter().any(|x| matches!(x, Violation::Unmodeled { what, .. } if what.contains("did not make"))), "{v:?}");
+    assert!(
+        v.iter().any(
+            |x| matches!(x, Violation::Unmodeled { what, .. } if what.contains("did not make"))
+        ),
+        "{v:?}"
+    );
 }
 
 #[test]
 fn a_host_word_is_a_seam_or_not_scalar() {
     let v = refused("def f(a)\n  write_stdout(\"x\")\nend\n", "%root/f");
     assert!(
-        v.iter().any(|x| matches!(x, Violation::Seam { .. } | Violation::NotScalar { .. })),
+        v.iter()
+            .any(|x| matches!(x, Violation::Seam { .. } | Violation::NotScalar { .. })),
         "{v:?}"
     );
 }
@@ -96,13 +137,21 @@ fn a_host_word_is_a_seam_or_not_scalar() {
 #[test]
 fn a_non_scalar_builtin_is_refused() {
     let v = refused("def f(a)\n  length(a)\nend\n", "%root/f");
-    assert!(v.iter().any(|x| matches!(x, Violation::NotScalar { builtin, .. } if builtin == "length")), "{v:?}");
+    assert!(
+        v.iter()
+            .any(|x| matches!(x, Violation::NotScalar { builtin, .. } if builtin == "length")),
+        "{v:?}"
+    );
 }
 
 #[test]
 fn a_float_is_unmodeled() {
     let v = refused("def f()\n  1.5\nend\n", "%root/f");
-    assert!(v.iter().any(|x| matches!(x, Violation::Unmodeled { what, .. } if what == "a float")), "{v:?}");
+    assert!(
+        v.iter()
+            .any(|x| matches!(x, Violation::Unmodeled { what, .. } if what == "a float")),
+        "{v:?}"
+    );
 }
 
 #[test]
@@ -113,13 +162,18 @@ fn a_raise_is_unmodeled() {
 
 #[test]
 fn calling_outside_the_zone_is_refused_transitively() {
-    let src = "def leaf()\n  \"s\"\nend\n\ndef mid(a)\n  leaf()\nend\n\ndef top(a)\n  mid(a) \nend\n";
+    let src =
+        "def leaf()\n  \"s\"\nend\n\ndef mid(a)\n  leaf()\nend\n\ndef top(a)\n  mid(a) \nend\n";
     let z = zone_of(src);
     for f in ["%root/leaf", "%root/mid", "%root/top"] {
         assert!(!z.admits(f), "{f} admitted: {z:?}");
     }
-    assert!(matches!(&z.refused["%root/mid"][0], Violation::CallsOutside { callee, .. } if callee == "%root/leaf"));
-    assert!(matches!(&z.refused["%root/top"][0], Violation::CallsOutside { callee, .. } if callee == "%root/mid"));
+    assert!(
+        matches!(&z.refused["%root/mid"][0], Violation::CallsOutside { callee, .. } if callee == "%root/leaf")
+    );
+    assert!(
+        matches!(&z.refused["%root/top"][0], Violation::CallsOutside { callee, .. } if callee == "%root/mid")
+    );
 }
 
 #[test]

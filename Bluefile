@@ -441,6 +441,7 @@ check(
   "gen/prepush.b",
   %w[
     Bluefile.lock
+    nix/check-env.json
     nix/source-fixture
     nix/project-fixture/bidamas
     nix/bidama-root-fixture

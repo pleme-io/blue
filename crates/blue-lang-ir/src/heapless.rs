@@ -8,13 +8,34 @@ pub const SCALAR_BUILTINS: &[&str] = &[
 
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Violation {
-    Allocates { function: String, what: String },
-    Escapes { function: String, value: ValueId, how: String },
-    NotScalar { function: String, builtin: String },
-    Seam { function: String, what: String },
-    CallsAValue { function: String },
-    CallsOutside { function: String, callee: String },
-    Unmodeled { function: String, what: String },
+    Allocates {
+        function: String,
+        what: String,
+    },
+    Escapes {
+        function: String,
+        value: ValueId,
+        how: String,
+    },
+    NotScalar {
+        function: String,
+        builtin: String,
+    },
+    Seam {
+        function: String,
+        what: String,
+    },
+    CallsAValue {
+        function: String,
+    },
+    CallsOutside {
+        function: String,
+        callee: String,
+    },
+    Unmodeled {
+        function: String,
+        what: String,
+    },
 }
 
 impl Violation {
@@ -38,21 +59,34 @@ impl std::fmt::Display for Violation {
             Violation::Allocates { function, what } => {
                 write!(f, "{function} allocates {what}")
             }
-            Violation::Escapes { function, value, how } => {
+            Violation::Escapes {
+                function,
+                value,
+                how,
+            } => {
                 write!(f, "{function}: the record v{value} escapes ({how})")
             }
             Violation::NotScalar { function, builtin } => {
-                write!(f, "{function} calls `{builtin}`, which is not a scalar operation")
+                write!(
+                    f,
+                    "{function} calls `{builtin}`, which is not a scalar operation"
+                )
             }
             Violation::Seam { function, what } => write!(f, "{function} crosses a seam: {what}"),
             Violation::CallsAValue { function } => {
                 write!(f, "{function} calls a value, whose target is not static")
             }
             Violation::CallsOutside { function, callee } => {
-                write!(f, "{function} calls {callee}, which is outside the heapless zone")
+                write!(
+                    f,
+                    "{function} calls {callee}, which is outside the heapless zone"
+                )
             }
             Violation::Unmodeled { function, what } => {
-                write!(f, "{function} uses {what}, which the heapless posture does not model")
+                write!(
+                    f,
+                    "{function} uses {what}, which the heapless posture does not model"
+                )
             }
         }
     }
@@ -231,7 +265,9 @@ fn escapes(f: &Function, records: &BTreeSet<ValueId>) -> Vec<Violation> {
         for inst in &block.insts {
             match inst {
                 Inst::List { items, .. } => items.iter().for_each(|v| flag(v, "a list item")),
-                Inst::Map { pairs, .. } => pairs.iter().for_each(|(_, v)| flag(v, "a record field")),
+                Inst::Map { pairs, .. } => {
+                    pairs.iter().for_each(|(_, v)| flag(v, "a record field"))
+                }
                 Inst::MakeRecord { fields, .. } => {
                     fields.iter().for_each(|(_, v)| flag(v, "a record field"));
                 }
@@ -252,9 +288,16 @@ fn escapes(f: &Function, records: &BTreeSet<ValueId>) -> Vec<Violation> {
         match &block.term {
             Terminator::Ret { value } => flag(value, "returned"),
             Terminator::Jump { args, .. } => args.iter().for_each(|v| flag(v, "a join")),
-            Terminator::Branch { cond, then, otherwise } => {
+            Terminator::Branch {
+                cond,
+                then,
+                otherwise,
+            } => {
                 flag(cond, "a branch condition");
-                then.1.iter().chain(otherwise.1.iter()).for_each(|v| flag(v, "a join"));
+                then.1
+                    .iter()
+                    .chain(otherwise.1.iter())
+                    .for_each(|v| flag(v, "a join"));
             }
             Terminator::SwitchTag { subject, .. } => flag(subject, "a switch subject"),
             Terminator::Raise { kind, message, .. } => {

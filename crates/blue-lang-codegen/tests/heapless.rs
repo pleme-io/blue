@@ -42,14 +42,21 @@ fn spell(w: Word) -> String {
 fn agrees(src: &str, function: &str, args: &[Word]) -> Word {
     let j = jit(src);
     let name = format!("%root/{function}");
-    assert!(j.zone().admits(&name), "{name} is outside the zone: {:?}", j.zone());
+    assert!(
+        j.zone().admits(&name),
+        "{name} is outside the zone: {:?}",
+        j.zone()
+    );
     let native = match j.call(&name, args) {
         Answer::Native(w) => w,
         other => panic!("{function}({args:?}) did not answer natively: {other:?}"),
     };
     let call = format!(
         "{src}{function}({})",
-        args.iter().map(|w| spell(*w)).collect::<Vec<_>>().join(", ")
+        args.iter()
+            .map(|w| spell(*w))
+            .collect::<Vec<_>>()
+            .join(", ")
     );
     assert_eq!(text(native), flat(&vm(&call)), "{function}({args:?})");
     native
@@ -57,18 +64,31 @@ fn agrees(src: &str, function: &str, args: &[Word]) -> Word {
 
 const GCD: &str = "def gcd(a, b)\n  if b == 0\n    a\n  else\n    gcd(b, a % b)\n  end\nend\n";
 
-const FIB: &str = "def fib(n)\n  if n < 2\n    n\n  else\n    fib(n - 1) + fib(n - 2)\n  end\nend\n";
+const FIB: &str =
+    "def fib(n)\n  if n < 2\n    n\n  else\n    fib(n - 1) + fib(n - 2)\n  end\nend\n";
 
 #[test]
 fn recursion_compiles_and_agrees_with_the_vm() {
-    assert_eq!(agrees(GCD, "gcd", &[Word::Int(1071), Word::Int(462)]), Word::Int(21));
+    assert_eq!(
+        agrees(GCD, "gcd", &[Word::Int(1071), Word::Int(462)]),
+        Word::Int(21)
+    );
     assert_eq!(agrees(FIB, "fib", &[Word::Int(20)]), Word::Int(6765));
 }
 
 #[test]
 fn mod_follows_the_language_on_every_sign() {
     let src = "def m(a, b)\n  a % b\nend\n";
-    for (a, b) in [(7, 2), (-7, 2), (7, -2), (-7, -2), (0, 5), (5, 5), (i64::MAX, 7), (i64::MIN, 7)] {
+    for (a, b) in [
+        (7, 2),
+        (-7, 2),
+        (7, -2),
+        (-7, -2),
+        (0, 5),
+        (5, 5),
+        (i64::MAX, 7),
+        (i64::MIN, 7),
+    ] {
         agrees(src, "m", &[Word::Int(a), Word::Int(b)]);
     }
 }
@@ -116,55 +136,99 @@ fn overflow_declines_to_the_walker() {
     assert!(vm(&format!("{src}o(9_223_372_036_854_775_807, 1)")).contains("overflow"));
     let src = "def o(a)\n  abs(a) * 2\nend\n";
     let j = jit(src);
-    assert!(matches!(j.call("%root/o", &[Word::Int(i64::MIN)]), Answer::Declined(Fault::Overflow)));
-    assert!(matches!(j.call("%root/o", &[Word::Int(i64::MAX)]), Answer::Declined(Fault::Overflow)));
-    assert!(matches!(j.call("%root/o", &[Word::Int(-3)]), Answer::Native(Word::Int(6))));
+    assert!(matches!(
+        j.call("%root/o", &[Word::Int(i64::MIN)]),
+        Answer::Declined(Fault::Overflow)
+    ));
+    assert!(matches!(
+        j.call("%root/o", &[Word::Int(i64::MAX)]),
+        Answer::Declined(Fault::Overflow)
+    ));
+    assert!(matches!(
+        j.call("%root/o", &[Word::Int(-3)]),
+        Answer::Native(Word::Int(6))
+    ));
 }
 
 #[test]
 fn a_fault_deep_in_the_recursion_declines_the_whole_call() {
     let src = "def p(n)\n  if n == 0\n    9_223_372_036_854_775_807\n  else\n    p(n - 1) + 1\n  end\nend\n";
     let j = jit(src);
-    assert!(matches!(j.call("%root/p", &[Word::Int(5)]), Answer::Declined(Fault::Overflow)));
-    assert!(matches!(j.call("%root/p", &[Word::Int(0)]), Answer::Native(Word::Int(i64::MAX))));
+    assert!(matches!(
+        j.call("%root/p", &[Word::Int(5)]),
+        Answer::Declined(Fault::Overflow)
+    ));
+    assert!(matches!(
+        j.call("%root/p", &[Word::Int(0)]),
+        Answer::Native(Word::Int(i64::MAX))
+    ));
 }
 
 #[test]
 fn division_by_zero_and_mod_overflow_decline() {
     let src = "def m(a, b)\n  a % b\nend\n";
     let j = jit(src);
-    assert!(matches!(j.call("%root/m", &[Word::Int(5), Word::Int(0)]), Answer::Declined(Fault::DivisionByZero)));
-    assert!(matches!(j.call("%root/m", &[Word::Int(i64::MIN), Word::Int(-1)]), Answer::Declined(Fault::Overflow)));
+    assert!(matches!(
+        j.call("%root/m", &[Word::Int(5), Word::Int(0)]),
+        Answer::Declined(Fault::DivisionByZero)
+    ));
+    assert!(matches!(
+        j.call("%root/m", &[Word::Int(i64::MIN), Word::Int(-1)]),
+        Answer::Declined(Fault::Overflow)
+    ));
 }
 
 #[test]
 fn recursion_past_the_depth_declines_and_the_unit_recovers() {
     let src = "def d(n)\n  if n == 0\n    0\n  else\n    d(n - 1) + 1\n  end\nend\n";
     let j = jit(src);
-    assert!(matches!(j.call("%root/d", &[Word::Int(1_000_000)]), Answer::Declined(Fault::Depth)));
-    assert!(matches!(j.call("%root/d", &[Word::Int(500)]), Answer::Native(Word::Int(500))));
+    assert!(matches!(
+        j.call("%root/d", &[Word::Int(1_000_000)]),
+        Answer::Declined(Fault::Depth)
+    ));
+    assert!(matches!(
+        j.call("%root/d", &[Word::Int(500)]),
+        Answer::Native(Word::Int(500))
+    ));
 }
 
 #[test]
 fn a_function_outside_the_zone_is_refused_not_run() {
     let j = jit("def s(a)\n  \"x\"\nend\n");
-    assert!(matches!(j.call("%root/s", &[Word::Int(1)]), Answer::Refused(_)));
+    assert!(matches!(
+        j.call("%root/s", &[Word::Int(1)]),
+        Answer::Refused(_)
+    ));
 }
 
 #[test]
 fn a_kind_clash_is_refused_at_compile_time() {
     let j = jit("def c(a)\n  if a > 0\n    1\n  else\n    false\n  end\nend\n");
-    assert!(matches!(j.call("%root/c", &[Word::Int(1)]), Answer::Refused(r) if r.0.contains("join")));
-    assert!(matches!(j.call("%root/c", &[Word::Bool(true)]), Answer::Refused(_)));
+    assert!(
+        matches!(j.call("%root/c", &[Word::Int(1)]), Answer::Refused(r) if r.0.contains("join"))
+    );
+    assert!(matches!(
+        j.call("%root/c", &[Word::Bool(true)]),
+        Answer::Refused(_)
+    ));
 }
 
 #[test]
 fn each_argument_kind_is_its_own_instance() {
     let src = "def e(a, b)\n  a == b\nend\n";
-    assert_eq!(agrees(src, "e", &[Word::Int(1), Word::Int(1)]), Word::Bool(true));
-    assert_eq!(agrees(src, "e", &[Word::Int(1), Word::Bool(true)]), Word::Bool(false));
+    assert_eq!(
+        agrees(src, "e", &[Word::Int(1), Word::Int(1)]),
+        Word::Bool(true)
+    );
+    assert_eq!(
+        agrees(src, "e", &[Word::Int(1), Word::Bool(true)]),
+        Word::Bool(false)
+    );
     assert_eq!(agrees(src, "e", &[Word::Nil, Word::Nil]), Word::Bool(true));
-    assert_eq!(agrees(src, "e", &[Word::Bool(false), Word::Bool(false)]), Word::Bool(true));
+    assert_eq!(
+        agrees(src, "e", &[Word::Bool(false), Word::Bool(false)]),
+        Word::Bool(true)
+    );
 }
 
 #[test]
@@ -186,7 +250,11 @@ fn a_seeded_sweep_agrees_with_the_vm() {
             panic!("s({a}, {b}) did not answer natively");
         };
         natives.push(text(w));
-        calls.push_str(&format!("s({}, {}), ", spell(Word::Int(a)), spell(Word::Int(b))));
+        calls.push_str(&format!(
+            "s({}, {}), ",
+            spell(Word::Int(a)),
+            spell(Word::Int(b))
+        ));
     }
     let want = vm(&format!("{src}[{}]", calls.trim_end_matches(", ")));
     assert_eq!(format!("[{}]", natives.join(",")), flat(&want));

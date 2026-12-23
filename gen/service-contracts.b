@@ -76,9 +76,10 @@ def covers?(check, service)
   elsif c_file.nil?
     false
   else
-    probe = () -> read_file(c_file)
+    path = path_join(getenv("GEN_ROOT", "."), c_file)
+    probe = () -> read_file(path)
     if raised(probe).nil?
-      body = read_file(c_file)
+      body = read_file(path)
       includes(body, program)
     else
       false

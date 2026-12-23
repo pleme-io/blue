@@ -1,4 +1,4 @@
-{"blind":[],"definitions":8124,"format":"arika/1","leaves":8124,"repo":"blue","shape_root":"b3:e85e89426d0e00fc91099ac5db14f88c513139dc45f8df588c7b3d033cae095f","shapes":7490,"snapshot_root":"b3:16aa5e17e097a02e16555fcf6225ea1affa6d919f3f3d64dde2f5f32fe6e2ed6","units":[
+{"blind":[],"definitions":8124,"format":"arika/1","leaves":8124,"repo":"blue","shape_root":"b3:e85e89426d0e00fc91099ac5db14f88c513139dc45f8df588c7b3d033cae095f","shapes":7490,"snapshot_root":"b3:2240ec22e1daf9d3beb9b8a91bac7bcf316c58d7fc0746a94aa475d9fbc2433e","units":[
 {"leaves":65,"package":"angou","unit_root":"b3:13bd9e8e3e9863cffe12641e5825ad077f29970b0d7b4770448d55d747244eb1"},
 {"leaves":23,"package":"baito","unit_root":"b3:34127a980490de711ac0f1ef70cd1c7fee562359f02b7cdd8e402e7bce50fd49"},
 {"leaves":101,"package":"bunsho","unit_root":"b3:7e2cd9d185ba3f29e5fad4d4604d59e47c2a5cc1d332a754b66f7e7370cdd742"},
@@ -84,7 +84,7 @@
 {"leaves":1,"package":"okite/rung/deep/floor","unit_root":"b3:25d1aa22746f8551fd632337eac0edf7ccef3102ffce9e2b67c0478ec428ecc2"},
 {"leaves":107,"package":"ongaku","unit_root":"b3:f904a16363cd038d0c57b83f71261da8d3de5ca19479eca7d89da23953dbcbe7"},
 {"leaves":32,"package":"ran","unit_root":"b3:ff79e83a0d11d48a1c1a5bc2936ae9c1e61e0471caed0d2ae30fcb71f6a523b7"},
-{"leaves":63,"package":"retsu","unit_root":"b3:11e570a23c8b718a73deb50d64aec7a64f94ecc5e2a7101899c93f5e569b54dd"},
+{"leaves":63,"package":"retsu","unit_root":"b3:e0e6eb144e2d2b558ba2d721c0e01ba4901b6754a95c301b73d73561dce42546"},
 {"leaves":33,"package":"ronri","unit_root":"b3:f2557708121c82d65db3e75e94d590ff7dbd08c18cbb4d625d0a32c75d5ee98b"},
 {"leaves":43,"package":"sabi","unit_root":"b3:5790cbf54a6491813180a042092951da350c0b5869a7448e566e40eb7fc05d25"},
 {"leaves":4,"package":"saiban","unit_root":"b3:24235988bb84df7a25853be423498e1df1cffbd4a36864686edac7ddcc67458b"},
@@ -138,8 +138,8 @@
 {"leaves":33,"package":"todokede/motenashi","unit_root":"b3:5a06152b890c823388ca9276951f9892671afe8140f95b1910e48a38ad60751b"},
 {"leaves":71,"package":"toride","unit_root":"b3:da7dfa130e87524c0bf967c742a9628a28db727d4a0056fbde65453208a502d7"},
 {"leaves":207,"package":"toriyose/danpen","unit_root":"b3:fa804229df90be098dd56afa572a91d306729bc3fb393b5883107ac4b46ac928"},
-{"leaves":80,"package":"toriyose/kyasshu","unit_root":"b3:fe127773f659d701c461b783f9d9c90521f08c59cada81f774385e3b27d2b664"},
-{"leaves":149,"package":"toriyose/outou","unit_root":"b3:78c10bbaa8dc28609484039e0047c8da24a1b374932055b45ba8384e7541ab24"},
+{"leaves":80,"package":"toriyose/kyasshu","unit_root":"b3:de9279ab47c3044aa6f3d40be3b1021498f2e05e31b5703b5fa1b5df0f5c3d9e"},
+{"leaves":149,"package":"toriyose/outou","unit_root":"b3:4f87cfaf073b92f1447b0a0fb52f152214a6ab0460de54023b3697176b4ca6ef"},
 {"leaves":34,"package":"touroku","unit_root":"b3:6ab63ef07d6670d4464557737ff83eddec09e5a1132bf952aa75a1fdc0e86be9"},
 {"leaves":27,"package":"ugoki","unit_root":"b3:e7a06b8eb629eba132b09525405edbe2f08a966a6f48182ce65d639f17e6db0a"},
 {"leaves":158,"package":"ukai","unit_root":"b3:67dc49c0522a6d31861a2a12157d9ab9b2ee663047999e105d13905fcb4a9b67"},

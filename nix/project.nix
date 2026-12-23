@@ -628,7 +628,7 @@ let
               ++ lib.mapAttrsToList (sn: f: { label = "source(\"${sn}\")"; inherit (f) root; })
                 (lib.filterAttrs (_: f: f ? root) fetched);
           };
-          reuse-ratchet = pkgs.runCommand "reuse-ratchet" { } ''
+          reuse-ratchet = pkgs.runCommand "reuse-ratchet" { pins = sourceRoots; } ''
             BLUE_PATH=${bl.mkBluePath { inherit bidamas; }} ${blue}/bin/blue census --reuse ${src} > $out || { cat $out; exit 1; }
           '';
         }

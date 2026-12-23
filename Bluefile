@@ -393,7 +393,12 @@ generate(
 check("core-models", "gen/core-models.b", ["bidamas"], {stage: :ci})
 check("okite-laws", "gen/okite-laws.b", {stage: :push})
 check("regen-untracked", "gen/regen_test.b", ["gen/regen.b"], {stage: :push})
-check("service-contracts", "gen/service-contracts.b", ["Bluefile.lock"], {stage: :push})
+check(
+  "service-contracts",
+  "gen/service-contracts.b",
+  %w[Bluefile.lock gen/fixtures/contract.b],
+  {stage: :push}
+)
 
 check(
   "merge-driver",

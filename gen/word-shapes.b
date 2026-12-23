@@ -69,10 +69,10 @@ def facts_under(root)
   map(json_read, filter((l) -> l != "", split(stdout_of(r), line_break)))
 end
 
-PROGRAMS = "%root:zenbu/cli/"
+PROGRAMS = "%root:"
 
 @doc """
-words: the facts that are words of the distribution: a definition of a program blue's own verbs run (zenbu/cli) is no word.
+words: the facts that are words of the distribution: a definition of a program, a file under a root rather than in a bidama (zenbu/cli's verbs, a corpus), is no word.
 
     words([{"scope" => "%root:zenbu/cli/status.b", "name" => "b_files"}, {"scope" => "kazu", "name" => "sum"}]) #=> [{"scope" => "kazu", "name" => "sum"}]
 """
@@ -118,6 +118,14 @@ test "each row renders as one tab-separated line, and no row as nothing"
     [["0123456789abcdef", "kazu::sum", true], ["ff", "a::x", false]]
   ) ==
     "0123456789abcdef\tkazu::sum\ttrue#{line_break}ff\ta::x\tfalse#{line_break}"
+end
+
+test "a corpus program's definition is no word"
+  facts = [
+    {"scope" => "%root:seikai/corpus/pilot2.b", "name" => "pilot2"},
+    {"scope" => "seikai", "name" => "run"}
+  ]
+  assert words(facts) == [{"scope" => "seikai", "name" => "run"}]
 end
 
 test "no definition is no row"

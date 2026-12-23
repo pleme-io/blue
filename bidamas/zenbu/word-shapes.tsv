@@ -3725,7 +3725,6 @@
 916e88706109f57f	kaaneru/bpf::relative_text	false
 916fc6a442f40754	deeta::json_value	true
 9171dd36c70e4ae4	khipu::then	false
-9174f9555f76e7b6	%root:seikai/corpus/pilot2.b::pilot2	false
 9176fe4df74b5aea	kakeibo/store::snapshot	false
 917e7e477f6a1490	isshou/nisshi::head_of	false
 918a3ff8ddc7ef94	todokede/motenashi::restored	false

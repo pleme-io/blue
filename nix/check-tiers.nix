@@ -37,10 +37,6 @@
       check = "purity-ledger";
       why = "red on main at cd157ad5 (aarch64-darwin, 2026-12-07): blue-lang-syntax (+29072 B), blue-lang-waku (+1256 B) and blue-lang-worker (+123 B) grew past their recorded hand-written Rust bytes with no receipt; blue gen/purity.b record --receipt names why";
     }
-    {
-      check = "rust-test-blue-lang-cli";
-      why = "red on main at cd157ad5 (aarch64-darwin, 2026-12-07): the three ctrl_c tests of tests/stop.rs fail at stop.rs:103 in the darwin build sandbox";
-    }
   ];
 
   assurance = {

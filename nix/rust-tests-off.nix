@@ -28,6 +28,14 @@
       "a_line_one_word_blue_cannot_spell_is_refused_on_every_door_and_kept_as_written"
       "a_comment_on_line_one_ends_its_words_on_every_door_and_stays_as_written"
       "a_shebang_script_runs_directly"
+    ] ++ map (test: {
+      inherit test;
+      systems = [ "aarch64-darwin" ];
+      why = "stop.rs:103 fails in the aarch64-darwin build sandbox (2026-12-07, again at 3671c932 on 2026-12-23); it passes on x86_64-linux, so only darwin skips it";
+    }) [
+      "ctrl_c_stops_blue_run_and_its_children_within_a_second"
+      "ctrl_c_stops_one_blue_run_within_a_second_while_others_run"
+      "a_blue_run_that_inherits_an_ignored_ctrl_c_keeps_running_with_its_children"
     ] ++ [
       {
         test = "one_program_in_the_cli_and_in_a_page_served_by_blue_gives_one_receipt";

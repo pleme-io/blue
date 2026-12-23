@@ -31,7 +31,7 @@ let
       seedMode = "copy";
       others = others ++ reads.${crate} or [ ];
       name = "blue";
-      skip = map (r: r.test) (rows.testsOff.${crate} or [ ]);
+      skip = map (r: r.test) (lib.filter (r: !(r ? systems) || lib.elem pkgs.stdenv.hostPlatform.system r.systems) (rows.testsOff.${crate} or [ ]));
       testArgs = lib.concatMap (f: [ "--features" f ]) (testFeatures.${crate} or [ ]);
       env = testEnv;
     });

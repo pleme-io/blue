@@ -69,7 +69,9 @@ fn rules<'a>(r: &'a serde_json::Value, name: &str) -> Vec<(&'a str, bool)> {
 #[test]
 fn each_definition_names_its_facts_and_the_defaults_they_fire() {
     let d = scratch("facts");
-    let r = report(&d, &[]);
+    let off = report(&d, &[]);
+    assert_eq!(rules(&off, "fib"), vec![("R2", false)], "{off}");
+    let r = report(&d, &[("BLUE_MEMO", "plan")]);
     assert_eq!(rules(&r, "fib"), vec![("R2", true)], "{r}");
     assert_eq!(rules(&r, "area"), vec![], "{r}");
     assert_eq!(rules(&r, "total"), vec![("R4", true), ("R10", true)], "{r}");
@@ -95,7 +97,7 @@ fn each_definition_names_its_facts_and_the_defaults_they_fire() {
             .all(|x| x["key"].as_str().expect("key").starts_with("%root/")),
         "{r}"
     );
-    let text = blue(&d, &[], &["shift", "--defaults"]);
+    let text = blue(&d, &[("BLUE_MEMO", "plan")], &["shift", "--defaults"]);
     let text = String::from_utf8_lossy(&text.stdout);
     assert!(
         text.contains("✅ R10") && text.contains("⚠️ R2  missing: it is not pure"),

@@ -32,7 +32,7 @@ are its rows.
 | B4 | Cranelift JIT | native, dev | ✅ live 2026-12-24, baseline tier: every named function the IR lowers runs as Cranelift-compiled control flow, and each operation goes through the running program (`tatara_lisp_eval::observe::Reentry`), so effects run once and errors keep the walker's span. A function declines before it runs (a closure it makes, an unbound word, past depth 128); `--door cranelift` on the `blue-heapless` host; the `cranelift` conformance column holds it to every row. Inline arithmetic and the walker-free fast path are 4b and later |
 | B5 | LLVM | native, release | ✅ live 2026-12-24, baseline tier: the same plan B4 emits (`blue-lang-codegen/src/plan.rs`), compiled through LLVM 21's C API and run by ORC's LLJIT at `default<O2>`. libLLVM is loaded with `dlopen` through `blue-lang-dl` from the path `BLUE_LIBLLVM` names, never linked, so it needs no CONTAIN THE C waiver and blue's closure carries no LLVM; without it every function declines to the walker and the receipt says why. `--door llvm` on the `blue-native` host: the heapless build, linked to glibc on Linux, because a static musl binary cannot `dlopen` (substrate's per-variant `linuxAbi`). The `llvm` conformance column holds it to every row, and goes red when its host compiles nothing. Object emission for AOT artifacts is 4c |
 | B6 | kernel eBPF (--kernel) | native, kernel | ✅ live 2026-12-24 for the kernel family: a kernel row (`abi/corpus/kernel/`) is integers only, the posture a kernel program has. `abi/bpf.b` puts its `kernel(a, b)` behind an XDP packet entry, compiles it with `kaaneru/bpf` and runs every input on the pure machine, which `kernel/suite.b` holds to real kernels 6.6, 6.12 and 7.0 (docs/KERNEL.md). Every other backend runs the same rows on the whole language. B6's posture admits no other row, so they are ➖ for it, and it takes no part in the S3 triangles or the S5 language walls; its wall is the compiler, which refuses any word with no kernel lowering |
-| B7 | heapless native (no heap, no Arc) | native, bare | ✅ live 2026-12-23: the zone `blue_lang_ir::heapless` admits (integers, booleans, nil, records read only by field, and lists read only by `nth`, `length`, `first` and `last` in the frame that made them or a frame below it) on Cranelift. A list that is indexed at run time gets a fixed slot on the frame's data stack, freed when the frame returns; an index past it declines with `Fault::Index` and the walker gives nil; `blue-heapless` host, `--door heapless`; data stacks for variable-sized values pending |
+| B7 | heapless native (no heap, no Arc) | native, bare | ✅ live 2026-12-23: the zone `blue_lang_ir::heapless` admits (integers, booleans, nil, records read only by field, and lists read only by `nth`, `length`, `first` and `last` in the frame that made them or a frame below it) on Cranelift. A list that is indexed at run time gets a fixed slot on the frame's data stack, freed when the frame returns; an index past it declines with `Fault::Index` and the walker gives nil; `blue-heapless` host, `--door heapless`. ✅ 2026-12-24: a string crosses the door as text and is read natively through its characters (`chars`, `nth`, `first`, `last`, `length`); an index past its end declines |
 
 B0 and B1 are the parity precedent this program generalizes: sui-spec
 already proves two evaluators against one spec corpus with drift
@@ -121,10 +121,13 @@ proven.
   green on every row; the S1/S2/S6 rows wait on Phase 2)
 - With Phase 2 (blue-seam): S1, S2, S6 rows; the fault battery
 - With Phase 3: the heapless posture joins the matrix (B7) (✅ 2026-12-23: the `scalars` family, B7 answers its zone natively and the harness refuses a native row that answered nothing)
-- With Phase 4a/4b: Cranelift and LLVM rows; the artifact-level S3 in CD
-- With F8/WASI: B2/B3 rows; the matrix reaches the browser target
+- With Phase 4a/4b: Cranelift and LLVM rows; the artifact-level S3 in CD (✅ 2026-12-24: B4 and B5 answer 244 calls across 9 of 9 rows; S3 holds 42 triangles)
+- With F8/WASI: B2/B3 rows; the matrix reaches the browser target (✅ B3 2026-12-23, B2 2026-12-24 in a JavaScript engine; B6 the kernel family 2026-12-24)
 - The showcase (Phase 6) is then a DEMONSTRATION, not a test — the proof
-  already exists in the matrix
+  already exists in the matrix (✅ 2026-12-24: `examples/zero-trust-edge-gateway`)
+- §7's E1 is built: every seam buffer opens with `VERSION`, and an unknown
+  tag is `bad_version`. E2 to E5 govern a second schema version; none
+  exists, so they have no work until one is proposed
 
 ## 7. Evolving the ABI itself (the schema's own law)
 

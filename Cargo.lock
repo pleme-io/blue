@@ -485,6 +485,7 @@ dependencies = [
 name = "blue-lang-codegen"
 version = "0.0.192"
 dependencies = [
+ "blake3",
  "blue-lang-dl",
  "blue-lang-ir",
  "blue-lang-pkg",

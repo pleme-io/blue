@@ -7,6 +7,7 @@ fn blue() -> Command {
         .env_remove("BLUE_DOOR")
         .env_remove("BLUE_NATIVE")
         .env_remove("BLUE_CACHE_SHARED")
+        .env_remove("BLUE_CODE_CACHE")
         .env("BLUE_MEMO", "off");
     c
 }
@@ -34,6 +35,17 @@ pub fn run(name: &str, src: &str, door: &str) -> Ran {
 }
 
 pub fn run_with(name: &str, src: &str, door: &str, unset: &[&str], extra: &[&str]) -> Ran {
+    run_in(name, src, door, unset, &[], extra)
+}
+
+pub fn run_in(
+    name: &str,
+    src: &str,
+    door: &str,
+    unset: &[&str],
+    set: &[(&str, &std::path::Path)],
+    extra: &[&str],
+) -> Ran {
     let dir = std::env::temp_dir().join(format!("blue-native-door-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("scratch dir");
     let program: PathBuf = dir.join(format!("{name}.b"));
@@ -42,6 +54,9 @@ pub fn run_with(name: &str, src: &str, door: &str, unset: &[&str], extra: &[&str
     let mut cmd = blue();
     for v in unset {
         cmd.env_remove(v);
+    }
+    for (k, v) in set {
+        cmd.env(k, v);
     }
     let out = cmd
         .args(["run", "--quiet", "--door", door, "--door-receipt"])

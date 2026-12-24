@@ -28,11 +28,20 @@ pub(crate) fn of(
     match native {
         Native::Heapless => ZoneDoor::of(lowered),
         Native::Cranelift => BaselineDoor::of(lowered, Engine::Cranelift, &CRANELIFT, withheld),
-        Native::Llvm => {
-            let library = std::env::var_os(LIBLLVM).map(std::path::PathBuf::from);
-            BaselineDoor::of(lowered, Engine::llvm(library.as_deref()), &LLVM, withheld)
-        }
+        Native::Llvm => BaselineDoor::of(lowered, llvm(), &LLVM, withheld),
+        Native::Dispatch => BaselineDoor::of(
+            lowered,
+            Engine::dispatch(vec![llvm(), Engine::Cranelift]),
+            &DISPATCH,
+            withheld,
+        ),
     }
+}
+
+fn llvm() -> Engine {
+    let library = std::env::var_os(LIBLLVM).map(std::path::PathBuf::from);
+    let cache = std::env::var_os(CODE_CACHE).map(std::path::PathBuf::from);
+    Engine::llvm_cached(library.as_deref(), cache.as_deref())
 }
 
 fn lowered(
@@ -89,6 +98,9 @@ fn receipt(
 /// The variable naming the libLLVM the `llvm` door loads.
 pub(crate) const LIBLLVM: &str = "BLUE_LIBLLVM";
 
+/// The variable naming the directory the `llvm` door keeps its objects in.
+pub(crate) const CODE_CACHE: &str = "BLUE_CODE_CACHE";
+
 struct Names {
     door: &'static str,
     empty: &'static str,
@@ -105,6 +117,12 @@ const LLVM: Names = Names {
     door: "llvm",
     empty: "the llvm baseline",
     engine: "LLVM-compiled control flow",
+};
+
+const DISPATCH: Names = Names {
+    door: "native",
+    empty: "the native dispatch",
+    engine: "LLVM-compiled, else Cranelift-compiled, control flow",
 };
 
 pub(crate) struct BaselineDoor {
@@ -159,6 +177,12 @@ impl Door for BaselineDoor {
         );
         let declines = self.declines.lock().map(|d| d.clone()).unwrap_or_default();
         out["declines"] = serde_json::json!(declines);
+        if let Some(objects) = self.jit.as_ref().and_then(|j| j.engine().objects()) {
+            out["objects"] = serde_json::json!({
+                "linked": objects.linked,
+                "emitted": objects.emitted,
+            });
+        }
         out
     }
 }

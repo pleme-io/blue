@@ -14,6 +14,7 @@ pub(crate) enum DoorFlag {
     Heapless,
     Cranelift,
     Llvm,
+    Native,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -21,6 +22,7 @@ pub(crate) enum Native {
     Heapless,
     Cranelift,
     Llvm,
+    Dispatch,
 }
 
 impl DoorFlag {
@@ -32,6 +34,7 @@ impl DoorFlag {
             "heapless" => Some(DoorFlag::Heapless),
             "cranelift" => Some(DoorFlag::Cranelift),
             "llvm" => Some(DoorFlag::Llvm),
+            "native" => Some(DoorFlag::Native),
             _ => None,
         }
     }
@@ -49,15 +52,17 @@ pub(crate) fn executor(
         (true, _, _) => DoorFlag::Vm,
         (false, Some(f), _) => f,
         (false, None, Some(v)) => DoorFlag::parse(v).ok_or_else(|| {
-            format!("{ENV}=\"{v}\" names no door; it is auto, walker (or off), vm, heapless, cranelift or llvm")
+            format!("{ENV}=\"{v}\" names no door; it is auto, walker (or off), vm, heapless, cranelift, llvm or native")
         })?,
         (false, None, None) => DoorFlag::Auto,
     };
     Ok(match chosen {
         DoorFlag::Auto => Executor::Auto,
-        DoorFlag::Walker | DoorFlag::Heapless | DoorFlag::Cranelift | DoorFlag::Llvm => {
-            Executor::Walker
-        }
+        DoorFlag::Walker
+        | DoorFlag::Heapless
+        | DoorFlag::Cranelift
+        | DoorFlag::Llvm
+        | DoorFlag::Native => Executor::Walker,
         DoorFlag::Vm => Executor::Vm,
     })
 }
@@ -67,6 +72,7 @@ pub(crate) fn native(flag: Option<DoorFlag>, env: Option<&str>) -> Option<Native
         Some(DoorFlag::Heapless) => Some(Native::Heapless),
         Some(DoorFlag::Cranelift) => Some(Native::Cranelift),
         Some(DoorFlag::Llvm) => Some(Native::Llvm),
+        Some(DoorFlag::Native) => Some(Native::Dispatch),
         _ => None,
     }
 }
@@ -145,6 +151,12 @@ mod tests {
         assert_eq!(executor(true, None, Some("walker")), Ok(Executor::Vm));
         assert!(executor(true, Some(DoorFlag::Walker), None).is_err());
         assert!(executor(false, None, Some("fast")).is_err());
+        assert_eq!(executor(false, None, Some("native")), Ok(Executor::Walker));
+        assert_eq!(native(None, Some("native")), Some(Native::Dispatch));
+        assert_eq!(
+            native(Some(DoorFlag::Llvm), Some("native")),
+            Some(Native::Llvm)
+        );
     }
 
     #[test]

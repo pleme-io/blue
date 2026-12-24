@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "ad9230582129eeb1513549312f379976050965d50ec05fb5fd6fad3e217fe447",
+  "cargo_lock_sha256": "8aa524b75b6df199be5f515c1305390d9123c2c3dc5040e92dec11f49194e937",
   "manifest_sha256": {
     "Cargo.toml": "1aa3c961ac75ed566e8e27a66f25fc812c3e05a9c7b9363c2bcd0a953400a947",
     "crates/blue-lang-appliance/Cargo.toml": "72da422691d14356450606a218eed12ed6a26ed3a23c64116dc3ef8546937526",
@@ -8,7 +8,7 @@
     "crates/blue-lang-bidama/Cargo.toml": "7b29108c8c3d40b5cbaf9f427c4f0a0ace1e5b49e02bd7448dcb53d3ee91337f",
     "crates/blue-lang-check/Cargo.toml": "8e11f4b76e3ecef246fcac2ce0521a0960cb03b5d8e5ca996c151862d3eb6c87",
     "crates/blue-lang-cli/Cargo.toml": "18da7163658ff94ce0965fb3582aea48533dbb1bcadb63a624e5d3ee89d33df1",
-    "crates/blue-lang-codegen/Cargo.toml": "a1e36e15b0935f5cff51d21de4cbf049eb1d07da86b8abb6e53e6771938fdaf1",
+    "crates/blue-lang-codegen/Cargo.toml": "1ac0a3ef2e0af2ce48455a2e2c6ce97a182a5ecf4ef82e0482582b5a18070bd7",
     "crates/blue-lang-component/Cargo.toml": "70bb98db843f6b7db73b1541f1e5f3fcdf7b880f3b3cf21bf25384a5ba8e1b52",
     "crates/blue-lang-danpen-diff/Cargo.toml": "b7e792141144a87f38bf6e6f78365ddd1c3feabbae5097bc43e560fc2223dfbf",
     "crates/blue-lang-dl/Cargo.toml": "3803c37acc9382bebba1da04bd29ebe607a8ccc36a6e0bd8d1d8f4c228d46f62",
@@ -628,6 +628,19 @@
       },
       "blue-lang-codegen-0.0.192": {
         "runtime_dependencies": [
+          {
+            "name": "blake3",
+            "package_key": "blake3-1.8.9",
+            "kind": "normal",
+            "features": [
+              "pure",
+              "std"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
           {
             "name": "blue_lang_dl",
             "package_key": "blue-lang-dl-0.0.192",

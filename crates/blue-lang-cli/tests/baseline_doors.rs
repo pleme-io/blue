@@ -3,7 +3,7 @@
 #[path = "support/door.rs"]
 mod door;
 
-use door::{run, run_with, Ran};
+use door::{run, run_in, run_with, Ran};
 
 const DOORS: [&str; 2] = ["cranelift", "llvm"];
 
@@ -291,8 +291,22 @@ fn held_run(
     door: &str,
     allow: &str,
 ) -> (std::process::Output, serde_json::Value) {
+    held_run_cached(root, door, allow, None)
+}
+
+fn held_run_cached(
+    root: &std::path::Path,
+    door: &str,
+    allow: &str,
+    cache: Option<&std::path::Path>,
+) -> (std::process::Output, serde_json::Value) {
     let receipt = root.join(format!("door-{door}-{allow}.json"));
-    let out = std::process::Command::new(env!("CARGO_BIN_EXE_blue"))
+    let mut cmd = std::process::Command::new(env!("CARGO_BIN_EXE_blue"));
+    match cache {
+        Some(dir) => cmd.env("BLUE_CODE_CACHE", dir),
+        None => cmd.env_remove("BLUE_CODE_CACHE"),
+    };
+    let out = cmd
         .env("BLUE_PATH", root.join("bidamas"))
         .env("BLUE_WITHHELD_PROBE", "here")
         .env("BLUE_MEMO", "off")
@@ -344,4 +358,163 @@ fn a_function_reaching_a_withheld_capability_is_never_compiled_and_a_granted_one
         assert!(receipt["answered"].as_u64().unwrap_or(0) >= 3, "{receipt}");
         let _ = std::fs::remove_dir_all(root);
     });
+}
+
+fn objects(dir: &std::path::Path) -> std::collections::BTreeMap<String, Vec<u8>> {
+    std::fs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .filter_map(Result::ok)
+                .map(|e| e.path())
+                .filter(|p| p.extension().is_some_and(|x| x == "o"))
+                .map(|p| {
+                    let name = p
+                        .file_name()
+                        .expect("a name")
+                        .to_string_lossy()
+                        .into_owned();
+                    (name, std::fs::read(&p).expect("read object"))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn fresh_cache(name: &str) -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("blue-code-cache-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    dir
+}
+
+#[test]
+fn a_stored_object_is_linked_by_a_later_run_and_a_damaged_one_is_emitted_again() {
+    each(|door| {
+        if door != "llvm" {
+            return;
+        }
+        let cache = fresh_cache("linked");
+        let walker = run("cached", SHAPES, "walker");
+        let first = run_in(
+            "cached",
+            SHAPES,
+            door,
+            &[],
+            &[("BLUE_CODE_CACHE", &cache)],
+            &[],
+        );
+        assert_eq!(first.code, Some(0), "{}", first.stderr);
+        assert_eq!(first.stdout, walker.stdout);
+        let emitted = first.receipt["objects"]["emitted"]
+            .as_u64()
+            .expect("emitted");
+        assert!(emitted >= 4, "{}", first.receipt);
+        assert_eq!(first.receipt["objects"]["linked"], 0, "{}", first.receipt);
+        let stored = objects(&cache);
+        assert_eq!(stored.len() as u64, emitted, "{stored:?}");
+
+        let second = run_in(
+            "cached",
+            SHAPES,
+            door,
+            &[],
+            &[("BLUE_CODE_CACHE", &cache)],
+            &[],
+        );
+        assert_eq!(second.code, Some(0), "{}", second.stderr);
+        assert_eq!(second.stdout, walker.stdout);
+        assert_eq!(
+            second.receipt["objects"]["linked"], emitted,
+            "{}",
+            second.receipt
+        );
+        assert_eq!(
+            second.receipt["objects"]["emitted"], 0,
+            "{}",
+            second.receipt
+        );
+        assert_eq!(second.receipt["answered"], first.receipt["answered"]);
+        assert_eq!(second.receipt["declined"], 0, "{}", second.receipt);
+
+        for (name, bytes) in &stored {
+            let mut damaged = bytes.clone();
+            let last = damaged.len() - 1;
+            damaged[last] ^= 0xff;
+            std::fs::write(cache.join(name), damaged).expect("damage");
+        }
+        let third = run_in(
+            "cached",
+            SHAPES,
+            door,
+            &[],
+            &[("BLUE_CODE_CACHE", &cache)],
+            &[],
+        );
+        assert_eq!(third.code, Some(0), "{}", third.stderr);
+        assert_eq!(third.stdout, walker.stdout);
+        assert_eq!(third.receipt["objects"]["linked"], 0, "{}", third.receipt);
+        assert_eq!(
+            third.receipt["objects"]["emitted"], emitted,
+            "{}",
+            third.receipt
+        );
+        assert_eq!(
+            objects(&cache),
+            stored,
+            "LLVM emits the same bytes for the same key"
+        );
+    });
+}
+
+#[test]
+fn an_object_stored_under_one_withheld_set_is_never_linked_under_another() {
+    each(|door| {
+        if door != "llvm" {
+            return;
+        }
+        let root = staged("cache-key");
+        let cache = fresh_cache("withheld");
+        let (out, granted) = held_run_cached(&root, door, "environment", Some(&cache));
+        assert_eq!(String::from_utf8_lossy(&out.stdout), "42here");
+        assert_eq!(granted["objects"]["linked"], 0, "{granted}");
+        let (_, again) = held_run_cached(&root, door, "environment", Some(&cache));
+        assert_eq!(
+            again["objects"]["linked"], granted["objects"]["emitted"],
+            "{again}"
+        );
+        assert_eq!(again["objects"]["emitted"], 0, "{again}");
+        let (out, withheld) = held_run_cached(&root, door, "none", Some(&cache));
+        assert_eq!(String::from_utf8_lossy(&out.stdout), "42");
+        assert_eq!(withheld["objects"]["linked"], 0, "{withheld}");
+        assert!(
+            withheld["objects"]["emitted"].as_u64().unwrap_or(0) >= 1,
+            "{withheld}"
+        );
+    });
+}
+
+#[test]
+fn the_native_door_takes_llvm_and_falls_back_to_cranelift_where_llvm_is_absent() {
+    each(|_| {});
+    let walker = run("dispatch", SHAPES, "walker");
+    let both = run("dispatch", SHAPES, "native");
+    assert_eq!(both.code, Some(0), "{}", both.stderr);
+    assert_eq!(both.stdout, walker.stdout);
+    assert_eq!(both.receipt["door"], "native", "{}", both.receipt);
+    assert_eq!(both.receipt["answered"], 8, "{}", both.receipt);
+    assert_eq!(both.receipt["declined"], 0, "{}", both.receipt);
+    let cranelift_only = run_with("dispatch", SHAPES, "native", &["BLUE_LIBLLVM"], &[]);
+    assert_eq!(cranelift_only.code, Some(0), "{}", cranelift_only.stderr);
+    assert_eq!(cranelift_only.stdout, walker.stdout);
+    assert_eq!(
+        cranelift_only.receipt["answered"], 8,
+        "{}",
+        cranelift_only.receipt
+    );
+    assert_eq!(
+        cranelift_only.receipt["declined"], 0,
+        "{}",
+        cranelift_only.receipt
+    );
+    let llvm_only = run_with("dispatch", SHAPES, "llvm", &["BLUE_LIBLLVM"], &[]);
+    assert_eq!(llvm_only.receipt["declined"], 8, "{}", llvm_only.receipt);
 }

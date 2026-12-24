@@ -10,6 +10,7 @@ repository.workspace = true
 readme.workspace = true
 
 [dependencies]
+blake3 = { version = "1", default-features = false, features = ["std", "pure"] }
 blue-lang-dl = { workspace = true }
 blue-lang-ir = { workspace = true }
 blue-lang-pkg = { workspace = true }

@@ -74,26 +74,89 @@ pub(crate) fn host() -> Host {
     }
 }
 
+/// The objects a caching engine linked from its cache and emitted into it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Objects {
+    pub linked: usize,
+    pub emitted: usize,
+}
+
 /// What turns a [`Plan`] into native code: its entry, an
 /// `extern "C" fn(*mut Frame, *const i64) -> i64`.
 #[derive(Clone)]
 pub enum Engine {
     Cranelift,
     Llvm(Result<Arc<crate::llvm::Llvm>, String>),
+    Dispatch(Vec<Engine>),
 }
 
 impl Engine {
     /// LLVM from the library at `path`, or its absence when it does not load.
     #[must_use]
     pub fn llvm(path: Option<&std::path::Path>) -> Engine {
-        Engine::Llvm(crate::llvm::Llvm::load(path).map(Arc::new))
+        Engine::llvm_cached(path, None)
     }
 
-    fn compile(&self, plan: &Plan) -> Result<usize, Refusal> {
+    /// LLVM from the library at `path`, keeping each object it emits in
+    /// `cache`, keyed by everything the object's bytes depend on.
+    #[must_use]
+    pub fn llvm_cached(path: Option<&std::path::Path>, cache: Option<&std::path::Path>) -> Engine {
+        Engine::Llvm(crate::llvm::Llvm::load(path, cache).map(Arc::new))
+    }
+
+    /// The objects this engine linked from its cache and emitted into it,
+    /// or `None` where no engine of it keeps a cache.
+    #[must_use]
+    pub fn objects(&self) -> Option<Objects> {
+        match self {
+            Engine::Llvm(Ok(llvm)) if llvm.caches() => Some(Objects {
+                linked: llvm.hits(),
+                emitted: llvm.stored(),
+            }),
+            Engine::Dispatch(engines) => {
+                engines
+                    .iter()
+                    .filter_map(Engine::objects)
+                    .reduce(|a, b| Objects {
+                        linked: a.linked + b.linked,
+                        emitted: a.emitted + b.emitted,
+                    })
+            }
+            _ => None,
+        }
+    }
+
+    /// Each function on the first engine that compiles it: a function one
+    /// engine refuses is offered to the next, and the walker answers only
+    /// what every engine refuses.
+    #[must_use]
+    pub fn dispatch(engines: Vec<Engine>) -> Engine {
+        Engine::Dispatch(engines)
+    }
+
+    fn compile(
+        &self,
+        plan: &Plan,
+        withheld: &BTreeSet<blue_lang_waku::Capability>,
+    ) -> Result<usize, Refusal> {
         match self {
             Engine::Cranelift => cranelift(plan),
-            Engine::Llvm(Ok(llvm)) => llvm.compile(plan, host()),
+            Engine::Llvm(Ok(llvm)) => llvm.compile(plan, withheld),
             Engine::Llvm(Err(why)) => Err(Refusal(why.clone())),
+            Engine::Dispatch(engines) => {
+                let mut refusals = Vec::new();
+                for engine in engines {
+                    match engine.compile(plan, withheld) {
+                        Ok(entry) => return Ok(entry),
+                        Err(Refusal(why)) => refusals.push(why),
+                    }
+                }
+                Err(Refusal(if refusals.is_empty() {
+                    "the dispatch names no engine".into()
+                } else {
+                    refusals.join("; then ")
+                }))
+            }
         }
     }
 }
@@ -149,6 +212,11 @@ impl Baseline {
     }
 
     #[must_use]
+    pub fn engine(&self) -> &Engine {
+        &self.engine
+    }
+
+    #[must_use]
     pub fn members(&self) -> &BTreeSet<String> {
         &self.members
     }
@@ -175,7 +243,10 @@ impl Baseline {
             .entry(function.to_string())
             .or_insert_with(|| {
                 let plan = Plan::held(&self.modules, function, &self.withheld).map_err(|r| r.0)?;
-                let entry = self.engine.compile(&plan).map_err(|r| r.0)?;
+                let entry = self
+                    .engine
+                    .compile(&plan, &self.withheld)
+                    .map_err(|r| r.0)?;
                 Ok(Arc::new(Unit {
                     entry,
                     arity: plan.arity(),

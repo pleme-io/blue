@@ -223,10 +223,14 @@ mod tests {
 
     #[test]
     fn a_pending_claim_another_process_has_not_locked_yet_is_not_reaped() {
-        let r = root();
+        let r = std::env::temp_dir().join(format!(
+            "blue-scratch-claims-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
         std::fs::create_dir_all(&r).unwrap();
-        let fresh = r.join(format!("unit-claim-{}-fresh.{PENDING}", std::process::id()));
-        let stale = r.join(format!("unit-claim-{}-stale.{PENDING}", std::process::id()));
+        let fresh = r.join(format!("unit-claim-fresh.{PENDING}"));
+        let stale = r.join(format!("unit-claim-stale.{PENDING}"));
         File::create(&fresh).unwrap();
         File::create(&stale)
             .unwrap()
@@ -238,7 +242,7 @@ mod tests {
             "a claim inside its creation window was reaped"
         );
         assert!(!stale.exists(), "an abandoned claim was kept");
-        let _ = std::fs::remove_file(&fresh);
+        let _ = std::fs::remove_dir_all(&r);
     }
 
     #[test]

@@ -1291,7 +1291,7 @@
           # and exactly its capabilities, and a release that cannot widen them.
           # It loads no program, so it needs no KVM.
           example-zero-trust-edge-gateway =
-            let ex = engine.projectFor { inherit pkgs blue; src = ./examples/zero-trust-edge-gateway; };
+            let ex = engine.projectFor { inherit pkgs; blue = standardWith (hostCoreFor "native" system) system; src = ./examples/zero-trust-edge-gateway; };
             in pkgs.runCommand "example-zero-trust-edge-gateway" { } ''
               ${lib.concatMapStrings (d: "echo ${d} >> $out\n") (lib.attrValues ex.checks ++ lib.attrValues ex.packages)}
             '';

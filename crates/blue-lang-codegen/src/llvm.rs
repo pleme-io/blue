@@ -634,8 +634,8 @@ unsafe fn emit(a: &Api, ctx: R, module: R, name: &CStr, plan: &Plan) {
                         let out = checked(ty2, constant, &mut [frame, k(*c as i64)]);
                         (a.store)(b, out, slots[*to]);
                     }
-                    Op::Word { to, word } => {
-                        let out = checked(ty2, word, &mut [frame, k(*word as i64)]);
+                    Op::Word { to, word: at } => {
+                        let out = checked(ty2, word, &mut [frame, k(*at as i64)]);
                         (a.store)(b, out, slots[*to]);
                     }
                     Op::Truthy { to, of } => {

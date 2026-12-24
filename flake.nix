@@ -1290,6 +1290,12 @@
           # (`nix/chart-gate.b`): a DaemonSet with host network, bpffs, tracefs
           # and exactly its capabilities, and a release that cannot widen them.
           # It loads no program, so it needs no KVM.
+          example-zero-trust-edge-gateway =
+            let ex = engine.projectFor { inherit pkgs blue; src = ./examples/zero-trust-edge-gateway; };
+            in pkgs.runCommand "example-zero-trust-edge-gateway" { } ''
+              ${lib.concatMapStrings (d: "echo ${d} >> $out\n") (lib.attrValues ex.checks ++ lib.attrValues ex.packages)}
+            '';
+
           example-kernel-agent =
             let ex = engine.projectFor { inherit pkgs blue moduleTrio chartLibraries; src = ./examples/kernel-agent; oci = ociFor system; };
             in pkgs.runCommand "example-kernel-agent" { } ''

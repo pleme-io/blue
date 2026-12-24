@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "bluefile_b3": "b3:4ab15f11398f98d21ea9ba3e609895cb10478e8f1fe21a86bf1ff2bb5ab039a4",
+  "manifest": {
+    "schema": 1,
+    "name": "sekisho",
+    "version": "0.1.0",
+    "needs": {},
+    "when": "anytime",
+    "sources": {},
+    "packages": [],
+    "runs": {},
+    "tools": [],
+    "checks": {},
+    "apps": {},
+    "catalog": null
+  },
+  "sources": {}
+}

@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "bluefile_b3": "b3:6008d5397251fbdd237cad8b79b42e42c17a10fb04df3dafe05c026a2bea1652",
+  "manifest": {
+    "schema": 1,
+    "name": "blue-zero-trust-edge-gateway",
+    "version": "0.1.0",
+    "needs": {},
+    "when": "anytime",
+    "sources": {},
+    "packages": [
+      "bidamas"
+    ],
+    "runs": {},
+    "tools": [],
+    "checks": {
+      "edge": {
+        "file": "edge.b",
+        "inputs": [
+          "edge.b"
+        ],
+        "stage": "ci"
+      },
+      "gateway": {
+        "file": "gateway.b",
+        "stage": "ci"
+      },
+      "proof": {
+        "file": "proof.b",
+        "inputs": [
+          "edge.b",
+          "gateway.b",
+          "Bluefile.lock"
+        ],
+        "stage": "ci"
+      }
+    },
+    "apps": {},
+    "catalog": null,
+    "allow": [
+      "process",
+      "filesystem",
+      "environment"
+    ]
+  },
+  "sources": {},
+  "capabilities": {
+    "ceiling": [
+      "process",
+      "filesystem",
+      "environment"
+    ],
+    "unit": "definition",
+    "floor": [
+      "process",
+      "filesystem",
+      "environment"
+    ],
+    "packages": {
+      "baito": [],
+      "blue-zero-trust-edge-gateway": [
+        "process",
+        "filesystem",
+        "environment"
+      ],
+      "deeta": [],
+      "fairu": [],
+      "hadome": [],
+      "hikisuu": [],
+      "jisho": [],
+      "junjo": [],
+      "kaaneru": [
+        "process",
+        "filesystem",
+        "environment"
+      ],
+      "kansuu": [],
+      "kazu": [],
+      "kousei": [],
+      "kyohi": [],
+      "moji": [],
+      "ran": [],
+      "retsu": [],
+      "ronri": [],
+      "sekisho": [],
+      "settei": [
+        "filesystem",
+        "environment"
+      ],
+      "shisutemu": [
+        "environment"
+      ],
+      "shuugou": [],
+      "tesuto": []
+    },
+    "definitions": {
+      "blue-zero-trust-edge-gateway::blue": [
+        "process"
+      ],
+      "blue-zero-trust-edge-gateway::gateway": [
+        "filesystem"
+      ],
+      "blue-zero-trust-edge-gateway::main": [
+        "environment"
+      ],
+      "kaaneru/bpf::compile": [
+        "process"
+      ],
+      "kaaneru/bpf::source_path": [
+        "environment"
+      ],
+      "kaaneru/bpf::source_path_in": [
+        "filesystem"
+      ],
+      "settei::discovered_path": [
+        "filesystem"
+      ],
+      "settei::file": [
+        "environment"
+      ],
+      "settei::file_doc": [
+        "filesystem"
+      ],
+      "settei::file_format": [
+        "environment"
+      ],
+      "settei::read": [
+        "environment"
+      ],
+      "shisutemu::blue_exe": [
+        "environment"
+      ]
+    }
+  }
+}

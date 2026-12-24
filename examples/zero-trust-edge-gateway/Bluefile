@@ -1,0 +1,12 @@
+# The zero-trust edge gateway (docs/BACKENDS-PLAN.md, Phase 6): one request
+# crosses the kernel, a sealed plugin and a supervisor, and each wall is a
+# posture blue proves on its own. `proof.b` runs the whole path and holds the
+# composite to the monolithic answer.
+package("blue-zero-trust-edge-gateway", "0.1.0")
+
+packages("bidamas")
+allow(%i[process filesystem environment])
+
+check("edge", "edge.b", ["edge.b"], {stage: :ci})
+check("gateway", "gateway.b", {stage: :ci})
+check("proof", "proof.b", %w[edge.b gateway.b Bluefile.lock], {stage: :ci})

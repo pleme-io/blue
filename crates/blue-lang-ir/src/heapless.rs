@@ -6,6 +6,16 @@ pub const SCALAR_BUILTINS: &[&str] = &[
     "+", "-", "*", "mod", "<", ">", "<=", ">=", "equal?", "not", "min", "max", "abs", "nil?",
 ];
 
+pub const LIST_READS: &[(&str, usize)] = &[("nth", 1), ("length", 0), ("first", 0), ("last", 0)];
+
+#[must_use]
+pub fn list_position(builtin: &str) -> Option<usize> {
+    LIST_READS
+        .iter()
+        .find(|(name, _)| *name == builtin)
+        .map(|(_, at)| *at)
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Violation {
     Allocates {
@@ -64,7 +74,7 @@ impl std::fmt::Display for Violation {
                 value,
                 how,
             } => {
-                write!(f, "{function}: the record v{value} escapes ({how})")
+                write!(f, "{function}: the frame value v{value} escapes ({how})")
             }
             Violation::NotScalar { function, builtin } => {
                 write!(
@@ -161,7 +171,7 @@ fn local(f: &Function) -> (Vec<Violation>, BTreeSet<String>) {
         .iter()
         .flat_map(|b| b.insts.iter())
         .filter_map(|i| match i {
-            Inst::Map { to, .. } | Inst::MakeRecord { to, .. } => Some(*to),
+            Inst::Map { to, .. } | Inst::MakeRecord { to, .. } | Inst::List { to, .. } => Some(*to),
             _ => None,
         })
         .collect();
@@ -193,10 +203,7 @@ fn local(f: &Function) -> (Vec<Violation>, BTreeSet<String>) {
                         what: "a symbol or keyword".to_string(),
                     }),
                 },
-                Inst::List { .. } => out.push(Violation::Allocates {
-                    function: name(),
-                    what: "a list".to_string(),
-                }),
+                Inst::List { .. } => {}
                 Inst::MakeClosure { .. } => out.push(Violation::Allocates {
                     function: name(),
                     what: "a closure".to_string(),
@@ -213,8 +220,19 @@ fn local(f: &Function) -> (Vec<Violation>, BTreeSet<String>) {
                     function: name(),
                     what: "a union tag test".to_string(),
                 }),
-                Inst::Call { callee, .. } => match callee {
+                Inst::Call { callee, args, .. } => match callee {
                     Callee::Builtin(b) if SCALAR_BUILTINS.contains(&b.as_str()) => {}
+                    Callee::Builtin(b) if list_position(b).is_some() => {
+                        let made = list_position(b)
+                            .and_then(|at| args.get(at))
+                            .is_some_and(|v| records.contains(v));
+                        if !made {
+                            out.push(Violation::Unmodeled {
+                                function: name(),
+                                what: format!("`{b}` of a list it did not make"),
+                            });
+                        }
+                    }
                     Callee::Builtin(b) => out.push(Violation::NotScalar {
                         function: name(),
                         builtin: b.clone(),
@@ -270,6 +288,17 @@ fn escapes(f: &Function, records: &BTreeSet<ValueId>) -> Vec<Violation> {
                 }
                 Inst::MakeRecord { fields, .. } => {
                     fields.iter().for_each(|(_, v)| flag(v, "a record field"));
+                }
+                Inst::Call {
+                    args,
+                    callee: Callee::Builtin(b),
+                    ..
+                } if list_position(b).is_some() => {
+                    let at = list_position(b);
+                    args.iter()
+                        .enumerate()
+                        .filter(|(i, _)| Some(*i) != at)
+                        .for_each(|(_, v)| flag(v, "a call argument"));
                 }
                 Inst::Call { args, callee, .. } | Inst::SeamCall { args, callee, .. } => {
                     args.iter().for_each(|v| flag(v, "a call argument"));

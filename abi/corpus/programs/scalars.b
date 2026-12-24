@@ -1,10 +1,13 @@
 @moduledoc """
 scalars: the heapless family of the ABI corpus (docs/BACKENDS-ABI.md §3):
 integer recursion, the language's `%` on every sign, comparisons, booleans
-and nil as values, and records read only by field. Every helper is in the
+and nil as values, records read only by field, and lists read only in the
+frame that made them, which the heapless door keeps on its data stack and
+frees when the frame returns. Every helper is in the
 heapless zone, so the heapless door (B7) answers each call from native
 code; `count_down` recurses past that door's depth and is answered by the
-walker, so the declined path is in the row too.
+walker, and `fact_of(9)` indexes past its table, which declines to the
+walker and gives nil, so the declined path is in the row too.
 
     blue run --quiet abi/corpus/programs/scalars.b
 """
@@ -52,6 +55,20 @@ def small?(a)
   end
 end
 
+def fact_of(i)
+  t = [1, 1, 2, 6, 24, 120, 720]
+  t[i]
+end
+
+def table_sum(i, acc)
+  t = [3, 1, 4, 1, 5, 9, 2, 6]
+  if i >= length(t)
+    acc
+  else
+    table_sum(i + 1, acc + t[i])
+  end
+end
+
 def count_down(n)
   if n == 0
     0
@@ -77,17 +94,20 @@ def run(input)
     small?(-4),
     small?(nil),
     small?(a),
-    count_down(20000)
+    count_down(20000),
+    fact_of(input[:n] - 15),
+    fact_of(input[:n] - 11),
+    table_sum(input[:n] - 20, 0)
   ]
 end
 
 @doc """
 expected: the family's declared expected receipt.
 
-    expected #=> [21, 6765, 1212, 6552, true, nil, false, 20000]
+    expected #=> [21, 6765, 1212, 6552, true, nil, false, 20000, 120, nil, 31]
 """
 def expected()
-  [21, 6765, 1212, 6552, true, nil, false, 20000]
+  [21, 6765, 1212, 6552, true, nil, false, 20000, 120, nil, 31]
 end
 
 def main()

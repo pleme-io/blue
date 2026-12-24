@@ -116,3 +116,23 @@ fn a_program_that_does_not_lower_runs_on_the_walker_and_says_why() {
         native.receipt
     );
 }
+
+const TABLES: &str = "def fact_of(i)\n  t = [1, 1, 2, 6, 24, 120, 720]\n  t[i]\nend\n\ndef main()\n  write_stdout(to_s([fact_of(5), fact_of(9), fact_of(0 - 1), fact_of(0)]))\nend\n";
+
+#[test]
+fn a_frame_list_is_answered_natively_and_an_index_past_it_declines_to_the_walker() {
+    let native = run("tables", TABLES, "heapless");
+    let walker = run("tables", TABLES, "walker");
+    assert_eq!(native.code, Some(0), "{}", native.stderr);
+    assert_eq!(native.stdout, walker.stdout);
+    assert_eq!(native.stdout, "[120, nil, nil, 1]");
+    assert_eq!(native.receipt["answered"], 2, "{}", native.receipt);
+    assert_eq!(native.receipt["declined"], 2, "{}", native.receipt);
+    let zone: Vec<&str> = native.receipt["constructs"]
+        .as_array()
+        .expect("the zone is listed")
+        .iter()
+        .filter_map(|v| v.as_str())
+        .collect();
+    assert!(zone.contains(&"%root/fact_of"), "{zone:?}");
+}

@@ -4,7 +4,9 @@ use std::sync::{Arc, Mutex};
 use blue_lang_ir::heapless::{self, Zone};
 use blue_lang_ir::module::{Callee, Const, Function, Inst, Module, Terminator, ValueId};
 use cranelift_codegen::ir::condcodes::IntCC;
-use cranelift_codegen::ir::{types, AbiParam, BlockArg, InstBuilder, MemFlags, TrapCode};
+use cranelift_codegen::ir::{
+    types, AbiParam, BlockArg, InstBuilder, MemFlags, StackSlotData, StackSlotKind, TrapCode,
+};
 use cranelift_codegen::settings::{self, Configurable};
 use cranelift_frontend::{FunctionBuilder, FunctionBuilderContext};
 use cranelift_jit::{JITBuilder, JITModule};
@@ -58,6 +60,7 @@ pub enum Fault {
     Overflow,
     DivisionByZero,
     Depth,
+    Index,
 }
 
 impl Fault {
@@ -66,6 +69,7 @@ impl Fault {
             Fault::Overflow => 1,
             Fault::DivisionByZero => 2,
             Fault::Depth => 3,
+            Fault::Index => 4,
         }
     }
 
@@ -74,6 +78,7 @@ impl Fault {
             1 => Some(Fault::Overflow),
             2 => Some(Fault::DivisionByZero),
             3 => Some(Fault::Depth),
+            4 => Some(Fault::Index),
             _ => None,
         }
     }
@@ -94,11 +99,22 @@ type Instance = (String, Vec<Kind>);
 enum Shape {
     Scalar(Kind),
     Record(Vec<(String, ValueId)>),
+    List(Vec<ValueId>),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Read {
+    Item(ValueId),
+    Nil,
+    Length(i64),
+    Indexed { list: ValueId, len: i64 },
 }
 
 struct Analysis {
     order: Vec<usize>,
     shapes: BTreeMap<ValueId, Shape>,
+    reads: BTreeMap<ValueId, Read>,
+    indexed: BTreeSet<ValueId>,
     reachable: BTreeSet<usize>,
     ret: Option<Kind>,
     callees: BTreeSet<Instance>,
@@ -176,6 +192,63 @@ fn scalar(
             f,
             format!("v{v} is a record where a scalar is read"),
         )),
+        Some(Shape::List(_)) => Err(refuse(f, format!("v{v} is a list where a scalar is read"))),
+    }
+}
+
+fn list_read(
+    f: &Function,
+    shapes: &BTreeMap<ValueId, Shape>,
+    ints: &BTreeMap<ValueId, i64>,
+    name: &str,
+    args: &[ValueId],
+) -> Result<(Read, Option<Shape>), Refusal> {
+    let at = heapless::list_position(name).ok_or_else(|| refuse(f, format!("`{name}`")))?;
+    if args.len() != if name == "nth" { 2 } else { 1 } {
+        return Err(refuse(f, format!("`{name}` with {} arguments", args.len())));
+    }
+    let list = args[at];
+    let Some(Shape::List(items)) = shapes.get(&list) else {
+        return Err(refuse(
+            f,
+            format!("`{name}` of v{list}, not a list made here"),
+        ));
+    };
+    let len = i64::try_from(items.len()).map_err(|_| refuse(f, "a list too long"))?;
+    let item = |i: usize| (Read::Item(items[i]), shapes.get(&items[i]).cloned());
+    match name {
+        "length" => Ok((Read::Length(len), Some(Shape::Scalar(Kind::Int)))),
+        "first" | "last" if items.is_empty() => {
+            Err(refuse(f, format!("`{name}` of an empty list raises")))
+        }
+        "first" => Ok(item(0)),
+        "last" => Ok(item(items.len() - 1)),
+        _ => {
+            let index = args[0];
+            match scalar(shapes, f, index)? {
+                Some(Kind::Int) | None => {}
+                Some(other) => return Err(refuse(f, format!("`nth` at a {other:?}"))),
+            }
+            if let Some(i) = ints.get(&index) {
+                return Ok(
+                    match usize::try_from(*i).ok().filter(|i| *i < items.len()) {
+                        Some(i) => item(i),
+                        None => (Read::Nil, Some(Shape::Scalar(Kind::Nil))),
+                    },
+                );
+            }
+            if items.is_empty() {
+                return Ok((Read::Nil, Some(Shape::Scalar(Kind::Nil))));
+            }
+            let mut k = None;
+            for v in items {
+                match shapes.get(v) {
+                    Some(Shape::Scalar(x)) => join(f, &mut k, Some(*x))?,
+                    _ => return Err(refuse(f, format!("`nth` over v{v}, not a scalar"))),
+                }
+            }
+            Ok((Read::Indexed { list, len }, k.map(Shape::Scalar)))
+        }
     }
 }
 
@@ -245,6 +318,9 @@ fn analyze(
     }
     let order = order(f)?;
     let mut known: BTreeMap<ValueId, bool> = BTreeMap::new();
+    let mut ints: BTreeMap<ValueId, i64> = BTreeMap::new();
+    let mut reads: BTreeMap<ValueId, Read> = BTreeMap::new();
+    let mut indexed: BTreeSet<ValueId> = BTreeSet::new();
     let mut shapes: BTreeMap<ValueId, Shape> = BTreeMap::new();
     for (v, k) in entry.param_values.iter().zip(params) {
         shapes.insert(*v, Shape::Scalar(*k));
@@ -270,7 +346,10 @@ fn analyze(
             match inst {
                 Inst::Const { to, value, .. } => {
                     let k = match value {
-                        Const::Int(_) => Kind::Int,
+                        Const::Int(i) => {
+                            ints.insert(*to, *i);
+                            Kind::Int
+                        }
                         Const::Bool(b) => {
                             known.insert(*to, *b);
                             Kind::Bool
@@ -285,6 +364,38 @@ fn analyze(
                 }
                 Inst::MakeRecord { to, fields, .. } => {
                     shapes.insert(*to, Shape::Record(fields.clone()));
+                }
+                Inst::List { to, items, .. } => {
+                    for v in items {
+                        scalar(&shapes, f, *v)?;
+                    }
+                    shapes.insert(*to, Shape::List(items.clone()));
+                }
+                Inst::Call {
+                    to,
+                    callee: Callee::Builtin(name),
+                    args,
+                    ..
+                } if heapless::list_position(name).is_some() => {
+                    let (read, shape) = list_read(f, &shapes, &ints, name, args)?;
+                    if let Read::Indexed { list, .. } = read {
+                        indexed.insert(list);
+                    }
+                    if let Read::Item(v) = read {
+                        if let Some(b) = known.get(&v).copied() {
+                            known.insert(*to, b);
+                        }
+                        if let Some(i) = ints.get(&v).copied() {
+                            ints.insert(*to, i);
+                        }
+                    }
+                    if let Read::Length(n) = read {
+                        ints.insert(*to, n);
+                    }
+                    reads.insert(*to, read);
+                    if let Some(s) = shape {
+                        shapes.insert(*to, s);
+                    }
                 }
                 Inst::FieldGet { to, of, field, .. } if field == "nil?" => {
                     if let Some(k) = scalar(&shapes, f, *of)? {
@@ -406,6 +517,8 @@ fn analyze(
     Ok(Analysis {
         order,
         shapes,
+        reads,
+        indexed,
         reachable,
         ret,
         callees,
@@ -842,6 +955,44 @@ fn lower(
             regs.insert(*to, v);
         }
         Inst::Map { .. } | Inst::MakeRecord { .. } => {}
+        Inst::List { to, items, .. } => {
+            if a.indexed.contains(to) {
+                let bytes =
+                    u32::try_from(8 * items.len()).map_err(|_| refuse(f, "a list too long"))?;
+                let slot = fb.create_sized_stack_slot(StackSlotData::new(
+                    StackSlotKind::ExplicitSlot,
+                    bytes,
+                    3,
+                ));
+                for (i, v) in items.iter().enumerate() {
+                    let x = reg(regs, f, *v)?;
+                    let at = i32::try_from(8 * i).map_err(|_| refuse(f, "a list too long"))?;
+                    fb.ins().stack_store(x, slot, at);
+                }
+                let base = fb.ins().stack_addr(types::I64, slot, 0);
+                regs.insert(*to, base);
+            }
+        }
+        Inst::Call { to, .. } if a.reads.contains_key(to) => {
+            let v = match a.reads[to] {
+                Read::Item(v) => reg(regs, f, v)?,
+                Read::Nil => fb.ins().iconst(types::I64, 0),
+                Read::Length(n) => fb.ins().iconst(types::I64, n),
+                Read::Indexed { list, len } => {
+                    let Inst::Call { args, .. } = inst else {
+                        return Err(refuse(f, "a list read that is not a call"));
+                    };
+                    let i = reg(regs, f, args[0])?;
+                    let out = fb.ins().icmp_imm(IntCC::UnsignedGreaterThanOrEqual, i, len);
+                    guard(fb, bail, out, Fault::Index);
+                    let base = reg(regs, f, list)?;
+                    let off = fb.ins().imul_imm(i, 8);
+                    let at = fb.ins().iadd(base, off);
+                    fb.ins().load(types::I64, MemFlags::trusted(), at, 0)
+                }
+            };
+            regs.insert(*to, v);
+        }
         Inst::FieldGet { to, of, field, .. } if field == "nil?" => {
             let v = fb
                 .ins()

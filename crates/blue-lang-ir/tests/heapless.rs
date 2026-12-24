@@ -54,11 +54,50 @@ fn a_string_allocates() {
 }
 
 #[test]
-fn a_list_allocates() {
+fn a_list_read_in_its_own_frame_is_admitted() {
+    let z = zone_of(
+        "def pick(i)\n  t = [1, 1, 2, 6, 24, 120]\n  t[i] + length(t) + first(t) + last(t) + nth(2, t)\nend\n",
+    );
+    assert!(z.admits("%root/pick"), "{z:?}");
+}
+
+#[test]
+fn a_returned_list_escapes() {
     let v = refused("def f(a)\n  [a, a]\nend\n", "%root/f");
     assert!(
         v.iter()
-            .any(|x| matches!(x, Violation::Allocates { what, .. } if what == "a list")),
+            .any(|x| matches!(x, Violation::Escapes { how, .. } if how == "returned")),
+        "{v:?}"
+    );
+}
+
+#[test]
+fn a_list_passed_to_a_function_escapes() {
+    let v = refused("def g(l)\n  1\nend\n\ndef f(a)\n  g([a])\nend\n", "%root/f");
+    assert!(
+        v.iter()
+            .any(|x| matches!(x, Violation::Escapes { how, .. } if how == "a call argument")),
+        "{v:?}"
+    );
+}
+
+#[test]
+fn a_list_inside_a_list_escapes() {
+    let v = refused("def f(a)\n  length([[a]])\nend\n", "%root/f");
+    assert!(
+        v.iter()
+            .any(|x| matches!(x, Violation::Escapes { how, .. } if how == "a list item")),
+        "{v:?}"
+    );
+}
+
+#[test]
+fn a_list_read_of_a_value_it_did_not_make_is_unmodeled() {
+    let v = refused("def f(l)\n  length(l)\nend\n", "%root/f");
+    assert!(
+        v.iter().any(
+            |x| matches!(x, Violation::Unmodeled { what, .. } if what == "`length` of a list it did not make")
+        ),
         "{v:?}"
     );
 }
@@ -136,10 +175,10 @@ fn a_host_word_is_a_seam_or_not_scalar() {
 
 #[test]
 fn a_non_scalar_builtin_is_refused() {
-    let v = refused("def f(a)\n  length(a)\nend\n", "%root/f");
+    let v = refused("def f(a)\n  to_s(a)\nend\n", "%root/f");
     assert!(
         v.iter()
-            .any(|x| matches!(x, Violation::NotScalar { builtin, .. } if builtin == "length")),
+            .any(|x| matches!(x, Violation::NotScalar { builtin, .. } if builtin == "to_s")),
         "{v:?}"
     );
 }

@@ -259,3 +259,86 @@ fn a_seeded_sweep_agrees_with_the_vm() {
     let want = vm(&format!("{src}[{}]", calls.trim_end_matches(", ")));
     assert_eq!(format!("[{}]", natives.join(",")), flat(&want));
 }
+
+const TABLE: &str = "def fact_of(i)\n  t = [1, 1, 2, 6, 24, 120, 720]\n  t[i]\nend\n";
+
+#[test]
+fn a_frame_list_indexed_at_run_time_agrees_at_every_index() {
+    for i in 0..7 {
+        agrees(TABLE, "fact_of", &[Word::Int(i)]);
+    }
+    assert_eq!(agrees(TABLE, "fact_of", &[Word::Int(5)]), Word::Int(120));
+}
+
+#[test]
+fn an_index_outside_the_frame_list_declines_and_the_walker_gives_nil() {
+    let j = jit(TABLE);
+    for i in [7, 8, 1_000, -1, i64::MIN, i64::MAX] {
+        assert!(
+            matches!(
+                j.call("%root/fact_of", &[Word::Int(i)]),
+                Answer::Declined(Fault::Index)
+            ),
+            "{i}"
+        );
+        assert_eq!(
+            flat(&vm(&format!("{TABLE}fact_of({})", spell(Word::Int(i))))),
+            "nil"
+        );
+    }
+    assert!(matches!(
+        j.call("%root/fact_of", &[Word::Int(3)]),
+        Answer::Native(Word::Int(6))
+    ));
+}
+
+#[test]
+fn length_first_last_and_a_constant_index_resolve_in_the_frame() {
+    let src = "def s(a, b)\n  l = [a, b, a + b]\n  length(l) * 1000 + first(l) * 100 + last(l) * 10 + nth(1, l)\nend\n";
+    assert_eq!(
+        agrees(src, "s", &[Word::Int(2), Word::Int(3)]),
+        Word::Int(3000 + 200 + 50 + 3)
+    );
+    let src = "def k(a)\n  l = [a, a]\n  nth(5, l)\nend\n";
+    assert_eq!(agrees(src, "k", &[Word::Int(9)]), Word::Nil);
+    let src = "def k(a)\n  l = [a, a]\n  nth(0 - 1, l)\nend\n";
+    let j = jit(src);
+    assert!(j.zone().admits("%root/k"));
+    assert!(matches!(
+        j.call("%root/k", &[Word::Int(9)]),
+        Answer::Declined(Fault::Index)
+    ));
+    assert_eq!(flat(&vm(&format!("{src}k(9)"))), "nil");
+}
+
+#[test]
+fn a_list_of_booleans_and_an_empty_list_agree() {
+    let src = "def b(i)\n  l = [true, false, true]\n  if l[i]\n    1\n  else\n    2\n  end\nend\n";
+    for i in 0..3 {
+        agrees(src, "b", &[Word::Int(i)]);
+    }
+    let src = "def e(i)\n  l = []\n  nth(i, l)\nend\n";
+    assert_eq!(agrees(src, "e", &[Word::Int(0)]), Word::Nil);
+    assert_eq!(agrees(src, "e", &[Word::Int(-4)]), Word::Nil);
+}
+
+#[test]
+fn mixed_items_under_a_run_time_index_and_first_of_empty_are_refused() {
+    let j = jit("def m(i)\n  l = [1, true]\n  l[i]\nend\n");
+    assert!(
+        matches!(j.call("%root/m", &[Word::Int(0)]), Answer::Refused(r) if r.0.contains("join")),
+    );
+    let j = jit("def m(i)\n  l = []\n  first(l)\nend\n");
+    assert!(
+        matches!(j.call("%root/m", &[Word::Int(0)]), Answer::Refused(r) if r.0.contains("empty list")),
+    );
+}
+
+#[test]
+fn a_frame_list_in_a_recursive_function_agrees() {
+    let src = "def walk(i, acc)\n  t = [3, 1, 4, 1, 5, 9, 2, 6]\n  if i >= length(t)\n    acc\n  else\n    walk(i + 1, acc + t[i])\n  end\nend\n";
+    assert_eq!(
+        agrees(src, "walk", &[Word::Int(0), Word::Int(0)]),
+        Word::Int(31)
+    );
+}

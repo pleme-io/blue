@@ -104,7 +104,7 @@ test "every native door serves the admitted traffic as the monolith does"
   )
   assert every?((n) -> status_of(n[:ran]) == 0, natives)
   assert every?((n) -> stdout_of(n[:ran]) == SERVED, natives)
-  assert every?((n) -> n[:receipt][:answered] > 0, natives)
+  assert every?((n) -> n[:receipt]["answered"] > 0, natives)
 end
 
 test "a request that crashed the worker replays the same way"
@@ -127,7 +127,7 @@ test "the gateway's hold is real: with no capability it is refused"
 end
 
 test "the plugin is sealed: its floor in the lock is empty, inside the ceiling"
-  caps = json_read(read_file("Bluefile.lock"))[:capabilities]
-  assert caps[:packages][:sekisho] == []
-  assert caps[:ceiling] == %w[process filesystem environment]
+  caps = json_read(read_file("Bluefile.lock"))["capabilities"]
+  assert caps["packages"]["sekisho"] == []
+  assert caps["ceiling"] == %w[process filesystem environment]
 end

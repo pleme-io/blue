@@ -421,12 +421,32 @@ impl<'a> Survey<'a> {
                     info.ret.clone(),
                     *top,
                 );
-                let value = builder.expr(body)?;
-                builder.ret(value);
-                let (mut fun, nested) = builder.finish();
-                fun.rest = info.rest;
-                functions[module].push(fun);
-                functions[module].extend(nested);
+                match builder.expr(body) {
+                    Ok(value) => {
+                        builder.ret(value);
+                        let (mut fun, nested) = builder.finish();
+                        fun.rest = info.rest;
+                        functions[module].push(fun);
+                        functions[module].extend(nested);
+                    }
+                    Err(refusal) => {
+                        let mut stub = FnBuilder::new(
+                            &ctx,
+                            module,
+                            name.clone(),
+                            &[],
+                            info.params.clone(),
+                            info.ret.clone(),
+                            *top,
+                        );
+                        stub.terminate(Terminator::Refused {
+                            what: refusal.to_string(),
+                        });
+                        let (mut fun, _) = stub.finish();
+                        fun.rest = info.rest;
+                        functions[module].push(fun);
+                    }
+                }
             }
         }
         for (module, statements) in tops.iter().enumerate() {
@@ -442,15 +462,37 @@ impl<'a> Survey<'a> {
                 Ty::Dyn,
                 0,
             );
-            let mut value = builder.const_nil();
+            let mut value = Ok(builder.const_nil());
             for &top in statements {
                 builder.top = top;
-                value = builder.expr(&self.forms[top])?;
+                value = builder.expr(&self.forms[top]);
+                if value.is_err() {
+                    break;
+                }
             }
-            builder.ret(value);
-            let (fun, nested) = builder.finish();
-            functions[module].push(fun);
-            functions[module].extend(nested);
+            match value {
+                Ok(value) => {
+                    builder.ret(value);
+                    let (fun, nested) = builder.finish();
+                    functions[module].push(fun);
+                    functions[module].extend(nested);
+                }
+                Err(refusal) => {
+                    let mut stub = FnBuilder::new(
+                        &ctx,
+                        module,
+                        "%toplevel".to_string(),
+                        &[],
+                        Vec::new(),
+                        Ty::Dyn,
+                        0,
+                    );
+                    stub.terminate(Terminator::Refused {
+                        what: refusal.to_string(),
+                    });
+                    functions[module].push(stub.finish().0);
+                }
+            }
         }
 
         let caps = ctx.caps.into_inner();

@@ -54,6 +54,22 @@ fn one(src: &str) -> Module {
     modules.pop().expect("just checked the length")
 }
 
+fn refusal_in(checked: &Checked, name: &str) -> String {
+    let modules = lower(checked).expect("a refusal is a function's, never the program's");
+    let fun = modules
+        .iter()
+        .flat_map(|m| m.functions.iter())
+        .find(|f| f.name == name)
+        .unwrap_or_else(|| panic!("no function {name}"));
+    match &fun.blocks[..] {
+        [only] => match &only.term {
+            Terminator::Refused { what } => what.clone(),
+            other => panic!("{name} lowered: {other:?}"),
+        },
+        _ => panic!("{name} lowered: {fun:?}"),
+    }
+}
+
 fn fn_named<'m>(module: &'m Module, name: &str) -> &'m blue_lang_ir::Function {
     module
         .functions
@@ -566,14 +582,8 @@ fn a_nullary_builtin_written_bare_is_still_a_call() {
 #[test]
 fn a_set_of_a_global_is_refused_rather_than_shadowed() {
     let checked = checked_of("LIMIT = 5\n\ndef raise_it()\n  set!(LIMIT, 6)\n  LIMIT\nend\n");
-    match lower(&checked) {
-        Err(refusal) => assert!(
-            refusal.what.contains("a set! of the global"),
-            "{:?}",
-            refusal.what
-        ),
-        Ok(modules) => panic!("a set! of a global lowered: {modules:?}"),
-    }
+    let what = refusal_in(&checked, "%root/raise_it");
+    assert!(what.contains("a set! of the global"), "{what}");
 }
 
 // -- refusals: typed, named, located ---------------------------------------
@@ -658,31 +668,43 @@ fn a_nested_rescue_hands_an_error_in_its_handler_to_the_outer_one() {
 #[test]
 fn a_rescue_body_that_assigns_an_outer_name_is_refused() {
     let checked = checked_of("def g()\n  y = 1\n  begin\n    y = 5\n    raise(:a, \"b\")\n  rescue _e\n    0\n  end\n  y\nend\n");
-    match lower(&checked) {
-        Err(r) => assert!(
-            r.what.contains("a try body that assigns `y`"),
-            "{:?}",
-            r.what
-        ),
-        Ok(m) => panic!("lowered: {m:?}"),
-    }
+    let what = refusal_in(&checked, "%root/g");
+    assert!(what.contains("a try body that assigns `y`"), "{what}");
 }
 
 #[test]
 fn a_handler_that_sets_an_outer_name_is_refused() {
     let checked = checked_of("def g()\n  y = 1\n  begin\n    raise(:a, \"b\")\n  rescue _e\n    set!(y, 5)\n  end\n  y\nend\n");
-    match lower(&checked) {
-        Err(r) => assert!(r.what.contains("a handler that set!s `y`"), "{:?}", r.what),
-        Ok(m) => panic!("lowered: {m:?}"),
-    }
+    let what = refusal_in(&checked, "%root/g");
+    assert!(what.contains("a handler that set!s `y`"), "{what}");
 }
 
 #[test]
 fn eval_is_refused_by_name() {
     let src = "def run_it(s)\n  s\nend\n";
     let checked = checked_of(&format!("{src}\ndef later(x)\n  eval(x)\nend\n"));
-    let refusal = lower(&checked).expect_err("eval is refused");
-    assert!(refusal.what.contains("eval"), "{:?}", refusal.what);
+    let what = refusal_in(&checked, "%root/later");
+    assert!(what.contains("`eval`"), "{what}");
+}
+
+#[test]
+fn a_refused_function_leaves_every_other_function_lowered() {
+    let checked = checked_of(
+        "def run_it(s)\n  s + 1\nend\n\ndef later(x)\n  eval(x)\nend\n\ndef main()\n  later(run_it(1))\nend\n",
+    );
+    let modules = lower(&checked).expect("the program lowers");
+    let refused: Vec<&str> = modules
+        .iter()
+        .flat_map(|m| m.functions.iter())
+        .filter(|f| {
+            f.blocks
+                .iter()
+                .any(|b| matches!(b.term, Terminator::Refused { .. }))
+        })
+        .map(|f| f.name.as_str())
+        .collect();
+    assert_eq!(refused, ["%root/later"]);
+    assert!(blue_lang_ir::verify(&modules).is_ok());
 }
 
 #[test]
@@ -840,10 +862,6 @@ fn an_and_evaluates_its_second_operand_only_where_the_first_is_truthy() {
 #[test]
 fn an_operand_that_assigns_is_refused_rather_than_lowered_on_one_path() {
     let checked = checked_of("def h(x)\n  x > 0 and set!(x, x + 1)\n  x\nend\n");
-    let refusal = lower(&checked).expect_err("an assigning operand is refused");
-    assert!(
-        refusal.what.contains("operand that assigns `x`"),
-        "{:?}",
-        refusal.what
-    );
+    let what = refusal_in(&checked, "%root/h");
+    assert!(what.contains("operand that assigns `x`"), "{what}");
 }

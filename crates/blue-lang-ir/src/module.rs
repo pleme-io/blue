@@ -316,10 +316,10 @@ pub enum Terminator {
         site: Option<String>,
         at: Span,
     },
-    /// Lowering stopped here: the rest of this path used a construct the IR
-    /// refuses. Unreachable in a fully-lowered module (the refusal fails the
-    /// lowering), present so a partially-lowered function is still a valid
-    /// block graph.
+    /// This function's body uses a construct the IR refuses, so its one
+    /// block says which: the refusal is the function's, and every other
+    /// function of the program still lowers. A backend never compiles it,
+    /// and a call of it runs on the walker.
     Refused {
         what: String,
     },

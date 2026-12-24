@@ -55,16 +55,14 @@ fn an_overflow_declines_and_the_walker_raises_the_same_error() {
 }
 
 #[test]
-fn a_program_that_does_not_lower_runs_on_the_walker_and_says_why() {
-    let src = "def main()\n  p = spawn(() -> 1, [])\n  write_stdout(\"1\")\nend\n";
+fn a_function_that_does_not_lower_runs_on_the_walker_and_its_neighbour_runs_natively() {
+    let src = "def double(n)\n  n * 2\nend\n\ndef main()\n  p = spawn(() -> 1, [])\n  write_stdout(to_s(double(21)))\nend\n";
     let native = run("nolower", src, "heapless");
     assert_eq!(native.code, Some(0), "{}", native.stderr);
-    assert_eq!(native.stdout, "1");
-    assert_eq!(native.receipt["answered"], 0);
+    assert_eq!(native.stdout, "42");
+    assert_eq!(native.receipt["answered"], 1, "{}", native.receipt);
     assert!(
-        native.receipt["why"]
-            .as_str()
-            .is_some_and(|w| w.contains("zone is empty")),
+        !native.receipt.to_string().contains("zone is empty"),
         "{}",
         native.receipt
     );

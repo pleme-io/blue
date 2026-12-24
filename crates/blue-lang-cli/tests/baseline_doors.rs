@@ -105,16 +105,16 @@ fn a_function_that_makes_a_closure_runs_on_the_walker_and_the_rest_is_compiled()
 }
 
 #[test]
-fn a_program_that_does_not_lower_runs_on_the_walker_and_says_why() {
+fn a_function_that_does_not_lower_runs_on_the_walker_and_its_neighbour_runs_natively() {
     each(|door| {
-        let src = "def main()\n  p = spawn(() -> 1, [])\n  write_stdout(\"1\")\nend\n";
+        let src = "def double(n)\n  n * 2\nend\n\ndef main()\n  p = spawn(() -> 1, [])\n  write_stdout(to_s(double(21)))\nend\n";
         let (native, _) = agree(door, "nolower", src);
         assert_eq!(native.code, Some(0), "{}", native.stderr);
-        assert_eq!(native.receipt["answered"], 0);
+        assert_eq!(native.stdout, "42");
+        assert_eq!(native.receipt["answered"], 1, "{}", native.receipt);
+        let declines = native.receipt["declines"].to_string();
         assert!(
-            native.receipt["why"]
-                .as_str()
-                .is_some_and(|w| w.contains(&format!("the {door} baseline is empty"))),
+            declines.contains("%root/main has a refused path: the IR does not lower `spawn` yet"),
             "{}",
             native.receipt
         );

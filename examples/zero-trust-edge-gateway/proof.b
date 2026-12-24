@@ -22,6 +22,14 @@ TRAFFIC = [
 SERVED = "[\"GET /index.html\", \"refused\", \"GET /a\", \"limited\", \"refused\"]"
 
 @doc """
+held: where a file the check declares is: under `GEN_ROOT` in the sandbox,
+else in the project directory.
+"""
+def held(name)
+  path_join(getenv("GEN_ROOT", "."), name)
+end
+
+@doc """
 blue: a run of blue with `args`, under the extra environment `env`.
 """
 def blue(env, args)
@@ -36,7 +44,7 @@ def edge(kernel)
   ran = blue(
     [],
     append(
-      %w[run --quiet --door walker edge.b --],
+      ["run", "--quiet", "--door", "walker", held("edge.b"), "--"],
       if kernel
         append(["--kernel"], frames)
       else
@@ -80,7 +88,7 @@ def gateway(door, traces, args)
         door,
         "--door-receipt",
         receipt,
-        "gateway.b",
+        held("gateway.b"),
         "--"
       ],
       args
@@ -120,14 +128,14 @@ end
 test "the gateway's hold is real: with no capability it is refused"
   ran = blue(
     [],
-    ["run", "--quiet", "--allow", "none", "gateway.b", "--", "a", "GET /"]
+    ["run", "--quiet", "--allow", "none", held("gateway.b"), "--", "a", "GET /"]
   )
   assert status_of(ran) != 0
   assert contains?(stderr_of(ran), "environment")
 end
 
 test "the plugin is sealed: its floor in the lock is empty, inside the ceiling"
-  caps = json_read(read_file("Bluefile.lock"))["capabilities"]
+  caps = json_read(read_file(held("Bluefile.lock")))["capabilities"]
   assert caps["packages"]["sekisho"] == []
   assert caps["ceiling"] == %w[process filesystem environment]
 end

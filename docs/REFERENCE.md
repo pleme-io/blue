@@ -105,7 +105,7 @@ Higher binding power binds tighter.
 
 ## Built-in names
 
-420 names are bound in every program, with no `use`. Arity is what the runtime declares: `2`, `1..3` (one to three), `1+` (one or more). Home is where a name runs: every name runs on the Rust runtime, and `native` marks one hashiru also compiles to x86-64 machine code (its `native_names`, R4 of docs/PURE-BLUE.md). A further 201 bound names cannot head a blue call: tatara-lisp's kebab-case words, and the reserved words described above.
+418 names are bound in every program, with no `use`. Arity is what the runtime declares: `2`, `1..3` (one to three), `1+` (one or more). Home is where a name runs: every name runs on the Rust runtime, and `native` marks one hashiru also compiles to x86-64 machine code (its `native_names`, R4 of docs/PURE-BLUE.md). A further 201 bound names cannot head a blue call: tatara-lisp's kebab-case words, and the reserved words described above.
 
 ### Forms
 
@@ -361,13 +361,6 @@ Higher binding power binds tighter.
 | `json_read` | `json_read(text)` | 1 | — | Parse JSON with every object a map keyed by its field names, read with get and map_entries; an array is a list, null is nil. |
 | `json_stringify` | `json_stringify(v)` | 1 | — | Compact JSON text, a map's keys sorted, a keyword as its name. |
 | `json_write` | `json_write(v)` | 1 | — | Compact JSON text where a list is always an array and a map is always an object, the inverse of json_read: an array of [string, value] pairs stays an array, a map's keys sorted, a keyword as its name. |
-
-### The seam's flat layout
-
-| name | call | arity | home | meaning |
-|---|---|---|---|---|
-| `seam_emit` | `seam_emit(v)` | 1 | — | v in the seam's flat layout (docs/BLUE-SEAM.md) as hex text: canonical, so equal values emit equal text on every backend. Raises when v has no seam form, a function for one. |
-| `seam_take` | `seam_take(hex)` | 1 | — | The value a seam buffer holds, after the verifier admits it. Raises when hex is not hex or the verifier refuses the buffer, and names the fault. |
 
 ### Nix source
 

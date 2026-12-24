@@ -773,12 +773,26 @@ pub fn default_path(env: &mut Env, row: &Row, n: usize) -> Obs {
     run_as_a_user(env, row, n, "default", "")
 }
 
+/// The cargo features the `blue-heapless` host is built with: a row that
+/// needs any other runs blind on the cranelift column, never as a
+/// disagreement.
+pub const CRANELIFT_HOST_FEATURES: &[&str] = &["heapless"];
+
 /// The `cranelift` column (B4): the `default` column on the `blue-heapless`
 /// host with `--door cranelift`.
 pub fn cranelift(env: &mut Env, row: &Row, n: usize) -> Obs {
     let Some(bin) = env.heapless.clone() else {
         return Obs::Blind("the cranelift column runs under BLUE_BIN_HEAPLESS".into());
     };
+    if let Some(f) = row
+        .feature
+        .as_deref()
+        .filter(|f| !CRANELIFT_HOST_FEATURES.contains(f))
+    {
+        return Obs::Blind(format!(
+            "the cranelift column's host, blue-heapless, is built without `{f}`"
+        ));
+    }
     run_on(
         env,
         row,

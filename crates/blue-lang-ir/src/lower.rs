@@ -84,6 +84,7 @@ pub fn lower(checked: &Checked) -> Result<Vec<Module>, Refusal> {
 struct FnInfo {
     module: usize,
     params: Vec<Param>,
+    rest: bool,
     ret: Ty,
 }
 
@@ -115,6 +116,11 @@ fn module_key(checked: &Checked, top: usize) -> String {
 
 fn bare(key: &str) -> &str {
     key.rsplit('/').next().unwrap_or(key)
+}
+
+fn rest_of(sig: &[Spanned]) -> bool {
+    sig.iter()
+        .any(|p| p.as_symbol().is_some_and(|s| s.starts_with('&')))
 }
 
 fn params_of(sig: &[Spanned], typed: bool) -> Vec<Param> {
@@ -313,6 +319,7 @@ impl<'a> Survey<'a> {
                 FnInfo {
                     module,
                     params: params_of(&sig[1..], typed),
+                    rest: rest_of(&sig[1..]),
                     ret,
                 },
             );
@@ -410,7 +417,8 @@ impl<'a> Survey<'a> {
                 );
                 let value = builder.expr(body)?;
                 builder.ret(value);
-                let (fun, nested) = builder.finish();
+                let (mut fun, nested) = builder.finish();
+                fun.rest = info.rest;
                 functions[module].push(fun);
                 functions[module].extend(nested);
             }
@@ -533,6 +541,8 @@ struct FnBuilder<'a> {
     next_value: ValueId,
     env: BTreeMap<String, ValueId>,
     types: BTreeMap<ValueId, Ty>,
+    spans: BTreeMap<ValueId, tatara_lisp::Span>,
+    at: tatara_lisp::Span,
     /// Outcome seams this function already consumed, by index.
     seams_used: BTreeSet<usize>,
     lambda_count: usize,
@@ -725,6 +735,8 @@ impl<'a> FnBuilder<'a> {
             next_value: 0,
             env: BTreeMap::new(),
             types: BTreeMap::new(),
+            spans: BTreeMap::new(),
+            at: tatara_lisp::Span::synthetic(),
             seams_used: BTreeSet::new(),
             lambda_count: 0,
             nested: Vec::new(),
@@ -764,6 +776,7 @@ impl<'a> FnBuilder<'a> {
         if let Some(ty) = inst_ty(&inst) {
             self.types.insert(inst_to(&inst), ty);
         }
+        self.spans.insert(inst_to(&inst), self.at);
         self.blocks[self.cur].insts.push(inst);
     }
 
@@ -808,6 +821,13 @@ impl<'a> FnBuilder<'a> {
     // -- expressions ---------------------------------------------------------
 
     fn expr(&mut self, form: &Spanned) -> Result<ValueId, Refusal> {
+        let outer = std::mem::replace(&mut self.at, form.span);
+        let out = self.form(form);
+        self.at = outer;
+        out
+    }
+
+    fn form(&mut self, form: &Spanned) -> Result<ValueId, Refusal> {
         match &form.form {
             SpannedForm::Atom(atom) => self.atom(atom, form),
             SpannedForm::List(items) => {
@@ -868,8 +888,21 @@ impl<'a> FnBuilder<'a> {
             self.ctx.host_seam(self.module, capability);
             return Ok(id);
         }
-        if self.ctx.survey.fns.contains_key(name) {
-            return self.call_fn(name, Vec::new(), at);
+        if let Some(info) = self.ctx.survey.fns.get(name) {
+            if info.params.is_empty() {
+                return self.call_fn(name, Vec::new(), at);
+            }
+            let id = self.fresh();
+            self.push(Inst::MakeClosure {
+                to: id,
+                fun: name.to_string(),
+                captures: Vec::new(),
+                ty: Ty::Fn(
+                    info.params.iter().map(|p| p.ty.clone()).collect(),
+                    Box::new(info.ret.clone()),
+                ),
+            });
+            return Ok(id);
         }
         if known_value_word(name) {
             let id = self.fresh();
@@ -1069,6 +1102,7 @@ impl<'a> FnBuilder<'a> {
     fn try_switch_tag(&mut self, items: &[Spanned]) -> Result<Option<ValueId>, Refusal> {
         let mut subject: Option<String> = None;
         let mut arms: Vec<(String, &Spanned)> = Vec::new();
+        let mut tests: Vec<String> = Vec::new();
         let mut otherwise: Option<&Spanned> = None;
         for clause in &items[1..] {
             let Some(parts) = clause.as_list() else {
@@ -1098,6 +1132,7 @@ impl<'a> FnBuilder<'a> {
                 return Ok(None);
             }
             arms.push((record.name.clone(), body));
+            tests.push(pred.to_string());
         }
         if arms.len() < 2 {
             return Ok(None);
@@ -1128,6 +1163,7 @@ impl<'a> FnBuilder<'a> {
                 .zip(&arm_blocks)
                 .map(|((name, _), b)| (name.clone(), *b as u32))
                 .collect(),
+            tests,
             otherwise: else_b.map(|b| b as u32),
         });
 
@@ -1250,12 +1286,14 @@ impl<'a> FnBuilder<'a> {
         };
         let body = items.get(2).unwrap_or(form);
         let params = params_of(params_form, false);
-        self.closure(params, body, form, "lambda")
+        let rest = rest_of(params_form);
+        self.closure(params, rest, body, form, "lambda")
     }
 
     fn closure(
         &mut self,
         params: Vec<Param>,
+        rest: bool,
         body: &Spanned,
         form: &Spanned,
         what: &str,
@@ -1297,7 +1335,8 @@ impl<'a> FnBuilder<'a> {
         );
         let value = inner.expr(body)?;
         inner.ret(value);
-        let (fun, nested) = inner.finish();
+        let (mut fun, nested) = inner.finish();
+        fun.rest = rest;
         let capture_values: Vec<(String, ValueId)> =
             captures.iter().map(|c| (c.clone(), self.env[c])).collect();
         let closure_ty = Ty::Fn(Vec::new(), Box::new(Ty::Dyn));
@@ -1322,8 +1361,9 @@ impl<'a> FnBuilder<'a> {
                 return Err(self.refuse("a nested define", form));
             };
             let params = params_of(&sig[1..], false);
+            let rest = rest_of(&sig[1..]);
             let body = items.get(2).unwrap_or(form);
-            let id = self.closure(params, body, form, "define")?;
+            let id = self.closure(params, rest, body, form, "define")?;
             self.env.insert(name.to_string(), id);
             return Ok(id);
         }
@@ -1362,15 +1402,13 @@ impl<'a> FnBuilder<'a> {
     }
 
     fn field_get(&mut self, items: &[Spanned], form: &Spanned) -> Result<ValueId, Refusal> {
+        let (Some(word), SpannedForm::Atom(Atom::Keyword(field))) =
+            (items[0].as_symbol(), &items[2].form)
+        else {
+            return self.call(items, form);
+        };
+        let (word, field) = (word.to_string(), field.to_string());
         let of = self.expr(&items[1])?;
-        let field = items[2]
-            .as_symbol()
-            .map(str::to_string)
-            .or_else(|| match &items[2].form {
-                tatara_lisp::SpannedForm::Atom(Atom::Keyword(k)) => Some(k.clone()),
-                _ => None,
-            })
-            .ok_or_else(|| self.refuse("a field read", form))?;
         let owner = self.types.get(&of).cloned().unwrap_or(Ty::Dyn);
         let ty = self.ctx.field_ty(&owner, &field);
         let id = self.fresh();
@@ -1378,6 +1416,7 @@ impl<'a> FnBuilder<'a> {
             to: id,
             of,
             field,
+            word,
             ty,
         });
         Ok(id)
@@ -1400,18 +1439,14 @@ impl<'a> FnBuilder<'a> {
         } else {
             (None, &items[1..])
         };
-        let kind = match rest.first() {
-            Some(k) => self.expr(k)?,
-            None => self.const_nil(),
-        };
-        let message = match rest.get(1) {
-            Some(m) => self.expr(m)?,
-            None => self.const_nil(),
-        };
+        let mut args = Vec::with_capacity(rest.len());
+        for a in rest {
+            args.push(self.expr(a)?);
+        }
         self.terminate(Terminator::Raise {
-            kind,
-            message,
+            args,
             site,
+            at: self.at,
         });
         // No value: the path ends here. Callers in value position are
         // lowering unreachable code and get a value no instruction defines.
@@ -1478,13 +1513,14 @@ impl<'a> FnBuilder<'a> {
                 });
                 return Ok(id);
             }
-            if let Some(shape) = self
-                .ctx
-                .record_of_predicate(h)
+            if let Some(shape) = (args.len() == 1)
+                .then(|| self.ctx.record_of_predicate(h))
+                .flatten()
                 .map(|r| (r.name.clone(), true))
                 .or_else(|| {
-                    self.ctx
-                        .union_of_predicate(h)
+                    (args.len() == 1)
+                        .then(|| self.ctx.union_of_predicate(h))
+                        .flatten()
                         .map(|u| (u.name.clone(), false))
                 })
             {
@@ -1493,6 +1529,7 @@ impl<'a> FnBuilder<'a> {
                 self.push(Inst::TagIs {
                     to: id,
                     of,
+                    word: h.to_string(),
                     predicate: format!("{}?", shape.0),
                 });
                 return Ok(id);
@@ -1586,20 +1623,19 @@ impl<'a> FnBuilder<'a> {
     /// `hash-map` with constant keys builds a [`Inst::Map`]; anything else
     /// falls back to the builtin call.
     fn map_literal(&mut self, args: &[Spanned]) -> Result<Option<ValueId>, Refusal> {
-        let mut pairs = Vec::new();
-        let mut i = 0;
-        while i < args.len() {
-            let key = match &args[i].form {
-                SpannedForm::Atom(Atom::Keyword(k)) => k.to_string(),
-                SpannedForm::Atom(Atom::Str(s)) => s.to_string(),
+        if args.len() % 2 != 0 {
+            return Ok(None);
+        }
+        let mut keys = Vec::with_capacity(args.len() / 2);
+        for pair in args.chunks(2) {
+            match &pair[0].form {
+                SpannedForm::Atom(Atom::Keyword(k)) => keys.push(k.to_string()),
                 _ => return Ok(None),
-            };
-            if i + 1 >= args.len() {
-                return Ok(None);
             }
-            let value = self.expr(&args[i + 1])?;
-            pairs.push((key, value));
-            i += 2;
+        }
+        let mut pairs = Vec::with_capacity(keys.len());
+        for (key, pair) in keys.into_iter().zip(args.chunks(2)) {
+            pairs.push((key, self.expr(&pair[1])?));
         }
         let id = self.fresh();
         self.push(Inst::Map {
@@ -1700,9 +1736,11 @@ impl<'a> FnBuilder<'a> {
                 name: self.name,
                 captures,
                 params,
+                rest: false,
                 ret: self.ret,
                 blocks,
                 types: self.types,
+                spans: self.spans,
             },
             self.nested,
         )

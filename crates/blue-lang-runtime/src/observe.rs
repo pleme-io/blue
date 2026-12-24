@@ -26,7 +26,7 @@ use std::time::{Duration, Instant};
 use tatara_lisp::{Span, Spanned};
 use tatara_lisp_eval::{EvalError, Value};
 
-pub use tatara_lisp_eval::observe::{Call, CallObserver, Exit, Trace, TraceFrame};
+pub use tatara_lisp_eval::observe::{Call, CallObserver, Exit, Reentry, Trace, TraceFrame};
 
 use crate::alloc::Allocations;
 use crate::uses::ResolvedProgram;

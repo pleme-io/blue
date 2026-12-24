@@ -839,6 +839,7 @@
                 env = {
                   BLUE_BIN = "${blue}/bin/blue";
                   BLUE_BIN_THRESHOLD = "${standardWith (hostCoreFor "threshold" system) system}/bin/blue";
+                  BLUE_BIN_HEAPLESS = "${standardWith (hostCoreFor "heapless" system) system}/bin/blue";
                   BLUE_COMPONENT = "${componentFor system}";
                   BLUE_WASMTIME = "${pkgs.wasmtime}/bin/wasmtime";
                   BLUE_CONFORMANCE_STRICT = "1";

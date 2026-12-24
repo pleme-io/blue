@@ -66,10 +66,16 @@ pub enum Ev {
     /// value with no reference left live. Blind unless `BLUE_CONFORMANCE_IR`
     /// is set; its passing count is the ratchet `gen/ir-rows.baseline`.
     Ir,
+    /// B4: the `default` column on the `blue-heapless` host with `--door
+    /// cranelift`, every named function answered from Cranelift-compiled
+    /// control flow. Blind unless `BLUE_BIN_HEAPLESS` names that host; a row
+    /// it runs must agree, and its passing count is the ratchet
+    /// `spec/cranelift.baseline`.
+    Cranelift,
 }
 
 impl Ev {
-    pub const ALL: [Ev; 11] = [
+    pub const ALL: [Ev; 12] = [
         Ev::Walker,
         Ev::Vm,
         Ev::Wasm,
@@ -81,6 +87,7 @@ impl Ev {
         Ev::Native,
         Ev::Scheduled,
         Ev::Ir,
+        Ev::Cranelift,
     ];
 
     pub fn name(self) -> &'static str {
@@ -96,6 +103,7 @@ impl Ev {
             Ev::Native => "native",
             Ev::Scheduled => "scheduled",
             Ev::Ir => "ir",
+            Ev::Cranelift => "cranelift",
         }
     }
 

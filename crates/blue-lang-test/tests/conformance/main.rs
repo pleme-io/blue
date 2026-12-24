@@ -134,6 +134,7 @@ fn observe_in_process(env: &mut Env, row: &Row, ev: Ev, n: usize) -> Obs {
         Ev::Native => eval::native(env, row, n),
         Ev::Ir => eval::ir(env, row, n),
         Ev::Scheduled => eval::scheduled(env, row, n),
+        Ev::Cranelift => eval::cranelift(env, row, n),
     }));
     run.unwrap_or_else(|_| {
         Obs::Crashed(format!(
@@ -167,7 +168,11 @@ fn observe_isolated(row: &Row, ev: Ev) -> Obs {
 fn run_row(env: &mut Env, row: &Row, n: usize) -> Outcome {
     let mut obs = BTreeMap::new();
     for ev in Ev::ALL {
-        let o = if row.isolate && !matches!(ev, Ev::Cli | Ev::Component | Ev::Native | Ev::Ir) {
+        let o = if row.isolate
+            && !matches!(
+                ev,
+                Ev::Cli | Ev::Component | Ev::Native | Ev::Ir | Ev::Cranelift
+            ) {
             observe_isolated(row, ev)
         } else {
             observe_in_process(env, row, ev, n)
@@ -727,6 +732,7 @@ fn main() {
     env.component = eval::Placement::from_env().ok();
     env.native = eval::native_driver(&repo);
     env.ir = eval::ir_driver(&repo);
+    env.heapless = std::env::var_os("BLUE_BIN_HEAPLESS").map(std::path::PathBuf::from);
 
     let (all_rows, refusals) = rows::load(&repo.join("spec/rows"));
     // `--coverage-only`: the missing-row gate and the controls, no rows run.
@@ -913,6 +919,33 @@ fn main() {
             writeln!(
                 out,
                 "FAIL native: {passes} row(s) pass natively and spec/native.baseline holds {held}; a fall is a regression, a rise is recorded with BLUE_CONFORMANCE_NATIVE_RECORD=1"
+            )
+            .ok();
+            red = true;
+        }
+    }
+    if filter.is_none() && !rows.is_empty() && env.heapless.is_some() {
+        let passes = outcomes
+            .iter()
+            .filter(|o| matches!(o.verdicts[&Ev::Cranelift], Verdict::Pass))
+            .count();
+        let ledger = repo.join("spec/cranelift.baseline");
+        if std::env::var_os("BLUE_CONFORMANCE_CRANELIFT_RECORD").is_some() {
+            std::fs::write(&ledger, format!("{passes}\n")).expect("spec/cranelift.baseline");
+        }
+        let held: usize = std::fs::read_to_string(&ledger)
+            .ok()
+            .and_then(|t| t.trim().parse().ok())
+            .unwrap_or(0);
+        writeln!(
+            out,
+            "  cranelift column: {passes} row(s) pass, the ledger holds {held}"
+        )
+        .ok();
+        if passes != held {
+            writeln!(
+                out,
+                "FAIL cranelift: {passes} row(s) pass on B4 and spec/cranelift.baseline holds {held}; a fall is a regression, a rise is recorded with BLUE_CONFORMANCE_CRANELIFT_RECORD=1"
             )
             .ok();
             red = true;

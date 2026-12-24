@@ -523,3 +523,111 @@ fn eval_is_refused_by_name() {
     let refusal = lower(&checked).expect_err("eval is refused");
     assert!(refusal.what.contains("eval"), "{:?}", refusal.what);
 }
+
+#[test]
+fn a_raise_carries_every_argument_it_was_written_with() {
+    let module = one("def check(n)\n  raise(:too_big, \"past\", {data: n})\nend\n");
+    let check = fn_named(&module, "%root/check");
+    let raised: Vec<usize> = check
+        .blocks
+        .iter()
+        .filter_map(|b| match &b.term {
+            Terminator::Raise { args, .. } => Some(args.len()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(raised, vec![3]);
+}
+
+#[test]
+fn a_map_with_a_string_key_is_a_call_and_only_keyword_keys_make_a_map() {
+    let module = one("def keyed(n)\n  [{a: n}, {\"a\" => n}]\nend\n");
+    let keyed = fn_named(&module, "%root/keyed");
+    let maps = insts_of(keyed)
+        .iter()
+        .filter(|i| matches!(i, Inst::Map { .. }))
+        .count();
+    let calls = insts_of(keyed)
+        .iter()
+        .filter(|i| {
+            matches!(i, Inst::Call { callee: Callee::Builtin(b), .. }
+                if b == blue_lang_syntax::LOWERED_MAP)
+        })
+        .count();
+    assert_eq!((maps, calls), (1, 1), "{:?}", insts_of(keyed));
+}
+
+#[test]
+fn every_value_carries_the_span_of_the_form_it_came_from() {
+    let src = "def ratio(x)\n  10 / x\nend\n";
+    let module = one(src);
+    let ratio = fn_named(&module, "%root/ratio");
+    let division = insts_of(ratio)
+        .into_iter()
+        .find_map(|i| match i {
+            Inst::Call {
+                to,
+                callee: Callee::Builtin(b),
+                ..
+            } if b == "/" => Some(*to),
+            _ => None,
+        })
+        .expect("the division is a call");
+    let span = ratio.spans[&division];
+    assert_ne!(span, tatara_lisp::Span::synthetic());
+    assert!(span.start < span.end, "{span:?}");
+}
+
+#[test]
+fn a_bare_name_of_a_function_with_parameters_is_its_value_not_a_call() {
+    let module = one("def inc(x)\n  x + 1\nend\n\ndef all(xs)\n  map(inc, xs)\nend\n");
+    let all = fn_named(&module, "%root/all");
+    let insts = insts_of(all);
+    assert!(
+        !insts.iter().any(
+            |i| matches!(i, Inst::Call { callee: Callee::Fun(f), args, .. }
+            if f.ends_with("inc") && args.is_empty())
+        ),
+        "{insts:?}"
+    );
+    assert!(
+        insts
+            .iter()
+            .any(|i| matches!(i, Inst::MakeClosure { fun, captures, .. }
+            if fun.ends_with("inc") && captures.is_empty())),
+        "{insts:?}"
+    );
+}
+
+#[test]
+fn a_tag_test_and_a_case_carry_the_runtime_word_they_call() {
+    let module = one(
+        "union shape = circle(r: Int) | rect(w: Int, h: Int)\n\ndef area(s)\n  case s\n  when circle(r)\n    3 * r * r\n  when rect(w, h)\n    w * h\n  end\nend\n\ndef round?(s)\n  circle?(s)\nend\n",
+    );
+    let area = fn_named(&module, "%root/area");
+    let tests: Vec<&String> = area
+        .blocks
+        .iter()
+        .filter_map(|b| match &b.term {
+            Terminator::SwitchTag { tests, .. } => Some(tests),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    assert_eq!(tests, vec!["%root/circle?", "%root/rect?"]);
+    let round = fn_named(&module, "%root/round?");
+    assert!(
+        insts_of(round)
+            .iter()
+            .any(|i| matches!(i, Inst::TagIs { word, .. } if word == "%root/circle?")),
+        "{:?}",
+        insts_of(round)
+    );
+}
+
+#[test]
+fn a_rest_parameter_is_marked_on_the_function() {
+    let module = one("def pack(a, *rest)\n  [a, rest]\nend\n\ndef pair(a, b)\n  [a, b]\nend\n");
+    assert!(fn_named(&module, "%root/pack").rest);
+    assert!(!fn_named(&module, "%root/pair").rest);
+}

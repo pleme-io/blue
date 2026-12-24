@@ -13,6 +13,9 @@ readme.workspace = true
 blue-lang-ir = { workspace = true }
 blue-lang-pkg = { workspace = true }
 blue-lang-runtime = { workspace = true }
+blue-lang-syntax = { workspace = true }
+tatara-lisp = { workspace = true }
+tatara-lisp-eval = { workspace = true }
 cranelift-codegen = "0.121"
 cranelift-frontend = "0.121"
 cranelift-native = "0.121"

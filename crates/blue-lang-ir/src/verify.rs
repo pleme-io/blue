@@ -128,7 +128,7 @@ fn term_operands(term: &Terminator) -> Vec<u32> {
             out
         }
         Terminator::SwitchTag { subject, .. } => vec![*subject],
-        Terminator::Raise { kind, message, .. } => vec![*kind, *message],
+        Terminator::Raise { args, .. } => args.clone(),
         Terminator::Refused { .. } => Vec::new(),
     }
 }

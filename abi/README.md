@@ -8,7 +8,7 @@ matrix is the product; the backends are its rows.
 
 | Path | What it is |
 |---|---|
-| `backends.b` | the matrix declaration: live rows (B0 tree-walker, B1 tatara VM, B3 WASI, `BLUE_COMPONENT` under `BLUE_WASMTIME`; B7 heapless native on the `blue-heapless` host, named by `BLUE_BIN_HEAPLESS`) and the pending census with reasons |
+| `backends.b` | the matrix declaration: live rows (B0 tree-walker, B1 tatara VM, B3 WASI, `BLUE_COMPONENT` under `BLUE_WASMTIME`; B4 Cranelift baseline and B7 heapless native, both on the `blue-heapless` host named by `BLUE_BIN_HEAPLESS`) and the pending census with reasons |
 | `corpus/values.b` | the value battery: every primitive, every composite, nesting to depth 5, unicode edge cases, empty-and-single cases |
 | `corpus/programs/` | one `.b` per language feature family (arithmetic, strings, lists, maps, closures, errors, scalars), each with a fixed input and a declared expected receipt; `scalars` is the family the heapless zone admits |
 | `corpus/faults.b` | the fault battery generator: deterministic bit flips at declared offsets (0, first byte after the header, middle, last) over each value's flat buffer |
@@ -48,6 +48,6 @@ pair of live backends exchanges the value battery as one seam buffer. S5
 runs as the walls: each program under `corpus/walls` reaches one capability
 and must be refused, by name, on every backend held to `--allow none`. S6 holds for tier-0 types in
 `crates/blue-seam/tests/s6_cost.rs`; its report in `blue check` is open.
-B2 needs an output channel (F8), B4 and B5 need full-language codegen, B6
+B2 needs an output channel (F8), B5 needs LLVM codegen, B6
 needs a seam. A corpus row lands in the same commit as the feature it
 covers.

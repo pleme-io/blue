@@ -1068,7 +1068,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
                 return Ok(ExitCode::SUCCESS);
             }
             let door_env = std::env::var(door::ENV).ok();
-            let zone = zone_door(&file, door::heapless(door, door_env.as_deref()))?;
+            let zone = zone_door(&file, door::native(door, door_env.as_deref()))?;
             let invoked = invoke(
                 &cfg,
                 Invocation {
@@ -2547,16 +2547,14 @@ type Watch<'a> = Box<
 >;
 
 #[cfg(feature = "heapless")]
-struct Zone(Option<std::sync::Arc<zone_door::ZoneDoor>>);
+struct Zone(Option<std::sync::Arc<dyn zone_door::Door>>);
 
 #[cfg(feature = "heapless")]
 impl Zone {
     fn watch<'a>(&self) -> Option<Watch<'a>> {
-        self.0.clone().map(|z| {
-            Box::new(move |_: &pipeline::Watched<'_>| {
-                z as std::sync::Arc<dyn blue_lang_runtime::observe::CallObserver>
-            }) as Watch<'a>
-        })
+        self.0
+            .clone()
+            .map(|z| Box::new(move |_: &pipeline::Watched<'_>| zone_door::observer(z)) as Watch<'a>)
     }
 
     fn receipt(&self) -> Option<serde_json::Value> {
@@ -2565,13 +2563,13 @@ impl Zone {
 }
 
 #[cfg(feature = "heapless")]
-fn zone_door(file: &Path, wanted: bool) -> Result<Zone, CliError> {
-    if !wanted {
+fn zone_door(file: &Path, wanted: Option<door::Native>) -> Result<Zone, CliError> {
+    let Some(native) = wanted else {
         return Ok(Zone(None));
-    }
+    };
     let src = read(file)?;
     let loader = blue_lang_pkg::load_path::LoadPath::for_entry(file);
-    Ok(Zone(Some(zone_door::ZoneDoor::of(file, &src, &loader))))
+    Ok(Zone(Some(zone_door::of(native, file, &src, &loader))))
 }
 
 #[cfg(not(feature = "heapless"))]
@@ -2589,10 +2587,10 @@ impl Zone {
 }
 
 #[cfg(not(feature = "heapless"))]
-fn zone_door(_: &Path, wanted: bool) -> Result<Zone, CliError> {
-    if wanted {
+fn zone_door(_: &Path, wanted: Option<door::Native>) -> Result<Zone, CliError> {
+    if wanted.is_some() {
         return Err(CliError::Fmt(
-            "the heapless door (B7) is in the blue-heapless host, packages.<system>.blue-heapless; this blue is the core host".into(),
+            "the native doors (B7 heapless, B4 cranelift) are in the blue-heapless host, packages.<system>.blue-heapless; this blue is the core host".into(),
         ));
     }
     Ok(Zone)

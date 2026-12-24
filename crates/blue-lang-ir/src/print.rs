@@ -170,6 +170,7 @@ fn print_inst(f: &mut fmt::Formatter<'_>, fun: &Function, inst: &Inst) -> fmt::R
             to: id,
             of,
             predicate,
+            ..
         } => {
             to(*id, f)?;
             writeln!(f, "tag-is {} {}", v(fun, *of), predicate)
@@ -214,6 +215,7 @@ fn print_term(f: &mut fmt::Formatter<'_>, fun: &Function, term: &Terminator) -> 
             subject,
             arms,
             otherwise,
+            ..
         } => {
             let shown = arms
                 .iter()
@@ -223,15 +225,13 @@ fn print_term(f: &mut fmt::Formatter<'_>, fun: &Function, term: &Terminator) -> 
             let else_ = otherwise.map_or_else(String::new, |b| format!(" else:b{b}"));
             writeln!(f, "    switch-tag {} [{shown}]{else_}", v(fun, *subject))
         }
-        Terminator::Raise {
-            kind,
-            message,
-            site,
-        } => writeln!(
+        Terminator::Raise { args, site, .. } => writeln!(
             f,
-            "    raise {} {}{}",
-            v(fun, *kind),
-            v(fun, *message),
+            "    raise {}{}",
+            args.iter()
+                .map(|a| v(fun, *a))
+                .collect::<Vec<_>>()
+                .join(" "),
             site.as_ref()
                 .map_or_else(String::new, |s| format!(" at {s}"))
         ),

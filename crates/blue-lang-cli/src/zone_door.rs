@@ -2,9 +2,161 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
+use blue_lang_codegen::baseline::{Baseline, Outcome};
 use blue_lang_codegen::zone::{Answer, Fault, HeaplessJit, Word};
-use blue_lang_runtime::observe::{Call, CallObserver, Exit};
-use tatara_lisp_eval::Value;
+use blue_lang_runtime::observe::{Call, CallObserver, Exit, Reentry};
+use tatara_lisp_eval::{EvalError, Value};
+
+use crate::door::Native;
+
+pub(crate) trait Door: CallObserver {
+    fn receipt(&self) -> serde_json::Value;
+}
+
+pub(crate) fn observer(door: Arc<dyn Door>) -> Arc<dyn CallObserver> {
+    door
+}
+
+pub(crate) fn of(
+    native: Native,
+    file: &Path,
+    src: &str,
+    loader: &dyn blue_lang_runtime::uses::Loader,
+) -> Arc<dyn Door> {
+    let lowered = lowered(file, src, loader);
+    match native {
+        Native::Heapless => ZoneDoor::of(lowered),
+        Native::Cranelift => BaselineDoor::of(lowered),
+    }
+}
+
+fn lowered(
+    file: &Path,
+    src: &str,
+    loader: &dyn blue_lang_runtime::uses::Loader,
+) -> Result<Vec<blue_lang_ir::Module>, String> {
+    blue_lang_runtime::pipeline::check_entry(
+        blue_lang_runtime::uses::Entry {
+            path: Some(file),
+            text: src,
+        },
+        loader,
+        None,
+        blue_lang_runtime::pipeline::Checking::Program,
+    )
+    .map_err(|e| format!("it does not check: {e}"))
+    .and_then(|checked| {
+        if checked.outcome.ok() {
+            blue_lang_ir::lower(&checked).map_err(|r| format!("it does not lower: {r}"))
+        } else {
+            Err("it does not check".to_string())
+        }
+    })
+}
+
+fn receipt(
+    door: &str,
+    empty: &str,
+    engine: &str,
+    why_empty: Option<&String>,
+    members: Vec<String>,
+    answered: usize,
+    declined: usize,
+) -> serde_json::Value {
+    let why = match why_empty {
+        Some(why) => format!("{empty} is empty: {why}; every call ran on the walker"),
+        None => format!(
+            "{answered} calls answered by {engine} over {} admitted functions; {declined} declined to the walker",
+            members.len()
+        ),
+    };
+    serde_json::json!({
+        "format": "blue-door",
+        "version": 1,
+        "door": door,
+        "why": why,
+        "constructs": members,
+        "answered": answered,
+        "declined": declined,
+    })
+}
+
+pub(crate) struct BaselineDoor {
+    jit: Option<Baseline>,
+    why_empty: Option<String>,
+    answered: AtomicUsize,
+    declined: AtomicUsize,
+    declines: std::sync::Mutex<std::collections::BTreeMap<String, usize>>,
+}
+
+impl BaselineDoor {
+    fn of(lowered: Result<Vec<blue_lang_ir::Module>, String>) -> Arc<dyn Door> {
+        let (jit, why_empty) = match lowered {
+            Ok(modules) => (Some(Baseline::new(modules)), None),
+            Err(why) => (None, Some(why)),
+        };
+        Arc::new(Self {
+            jit,
+            why_empty,
+            answered: AtomicUsize::new(0),
+            declined: AtomicUsize::new(0),
+            declines: std::sync::Mutex::new(std::collections::BTreeMap::new()),
+        })
+    }
+}
+
+impl Door for BaselineDoor {
+    fn receipt(&self) -> serde_json::Value {
+        let members = self
+            .jit
+            .as_ref()
+            .map(|j| j.members().iter().cloned().collect())
+            .unwrap_or_default();
+        let mut out = receipt(
+            "cranelift",
+            "the cranelift baseline",
+            "Cranelift-compiled control flow",
+            self.why_empty.as_ref(),
+            members,
+            self.answered.load(Ordering::Relaxed),
+            self.declined.load(Ordering::Relaxed),
+        );
+        let declines = self.declines.lock().map(|d| d.clone()).unwrap_or_default();
+        out["declines"] = serde_json::json!(declines);
+        out
+    }
+}
+
+impl CallObserver for BaselineDoor {
+    fn enter(&self, _: &Call<'_>, _: &[Value]) -> Option<Value> {
+        None
+    }
+
+    fn enter_reentrant(
+        &self,
+        call: &Call<'_>,
+        args: &[Value],
+        reentry: &mut dyn Reentry,
+    ) -> Option<Result<Value, EvalError>> {
+        let jit = self.jit.as_ref()?;
+        let function = jit.resolve(call.name?)?;
+        match jit.call(function, args, reentry) {
+            Outcome::Ran(result) => {
+                self.answered.fetch_add(1, Ordering::Relaxed);
+                Some(result)
+            }
+            Outcome::Declined(why) => {
+                self.declined.fetch_add(1, Ordering::Relaxed);
+                if let Ok(mut d) = self.declines.lock() {
+                    *d.entry(format!("{function}: {why}")).or_default() += 1;
+                }
+                None
+            }
+        }
+    }
+
+    fn leave(&self, _: &Call<'_>, _: Exit<'_>) {}
+}
 
 thread_local! {
     static FRAMES: std::cell::RefCell<(Vec<bool>, usize)> = const { std::cell::RefCell::new((Vec::new(), 0)) };
@@ -31,7 +183,7 @@ fn pop() {
     });
 }
 
-pub(crate) struct ZoneDoor {
+struct ZoneDoor {
     jit: Option<HeaplessJit>,
     why_empty: Option<String>,
     answered: AtomicUsize,
@@ -39,28 +191,7 @@ pub(crate) struct ZoneDoor {
 }
 
 impl ZoneDoor {
-    pub(crate) fn of(
-        file: &Path,
-        src: &str,
-        loader: &dyn blue_lang_runtime::uses::Loader,
-    ) -> Arc<Self> {
-        let lowered = blue_lang_runtime::pipeline::check_entry(
-            blue_lang_runtime::uses::Entry {
-                path: Some(file),
-                text: src,
-            },
-            loader,
-            None,
-            blue_lang_runtime::pipeline::Checking::Program,
-        )
-        .map_err(|e| format!("it does not check: {e}"))
-        .and_then(|checked| {
-            if checked.outcome.ok() {
-                blue_lang_ir::lower(&checked).map_err(|r| format!("it does not lower: {r}"))
-            } else {
-                Err("it does not check".to_string())
-            }
-        });
+    fn of(lowered: Result<Vec<blue_lang_ir::Module>, String>) -> Arc<dyn Door> {
         let (jit, why_empty) = match lowered {
             Ok(modules) => (Some(HeaplessJit::new(modules)), None),
             Err(why) => (None, Some(why)),
@@ -72,31 +203,24 @@ impl ZoneDoor {
             declined: AtomicUsize::new(0),
         })
     }
+}
 
-    pub(crate) fn receipt(&self) -> serde_json::Value {
-        let members: Vec<String> = self
+impl Door for ZoneDoor {
+    fn receipt(&self) -> serde_json::Value {
+        let members = self
             .jit
             .as_ref()
             .map(|j| j.zone().members.iter().cloned().collect())
             .unwrap_or_default();
-        let answered = self.answered.load(Ordering::Relaxed);
-        let declined = self.declined.load(Ordering::Relaxed);
-        let why = match &self.why_empty {
-            Some(why) => format!("the heapless zone is empty: {why}; every call ran on the walker"),
-            None => format!(
-                "{answered} calls answered by Cranelift-compiled heapless code over {} admitted functions; {declined} declined to the walker",
-                members.len()
-            ),
-        };
-        serde_json::json!({
-            "format": "blue-door",
-            "version": 1,
-            "door": "heapless",
-            "why": why,
-            "constructs": members,
-            "answered": answered,
-            "declined": declined,
-        })
+        receipt(
+            "heapless",
+            "the heapless zone",
+            "Cranelift-compiled heapless code",
+            self.why_empty.as_ref(),
+            members,
+            self.answered.load(Ordering::Relaxed),
+            self.declined.load(Ordering::Relaxed),
+        )
     }
 }
 

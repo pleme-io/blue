@@ -12,6 +12,13 @@ pub(crate) enum DoorFlag {
     Walker,
     Vm,
     Heapless,
+    Cranelift,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Native {
+    Heapless,
+    Cranelift,
 }
 
 impl DoorFlag {
@@ -21,6 +28,7 @@ impl DoorFlag {
             "walker" | "off" => Some(DoorFlag::Walker),
             "vm" => Some(DoorFlag::Vm),
             "heapless" => Some(DoorFlag::Heapless),
+            "cranelift" => Some(DoorFlag::Cranelift),
             _ => None,
         }
     }
@@ -38,21 +46,22 @@ pub(crate) fn executor(
         (true, _, _) => DoorFlag::Vm,
         (false, Some(f), _) => f,
         (false, None, Some(v)) => DoorFlag::parse(v).ok_or_else(|| {
-            format!("{ENV}=\"{v}\" names no door; it is auto, walker (or off) or vm")
+            format!("{ENV}=\"{v}\" names no door; it is auto, walker (or off), vm, heapless or cranelift")
         })?,
         (false, None, None) => DoorFlag::Auto,
     };
     Ok(match chosen {
         DoorFlag::Auto => Executor::Auto,
-        DoorFlag::Walker | DoorFlag::Heapless => Executor::Walker,
+        DoorFlag::Walker | DoorFlag::Heapless | DoorFlag::Cranelift => Executor::Walker,
         DoorFlag::Vm => Executor::Vm,
     })
 }
 
-pub(crate) fn heapless(flag: Option<DoorFlag>, env: Option<&str>) -> bool {
-    match flag {
-        Some(f) => f == DoorFlag::Heapless,
-        None => env.and_then(DoorFlag::parse) == Some(DoorFlag::Heapless),
+pub(crate) fn native(flag: Option<DoorFlag>, env: Option<&str>) -> Option<Native> {
+    match flag.or_else(|| env.and_then(DoorFlag::parse)) {
+        Some(DoorFlag::Heapless) => Some(Native::Heapless),
+        Some(DoorFlag::Cranelift) => Some(Native::Cranelift),
+        _ => None,
     }
 }
 

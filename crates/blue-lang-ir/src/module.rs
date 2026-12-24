@@ -21,7 +21,7 @@ use std::collections::BTreeSet;
 
 use blue_lang_check::Ty;
 use blue_lang_waku::Capability;
-use tatara_lisp::Sexp;
+use tatara_lisp::{Sexp, Span};
 
 use crate::posture::Posture;
 
@@ -101,10 +101,17 @@ pub struct Function {
     /// its own params.
     pub captures: Vec<String>,
     pub params: Vec<Param>,
+    /// The last parameter collects every argument past the others into a
+    /// list (`def f(a, *rest)`), so a caller's argument count is not the
+    /// parameter count.
+    pub rest: bool,
     pub ret: Ty,
     pub blocks: Vec<Block>,
     /// The type of every value the body defines, so a backend never guesses.
     pub types: BTreeMap<ValueId, Ty>,
+    /// The source span of the form each instruction's value came from, so a
+    /// backend raises an error where the walker would.
+    pub spans: BTreeMap<ValueId, Span>,
 }
 
 /// A declared parameter with its type (`Dyn` when unannotated).
@@ -217,6 +224,8 @@ pub enum Inst {
         to: ValueId,
         of: ValueId,
         field: String,
+        /// The runtime word the read calls: `blue-field` or `blue-shape-at`.
+        word: String,
         ty: Ty,
     },
     /// `point?(v)`, `shape?(v)`: which tag a value carries.
@@ -225,6 +234,8 @@ pub enum Inst {
         of: ValueId,
         /// The bare predicate name: `point?`, `shape?`.
         predicate: String,
+        /// The runtime word the test calls: `%root/point?`.
+        word: String,
     },
     /// `fn(x) ... end` closed over its environment: the named function takes
     /// its captures as leading parameters, in this order.
@@ -259,14 +270,20 @@ pub enum Terminator {
         subject: ValueId,
         /// (bare record name, block) in declaration order.
         arms: Vec<(String, BlockId)>,
+        /// The runtime word each arm's clause tests with, in arm order:
+        /// `%root/circle?`.
+        tests: Vec<String>,
         /// The `else` arm, when the case had one.
         otherwise: Option<BlockId>,
     },
-    /// `raise`: control leaves the function with an error value.
+    /// `raise`: control leaves the function with an error value. `args`
+    /// are the raise's own arguments as written, one to three (kind or
+    /// error, message, options), so a backend raises exactly what the
+    /// source raised.
     Raise {
-        kind: ValueId,
-        message: ValueId,
+        args: Vec<ValueId>,
         site: Option<String>,
+        at: Span,
     },
     /// Lowering stopped here: the rest of this path used a construct the IR
     /// refuses. Unreachable in a fully-lowered module (the refusal fails the

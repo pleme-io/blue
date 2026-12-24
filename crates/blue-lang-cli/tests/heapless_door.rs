@@ -1,51 +1,9 @@
 #![cfg(feature = "heapless")]
 
-use std::path::PathBuf;
-use std::process::Command;
+#[path = "support/door.rs"]
+mod door;
 
-fn blue() -> Command {
-    let mut c = Command::new(env!("CARGO_BIN_EXE_blue"));
-    c.env_remove("BLUE_PATH")
-        .env_remove("BLUE_DOOR")
-        .env_remove("BLUE_NATIVE")
-        .env_remove("BLUE_CACHE_SHARED")
-        .env("BLUE_MEMO", "off");
-    c
-}
-
-struct Ran {
-    stdout: String,
-    stderr: String,
-    code: Option<i32>,
-    receipt: serde_json::Value,
-}
-
-fn run(name: &str, src: &str, door: &str) -> Ran {
-    let dir = std::env::temp_dir().join(format!(
-        "blue-heapless-door-{name}-{door}-{}",
-        std::process::id()
-    ));
-    std::fs::create_dir_all(&dir).expect("scratch dir");
-    let program: PathBuf = dir.join(format!("{name}.b"));
-    std::fs::write(&program, src).expect("write program");
-    let receipt = dir.join("door.json");
-    let out = blue()
-        .args(["run", "--quiet", "--door", door, "--door-receipt"])
-        .arg(&receipt)
-        .arg(&program)
-        .output()
-        .expect("spawn blue run");
-    let receipt = std::fs::read_to_string(&receipt)
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or(serde_json::Value::Null);
-    Ran {
-        stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
-        stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
-        code: out.status.code(),
-        receipt,
-    }
-}
+use door::run;
 
 const SCALARS: &str = "def gcd(a, b)\n  if b == 0\n    a\n  else\n    gcd(b, a % b)\n  end\nend\n\ndef small?(a)\n  if a.nil?\n    nil\n  else\n    abs(a) < 10\n  end\nend\n\ndef main()\n  write_stdout(to_s([gcd(1071, 462), small?(-4), small?(nil), small?(99)]))\nend\n";
 
@@ -58,12 +16,7 @@ fn the_heapless_door_answers_the_zone_natively_and_agrees_with_the_walker() {
     assert_eq!(native.stdout, "[21, true, nil, false]");
     assert_eq!(native.receipt["door"], "heapless", "{}", native.receipt);
     assert_eq!(native.receipt["answered"], 4, "{}", native.receipt);
-    let zone: Vec<&str> = native.receipt["constructs"]
-        .as_array()
-        .expect("the zone is listed")
-        .iter()
-        .filter_map(|v| v.as_str())
-        .collect();
+    let zone = native.constructs();
     assert!(
         zone.contains(&"%root/gcd") && zone.contains(&"%root/small?"),
         "{zone:?}"
@@ -128,11 +81,6 @@ fn a_frame_list_is_answered_natively_and_an_index_past_it_declines_to_the_walker
     assert_eq!(native.stdout, "[120, nil, nil, 1]");
     assert_eq!(native.receipt["answered"], 2, "{}", native.receipt);
     assert_eq!(native.receipt["declined"], 2, "{}", native.receipt);
-    let zone: Vec<&str> = native.receipt["constructs"]
-        .as_array()
-        .expect("the zone is listed")
-        .iter()
-        .filter_map(|v| v.as_str())
-        .collect();
+    let zone = native.constructs();
     assert!(zone.contains(&"%root/fact_of"), "{zone:?}");
 }

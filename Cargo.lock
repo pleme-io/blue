@@ -487,11 +487,14 @@ dependencies = [
  "blue-lang-ir",
  "blue-lang-pkg",
  "blue-lang-runtime",
+ "blue-lang-syntax",
  "cranelift-codegen",
  "cranelift-frontend",
  "cranelift-jit",
  "cranelift-module",
  "cranelift-native",
+ "tatara-lisp",
+ "tatara-lisp-eval",
 ]
 
 [[package]]
@@ -2668,9 +2671,9 @@ dependencies = [
 
 [[package]]
 name = "monosashi"
-version = "0.4.31"
+version = "0.4.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3f45b54dc5ae28fd912149c093a57226e14e69f387a7634e347e13805f6a1f63"
+checksum = "28bf5aa739614a7a66174f3f8e088310976f94c8a744ff3df175fce1ace14cbb"
 
 [[package]]
 name = "multiversion_no_op"
@@ -4195,18 +4198,18 @@ checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
 
 [[package]]
 name = "tatara-closed-set"
-version = "0.4.31"
+version = "0.4.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4b873aa6c8fffbbed89b30baa9d8c8b6c86129f2d4aa41848c2d4a7ef52aa218"
+checksum = "b256099dd982167f44a798a2fe023ab4037a90af4518cd2067bfd06a4bb3d8f8"
 dependencies = [
  "tatara-closed-set-derive",
 ]
 
 [[package]]
 name = "tatara-closed-set-derive"
-version = "0.4.31"
+version = "0.4.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4fd4bbcf246cbfe611789737e6ca3e1ac1dfee8f277c0804d4e8f6ec7eae3f2a"
+checksum = "734e5debf60afb7970f85ac9088d31e7362348fa3d3eb13f1c5d1bed3e933444"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4215,9 +4218,9 @@ dependencies = [
 
 [[package]]
 name = "tatara-lisp"
-version = "0.4.31"
+version = "0.4.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "615a7bea59d5fa02b8014935ec3548616b5b66f2266b7bb3082be8c454add135"
+checksum = "233534b49f7c0a94cc51a83999072f8b8b34010820cfe875b03dd9a539f9b1e5"
 dependencies = [
  "blake3",
  "serde",
@@ -4229,9 +4232,9 @@ dependencies = [
 
 [[package]]
 name = "tatara-lisp-derive"
-version = "0.4.31"
+version = "0.4.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f7a4f9cae1cba6086726cb060c1eddb2e757573061dad980a09764778730ab39"
+checksum = "e3793cc66bf9ec29f9a6ac0265212862a42b5c54ac248348a93426130fa4997d"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4240,9 +4243,9 @@ dependencies = [
 
 [[package]]
 name = "tatara-lisp-eval"
-version = "0.4.31"
+version = "0.4.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5329691a3a78f31dd60529e6bed1c2cfdab7e506d485a4b855c3836fd5666a44"
+checksum = "009648e133f96fe777f6fcb0ea6cdd7b0c343b8c09d8d0cc24bfa664845bd48e"
 dependencies = [
  "arc-swap",
  "blake3",

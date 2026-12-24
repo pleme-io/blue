@@ -42,16 +42,16 @@ Canonical: [`BACKENDS-PLAN.md`](BACKENDS-PLAN.md) (what) +
 | A4 | Phase 4a/4b: Cranelift + LLVM rows; artifact-level S3 in CD | matrix on shipped artifacts |
 | A5 | Phases 5–6: capability codegen; the zero-trust showcase (a DEMONSTRATION by then) | composite-equals-monolithic |
 
-**Next action: A4 (4a)**, measured 2026-12-23. The matrix has 11 rows and
-4 live backends: B0 walker, B1 VM, B3 WASI, B7 heapless Cranelift. It is
-green on aarch64-darwin and x86_64-linux.
+**Next action: A4 (4a, the lowering gaps, then 4b)**, measured 2026-12-24.
+The matrix has 11 rows and 5 live backends: B0 walker, B1 VM, B3 WASI, B4
+Cranelift baseline, B7 heapless Cranelift. It is green on aarch64-darwin.
 
 | Step | State |
 |---|---|
 | A0, A1 | ✅ |
-| A2 | ✅ S1, S2, S3 (12 triangles), S4, S5 at the language wall (20 backend walls). ✅ S6: tier-0 costs equal the writer's bytes, and `blue ir --cost` crossings equal the measured `host_io`. ✅ the LSP hover of a definition lists each crossing with its cost |
+| A2 | ✅ S1, S2, S3 (20 triangles), S4, S5 at the language wall (25 backend walls). ✅ S6: tier-0 costs equal the writer's bytes, and `blue ir --cost` crossings equal the measured `host_io`. ✅ the LSP hover of a definition lists each crossing with its cost |
 | A3 | ✅ scalar zone (B7). ✅ frame lists on the data stack: a fixed slot per indexed list, freed on return, an out-of-range index declines (`crates/blue-lang-codegen/tests/heapless.rs`, the `scalars` family). ✅ scope rooting: a list passes down to a zone callee as a pointer, one instance per length and item kind, and a callee that returns or stores it is refused. ⏳ strings, which need a seam word at the door |
-| A4 | ⏳ 4a: full-language Cranelift (B4), then 4b LLVM (B5) |
+| A4 | ✅ 4a baseline (B4): named functions as Cranelift control flow over the running program; answers natively in 7 of 9 corpus rows. ⏳ the IR does not lower `try` or a builtin passed as a value, so `errors` and `lists` run on the walker. ⏳ 4b LLVM (B5) |
 
 A4 buys the backend that V6's `IsCompiledFrom` theorem is stated over
 (RATTLE.md).

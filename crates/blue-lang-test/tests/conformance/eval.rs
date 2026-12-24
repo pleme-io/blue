@@ -91,6 +91,7 @@ pub struct Env {
     pub component: Option<Placement>,
     pub native: Option<PathBuf>,
     pub ir: Option<PathBuf>,
+    pub heapless: Option<PathBuf>,
     renderer: tatara_lisp_eval::Interpreter<()>,
     to_s: Value,
 }
@@ -110,6 +111,7 @@ impl Env {
             component: None,
             native: None,
             ir: None,
+            heapless: None,
             renderer,
             to_s,
         }
@@ -771,6 +773,23 @@ pub fn default_path(env: &mut Env, row: &Row, n: usize) -> Obs {
     run_as_a_user(env, row, n, "default", "")
 }
 
+/// The `cranelift` column (B4): the `default` column on the `blue-heapless`
+/// host with `--door cranelift`.
+pub fn cranelift(env: &mut Env, row: &Row, n: usize) -> Obs {
+    let Some(bin) = env.heapless.clone() else {
+        return Obs::Blind("the cranelift column runs under BLUE_BIN_HEAPLESS".into());
+    };
+    run_on(
+        env,
+        row,
+        n,
+        "cranelift",
+        "",
+        Some(bin),
+        &["--door", "cranelift"],
+    )
+}
+
 /// The words through which a scheduler count reaches a program: a process,
 /// and a `map` that rule R17 may run apart.
 const SCHEDULED_WORDS: &[&str] = &["spawn", "supervisor", "map"];
@@ -792,7 +811,20 @@ pub fn scheduled(env: &mut Env, row: &Row, n: usize) -> Obs {
 }
 
 fn run_as_a_user(env: &mut Env, row: &Row, n: usize, column: &str, config_text: &str) -> Obs {
-    let Some(bin) = env.cli.clone() else {
+    let bin = env.cli.clone();
+    run_on(env, row, n, column, config_text, bin, &[])
+}
+
+fn run_on(
+    env: &mut Env,
+    row: &Row,
+    n: usize,
+    column: &str,
+    config_text: &str,
+    bin: Option<PathBuf>,
+    flags: &[&str],
+) -> Obs {
+    let Some(bin) = bin else {
         return Obs::Blind("no `blue` binary: set BLUE_BIN".into());
     };
     if row.frontend.is_some() || row.bidama.is_some() || row.role.is_some() {
@@ -840,7 +872,8 @@ fn run_as_a_user(env: &mut Env, row: &Row, n: usize, column: &str, config_text: 
         .env_remove("BLUE_DOOR")
         .current_dir(&env.scratch)
         .arg("run")
-        .arg("--quiet");
+        .arg("--quiet")
+        .args(flags);
     if matches!(row.expect, Expect::Value(_)) {
         cmd.arg("--literal");
     }
@@ -1222,6 +1255,7 @@ pub fn observes(ev: Ev, row: &Row) -> bool {
             | Ev::Wasm
             | Ev::Memo
             | Ev::Default
+            | Ev::Cranelift
             | Ev::Scheduled
             | Ev::Native
             | Ev::Ir,
@@ -1236,9 +1270,13 @@ pub fn observes(ev: Ev, row: &Row) -> bool {
             | Ev::Memo
             | Ev::Component
             | Ev::Default
+            | Ev::Cranelift
             | Ev::Scheduled,
         ) => true,
-        (Expect::Prints(_), Ev::Cli | Ev::Component | Ev::Default | Ev::Scheduled) => true,
+        (
+            Expect::Prints(_),
+            Ev::Cli | Ev::Component | Ev::Default | Ev::Scheduled | Ev::Cranelift,
+        ) => true,
         (
             Expect::Diagnoses(_) | Expect::Formats(_) | Expect::Fixes(_) | Expect::Shifts(..),
             Ev::Static | Ev::Cli,

@@ -351,10 +351,7 @@ fn escapes(f: &Function, records: &BTreeSet<ValueId>, lists: &BTreeSet<ValueId>)
                     .for_each(|v| flag(v, "a join"));
             }
             Terminator::SwitchTag { subject, .. } => flag(subject, "a switch subject"),
-            Terminator::Raise { kind, message, .. } => {
-                flag(kind, "raised");
-                flag(message, "raised");
-            }
+            Terminator::Raise { args, .. } => args.iter().for_each(|a| flag(a, "raised")),
             Terminator::Refused { .. } => {}
         }
     }

@@ -691,7 +691,7 @@
       "ir",
       "x.b"
     ],
-    "answer": "ok Cli { cmd: Ir { file: \"x.b\", goals: false } }"
+    "answer": "ok Cli { cmd: Ir { file: \"x.b\", goals: false, cost: false } }"
   },
   {
     "argv": [
@@ -707,7 +707,7 @@
       "--goals",
       "x.b"
     ],
-    "answer": "ok Cli { cmd: Ir { file: \"x.b\", goals: true } }"
+    "answer": "ok Cli { cmd: Ir { file: \"x.b\", goals: true, cost: false } }"
   },
   {
     "argv": [
@@ -8330,6 +8330,23 @@
   {
     "argv": [
       "nope"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ir",
+      "--cost",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Ir { file: \"x.b\", goals: false, cost: true } }"
+  },
+  {
+    "argv": [
+      "ir",
+      "--cost",
+      "x.b",
+      "--cost"
     ],
     "answer": "refused"
   }

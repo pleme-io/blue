@@ -49,7 +49,7 @@ green on aarch64-darwin and x86_64-linux.
 | Step | State |
 |---|---|
 | A0, A1 | ✅ |
-| A2 | ✅ S1, S2, S3 (12 triangles), S4, S5 at the language wall (20 backend walls). ✅ S6 for tier-0 types (`crates/blue-seam/tests/s6_cost.rs`). ⏳ S6 report in `blue check` |
+| A2 | ✅ S1, S2, S3 (12 triangles), S4, S5 at the language wall (20 backend walls). ✅ S6: tier-0 costs equal the writer's bytes, and `blue ir --cost` crossings equal the measured `host_io`. ⏳ the S6 LSP hover |
 | A3 | ✅ scalar zone (B7). ⏳ data stacks for strings and lists |
 | A4 | ⏳ 4a: full-language Cranelift (B4), then 4b LLVM (B5) |
 

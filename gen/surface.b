@@ -289,9 +289,16 @@ def surface()
             long: "goals",
             takes: "flag",
             value_name: "GOALS"
+          },
+          {
+            help: "Print the program's seam crossings instead of the modules (S6, docs/BACKENDS-ABI.md): every call that leaves its posture or reaches the host, with the path each argument and the result take across it: registers(N) for a fixed value of 16 bytes or less, slice(N B) for a larger fixed value, sized for a value sized at run time. One line per crossing",
+            id: "cost",
+            long: "cost",
+            takes: "flag",
+            value_name: "COST"
           }
         ],
-        groups: [{args: %w[file goals], id: "Ir", multiple: true}],
+        groups: [{args: %w[file goals cost], id: "Ir", multiple: true}],
         name: "ir"
       },
       {

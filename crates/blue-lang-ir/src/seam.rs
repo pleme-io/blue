@@ -98,3 +98,77 @@ pub fn seam_type_of_module(module: &Module, ty: &Ty) -> Result<SeamType, Fault> 
         other => seam_type_of_ty(other),
     }
 }
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Crossing {
+    pub function: String,
+    pub callee: String,
+    pub seam: String,
+    pub args: Vec<blue_seam::cost::Path>,
+    pub result: blue_seam::cost::Path,
+}
+
+impl std::fmt::Display for Crossing {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let args: Vec<String> = self.args.iter().map(ToString::to_string).collect();
+        write!(
+            f,
+            "{} → {} ({}): [{}] → {}",
+            self.function,
+            self.callee,
+            self.seam,
+            args.join(", "),
+            self.result
+        )
+    }
+}
+
+pub fn crossings(modules: &[Module]) -> Vec<Crossing> {
+    let mut out = Vec::new();
+    for function in modules.iter().flat_map(|m| &m.functions) {
+        for inst in function.blocks.iter().flat_map(|b| &b.insts) {
+            let crate::Inst::SeamCall {
+                callee,
+                args,
+                ty,
+                seam,
+                ..
+            } = inst
+            else {
+                continue;
+            };
+            out.push(Crossing {
+                function: function.name.clone(),
+                callee: match callee {
+                    crate::Callee::Fun(k) | crate::Callee::Builtin(k) => k.clone(),
+                    crate::Callee::Value(v) => format!("{v:?}"),
+                },
+                seam: match seam {
+                    crate::SeamKind::Host { capability } => {
+                        format!("host {}", capability.spelling())
+                    }
+                    crate::SeamKind::Posture { from, to } => format!("posture {from:?} to {to:?}"),
+                    crate::SeamKind::Checked { .. } => "checked".to_string(),
+                },
+                args: args
+                    .iter()
+                    .map(|v| {
+                        function
+                            .types
+                            .get(v)
+                            .map_or(blue_seam::cost::Path::Sized, path_of)
+                    })
+                    .collect(),
+                result: path_of(ty),
+            });
+        }
+    }
+    out
+}
+
+fn path_of(ty: &Ty) -> blue_seam::cost::Path {
+    seam_type_of_ty(ty)
+        .ok()
+        .and_then(|s| blue_seam::cost::path_of(&s).ok())
+        .unwrap_or(blue_seam::cost::Path::Sized)
+}

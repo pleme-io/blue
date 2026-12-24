@@ -248,6 +248,7 @@ enum Cmd {
         /// every partial operation the IR carries (Track V, V2 — the
         /// `proof(:audit)` posture's surface), one line per goal.
         goals: bool,
+        cost: bool,
     },
     /// The seam verbs over the ABI corpus (docs/BLUE-SEAM.md): `roundtrip`
     /// proves S1 (emit, verify, read back, compare, re-emit byte-stable)
@@ -1276,7 +1277,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             Ok(ExitCode::SUCCESS)
         }
 
-        Cmd::Ir { file, goals } => {
+        Cmd::Ir { file, goals, cost } => {
             // The pipeline's own door, never a reassembly of its stages: the
             // IR lowers the CHECKED program (`check_entry`), the same thing
             // `blue run` and `blue check` build.
@@ -1302,6 +1303,12 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
                 Ok(modules) if goals => {
                     for goal in blue_lang_ir::goals(&modules) {
                         println!("{goal}");
+                    }
+                    Ok(ExitCode::SUCCESS)
+                }
+                Ok(modules) if cost => {
+                    for crossing in blue_lang_ir::seam::crossings(&modules) {
+                        println!("{crossing}");
                     }
                     Ok(ExitCode::SUCCESS)
                 }

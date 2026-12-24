@@ -62,3 +62,13 @@ pub fn crossing(params: &[SeamType], ret: &SeamType) -> Result<Crossing, Fault> 
     }
     Ok(c)
 }
+
+impl std::fmt::Display for Path {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Path::Registers { words } => write!(f, "registers({words})"),
+            Path::Slice { bytes } => write!(f, "slice({bytes} B)"),
+            Path::Sized => f.write_str("sized"),
+        }
+    }
+}

@@ -72,3 +72,21 @@ test "a climb anywhere in the path is refused"
   assert not sk_safe?("GET /a/b/..")
   assert sk_safe?("GET /a/.b")
 end
+
+test "only a GET of an absolute path is a GET"
+  assert sk_get?("GET /")
+  assert not sk_get?("GET x")
+  assert not sk_get?("get /a")
+end
+
+test "two dots in a row climb, one dot or two apart does not"
+  assert sk_climbs?(chars(".."), 0, 2, false)
+  assert not sk_climbs?(chars("./."), 0, 3, false)
+  assert not sk_climbs?(chars(""), 0, 0, false)
+end
+
+test "a client under its budget may send one more, at the budget it may not"
+  assert sk_within?({"a" => 0}, "a", 1)
+  assert not sk_within?({"a" => 1}, "a", 1)
+  assert sk_within?({"a" => 5}, "b", 1)
+end

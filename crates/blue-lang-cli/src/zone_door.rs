@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use blue_lang_codegen::baseline::{Baseline, Engine, Outcome};
-use blue_lang_codegen::zone::{Answer, Fault, HeaplessJit, Word};
+use blue_lang_codegen::zone::{Answer, Arg, Fault, HeaplessJit, Word};
 use blue_lang_runtime::observe::{Call, CallObserver, Exit, Reentry};
 use tatara_lisp_eval::{EvalError, Value};
 
@@ -311,11 +311,12 @@ impl Door for ZoneDoor {
     }
 }
 
-fn word(v: &Value) -> Option<Word> {
+fn arg(v: &Value) -> Option<Arg<'_>> {
     match v {
-        Value::Int(i) => Some(Word::Int(*i)),
-        Value::Bool(b) => Some(Word::Bool(*b)),
-        Value::Nil => Some(Word::Nil),
+        Value::Int(i) => Some(Arg::Word(Word::Int(*i))),
+        Value::Bool(b) => Some(Arg::Word(Word::Bool(*b))),
+        Value::Nil => Some(Arg::Word(Word::Nil)),
+        Value::Str(t) => Some(Arg::Text(t)),
         _ => None,
     }
 }
@@ -325,6 +326,7 @@ fn value(w: Word) -> Value {
         Word::Int(i) => Value::Int(i),
         Word::Bool(b) => Value::Bool(b),
         Word::Nil => Value::Nil,
+        Word::Char(c) => Value::Str(c.to_string().into()),
     }
 }
 
@@ -335,8 +337,8 @@ impl CallObserver for ZoneDoor {
         } else {
             self.jit.ready().and_then(|jit| {
                 let function = jit.resolve(call.name?)?;
-                let words = args.iter().map(word).collect::<Option<Vec<_>>>()?;
-                Some(jit.call(function, &words))
+                let args = args.iter().map(arg).collect::<Option<Vec<_>>>()?;
+                Some(jit.call_with(function, &args))
             })
         };
         match answer {

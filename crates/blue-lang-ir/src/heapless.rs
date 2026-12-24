@@ -8,6 +8,18 @@ pub const SCALAR_BUILTINS: &[&str] = &[
 
 pub const LIST_READS: &[(&str, usize)] = &[("nth", 1), ("length", 0), ("first", 0), ("last", 0)];
 
+/// The word that reads a string the zone was given as the list of its
+/// characters, a view over the bytes the door laid out, never a copy.
+pub const TEXT_VIEW: &str = "chars";
+
+/// Whether a string constant is a scalar in the zone: one character, held
+/// as its code point.
+#[must_use]
+pub fn one_character(s: &str) -> bool {
+    let mut cs = s.chars();
+    cs.next().is_some() && cs.next().is_none()
+}
+
 #[must_use]
 pub fn list_position(builtin: &str) -> Option<usize> {
     LIST_READS
@@ -175,20 +187,26 @@ fn local(f: &Function) -> (Vec<Violation>, BTreeSet<String>) {
             _ => None,
         })
         .collect();
+    let params: BTreeSet<ValueId> = f
+        .blocks
+        .first()
+        .map(|b| b.param_values.iter().copied().collect())
+        .unwrap_or_default();
     let lists: BTreeSet<ValueId> = f
         .blocks
         .iter()
         .flat_map(|b| b.insts.iter())
         .filter_map(|i| match i {
             Inst::List { to, .. } => Some(*to),
+            Inst::Call {
+                to,
+                callee: Callee::Builtin(b),
+                args,
+                ..
+            } if b == TEXT_VIEW && args.len() == 1 && params.contains(&args[0]) => Some(*to),
             _ => None,
         })
         .collect();
-    let params: BTreeSet<ValueId> = f
-        .blocks
-        .first()
-        .map(|b| b.param_values.iter().copied().collect())
-        .unwrap_or_default();
     if !f.captures.is_empty() {
         out.push(Violation::Allocates {
             function: name(),
@@ -206,6 +224,7 @@ fn local(f: &Function) -> (Vec<Violation>, BTreeSet<String>) {
             match inst {
                 Inst::Const { value, .. } => match value {
                     Const::Int(_) | Const::Bool(_) | Const::Nil => {}
+                    Const::Str(s) if one_character(s) => {}
                     Const::Str(_) => out.push(Violation::Allocates {
                         function: name(),
                         what: "a string".to_string(),
@@ -248,6 +267,14 @@ fn local(f: &Function) -> (Vec<Violation>, BTreeSet<String>) {
                 }),
                 Inst::Call { callee, args, .. } => match callee {
                     Callee::Builtin(b) if SCALAR_BUILTINS.contains(&b.as_str()) => {}
+                    Callee::Builtin(b) if b == TEXT_VIEW => {
+                        if !args.first().is_some_and(|v| params.contains(v)) || args.len() != 1 {
+                            out.push(Violation::Unmodeled {
+                                function: name(),
+                                what: format!("`{b}` of a string it was not given"),
+                            });
+                        }
+                    }
                     Callee::Builtin(b) if list_position(b).is_some() => {
                         let made = list_position(b)
                             .and_then(|at| args.get(at))

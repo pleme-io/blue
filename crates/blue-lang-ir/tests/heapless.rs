@@ -45,10 +45,23 @@ fn booleans_and_nil_are_scalars() {
 }
 
 #[test]
-fn a_string_allocates() {
-    let v = refused("def f()\n  \"s\"\nend\n", "%root/f");
+fn a_string_of_more_than_one_character_allocates_and_one_character_is_a_scalar() {
+    let v = refused("def f()\n  \"st\"\nend\n", "%root/f");
     assert!(
         matches!(&v[0], Violation::Allocates { what, .. } if what == "a string"),
+        "{v:?}"
+    );
+    let z = zone_of("def g()\n  \"s\"\nend\n");
+    assert!(z.admits("%root/g"), "{z:?}");
+}
+
+#[test]
+fn chars_is_a_view_of_a_string_the_function_was_given_and_of_nothing_else() {
+    let z = zone_of("def h(word, i)\n  nth(i, chars(word)) == \"/\"\nend\n");
+    assert!(z.admits("%root/h"), "{z:?}");
+    let v = refused("def k(n)\n  length(chars(to_s(n)))\nend\n", "%root/k");
+    assert!(
+        v.iter().any(|v| matches!(v, Violation::Unmodeled { what, .. } if what.contains("`chars` of a string it was not given"))),
         "{v:?}"
     );
 }

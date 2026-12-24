@@ -19,13 +19,25 @@ pub enum Kind {
     Int,
     Bool,
     Nil,
+    Char,
 }
 
+/// A scalar in the zone. A `Char` is a one-character string: the zone holds
+/// its code point, and it leaves the zone as the same one-character string.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Word {
     Int(i64),
     Bool(bool),
     Nil,
+    Char(char),
+}
+
+/// An argument at the zone's door: a scalar, or a string the door lays out
+/// as its code points for the call, which the zone reads and never keeps.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Arg<'a> {
+    Word(Word),
+    Text(&'a str),
 }
 
 impl Word {
@@ -35,6 +47,7 @@ impl Word {
             Word::Int(_) => Kind::Int,
             Word::Bool(_) => Kind::Bool,
             Word::Nil => Kind::Nil,
+            Word::Char(_) => Kind::Char,
         }
     }
 
@@ -43,6 +56,7 @@ impl Word {
             Word::Int(i) => i,
             Word::Bool(b) => i64::from(b),
             Word::Nil => 0,
+            Word::Char(c) => i64::from(u32::from(c)),
         }
     }
 
@@ -51,6 +65,12 @@ impl Word {
             Kind::Int => Word::Int(bits),
             Kind::Bool => Word::Bool(bits != 0),
             Kind::Nil => Word::Nil,
+            Kind::Char => Word::Char(
+                u32::try_from(bits)
+                    .ok()
+                    .and_then(char::from_u32)
+                    .unwrap_or(char::REPLACEMENT_CHARACTER),
+            ),
         }
     }
 }
@@ -97,6 +117,7 @@ pub const DEPTH: i64 = 10_000;
 pub enum Param {
     Scalar(Kind),
     List { len: i64, of: Option<Kind> },
+    Text { len: i64 },
 }
 
 type Instance = (String, Vec<Param>);
@@ -107,6 +128,7 @@ enum Shape {
     Record(Vec<(String, ValueId)>),
     List(Vec<ValueId>),
     Borrowed { len: i64, of: Option<Kind> },
+    Text { len: i64 },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -116,6 +138,7 @@ enum Read {
     Length(i64),
     At { list: ValueId, at: i64 },
     Indexed { list: ValueId, len: i64 },
+    Alias(ValueId),
 }
 
 struct Analysis {
@@ -203,6 +226,28 @@ fn scalar(
         Some(Shape::List(_) | Shape::Borrowed { .. }) => {
             Err(refuse(f, format!("v{v} is a list where a scalar is read")))
         }
+        Some(Shape::Text { .. }) => Err(refuse(
+            f,
+            format!("v{v} is a string where a scalar is read"),
+        )),
+    }
+}
+
+/// The scalar a constant is in the zone: a one-character string is a
+/// `Char`; any other string, a float, a symbol or a quoted form is none.
+fn constant(value: &Const) -> Option<(Kind, i64)> {
+    match value {
+        Const::Int(i) => Some((Kind::Int, *i)),
+        Const::Bool(b) => Some((Kind::Bool, i64::from(*b))),
+        Const::Nil => Some((Kind::Nil, 0)),
+        Const::Str(s) => {
+            let mut cs = s.chars();
+            match (cs.next(), cs.next()) {
+                (Some(c), None) => Some((Kind::Char, i64::from(u32::from(c)))),
+                _ => None,
+            }
+        }
+        _ => None,
     }
 }
 
@@ -224,6 +269,7 @@ fn param_of(
             Ok(Some(Param::List { len, of }))
         }
         Some(Shape::Borrowed { len, of }) => Ok(Some(Param::List { len: *len, of: *of })),
+        Some(Shape::Text { len }) => Ok(Some(Param::Text { len: *len })),
         _ => Ok(scalar(shapes, f, v)?.map(Param::Scalar)),
     }
 }
@@ -240,6 +286,15 @@ fn list_read(
         return Err(refuse(f, format!("`{name}` with {} arguments", args.len())));
     }
     let list = args[at];
+    if let Some(Shape::Text { len }) = shapes.get(&list) {
+        return match name {
+            "length" => Ok((Read::Length(*len), Some(Shape::Scalar(Kind::Int)))),
+            _ => Err(refuse(
+                f,
+                format!("`{name}` of a string; the zone reads a string through `chars`"),
+            )),
+        };
+    }
     if let Some(Shape::Borrowed { len, of }) = shapes.get(&list) {
         return borrowed_read(f, shapes, ints, name, args, list, *len, *of);
     }
@@ -394,6 +449,7 @@ fn analyze(
         let shape = match p {
             Param::Scalar(k) => Shape::Scalar(*k),
             Param::List { len, of } => Shape::Borrowed { len: *len, of: *of },
+            Param::Text { len } => Shape::Text { len: *len },
         };
         shapes.insert(*v, shape);
     }
@@ -417,19 +473,43 @@ fn analyze(
         for inst in &block.insts {
             match inst {
                 Inst::Const { to, value, .. } => {
-                    let k = match value {
-                        Const::Int(i) => {
-                            ints.insert(*to, *i);
-                            Kind::Int
-                        }
-                        Const::Bool(b) => {
-                            known.insert(*to, *b);
-                            Kind::Bool
-                        }
-                        Const::Nil => Kind::Nil,
-                        other => return Err(refuse(f, format!("the constant {other:?}"))),
+                    let Some((k, bits)) = constant(value) else {
+                        return Err(refuse(f, format!("the constant {value:?}")));
                     };
+                    match k {
+                        Kind::Int => {
+                            ints.insert(*to, bits);
+                        }
+                        Kind::Bool => {
+                            known.insert(*to, bits != 0);
+                        }
+                        Kind::Nil | Kind::Char => {}
+                    }
                     shapes.insert(*to, Shape::Scalar(k));
+                }
+                Inst::Call {
+                    to,
+                    callee: Callee::Builtin(name),
+                    args,
+                    ..
+                } if name == "chars" => {
+                    let [text] = args.as_slice() else {
+                        return Err(refuse(f, format!("`chars` with {} arguments", args.len())));
+                    };
+                    let Some(Shape::Text { len }) = shapes.get(text) else {
+                        return Err(refuse(
+                            f,
+                            format!("`chars` of v{text}, not a string the zone was given"),
+                        ));
+                    };
+                    shapes.insert(
+                        *to,
+                        Shape::Borrowed {
+                            len: *len,
+                            of: Some(Kind::Char),
+                        },
+                    );
+                    reads.insert(*to, Read::Alias(*text));
                 }
                 Inst::Map { to, pairs, .. } => {
                     shapes.insert(*to, Shape::Record(pairs.clone()));
@@ -504,7 +584,7 @@ fn analyze(
                     }
                     let fold = match (name.as_str(), kinds.as_slice()) {
                         ("nil?", [Some(k)]) => Some(*k == Kind::Nil),
-                        ("not", [Some(Kind::Int)]) => Some(false),
+                        ("not", [Some(Kind::Int | Kind::Char)]) => Some(false),
                         ("not", [Some(Kind::Nil)]) => Some(true),
                         ("not", [Some(Kind::Bool)]) => {
                             args.first().and_then(|a| known.get(a)).map(|b| !b)
@@ -585,7 +665,7 @@ fn analyze(
                     edge(then.0 as usize, &then.1, &shapes)?;
                     edge(otherwise.0 as usize, &otherwise.1, &shapes)?;
                 }
-                Some(Kind::Int) => edge(then.0 as usize, &then.1, &shapes)?,
+                Some(Kind::Int | Kind::Char) => edge(then.0 as usize, &then.1, &shapes)?,
                 Some(Kind::Nil) => edge(otherwise.0 as usize, &otherwise.1, &shapes)?,
             },
             other => return Err(refuse(f, format!("the terminator {other:?}"))),
@@ -691,13 +771,28 @@ impl HeaplessJit {
     }
 
     pub fn call(&self, function: &str, args: &[Word]) -> Answer {
+        let args: Vec<Arg<'_>> = args.iter().map(|w| Arg::Word(*w)).collect();
+        self.call_with(function, &args)
+    }
+
+    /// `function` on `args`, a string among them laid out as its code points
+    /// for this call only: the instance is specialised on each string's
+    /// length, as a list's is.
+    pub fn call_with(&self, function: &str, args: &[Arg<'_>]) -> Answer {
         if !self.zone.admits(function) {
             return Answer::Refused(Refusal(format!("{function} is outside the heapless zone")));
         }
-        let instance: Instance = (
-            function.to_string(),
-            args.iter().map(|w| Param::Scalar(w.kind())).collect(),
-        );
+        let mut params = Vec::with_capacity(args.len());
+        for a in args {
+            params.push(match a {
+                Arg::Word(w) => Param::Scalar(w.kind()),
+                Arg::Text(t) => match i64::try_from(t.chars().count()) {
+                    Ok(len) => Param::Text { len },
+                    Err(_) => return Answer::Refused(Refusal("a string too long".into())),
+                },
+            });
+        }
+        let instance: Instance = (function.to_string(), params);
         let unit = {
             let Ok(mut units) = self.units.lock() else {
                 return Answer::Refused(Refusal("the unit cache is poisoned".into()));
@@ -718,7 +813,7 @@ impl HeaplessJit {
     }
 }
 
-fn run(unit: &Unit, args: &[Word]) -> Answer {
+fn run(unit: &Unit, args: &[Arg<'_>]) -> Answer {
     let Ok(_held) = unit.lock.lock() else {
         return Answer::Refused(Refusal("the unit is poisoned".into()));
     };
@@ -729,7 +824,21 @@ fn run(unit: &Unit, args: &[Word]) -> Answer {
             unit.arity
         )));
     }
-    let bits: Vec<i64> = args.iter().map(|w| w.bits()).collect();
+    let texts: Vec<Vec<i64>> = args
+        .iter()
+        .map(|a| match a {
+            Arg::Text(t) => t.chars().map(|c| i64::from(u32::from(c))).collect(),
+            Arg::Word(_) => Vec::new(),
+        })
+        .collect();
+    let bits: Vec<i64> = args
+        .iter()
+        .zip(&texts)
+        .map(|(a, text)| match a {
+            Arg::Word(w) => w.bits(),
+            Arg::Text(_) => text.as_ptr() as i64,
+        })
+        .collect();
     let (out, fault) = unsafe {
         let fault = unit.fault as *mut i64;
         let depth = unit.depth as *mut i64;
@@ -953,7 +1062,7 @@ fn emit(
                             &o,
                         );
                     }
-                    Some(Shape::Scalar(Kind::Int)) => {
+                    Some(Shape::Scalar(Kind::Int | Kind::Char)) => {
                         fb.ins().jump(blocks[then.0 as usize], &t);
                     }
                     Some(Shape::Scalar(Kind::Nil)) => {
@@ -1022,11 +1131,8 @@ fn lower(
     };
     match inst {
         Inst::Const { to, value, .. } => {
-            let bits = match value {
-                Const::Int(i) => *i,
-                Const::Bool(b) => i64::from(*b),
-                Const::Nil => 0,
-                other => return Err(refuse(f, format!("the constant {other:?}"))),
+            let Some((_, bits)) = constant(value) else {
+                return Err(refuse(f, format!("the constant {value:?}")));
             };
             let v = fb.ins().iconst(types::I64, bits);
             regs.insert(*to, v);
@@ -1052,7 +1158,7 @@ fn lower(
         }
         Inst::Call { to, .. } if a.reads.contains_key(to) => {
             let v = match a.reads[to] {
-                Read::Item(v) => reg(regs, f, v)?,
+                Read::Item(v) | Read::Alias(v) => reg(regs, f, v)?,
                 Read::Nil => fb.ins().iconst(types::I64, 0),
                 Read::Length(n) => fb.ins().iconst(types::I64, n),
                 Read::At { list, at } => {
@@ -1191,7 +1297,7 @@ fn lower(
                 },
                 "not" => match kinds[0] {
                     Some(Kind::Bool) => fb.ins().bxor_imm(vals[0], 1),
-                    Some(Kind::Int) => fb.ins().iconst(types::I64, 0),
+                    Some(Kind::Int | Kind::Char) => fb.ins().iconst(types::I64, 0),
                     _ => fb.ins().iconst(types::I64, 1),
                 },
                 "nil?" => fb

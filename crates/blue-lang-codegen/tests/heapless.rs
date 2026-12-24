@@ -1,4 +1,4 @@
-use blue_lang_codegen::zone::{Answer, Fault, HeaplessJit, Word};
+use blue_lang_codegen::zone::{Answer, Arg, Fault, HeaplessJit, Word};
 use blue_lang_ir::lower;
 use blue_lang_runtime::pipeline::{check_entry, Checking};
 use blue_lang_runtime::session::{Config, Session};
@@ -28,6 +28,7 @@ fn text(w: Word) -> String {
         Word::Int(i) => i.to_string(),
         Word::Bool(b) => b.to_string(),
         Word::Nil => "nil".to_string(),
+        Word::Char(c) => format!("\"{c}\""),
     }
 }
 
@@ -401,4 +402,123 @@ fn a_borrowed_list_returned_or_mixed_is_refused() {
 fn each_list_length_is_its_own_instance() {
     let src = "def n(l)\n  length(l)\nend\n\ndef f(a)\n  n([a]) * 10 + n([a, a, a])\nend\n";
     assert_eq!(agrees(src, "f", &[Word::Int(4)]), Word::Int(13));
+}
+
+fn spell_arg(a: Arg<'_>) -> String {
+    match a {
+        Arg::Word(w) => spell(w),
+        Arg::Text(t) => format!("\"{t}\""),
+    }
+}
+
+fn agrees_on(src: &str, function: &str, args: &[Arg<'_>]) -> Word {
+    let j = jit(src);
+    let name = format!("%root/{function}");
+    assert!(
+        j.zone().admits(&name),
+        "{name} is outside the zone: {:?}",
+        j.zone()
+    );
+    let native = match j.call_with(&name, args) {
+        Answer::Native(w) => w,
+        other => panic!("{function}({args:?}) did not answer natively: {other:?}"),
+    };
+    let call = format!(
+        "{src}{function}({})",
+        args.iter()
+            .map(|a| spell_arg(*a))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    assert_eq!(text(native), flat(&vm(&call)), "{function}({args:?})");
+    native
+}
+
+const PATHS: &str = "def slashes(path)\n  count(chars(path), 0, length(path), 0)\nend\n\ndef count(cs, i, n, acc)\n  if i == n\n    acc\n  elsif nth(i, cs) == \"/\"\n    count(cs, i + 1, n, acc + 1)\n  else\n    count(cs, i + 1, n, acc)\n  end\nend\n\ndef head(word)\n  first(chars(word))\nend\n\ndef tail(word)\n  last(chars(word))\nend\n\ndef at(word, i)\n  nth(i, chars(word))\nend\n\ndef size(word)\n  length(word)\nend\n\ndef get?(method)\n  cs = chars(method)\n  length(method) == 3 and nth(0, cs) == \"G\" and nth(1, cs) == \"E\" and nth(2, cs) == \"T\"\nend\n";
+
+#[test]
+fn a_string_at_the_door_is_read_through_its_characters_and_agrees_with_the_vm() {
+    for (path, n) in [
+        ("/", 1),
+        ("/a/b/c", 3),
+        ("", 0),
+        ("no-slash", 0),
+        ("//é/ü/", 4),
+    ] {
+        assert_eq!(
+            agrees_on(PATHS, "slashes", &[Arg::Text(path)]),
+            Word::Int(n),
+            "{path}"
+        );
+    }
+    assert_eq!(
+        agrees_on(PATHS, "head", &[Arg::Text("GET")]),
+        Word::Char('G')
+    );
+    assert_eq!(
+        agrees_on(PATHS, "tail", &[Arg::Text("héllo")]),
+        Word::Char('o')
+    );
+    assert_eq!(
+        agrees_on(PATHS, "size", &[Arg::Text("héllo")]),
+        Word::Int(5)
+    );
+    assert_eq!(
+        agrees_on(PATHS, "at", &[Arg::Text("héllo"), Arg::Word(Word::Int(1))]),
+        Word::Char('é')
+    );
+    assert_eq!(
+        agrees_on(PATHS, "at", &[Arg::Text("abc"), Arg::Word(Word::Int(7))]),
+        Word::Nil
+    );
+    for (method, yes) in [("GET", true), ("PUT", false), ("GETS", false), ("", false)] {
+        assert_eq!(
+            agrees_on(PATHS, "get?", &[Arg::Text(method)]),
+            Word::Bool(yes),
+            "{method}"
+        );
+    }
+}
+
+#[test]
+fn an_index_past_a_strings_end_declines_and_never_reads_past_its_characters() {
+    let src = "def far(word, i)\n  nth(i, chars(word)) == \"x\"\nend\n";
+    let j = jit(src);
+    assert!(matches!(
+        j.call_with("%root/far", &[Arg::Text("ab"), Arg::Word(Word::Int(1))]),
+        Answer::Native(Word::Bool(false))
+    ));
+    assert!(matches!(
+        j.call_with("%root/far", &[Arg::Text("abx"), Arg::Word(Word::Int(2))]),
+        Answer::Native(Word::Bool(true))
+    ));
+    for i in [2, 3, -1, i64::MAX] {
+        assert!(
+            matches!(
+                j.call_with("%root/far", &[Arg::Text("ab"), Arg::Word(Word::Int(i))]),
+                Answer::Declined(Fault::Index)
+            ),
+            "{i}"
+        );
+    }
+}
+
+#[test]
+fn a_string_kept_returned_or_read_as_a_list_is_refused() {
+    let src = "def same(word)\n  word\nend\n\ndef raw(word)\n  first(word)\nend\n\ndef long(word)\n  word == \"GET\"\nend\n\ndef keep(word)\n  chars(word)\nend\n";
+    let j = jit(src);
+    for f in ["same", "raw", "keep", "long"] {
+        assert!(
+            matches!(
+                j.call_with(&format!("%root/{f}"), &[Arg::Text("GET")]),
+                Answer::Refused(_)
+            ),
+            "{f}"
+        );
+    }
+    assert!(
+        !j.zone().admits("%root/long"),
+        "a string of three characters allocates: {:?}",
+        j.zone()
+    );
 }

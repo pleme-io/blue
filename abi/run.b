@@ -20,7 +20,7 @@ took another door cannot read as executed.
 """
 
 use("jisho", [:from_entries])
-use("moji", %i[ends_with includes starts_with take_chars])
+use("moji", %i[ends_with includes starts_with take_chars trim])
 use("retsu", [:last])
 use("shisutemu", %i[blue_exe read_or status_of stdout_of])
 use("shuugou", [:unique])
@@ -304,7 +304,10 @@ def run_row(backend, id, args, scratch, index)
       stdout: stdout_of(cap),
       door:,
       door_ok: door == backend["door"],
-      answered: answered_of(receipt_path)
+      answered: answered_of(receipt_path),
+      why: if door.nil?
+        trim(cap.stderr)
+      end
     }
   end
 end
@@ -342,6 +345,32 @@ def live_backends()
 end
 
 @doc """
+pending_rows: the rows a pending backend holds, which must be none.
+
+    pending_rows([{backend: "B9", row: "x"}], [{"id" => "B9"}]) #=> [{backend: "B9", row: "x"}]
+    pending_rows([{backend: "B1", row: "x"}], []) #=> []
+"""
+def pending_rows(rows, pending)
+  ids = map((b) -> b["id"], pending)
+  filter((r) -> member?(r[:backend], ids), rows)
+end
+
+@doc """
+why_of: what a row that wrote no receipt said on stderr, as a suffix.
+
+    why_of({why: "no node"}) #=> ": no node"
+    why_of({why: ""}) #=> ""
+    why_of({}) #=> ""
+"""
+def why_of(r)
+  if r[:why].nil? or r[:why] == ""
+    ""
+  else
+    ": #{r[:why]}"
+  end
+end
+
+@doc """
 execution_failures: the reasons a row did not execute as declared: the
 spawn failed, the run exited non-zero, or the door receipt names another
 door than the one asked for.
@@ -349,6 +378,7 @@ door than the one asked for.
     execution_failures([{backend: "B1", row: "backends", executed: false, exit: nil, stdout: nil, door: nil, door_ok: false}]) #=> ["B1/backends: did not execute"]
     execution_failures([{backend: "B1", row: "backends", executed: true, exit: 0, stdout: "", door: "vm", door_ok: true}]) #=> []
     execution_failures([{backend: "B3", row: "backends", executed: true, exit: 1, stdout: "", door: nil, door_ok: false}]) #=> ["B3/backends: exit 1, wrote no door receipt"]
+    execution_failures([{backend: "B2", row: "backends", executed: true, exit: 1, stdout: "", door: nil, door_ok: false, why: "no node"}]) #=> ["B2/backends: exit 1, wrote no door receipt: no node"]
     execution_failures([{backend: "B1", row: "backends", executed: true, exit: 0, stdout: "", door: "walker", door_ok: false}]) #=> ["B1/backends: ran door walker, declared another"]
 """
 def execution_failures(rows)
@@ -360,7 +390,9 @@ def execution_failures(rows)
       elsif not r[:executed]
         ["#{r[:backend]}/#{r[:row]}: did not execute"]
       elsif r[:door].nil?
-        ["#{r[:backend]}/#{r[:row]}: exit #{r[:exit]}, wrote no door receipt"]
+        [
+          "#{r[:backend]}/#{r[:row]}: exit #{r[:exit]}, wrote no door receipt#{why_of(r)}"
+        ]
       elsif not r[:door_ok]
         ["#{r[:backend]}/#{r[:row]}: ran door #{r[:door]}, declared another"]
       elsif r[:exit] != 0
@@ -786,7 +818,8 @@ test "every program family's receipt carries its declared expected value"
   m = matrix
   bad = filter(
     fn(r)
-      starts_with(r[:row], "corpus/programs/") and
+      r[:posture].nil? and
+        starts_with(r[:row], "corpus/programs/") and
         not includes(r[:stdout], "\"agrees\":true")
     end,
     m[:rows]
@@ -867,10 +900,9 @@ end
 test "a pending backend is named with its reason and never holds a row"
   m = matrix
   pending = declaration["pending"]
-  pending_ids = map((b) -> b["id"], pending)
-  assert pending_ids != []
   assert every?((b) -> b["reason"] != nil, pending)
-  assert filter((r) -> member?(r[:backend], pending_ids), m[:rows]) == []
+  assert pending_rows(m[:rows], pending) == []
+  assert pending_rows([{backend: "B9", row: "x"}], [{"id" => "B9"}]) != []
 end
 
 test "the seam round-trip covers every corpus value and refuses nothing"

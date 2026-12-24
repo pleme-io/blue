@@ -42,16 +42,17 @@ Canonical: [`BACKENDS-PLAN.md`](BACKENDS-PLAN.md) (what) +
 | A4 | Phase 4a/4b: Cranelift + LLVM rows; artifact-level S3 in CD | matrix on shipped artifacts |
 | A5 | Phases 5–6: capability codegen; the zero-trust showcase (a DEMONSTRATION by then) | composite-equals-monolithic |
 
-**Next action: A4 (4a, the lowering gaps, then 4b)**, measured 2026-12-24.
-The matrix has 11 rows and 5 live backends: B0 walker, B1 VM, B3 WASI, B4
-Cranelift baseline, B7 heapless Cranelift. It is green on aarch64-darwin.
+**Next action: A4 (the IR's lowering gaps, then 4c)**, measured 2026-12-24.
+The matrix has 11 rows and 6 live backends: B0 walker, B1 VM, B3 WASI, B4
+Cranelift baseline, B5 LLVM baseline, B7 heapless Cranelift. It is green on
+aarch64-darwin and x86_64-linux.
 
 | Step | State |
 |---|---|
 | A0, A1 | ✅ |
-| A2 | ✅ S1, S2, S3 (20 triangles), S4, S5 at the language wall (25 backend walls). ✅ S6: tier-0 costs equal the writer's bytes, and `blue ir --cost` crossings equal the measured `host_io`. ✅ the LSP hover of a definition lists each crossing with its cost |
+| A2 | ✅ S1, S2, S3 (30 triangles), S4, S5 at the language wall (30 backend walls). ✅ S6: tier-0 costs equal the writer's bytes, and `blue ir --cost` crossings equal the measured `host_io`. ✅ the LSP hover of a definition lists each crossing with its cost |
 | A3 | ✅ scalar zone (B7). ✅ frame lists on the data stack: a fixed slot per indexed list, freed on return, an out-of-range index declines (`crates/blue-lang-codegen/tests/heapless.rs`, the `scalars` family). ✅ scope rooting: a list passes down to a zone callee as a pointer, one instance per length and item kind, and a callee that returns or stores it is refused. ⏳ strings, which need a seam word at the door |
-| A4 | ✅ 4a baseline (B4): named functions as Cranelift control flow over the running program; answers natively in 7 of 9 corpus rows. ⏳ the IR does not lower `try` or a builtin passed as a value, so `errors` and `lists` run on the walker. ⏳ 4b LLVM (B5) |
+| A4 | ✅ 4a baseline (B4): named functions as Cranelift control flow over the running program. ✅ 4b (B5): the same plan through LLVM's C API, loaded with `dlopen`, no waiver. Each answers 236 calls natively across 7 of 9 corpus rows. ⏳ the IR does not lower `try` or a builtin passed as a value, so `errors` and `lists` run on the walker. ⏳ 4c: dispatch, object emission and artifact caching |
 
 A4 buys the backend that V6's `IsCompiledFrom` theorem is stated over
 (RATTLE.md).
@@ -344,7 +345,7 @@ as G1 to G38, ids the spec rows already used; each row took the id 38 above
 | G39 | blue-seam: flat ABI layouts, verifier, marshalers (Ph2) | A2 | L |
 | G40 | heapless posture + negative battery (Ph3): zone, battery and B7 done 2026-12-23; data stacks for variable-sized values open | A3 | M |
 | G41 | Cranelift backend (Ph4a) | A4 | XL |
-| G42 | LLVM AOT backend (Ph4b) | A4 | XL |
+| G42 | LLVM backend (Ph4b): B5 live 2026-12-24 over ORC; object emission is 4c | A4 | XL |
 | G43 | capability-enforced codegen (Ph5) | A5 | M |
 | G44 | ✅ delivered 2026-11-29: `abi/` (backends, values, programs, faults) + `abi/run.b` harness over B0/B1, held by `checks.abi-conformance` | A1 | M — no freeze: pure addition |
 | G45 | composite-artifact linker + its corpus class | A5 | L |

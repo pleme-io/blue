@@ -1,7 +1,9 @@
 {
   "abi-conformance": {
     "BLUE_BIN_HEAPLESS": "heapless",
+    "BLUE_BIN_NATIVE": "native",
     "BLUE_COMPONENT": "component",
-    "BLUE_WASMTIME": "wasmtime"
+    "BLUE_WASMTIME": "wasmtime",
+    "BLUE_LIBLLVM": "libllvm"
   }
 }

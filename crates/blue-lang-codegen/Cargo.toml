@@ -10,6 +10,7 @@ repository.workspace = true
 readme.workspace = true
 
 [dependencies]
+blue-lang-dl = { workspace = true }
 blue-lang-ir = { workspace = true }
 blue-lang-pkg = { workspace = true }
 blue-lang-runtime = { workspace = true }

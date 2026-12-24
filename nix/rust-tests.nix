@@ -1,4 +1,4 @@
-{ lib, pkgs, substrate, root, embedSources, pinnedSources ? "", extraNativeBuildInputs ? [ ] }:
+{ lib, pkgs, substrate, root, embedSources, pinnedSources ? "", libllvm ? "", extraNativeBuildInputs ? [ ] }:
 
 let
   cache = import "${substrate}/lib/build/rust/workspace-test-cache.nix" { inherit lib; };
@@ -16,7 +16,7 @@ let
     blue-lang-runtime = [ "threshold" ];
     blue-lang-cli = [ "threshold" "heapless" ];
   };
-  testEnv = { BLUE_EMBED_SOURCES = embedSources; BLUE_TEST_SKIP = "allow"; } // lib.optionalAttrs (pinnedSources != "") { pins = pinnedSources; };
+  testEnv = { BLUE_EMBED_SOURCES = embedSources; BLUE_TEST_SKIP = "allow"; } // lib.optionalAttrs (pinnedSources != "") { pins = pinnedSources; } // lib.optionalAttrs (libllvm != "") { BLUE_LIBLLVM = libllvm; };
   seedInputs = [ pkgs.git pkgs.stdenv.cc ];
   nativeBuildInputs = seedInputs ++ [ pkgs.duckdb pkgs.procps ] ++ extraNativeBuildInputs;
   seed = cache.mkTestSeed pkgs {

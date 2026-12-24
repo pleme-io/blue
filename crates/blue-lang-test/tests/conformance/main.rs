@@ -135,6 +135,7 @@ fn observe_in_process(env: &mut Env, row: &Row, ev: Ev, n: usize) -> Obs {
         Ev::Ir => eval::ir(env, row, n),
         Ev::Scheduled => eval::scheduled(env, row, n),
         Ev::Cranelift => eval::cranelift(env, row, n),
+        Ev::Llvm => eval::llvm(env, row, n),
     }));
     run.unwrap_or_else(|_| {
         Obs::Crashed(format!(
@@ -171,7 +172,7 @@ fn run_row(env: &mut Env, row: &Row, n: usize) -> Outcome {
         let o = if row.isolate
             && !matches!(
                 ev,
-                Ev::Cli | Ev::Component | Ev::Native | Ev::Ir | Ev::Cranelift
+                Ev::Cli | Ev::Component | Ev::Native | Ev::Ir | Ev::Cranelift | Ev::Llvm
             ) {
             observe_isolated(row, ev)
         } else {
@@ -733,6 +734,8 @@ fn main() {
     env.native = eval::native_driver(&repo);
     env.ir = eval::ir_driver(&repo);
     env.heapless = std::env::var_os("BLUE_BIN_HEAPLESS").map(std::path::PathBuf::from);
+    env.linked = std::env::var_os("BLUE_BIN_NATIVE").map(std::path::PathBuf::from);
+    env.libllvm = std::env::var_os("BLUE_LIBLLVM").map(std::path::PathBuf::from);
 
     let (all_rows, refusals) = rows::load(&repo.join("spec/rows"));
     // `--coverage-only`: the missing-row gate and the controls, no rows run.
@@ -924,14 +927,46 @@ fn main() {
             red = true;
         }
     }
-    if filter.is_none() && !rows.is_empty() && env.heapless.is_some() {
+    let baselines = [
+        (Ev::Cranelift, "B4", env.heapless.clone()),
+        (
+            Ev::Llvm,
+            "B5",
+            env.linked.clone().filter(|_| env.libllvm.is_some()),
+        ),
+    ];
+    for (ev, id, host) in baselines {
+        let Some(host) = host else { continue };
+        if filter.is_some() || rows.is_empty() {
+            continue;
+        }
+        let door = ev.name();
+        match eval::baseline_answers(&env, &host, door) {
+            Ok(n) => {
+                writeln!(
+                    out,
+                    "  {door} column: its host answered {n} call(s) natively on the probe"
+                )
+                .ok();
+            }
+            Err(why) => {
+                writeln!(
+                    out,
+                    "FAIL {door}: {id}'s host {} compiled nothing, so its column agrees with the walker vacuously: {why}",
+                    host.display()
+                )
+                .ok();
+                red = true;
+            }
+        }
         let passes = outcomes
             .iter()
-            .filter(|o| matches!(o.verdicts[&Ev::Cranelift], Verdict::Pass))
+            .filter(|o| matches!(o.verdicts[&ev], Verdict::Pass))
             .count();
-        let ledger = repo.join("spec/cranelift.baseline");
-        if std::env::var_os("BLUE_CONFORMANCE_CRANELIFT_RECORD").is_some() {
-            std::fs::write(&ledger, format!("{passes}\n")).expect("spec/cranelift.baseline");
+        let ledger = repo.join(format!("spec/{door}.baseline"));
+        let record = format!("BLUE_CONFORMANCE_{}_RECORD", door.to_ascii_uppercase());
+        if std::env::var_os(&record).is_some() {
+            std::fs::write(&ledger, format!("{passes}\n")).expect("a column ledger");
         }
         let held: usize = std::fs::read_to_string(&ledger)
             .ok()
@@ -939,13 +974,13 @@ fn main() {
             .unwrap_or(0);
         writeln!(
             out,
-            "  cranelift column: {passes} row(s) pass, the ledger holds {held}"
+            "  {door} column: {passes} row(s) pass, the ledger holds {held}"
         )
         .ok();
         if passes != held {
             writeln!(
                 out,
-                "FAIL cranelift: {passes} row(s) pass on B4 and spec/cranelift.baseline holds {held}; a fall is a regression, a rise is recorded with BLUE_CONFORMANCE_CRANELIFT_RECORD=1"
+                "FAIL {door}: {passes} row(s) pass on {id} and spec/{door}.baseline holds {held}; a fall is a regression, a rise is recorded with {record}=1"
             )
             .ok();
             red = true;

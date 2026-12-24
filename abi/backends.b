@@ -14,9 +14,10 @@ live: the backends the harness drives today, in matrix order. A live row
 names the door `blue run --door` reaches it by; B0 is the reference every
 other row is differentially compared against.
 
-    map((b) -> get(b, :id), live) #=> ["B0", "B1", "B3", "B4", "B7"]
+    map((b) -> get(b, :id), live) #=> ["B0", "B1", "B3", "B4", "B5", "B7"]
     get(find(live, (b) -> get(b, :id) == "B7"), :bin_env) #=> "BLUE_BIN_HEAPLESS"
     get(find(live, (b) -> get(b, :id) == "B4"), :door) #=> "cranelift"
+    get(find(live, (b) -> get(b, :id) == "B5"), :door) #=> "llvm"
     get(find(live, (b) -> get(b, :id) == "B0"), :door) #=> "walker"
 """
 def live()
@@ -39,6 +40,14 @@ def live()
       native: true
     },
     {
+      id: "B5",
+      name: "LLVM baseline (full language, ORC JIT)",
+      door: "llvm",
+      status: :live,
+      bin_env: "BLUE_BIN_NATIVE",
+      native: true
+    },
+    {
       id: "B7",
       name: "heapless native (Cranelift)",
       door: "heapless",
@@ -54,8 +63,8 @@ pending: the census rows no runner exists for yet (BACKENDS-ABI.md §1). A
 pending row never appears as a matrix row and is never counted green; it is
 named, with the reason, until its phase lands.
 
-    map((b) -> get(b, :id), pending) #=> ["B2", "B5", "B6"]
-    get(find(pending, (b) -> get(b, :id) == "B5"), :reason) #=> "Phase 4b"
+    map((b) -> get(b, :id), pending) #=> ["B2", "B6"]
+    get(find(pending, (b) -> get(b, :id) == "B6"), :reason) #=> "kernel programs run; no seam yet"
 """
 def pending()
   [
@@ -64,7 +73,6 @@ def pending()
       name: "WASM (blue-lang-wasm)",
       reason: "zero-import: a program's value returns, its output does not, so the stdout rows need F8's output channel"
     },
-    {id: "B5", name: "LLVM AOT", reason: "Phase 4b"},
     {
       id: "B6",
       name: "kernel eBPF (--kernel)",

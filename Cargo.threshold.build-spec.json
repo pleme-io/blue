@@ -55,6 +55,10 @@
         "relative_path": "crates/blue-lang-senses"
       },
       {
+        "name": "blue-lang-dl",
+        "relative_path": "crates/blue-lang-dl"
+      },
+      {
         "name": "blue-seam",
         "relative_path": "crates/blue-seam"
       },
@@ -1211,6 +1215,16 @@
           "tree": "target"
         },
         {
+          "name": "blue_lang_dl",
+          "package_key": "blue-lang-dl-0.0.192",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": true,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
           "name": "blue_lang_fmt",
           "package_key": "blue-lang-fmt-0.0.192",
           "kind": "normal",
@@ -1463,6 +1477,12 @@
             "rename": "blue_lang_check"
           }
         ],
+        "blue-lang-dl": [
+          {
+            "version": "0.0.192",
+            "rename": "blue_lang_dl"
+          }
+        ],
         "blue-lang-fmt": [
           {
             "version": "0.0.192",
@@ -1572,6 +1592,12 @@
               "rename": "blue_lang_check"
             }
           ],
+          "blue-lang-dl": [
+            {
+              "version": "0.0.192",
+              "rename": "blue_lang_dl"
+            }
+          ],
           "blue-lang-fmt": [
             {
               "version": "0.0.192",
@@ -1678,6 +1704,16 @@
         "path": "src/lib.rs"
       },
       "runtime_dependencies": [
+        {
+          "name": "blue_lang_dl",
+          "package_key": "blue-lang-dl-0.0.192",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": true,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
         {
           "name": "blue_lang_ir",
           "package_key": "blue-lang-ir-0.0.192",
@@ -1791,6 +1827,12 @@
       ],
       "build_dependencies": [],
       "crate_renames": {
+        "blue-lang-dl": [
+          {
+            "version": "0.0.192",
+            "rename": "blue_lang_dl"
+          }
+        ],
         "blue-lang-ir": [
           {
             "version": "0.0.192",
@@ -1863,6 +1905,12 @@
         "version": "0.0.192",
         "edition": "2021",
         "crateRenames": {
+          "blue-lang-dl": [
+            {
+              "version": "0.0.192",
+              "rename": "blue_lang_dl"
+            }
+          ],
           "blue-lang-ir": [
             {
               "version": "0.0.192",
@@ -2047,6 +2095,57 @@
         "libName": "blue_lang_danpen_diff",
         "libPath": "src/lib.rs",
         "preBuild": "export CARGO_CRATE_NAME=blue_lang_danpen_diff;"
+      }
+    },
+    "blue-lang-dl-0.0.192": {
+      "name": "blue-lang-dl",
+      "version": "0.0.192",
+      "edition": "2021",
+      "source": {
+        "kind": "path",
+        "relative_path": "crates/blue-lang-dl"
+      },
+      "features": [],
+      "proc_macro": false,
+      "build_script": null,
+      "links": null,
+      "binaries": [],
+      "lib_target": {
+        "name": "blue_lang_dl",
+        "path": "src/lib.rs"
+      },
+      "runtime_dependencies": [
+        {
+          "name": "libc",
+          "package_key": "libc-0.2.191",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": true,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "thiserror",
+          "package_key": "thiserror-2.0.21",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": true,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        }
+      ],
+      "build_dependencies": [],
+      "crate_renames": {},
+      "build_rust_crate_args": {
+        "crateName": "blue-lang-dl",
+        "version": "0.0.192",
+        "edition": "2021",
+        "release": true,
+        "libName": "blue_lang_dl",
+        "libPath": "src/lib.rs",
+        "preBuild": "export CARGO_CRATE_NAME=blue_lang_dl;"
       }
     },
     "blue-lang-fmt-0.0.192": {
@@ -2739,8 +2838,8 @@
       },
       "runtime_dependencies": [
         {
-          "name": "blue_lang_syntax",
-          "package_key": "blue-lang-syntax-0.0.192",
+          "name": "blue_lang_dl",
+          "package_key": "blue-lang-dl-0.0.192",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -2749,8 +2848,8 @@
           "tree": "target"
         },
         {
-          "name": "libc",
-          "package_key": "libc-0.2.191",
+          "name": "blue_lang_syntax",
+          "package_key": "blue-lang-syntax-0.0.192",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -2803,6 +2902,12 @@
       ],
       "build_dependencies": [],
       "crate_renames": {
+        "blue-lang-dl": [
+          {
+            "version": "0.0.192",
+            "rename": "blue_lang_dl"
+          }
+        ],
         "blue-lang-syntax": [
           {
             "version": "0.0.192",
@@ -2821,6 +2926,12 @@
         "version": "0.0.192",
         "edition": "2021",
         "crateRenames": {
+          "blue-lang-dl": [
+            {
+              "version": "0.0.192",
+              "rename": "blue_lang_dl"
+            }
+          ],
           "blue-lang-syntax": [
             {
               "version": "0.0.192",
@@ -4315,6 +4426,16 @@
       },
       "runtime_dependencies": [
         {
+          "name": "blue_lang_dl",
+          "package_key": "blue-lang-dl-0.0.192",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": true,
+          "optional": false,
+          "target": "cfg(unix)",
+          "tree": "target"
+        },
+        {
           "name": "libc",
           "package_key": "libc-0.2.191",
           "kind": "normal",
@@ -4336,11 +4457,26 @@
         }
       ],
       "build_dependencies": [],
-      "crate_renames": {},
+      "crate_renames": {
+        "blue-lang-dl": [
+          {
+            "version": "0.0.192",
+            "rename": "blue_lang_dl"
+          }
+        ]
+      },
       "build_rust_crate_args": {
         "crateName": "blue-lang-senses",
         "version": "0.0.192",
         "edition": "2021",
+        "crateRenames": {
+          "blue-lang-dl": [
+            {
+              "version": "0.0.192",
+              "rename": "blue_lang_dl"
+            }
+          ]
+        },
         "release": true,
         "libName": "blue_lang_senses",
         "libPath": "src/lib.rs",
@@ -15984,6 +16120,7 @@
     "blue-lang-kernel-0.0.192",
     "blue-lang-proc-0.0.192",
     "blue-lang-senses-0.0.192",
+    "blue-lang-dl-0.0.192",
     "blue-seam-0.0.192",
     "blue-lang-saturate-0.0.192",
     "blue-lang-mondou-0.0.192",
@@ -16031,6 +16168,10 @@
       "repo": "pleme-io/blue"
     },
     "blue-lang-danpen-diff": {
+      "default_bin": null,
+      "repo": "pleme-io/blue"
+    },
+    "blue-lang-dl": {
       "default_bin": null,
       "repo": "pleme-io/blue"
     },
@@ -16473,6 +16614,16 @@
             "tree": "target"
           },
           {
+            "name": "blue_lang_dl",
+            "package_key": "blue-lang-dl-0.0.192",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
             "name": "blue_lang_fmt",
             "package_key": "blue-lang-fmt-0.0.192",
             "kind": "normal",
@@ -16713,6 +16864,16 @@
       "blue-lang-codegen-0.0.192": {
         "runtime_dependencies": [
           {
+            "name": "blue_lang_dl",
+            "package_key": "blue-lang-dl-0.0.192",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
             "name": "blue_lang_ir",
             "package_key": "blue-lang-ir-0.0.192",
             "kind": "normal",
@@ -16858,6 +17019,32 @@
       },
       "blue-lang-danpen-diff-0.0.192": {
         "runtime_dependencies": [],
+        "build_dependencies": [],
+        "features": []
+      },
+      "blue-lang-dl-0.0.192": {
+        "runtime_dependencies": [
+          {
+            "name": "libc",
+            "package_key": "libc-0.2.191",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "thiserror",
+            "package_key": "thiserror-2.0.21",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
         "build_dependencies": [],
         "features": []
       },
@@ -17050,8 +17237,8 @@
       "blue-lang-kiwari-0.0.192": {
         "runtime_dependencies": [
           {
-            "name": "blue_lang_syntax",
-            "package_key": "blue-lang-syntax-0.0.192",
+            "name": "blue_lang_dl",
+            "package_key": "blue-lang-dl-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -17060,8 +17247,8 @@
             "tree": "target"
           },
           {
-            "name": "libc",
-            "package_key": "libc-0.2.191",
+            "name": "blue_lang_syntax",
+            "package_key": "blue-lang-syntax-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -17832,6 +18019,16 @@
       },
       "blue-lang-senses-0.0.192": {
         "runtime_dependencies": [
+          {
+            "name": "blue_lang_dl",
+            "package_key": "blue-lang-dl-0.0.192",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": "cfg(unix)",
+            "tree": "target"
+          },
           {
             "name": "libc",
             "package_key": "libc-0.2.191",
@@ -28801,31 +28998,32 @@
       }
     }
   },
-  "cargo_lock_sha256": "f7df6e976f93739e04e28aca62870775c58a3feceb8822fd24fb13f50582a8a6",
+  "cargo_lock_sha256": "ffe5821fdce78cec4b05b801963880570e2842d3e895ec9f3fa27574f0c11630",
   "manifest_sha256": {
-    "Cargo.toml": "9f67c773c8785aa729437bcb8b49678e66626ae01a3d4e007019b4a337a0a054",
+    "Cargo.toml": "70453fc243c074c5ca361333ffb5e6cf8c042e7b6ee2c337599b4c8502815e6e",
     "crates/blue-lang-appliance/Cargo.toml": "72da422691d14356450606a218eed12ed6a26ed3a23c64116dc3ef8546937526",
     "crates/blue-lang-art/Cargo.toml": "f6721f78c76a94d4915a455675cd05889176a43212494c53aa8a01dfc9dfe5ee",
     "crates/blue-lang-bidama/Cargo.toml": "7b29108c8c3d40b5cbaf9f427c4f0a0ace1e5b49e02bd7448dcb53d3ee91337f",
     "crates/blue-lang-check/Cargo.toml": "8e11f4b76e3ecef246fcac2ce0521a0960cb03b5d8e5ca996c151862d3eb6c87",
-    "crates/blue-lang-cli/Cargo.toml": "fba87339994883baad203f5986698e1000cb658ec3c419f5a5e804803912a112",
-    "crates/blue-lang-codegen/Cargo.toml": "1897b3e40922ca388609cd6cda5a309a2587df7c2180370099413b4ef9cc27e6",
+    "crates/blue-lang-cli/Cargo.toml": "18da7163658ff94ce0965fb3582aea48533dbb1bcadb63a624e5d3ee89d33df1",
+    "crates/blue-lang-codegen/Cargo.toml": "38c57c99cbdfee6eaf9645d67eb54da60ccc1bec52d1fd813274eed68d01fd15",
     "crates/blue-lang-component/Cargo.toml": "70bb98db843f6b7db73b1541f1e5f3fcdf7b880f3b3cf21bf25384a5ba8e1b52",
     "crates/blue-lang-danpen-diff/Cargo.toml": "b7e792141144a87f38bf6e6f78365ddd1c3feabbae5097bc43e560fc2223dfbf",
+    "crates/blue-lang-dl/Cargo.toml": "3803c37acc9382bebba1da04bd29ebe607a8ccc36a6e0bd8d1d8f4c228d46f62",
     "crates/blue-lang-fmt/Cargo.toml": "4f5c416d0a44933a497ea60c2e0e7d412ac8da28e2cbd646bb45d75c6e07db88",
     "crates/blue-lang-host-macros/Cargo.toml": "f8efb27bcf0512036b610e3c3d54b0d237f00c812e8a29e0c3adaaa662e74d60",
     "crates/blue-lang-host/Cargo.toml": "397f5d3f4efe6ea7ad812e187bb8c35f2db0c67d66182c2b49b92af8fd3debd7",
     "crates/blue-lang-ios/Cargo.toml": "21c49295c9761896613ed93a938a165cf62e3e5d2119462ee670fc6335a7bf88",
     "crates/blue-lang-ir/Cargo.toml": "28da28ca2743d6085c71c5981c632a335bf2d2747f71b358f3fc39002710016d",
     "crates/blue-lang-kernel/Cargo.toml": "ade0db0e2d949194ab8c8441e2e8d6dba03a4b60e1587dda9a92441fe4043ba6",
-    "crates/blue-lang-kiwari/Cargo.toml": "0fc2e8eebc9c29350a8e8ec7ad48771ade15f1b72638b78daf1740317b460b66",
+    "crates/blue-lang-kiwari/Cargo.toml": "535137fc8b7c17880f9466de4bf88ebed5340966449df7549464b06527f76c6a",
     "crates/blue-lang-lsp/Cargo.toml": "9bb104765066b9175ffa65cbd59e4a8b932492131d3be0c7ee5366acaef6549a",
     "crates/blue-lang-mondou/Cargo.toml": "062c1b9d28347c5f36a7e3c93b71f3e25b329773d224803ab52c7ba0f212bf5a",
     "crates/blue-lang-pkg/Cargo.toml": "3d83c634137f1f46025f22327a4026b36b82adc4dcb81d439cd2050c0fab8226",
     "crates/blue-lang-proc/Cargo.toml": "84d0fc0f2223461e180e38eb73bfd8a1e3e474b12d0eb8d9814198520ae9c48b",
     "crates/blue-lang-runtime/Cargo.toml": "f8db1e8d14935e378d89b106d841d6ed2bcb8d3c4e8caa3c8b797640cd301c4b",
     "crates/blue-lang-saturate/Cargo.toml": "881f2bda6b530c1859af275845cc59d954a81b840a0c7f4240141a5456d00e07",
-    "crates/blue-lang-senses/Cargo.toml": "b8a88a1d21769a74b0210bd6ad3aa3e91cbdb59f7f7f531c569bb20a040eb7f0",
+    "crates/blue-lang-senses/Cargo.toml": "4100b6b837502cc951ae111b16b9f8206550b5dc0769e7ee797053dec8bc2c84",
     "crates/blue-lang-syntax/Cargo.toml": "9d405348af1d3f57fffd0a73ddf0776a933ce98bfbcaa60c53a1db55db4e75cd",
     "crates/blue-lang-test/Cargo.toml": "90cdcdeaedc5337d8524b2c635bcc634f7569b7766094dc0758b856260a01556",
     "crates/blue-lang-waku/Cargo.toml": "04ab710d641ebe14de7777553f810c78f8a328357c845f02deed75e859f56de7",

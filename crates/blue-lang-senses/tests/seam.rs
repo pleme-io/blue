@@ -24,8 +24,8 @@ fn exactly_one_module_may_use_unsafe_and_it_is_the_device_seam() {
     );
     assert_eq!(
         seam.matches("unsafe {").count(),
-        39,
-        "the seam's audited calls: dlopen, dlsym, dlerror, AudioQueue, AudioObject and snd_pcm"
+        35,
+        "the seam's audited calls: a typed symbol from blue-lang-dl, AudioQueue, AudioObject and snd_pcm"
     );
     assert!(
         !seam.contains("bindgen") && !seam.contains("_sys::"),

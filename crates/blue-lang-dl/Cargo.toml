@@ -1,0 +1,13 @@
+[package]
+name = "blue-lang-dl"
+description = "The one way blue loads a native library: libc's dlopen and dlsym, the lowest ABI, with no binding crate, no build-time C and a typed error when a library or a symbol is absent."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+libc = "0.2"
+thiserror = { workspace = true }

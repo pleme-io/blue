@@ -72,10 +72,14 @@ pub enum Ev {
     /// it runs must agree, and its passing count is the ratchet
     /// `spec/cranelift.baseline`.
     Cranelift,
+    /// B5: the same column with `--door llvm`, the plan compiled by the
+    /// libLLVM `BLUE_LIBLLVM` names. Blind unless both are set; its passing
+    /// count is the ratchet `spec/llvm.baseline`.
+    Llvm,
 }
 
 impl Ev {
-    pub const ALL: [Ev; 12] = [
+    pub const ALL: [Ev; 13] = [
         Ev::Walker,
         Ev::Vm,
         Ev::Wasm,
@@ -88,6 +92,7 @@ impl Ev {
         Ev::Scheduled,
         Ev::Ir,
         Ev::Cranelift,
+        Ev::Llvm,
     ];
 
     pub fn name(self) -> &'static str {
@@ -104,6 +109,7 @@ impl Ev {
             Ev::Scheduled => "scheduled",
             Ev::Ir => "ir",
             Ev::Cranelift => "cranelift",
+            Ev::Llvm => "llvm",
         }
     }
 

@@ -8,48 +8,27 @@ use std::time::{Duration, Instant};
 use crate::audio::{Clip, Format};
 use crate::Refusal;
 
-struct Library {
-    handle: *mut c_void,
-    path: String,
-}
+struct Library(blue_lang_dl::Library);
 
 impl Library {
     fn open(path: &str) -> Result<Library, Refusal> {
-        let c = CString::new(path)
-            .map_err(|_| Refusal::Unsupported(format!("{path}: the path holds a NUL byte")))?;
-        let handle = unsafe { libc::dlopen(c.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
-        if handle.is_null() {
-            return Err(Refusal::Unsupported(format!(
-                "no audio system: {path} does not load ({})",
-                loader_error()
-            )));
-        }
-        Ok(Library {
-            handle,
-            path: path.to_string(),
-        })
+        blue_lang_dl::Library::open(std::path::Path::new(path))
+            .map(Library)
+            .map_err(|e| match e {
+                blue_lang_dl::LoadError::Open { reason, .. } => Refusal::Unsupported(format!(
+                    "no audio system: {path} does not load ({reason})"
+                )),
+                other => Refusal::Unsupported(other.to_string()),
+            })
     }
 
     fn symbol<T: Copy>(&self, name: &str) -> Result<T, Refusal> {
-        let missing = || Refusal::Unsupported(format!("{} does not export {name}", self.path));
-        if std::mem::size_of::<T>() != std::mem::size_of::<*mut c_void>() {
-            return Err(missing());
-        }
-        let c = CString::new(name).map_err(|_| missing())?;
-        let found = unsafe { libc::dlsym(self.handle, c.as_ptr()) };
-        if found.is_null() {
-            return Err(missing());
-        }
-        Ok(unsafe { std::mem::transmute_copy::<*mut c_void, T>(&found) })
-    }
-}
-
-fn loader_error() -> String {
-    let e = unsafe { libc::dlerror() };
-    if e.is_null() {
-        "no reason given".into()
-    } else {
-        unsafe { CStr::from_ptr(e) }.to_string_lossy().into_owned()
+        unsafe { self.0.symbol(name) }.map_err(|_| {
+            Refusal::Unsupported(format!(
+                "{} does not export {name}",
+                self.0.path().display()
+            ))
+        })
     }
 }
 

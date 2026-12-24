@@ -2590,7 +2590,7 @@ impl Zone {
 fn zone_door(_: &Path, wanted: Option<door::Native>) -> Result<Zone, CliError> {
     if wanted.is_some() {
         return Err(CliError::Fmt(
-            "the native doors (B7 heapless, B4 cranelift) are in the blue-heapless host, packages.<system>.blue-heapless; this blue is the core host".into(),
+            "the native doors (B7 heapless, B4 cranelift, B5 llvm) are in the blue-heapless host, packages.<system>.blue-heapless; this blue is the core host".into(),
         ));
     }
     Ok(Zone)

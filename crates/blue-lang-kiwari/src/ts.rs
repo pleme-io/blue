@@ -19,10 +19,8 @@ use std::path::{Path, PathBuf};
 /// Why the runtime or a grammar could not be loaded.
 #[derive(Debug, thiserror::Error)]
 pub enum LoadError {
-    #[error("{path}: {reason}")]
-    Open { path: PathBuf, reason: String },
-    #[error("{path} does not export `{symbol}`")]
-    Symbol { path: PathBuf, symbol: String },
+    #[error(transparent)]
+    Load(#[from] blue_lang_dl::LoadError),
     #[error(
         "the runtime refused the grammar in {path}: its ABI is outside what this runtime reads"
     )]
@@ -87,57 +85,11 @@ struct Api {
     cursor_field_name: unsafe extern "C" fn(*const RawCursor) -> *const c_char,
 }
 
-struct Library {
-    handle: *mut c_void,
-    path: PathBuf,
-}
-
-impl Library {
-    fn open(path: &Path) -> Result<Self, LoadError> {
-        let c = CString::new(path.as_os_str().to_string_lossy().as_bytes()).map_err(|_| {
-            LoadError::Open {
-                path: path.to_path_buf(),
-                reason: "the path contains a NUL byte".into(),
-            }
-        })?;
-        let handle = unsafe { libc::dlopen(c.as_ptr(), libc::RTLD_NOW | libc::RTLD_LOCAL) };
-        if handle.is_null() {
-            let reason = unsafe {
-                let e = libc::dlerror();
-                if e.is_null() {
-                    "dlopen failed".to_string()
-                } else {
-                    CStr::from_ptr(e).to_string_lossy().into_owned()
-                }
-            };
-            return Err(LoadError::Open {
-                path: path.to_path_buf(),
-                reason,
-            });
-        }
-        Ok(Self {
-            handle,
-            path: path.to_path_buf(),
-        })
-    }
-
-    fn symbol(&self, name: &str) -> Result<*mut c_void, LoadError> {
-        let c = CString::new(name).expect("symbol names carry no NUL");
-        let p = unsafe { libc::dlsym(self.handle, c.as_ptr()) };
-        if p.is_null() {
-            Err(LoadError::Symbol {
-                path: self.path.clone(),
-                symbol: name.to_string(),
-            })
-        } else {
-            Ok(p)
-        }
-    }
-}
+use blue_lang_dl::Library;
 
 macro_rules! load {
     ($lib:expr, $name:literal) => {
-        unsafe { std::mem::transmute::<*mut c_void, _>($lib.symbol($name)?) }
+        unsafe { $lib.symbol($name)? }
     };
 }
 
@@ -190,7 +142,7 @@ impl Runtime {
         let gr = Library::open(grammar)?;
         let entry: unsafe extern "C" fn() -> *const c_void = {
             let name = format!("tree_sitter_{language}");
-            unsafe { std::mem::transmute::<*mut c_void, _>(gr.symbol(&name)?) }
+            unsafe { gr.symbol(&name)? }
         };
         let language = unsafe { entry() };
         let probe = unsafe { (api.parser_new)() };

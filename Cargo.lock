@@ -457,6 +457,7 @@ dependencies = [
  "blue-lang-bidama",
  "blue-lang-check",
  "blue-lang-codegen",
+ "blue-lang-dl",
  "blue-lang-fmt",
  "blue-lang-ir",
  "blue-lang-lsp",
@@ -484,6 +485,7 @@ dependencies = [
 name = "blue-lang-codegen"
 version = "0.0.192"
 dependencies = [
+ "blue-lang-dl",
  "blue-lang-ir",
  "blue-lang-pkg",
  "blue-lang-runtime",
@@ -513,6 +515,14 @@ dependencies = [
  "blue-lang-host",
  "blue-lang-pkg",
  "blue-lang-runtime",
+]
+
+[[package]]
+name = "blue-lang-dl"
+version = "0.0.192"
+dependencies = [
+ "libc",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -590,10 +600,10 @@ dependencies = [
 name = "blue-lang-kiwari"
 version = "0.0.192"
 dependencies = [
+ "blue-lang-dl",
  "blue-lang-host",
  "blue-lang-pkg",
  "blue-lang-syntax",
- "libc",
  "serde",
  "serde_json",
  "tatara-lisp",
@@ -720,6 +730,7 @@ dependencies = [
 name = "blue-lang-senses"
 version = "0.0.192"
 dependencies = [
+ "blue-lang-dl",
  "libc",
  "serde_json",
 ]

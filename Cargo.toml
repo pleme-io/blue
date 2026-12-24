@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/blue-lang-worker", "crates/blue-lang-syntax", "crates/blue-lang-kernel", "crates/blue-lang-fmt", "crates/blue-lang-waku", "crates/blue-lang-check", "crates/blue-lang-bidama", "crates/blue-lang-proc", "crates/blue-lang-runtime", "crates/blue-lang-cli", "crates/blue-lang-test", "crates/blue-lang-pkg", "crates/blue-lang-wasm", "crates/blue-lang-lsp", "crates/blue-lang-mondou", "crates/blue-lang-art", "crates/blue-lang-kiwari", "crates/blue-lang-host", "crates/blue-lang-host-macros", "crates/blue-lang-danpen-diff", "crates/blue-lang-yaml-diff", "crates/blue-lang-component", "crates/blue-lang-appliance", "crates/blue-lang-senses", "crates/blue-lang-ios", "crates/blue-lang-saturate", "crates/blue-lang-ir", "crates/blue-lang-codegen", "crates/blue-seam"]
+members = ["crates/blue-lang-worker", "crates/blue-lang-syntax", "crates/blue-lang-kernel", "crates/blue-lang-fmt", "crates/blue-lang-waku", "crates/blue-lang-check", "crates/blue-lang-bidama", "crates/blue-lang-proc", "crates/blue-lang-runtime", "crates/blue-lang-cli", "crates/blue-lang-test", "crates/blue-lang-pkg", "crates/blue-lang-wasm", "crates/blue-lang-lsp", "crates/blue-lang-mondou", "crates/blue-lang-art", "crates/blue-lang-kiwari", "crates/blue-lang-host", "crates/blue-lang-host-macros", "crates/blue-lang-danpen-diff", "crates/blue-lang-yaml-diff", "crates/blue-lang-component", "crates/blue-lang-appliance", "crates/blue-lang-senses", "crates/blue-lang-ios", "crates/blue-lang-saturate", "crates/blue-lang-ir", "crates/blue-lang-codegen", "crates/blue-seam", "crates/blue-lang-dl"]
 resolver = "2"
 
 [workspace.package]
@@ -13,6 +13,7 @@ readme = "README.md"
 
 [workspace.dependencies]
 blue-lang-syntax = { path = "crates/blue-lang-syntax", version = "0.0.192" }
+blue-lang-dl = { path = "crates/blue-lang-dl", version = "0.0.192" }
 blue-lang-runtime = { path = "crates/blue-lang-runtime", version = "0.0.192" }
 blue-lang-waku = { path = "crates/blue-lang-waku", version = "0.0.192" }
 blue-lang-check = { path = "crates/blue-lang-check", version = "0.0.192" }

@@ -2,7 +2,7 @@ use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
-use blue_lang_codegen::baseline::{Baseline, Outcome};
+use blue_lang_codegen::baseline::{Baseline, Engine, Outcome};
 use blue_lang_codegen::zone::{Answer, Fault, HeaplessJit, Word};
 use blue_lang_runtime::observe::{Call, CallObserver, Exit, Reentry};
 use tatara_lisp_eval::{EvalError, Value};
@@ -26,7 +26,11 @@ pub(crate) fn of(
     let lowered = lowered(file, src, loader);
     match native {
         Native::Heapless => ZoneDoor::of(lowered),
-        Native::Cranelift => BaselineDoor::of(lowered),
+        Native::Cranelift => BaselineDoor::of(lowered, Engine::Cranelift, &CRANELIFT),
+        Native::Llvm => {
+            let library = std::env::var_os(LIBLLVM).map(std::path::PathBuf::from);
+            BaselineDoor::of(lowered, Engine::llvm(library.as_deref()), &LLVM)
+        }
     }
 }
 
@@ -81,7 +85,29 @@ fn receipt(
     })
 }
 
+/// The variable naming the libLLVM the `llvm` door loads.
+pub(crate) const LIBLLVM: &str = "BLUE_LIBLLVM";
+
+struct Names {
+    door: &'static str,
+    empty: &'static str,
+    engine: &'static str,
+}
+
+const CRANELIFT: Names = Names {
+    door: "cranelift",
+    empty: "the cranelift baseline",
+    engine: "Cranelift-compiled control flow",
+};
+
+const LLVM: Names = Names {
+    door: "llvm",
+    empty: "the llvm baseline",
+    engine: "LLVM-compiled control flow",
+};
+
 pub(crate) struct BaselineDoor {
+    names: &'static Names,
     jit: Option<Baseline>,
     why_empty: Option<String>,
     answered: AtomicUsize,
@@ -90,12 +116,17 @@ pub(crate) struct BaselineDoor {
 }
 
 impl BaselineDoor {
-    fn of(lowered: Result<Vec<blue_lang_ir::Module>, String>) -> Arc<dyn Door> {
+    fn of(
+        lowered: Result<Vec<blue_lang_ir::Module>, String>,
+        engine: Engine,
+        names: &'static Names,
+    ) -> Arc<dyn Door> {
         let (jit, why_empty) = match lowered {
-            Ok(modules) => (Some(Baseline::new(modules)), None),
+            Ok(modules) => (Some(Baseline::with(modules, engine)), None),
             Err(why) => (None, Some(why)),
         };
         Arc::new(Self {
+            names,
             jit,
             why_empty,
             answered: AtomicUsize::new(0),
@@ -113,9 +144,9 @@ impl Door for BaselineDoor {
             .map(|j| j.members().iter().cloned().collect())
             .unwrap_or_default();
         let mut out = receipt(
-            "cranelift",
-            "the cranelift baseline",
-            "Cranelift-compiled control flow",
+            self.names.door,
+            self.names.empty,
+            self.names.engine,
             self.why_empty.as_ref(),
             members,
             self.answered.load(Ordering::Relaxed),

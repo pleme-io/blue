@@ -15,9 +15,8 @@ pub(crate) struct Entry(seam::Raw, Option<seam::RawCall>);
 /// Open the library at `path` and find its entry; `None` when the file does
 /// not load or exports no entry. A library stays loaded for the process.
 pub(crate) fn open(path: &std::path::Path) -> Option<Entry> {
-    use std::os::unix::ffi::OsStrExt;
-    let path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
-    let (words, tokens) = seam::open(&path)?;
+    let library = blue_lang_dl::Library::open(path).ok()?;
+    let (words, tokens) = seam::entries(&library)?;
     Some(Entry(words, tokens))
 }
 
@@ -50,35 +49,12 @@ pub(crate) fn call(entry: Entry, args: &[i64]) -> Option<i64> {
 
 #[allow(unsafe_code)]
 mod seam {
-    use std::ffi::{c_char, c_int, c_void, CStr};
-
     pub(super) type Raw = extern "C" fn(*const i64, usize, *mut i64) -> i32;
     pub(super) type RawCall = extern "C" fn(*const u8, usize, *mut u8, usize, *mut usize) -> i32;
 
-    const RTLD_NOW: c_int = 2;
-    #[cfg(target_os = "macos")]
-    const RTLD_LOCAL: c_int = 4;
-    #[cfg(not(target_os = "macos"))]
-    const RTLD_LOCAL: c_int = 0;
-
-    extern "C" {
-        fn dlopen(path: *const c_char, mode: c_int) -> *mut c_void;
-        fn dlsym(handle: *mut c_void, name: *const c_char) -> *mut c_void;
-    }
-
-    pub(super) fn open(path: &CStr) -> Option<(Raw, Option<RawCall>)> {
-        let handle = unsafe { dlopen(path.as_ptr(), RTLD_NOW | RTLD_LOCAL) };
-        if handle.is_null() {
-            return None;
-        }
-        let symbol = unsafe { dlsym(handle, c"blue_def_entry".as_ptr()) };
-        if symbol.is_null() {
-            return None;
-        }
-        let words = unsafe { std::mem::transmute::<*mut c_void, Raw>(symbol) };
-        let symbol = unsafe { dlsym(handle, c"blue_def_call".as_ptr()) };
-        let tokens = (!symbol.is_null())
-            .then(|| unsafe { std::mem::transmute::<*mut c_void, RawCall>(symbol) });
+    pub(super) fn entries(library: &blue_lang_dl::Library) -> Option<(Raw, Option<RawCall>)> {
+        let words = unsafe { library.symbol::<Raw>("blue_def_entry") }.ok()?;
+        let tokens = unsafe { library.symbol::<RawCall>("blue_def_call") }.ok();
         Some((words, tokens))
     }
 

@@ -69,6 +69,10 @@ AST substrate, OTP supervision, or lock-first Nix packaging:
    negative-test battery.
 4. Native backends: 4a Cranelift (dev), 4b LLVM (release AOT), 4c dispatch
    + artifact caching keyed by IR hash + posture + capability set.
+   Decided 2026-12-24 (operator): LLVM is reached through its C API,
+   loaded with `dlopen` through `blue-lang-dl` (CONTAIN THE C: the lowest
+   ABI, one seam, typed absence), never through `inkwell`/`llvm-sys`; so B5
+   needs no waiver and blue's closure carries no LLVM.
 5. Capability-enforced codegen and virtualize across seams (refuse-to-emit,
    ceiling errors, capability vtable).
 6. The showcase, end to end.

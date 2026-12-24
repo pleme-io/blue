@@ -20,6 +20,8 @@
 //! program driving a Rust tool), never a bespoke interpreter.
 
 pub mod baseline;
+pub mod llvm;
+pub mod plan;
 pub mod zone;
 
 use blue_lang_ir::module::{Callee, Inst, Terminator};

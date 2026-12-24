@@ -92,6 +92,8 @@ pub struct Env {
     pub native: Option<PathBuf>,
     pub ir: Option<PathBuf>,
     pub heapless: Option<PathBuf>,
+    pub linked: Option<PathBuf>,
+    pub libllvm: Option<PathBuf>,
     renderer: tatara_lisp_eval::Interpreter<()>,
     to_s: Value,
 }
@@ -112,6 +114,8 @@ impl Env {
             native: None,
             ir: None,
             heapless: None,
+            linked: None,
+            libllvm: None,
             renderer,
             to_s,
         }
@@ -774,34 +778,81 @@ pub fn default_path(env: &mut Env, row: &Row, n: usize) -> Obs {
 }
 
 /// The cargo features the `blue-heapless` host is built with: a row that
-/// needs any other runs blind on the cranelift column, never as a
+/// needs any other runs blind on the cranelift and llvm columns, never as a
 /// disagreement.
-pub const CRANELIFT_HOST_FEATURES: &[&str] = &["heapless"];
+pub const BASELINE_HOST_FEATURES: &[&str] = &["heapless"];
 
 /// The `cranelift` column (B4): the `default` column on the `blue-heapless`
 /// host with `--door cranelift`.
+/// Calls a baseline door answered natively on one recursive program: a
+/// column whose host compiles nothing agrees with the walker vacuously.
+pub fn baseline_answers(env: &Env, bin: &std::path::Path, door: &str) -> Result<u64, String> {
+    let dir = env.scratch.join(format!("{door}-probe"));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let program = dir.join("probe.b");
+    std::fs::write(
+        &program,
+        "def gcd(a, b)\n  if b == 0\n    a\n  else\n    gcd(b, a % b)\n  end\nend\n\ndef main()\n  write_stdout(to_s(gcd(1071, 462)))\nend\n",
+    )
+    .map_err(|e| e.to_string())?;
+    let receipt = dir.join("receipt.json");
+    let out = Command::new(bin)
+        .env("BLUE_MEMO", "off")
+        .env_remove("BLUE_DOOR")
+        .args(["run", "--quiet", "--door", door, "--door-receipt"])
+        .arg(&receipt)
+        .arg(&program)
+        .output()
+        .map_err(|e| format!("{}: {e}", bin.display()))?;
+    let text = std::fs::read_to_string(&receipt).map_err(|e| {
+        format!(
+            "no receipt ({e}); stderr: {}",
+            String::from_utf8_lossy(&out.stderr)
+        )
+    })?;
+    let parsed: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+    match parsed["answered"].as_u64() {
+        Some(0) | None => Err(parsed["why"].as_str().unwrap_or(&text).to_string()),
+        Some(n) => Ok(n),
+    }
+}
+
 pub fn cranelift(env: &mut Env, row: &Row, n: usize) -> Obs {
-    let Some(bin) = env.heapless.clone() else {
-        return Obs::Blind("the cranelift column runs under BLUE_BIN_HEAPLESS".into());
+    let host = env.heapless.clone();
+    baseline_column(env, row, n, "cranelift", host, "BLUE_BIN_HEAPLESS")
+}
+
+/// The `llvm` column (B5): the same host with `--door llvm`, blind unless
+/// `BLUE_LIBLLVM` names the libLLVM it loads.
+pub fn llvm(env: &mut Env, row: &Row, n: usize) -> Obs {
+    if env.libllvm.is_none() {
+        return Obs::Blind("the llvm column runs under BLUE_LIBLLVM".into());
+    }
+    let host = env.linked.clone();
+    baseline_column(env, row, n, "llvm", host, "BLUE_BIN_NATIVE")
+}
+
+fn baseline_column(
+    env: &mut Env,
+    row: &Row,
+    n: usize,
+    door: &str,
+    host: Option<PathBuf>,
+    host_env: &str,
+) -> Obs {
+    let Some(bin) = host else {
+        return Obs::Blind(format!("the {door} column runs under {host_env}"));
     };
     if let Some(f) = row
         .feature
         .as_deref()
-        .filter(|f| !CRANELIFT_HOST_FEATURES.contains(f))
+        .filter(|f| !BASELINE_HOST_FEATURES.contains(f))
     {
         return Obs::Blind(format!(
-            "the cranelift column's host, blue-heapless, is built without `{f}`"
+            "the {door} column's host, {host_env}, is built without `{f}`"
         ));
     }
-    run_on(
-        env,
-        row,
-        n,
-        "cranelift",
-        "",
-        Some(bin),
-        &["--door", "cranelift"],
-    )
+    run_on(env, row, n, door, "", Some(bin), &["--door", door])
 }
 
 /// The words through which a scheduler count reaches a program: a process,
@@ -1270,6 +1321,7 @@ pub fn observes(ev: Ev, row: &Row) -> bool {
             | Ev::Memo
             | Ev::Default
             | Ev::Cranelift
+            | Ev::Llvm
             | Ev::Scheduled
             | Ev::Native
             | Ev::Ir,
@@ -1285,11 +1337,12 @@ pub fn observes(ev: Ev, row: &Row) -> bool {
             | Ev::Component
             | Ev::Default
             | Ev::Cranelift
+            | Ev::Llvm
             | Ev::Scheduled,
         ) => true,
         (
             Expect::Prints(_),
-            Ev::Cli | Ev::Component | Ev::Default | Ev::Scheduled | Ev::Cranelift,
+            Ev::Cli | Ev::Component | Ev::Default | Ev::Scheduled | Ev::Cranelift | Ev::Llvm,
         ) => true,
         (
             Expect::Diagnoses(_) | Expect::Formats(_) | Expect::Fixes(_) | Expect::Shifts(..),

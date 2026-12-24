@@ -29,6 +29,7 @@ threshold = ["blue-lang-runtime/threshold"]
 heapless = ["dep:blue-lang-codegen"]
 
 [dependencies]
+blue-lang-dl = { workspace = true }
 blue-lang-runtime = { workspace = true, features = ["sys"] }
 blue-lang-syntax = { workspace = true }
 blue-lang-fmt = { workspace = true }

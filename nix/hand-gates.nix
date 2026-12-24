@@ -16,6 +16,7 @@
     "rust-test-blue-lang-codegen"
     "rust-test-blue-lang-component"
     "rust-test-blue-lang-danpen-diff"
+    "rust-test-blue-lang-dl"
     "rust-test-blue-lang-fmt"
     "rust-test-blue-lang-host"
     "rust-test-blue-lang-host-macros"

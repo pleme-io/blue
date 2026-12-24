@@ -70,6 +70,7 @@
       core = { };
       threshold = { specFile = "Cargo.threshold.build-spec.json"; };
       heapless = { specFile = "Cargo.heapless.build-spec.json"; };
+      native = { specFile = "Cargo.heapless.build-spec.json"; linuxAbi = "gnu"; };
     };
 
     coreTree = lib.fileset.toSource { root = ./.; fileset = coreFiles; };
@@ -304,7 +305,7 @@
     releaseArgsWith = pkgSrc: src: {
       toolName = "blue";
       packageName = "blue-lang-cli";
-      variants = lib.mapAttrs (_: h: { inherit (h) specFile; })
+      variants = lib.mapAttrs (_: h: { inherit (h) specFile; } // lib.optionalAttrs (h ? linuxAbi) { inherit (h) linuxAbi; })
         (lib.filterAttrs (n: h: n != "core" && builtins.pathExists "${src}/${h.specFile}") hosts);
       inherit src;
       repo = "pleme-io/blue";
@@ -482,11 +483,15 @@
       engine = import ./nix/project.nix { inherit lib; };
       systems = lib.attrNames base.packages;
       pkgsFor = system: nixpkgs.legacyPackages.${system};
+      libllvmFor = system:
+        let pkgs = pkgsFor system;
+        in "${pkgs.llvmPackages_21.libllvm.lib}/lib/libLLVM${pkgs.stdenv.hostPlatform.extensions.sharedLibrary}";
       rustTestsWith = sub: system: import ./nix/rust-tests.nix {
         inherit lib;
         substrate = sub;
         pkgs = pkgsFor system;
         root = ./.;
+        libllvm = libllvmFor system;
         inherit (import ./nix/project.nix { inherit lib; }) embedSources pinnedSources;
       };
       rustTestsFor = rustTestsWith substrate;
@@ -612,8 +617,10 @@
         let
           made = {
             heapless = "${standardWith (hostCoreFor "heapless" system) system}/bin/blue";
+            native = "${standardWith (hostCoreFor "native" system) system}/bin/blue";
             component = "${componentFor system}";
             wasmtime = "${(pkgsFor system).wasmtime}/bin/wasmtime";
+            libllvm = libllvmFor system;
           };
         in
         lib.mapAttrs (_: lib.mapAttrs (_: n: made.${n})) (lib.importJSON ./nix/check-env.json);
@@ -840,6 +847,8 @@
                   BLUE_BIN = "${blue}/bin/blue";
                   BLUE_BIN_THRESHOLD = "${standardWith (hostCoreFor "threshold" system) system}/bin/blue";
                   BLUE_BIN_HEAPLESS = "${standardWith (hostCoreFor "heapless" system) system}/bin/blue";
+                  BLUE_BIN_NATIVE = "${standardWith (hostCoreFor "native" system) system}/bin/blue";
+                  BLUE_LIBLLVM = libllvmFor system;
                   BLUE_COMPONENT = "${componentFor system}";
                   BLUE_WASMTIME = "${pkgs.wasmtime}/bin/wasmtime";
                   BLUE_CONFORMANCE_STRICT = "1";

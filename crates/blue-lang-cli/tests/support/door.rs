@@ -30,14 +30,23 @@ impl Ran {
 }
 
 pub fn run(name: &str, src: &str, door: &str) -> Ran {
+    run_with(name, src, door, &[], &[])
+}
+
+pub fn run_with(name: &str, src: &str, door: &str, unset: &[&str], extra: &[&str]) -> Ran {
     let dir = std::env::temp_dir().join(format!("blue-native-door-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).expect("scratch dir");
     let program: PathBuf = dir.join(format!("{name}.b"));
     std::fs::write(&program, src).expect("write program");
     let receipt = dir.join(format!("door-{door}.json"));
-    let out = blue()
+    let mut cmd = blue();
+    for v in unset {
+        cmd.env_remove(v);
+    }
+    let out = cmd
         .args(["run", "--quiet", "--door", door, "--door-receipt"])
         .arg(&receipt)
+        .args(extra)
         .arg(&program)
         .output()
         .expect("spawn blue run");

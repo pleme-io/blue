@@ -72,10 +72,15 @@ AST substrate, OTP supervision, or lock-first Nix packaging:
    Decided 2026-12-24 (operator): LLVM is reached through its C API,
    loaded with `dlopen` through `blue-lang-dl` (CONTAIN THE C: the lowest
    ABI, one seam, typed absence), never through `inkwell`/`llvm-sys`; so B5
-   needs no waiver and blue's closure carries no LLVM.
+   needs no waiver and blue's closure carries no LLVM. ✅ 2026-12-24: 4a,
+   4b and 4c (the object cache key is the plan, the withheld set and the
+   target; `--door native` dispatches LLVM, then Cranelift).
 5. Capability-enforced codegen and virtualize across seams (refuse-to-emit,
-   ceiling errors, capability vtable).
-6. The showcase, end to end.
+   ceiling errors, capability vtable). ✅ 2026-12-24: a function reaching a
+   withheld capability is never compiled, and its call runs on the walker
+   under the run's frame.
+6. The showcase, end to end. ✅ 2026-12-24:
+   `examples/zero-trust-edge-gateway`.
 
 ## Execution rules
 

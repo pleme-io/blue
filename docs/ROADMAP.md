@@ -42,9 +42,8 @@ Canonical: [`BACKENDS-PLAN.md`](BACKENDS-PLAN.md) (what) +
 | A4 | Phase 4a/4b: Cranelift + LLVM rows; artifact-level S3 in CD | matrix on shipped artifacts |
 | A5 | Phases 5–6: capability codegen; the zero-trust showcase (a DEMONSTRATION by then) | composite-equals-monolithic |
 
-**Next action: A4 (the IR's lowering gaps, then 4c)**, measured 2026-12-24.
-The matrix has 11 rows and 6 live backends: B0 walker, B1 VM, B3 WASI, B4
-Cranelift baseline, B5 LLVM baseline, B7 heapless Cranelift. It is green on
+**Next action: A3 (strings on the heapless door), then land B2/B6**, measured 2026-12-24.
+The cranelift and llvm conformance columns hold 889 rows each on
 aarch64-darwin and x86_64-linux.
 
 | Step | State |
@@ -52,7 +51,8 @@ aarch64-darwin and x86_64-linux.
 | A0, A1 | ✅ |
 | A2 | ✅ S1, S2, S3 (30 triangles), S4, S5 at the language wall (30 backend walls). ✅ S6: tier-0 costs equal the writer's bytes, and `blue ir --cost` crossings equal the measured `host_io`. ✅ the LSP hover of a definition lists each crossing with its cost |
 | A3 | ✅ scalar zone (B7). ✅ frame lists on the data stack: a fixed slot per indexed list, freed on return, an out-of-range index declines (`crates/blue-lang-codegen/tests/heapless.rs`, the `scalars` family). ✅ scope rooting: a list passes down to a zone callee as a pointer, one instance per length and item kind, and a callee that returns or stores it is refused. ⏳ strings, which need a seam word at the door |
-| A4 | ✅ 4a baseline (B4): named functions as Cranelift control flow over the running program. ✅ 4b (B5): the same plan through LLVM's C API, loaded with `dlopen`, no waiver. Each answers 240 calls natively across 8 of 9 corpus rows: a builtin passed as a value and a module constant lower as a global read. ⏳ the IR does not lower `try`, so `errors` runs on the walker. ⏳ 4c: dispatch, object emission and artifact caching |
+| A4 | ✅ 4a baseline (B4): named functions as Cranelift control flow over the running program. ✅ 4b (B5): the same plan through LLVM's C API, loaded with `dlopen`, no waiver. ✅ `try` lowers to a protected region; a raise inside it lands in its handler on every native door. ✅ a construct the IR refuses (spawn, receive, eval) refuses its own function, and the rest of the program still compiles. ✅ `and`/`or` evaluate an operand only on the branch that needs it. ✅ 4c: LLVM emits an object, stored under a key over the plan, the withheld set and the target, and linked by a later run (`BLUE_CODE_CACHE`); a damaged object is emitted again; `--door native` takes LLVM, else Cranelift, else the walker |
+| A5 | ✅ Phase 5: a function that reaches a host word under a withheld capability is never compiled, its call runs on the walker under the run's frame, and an object stored under one withheld set is never linked under another. ✅ Phase 6: `examples/zero-trust-edge-gateway`, an XDP edge, a sealed plugin (`sekisho`, floor empty in the lock), a supervised worker whose crash replays, and `proof.b` holding the composite to the monolith on the cranelift and native doors (`checks.example-zero-trust-edge-gateway`) |
 
 A4 buys the backend that V6's `IsCompiledFrom` theorem is stated over
 (RATTLE.md).

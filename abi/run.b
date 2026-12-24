@@ -55,15 +55,27 @@ nothing).
     length(program_ids) #=> 7
 """
 def program_ids()
-  dir = path_join(abi_root, "corpus/programs")
+  ids_under("corpus/programs")
+end
+
+@doc """
+wall_ids: the S5 capability walls, one per file under corpus/walls, sorted.
+
+    length(wall_ids) #=> 5
+"""
+def wall_ids()
+  ids_under("corpus/walls")
+end
+
+def ids_under(sub)
   sort_keyed(
     (p) -> p,
     map(
       fn(path)
         name = last(split(path, "/"))
-        "corpus/programs/#{take_chars(name, length(name) - 2)}"
+        "#{sub}/#{take_chars(name, length(name) - 2)}"
       end,
-      filter((f) -> ends_with(f, ".b"), walk_dir(dir))
+      filter((f) -> ends_with(f, ".b"), walk_dir(path_join(abi_root, sub)))
     )
   )
 end
@@ -99,40 +111,37 @@ actually ran, and `--quiet` drops the final value so stdout is the receipt
 alone. A seam row runs `blue seam roundtrip` or `blue seam battery`. A row
 that takes arguments passes them after `--`.
 """
-def run_words(backend, id, receipt_path)
+def run_words(backend, id, receipt_path, flags)
   program = path_join(abi_root, "#{id}.b")
   if seam_row?(id)
     [blue_exe, "seam", last(split(id, "/"))]
   elsif backend["runner"] == "wasi"
-    [
-      getenv("BLUE_WASMTIME", nil),
-      "run",
-      "-C",
-      "cache=n",
-      "-S",
-      "cli-exit-with-code",
-      "-W",
-      "max-wasm-stack=#{WASM_STACK}",
-      "--dir",
-      path_dirname(program),
-      "--dir",
-      path_dirname(receipt_path),
-      getenv("BLUE_COMPONENT", nil),
-      "--door-receipt",
-      receipt_path,
-      program
-    ]
+    append(
+      [
+        getenv("BLUE_WASMTIME", nil),
+        "run",
+        "-C",
+        "cache=n",
+        "-S",
+        "cli-exit-with-code",
+        "-W",
+        "max-wasm-stack=#{WASM_STACK}",
+        "--dir",
+        path_dirname(program),
+        "--dir",
+        path_dirname(receipt_path),
+        getenv("BLUE_COMPONENT", nil)
+      ],
+      append(flags, ["--door-receipt", receipt_path, program])
+    )
   else
-    [
-      exe_of(backend),
-      "run",
-      "--quiet",
-      "--door",
-      backend["door"],
-      "--door-receipt",
-      receipt_path,
-      program
-    ]
+    append(
+      [exe_of(backend), "run", "--quiet"],
+      append(
+        flags,
+        ["--door", backend["door"], "--door-receipt", receipt_path, program]
+      )
+    )
   end
 end
 
@@ -192,7 +201,7 @@ that cannot spawn is a receipt that says so; it is never a pass.
 """
 def run_row(backend, id, args, scratch, index)
   receipt_path = path_join(scratch, "#{backend["id"]}-#{index}.json")
-  words = append(run_words(backend, id, receipt_path), append(["--"], args))
+  words = append(run_words(backend, id, receipt_path, []), append(["--"], args))
   cap = exec_capture(*words) rescue nil
   if cap.nil?
     {
@@ -437,9 +446,10 @@ def matrix()
     end
   )
   s3 = triangles(backends, scratch)
+  s5 = walls(backends, scratch)
   reasons = append(
     append(failures(rows), silent_failures(rows, backends)),
-    triangle_failures(s3)
+    append(triangle_failures(s3), wall_failures(s5))
   )
   {
     schema: SCHEMA,
@@ -451,6 +461,7 @@ def matrix()
     backends:,
     rows:,
     triangles: s3,
+    walls: s5,
     failures: reasons
   }
 end
@@ -519,6 +530,62 @@ def triangles(backends, scratch)
 end
 
 @doc """
+wall_holds?: an S5 wall holds on a backend when the run, held to no
+capability, exits non-zero, prints nothing, and its refusal names the
+wall's capability.
+
+    wall_holds?("corpus/walls/clock", 1, "", "`now` reaches the host (clock), which this run does not allow") #=> true
+    wall_holds?("corpus/walls/clock", 0, "1", "") #=> false
+    wall_holds?("corpus/walls/clock", 1, "", "`x` reaches the host (network), which") #=> false
+    wall_holds?("corpus/walls/clock", 1, "0", "reaches the host (clock)") #=> false
+"""
+def wall_holds?(id, status, stdout, stderr)
+  status != 0 and
+    stdout == "" and
+    includes(stderr or "", "reaches the host (#{last(split(id, "/"))})")
+end
+
+def walls(backends, scratch)
+  retsu::flat_map(
+    wall_ids,
+    fn(id)
+      map(
+        fn(b)
+          name = last(split(id, "/"))
+          words = run_words(
+            b,
+            id,
+            path_join(scratch, "wall-#{b["id"]}-#{name}.json"),
+            %w[--allow none]
+          )
+          cap = exec_capture(*words) rescue nil
+          {
+            backend: b["id"],
+            wall: name,
+            holds: not cap.nil? and
+              wall_holds?(id, status_of(cap), stdout_of(cap), cap.stderr)
+          }
+        end,
+        backends
+      )
+    end
+  )
+end
+
+@doc """
+wall_failures: every backend whose wall does not hold.
+
+    wall_failures([{backend: "B3", wall: "clock", holds: false}]) #=> ["S5 B3/clock: the wall does not hold"]
+    wall_failures([{backend: "B3", wall: "clock", holds: true}]) #=> []
+"""
+def wall_failures(ws)
+  map(
+    (w) -> "S5 #{w[:backend]}/#{w[:wall]}: the wall does not hold",
+    retsu::reject((w) -> w[:holds], ws)
+  )
+end
+
+@doc """
 triangle_failures: every ordered pair whose triangle disagrees.
 
     triangle_failures([{from: "B0", to: "B1", agrees: false}]) #=> ["S3 B0→B1: the triangle disagrees"]
@@ -541,6 +608,21 @@ def matrix_json()
 end
 
 @doc """
+mark: a held property as ✅, any other as ❌.
+
+    mark(true) #=> "✅"
+    mark(false) #=> "❌"
+    mark(nil) #=> "❌"
+"""
+def mark(held)
+  if held == true
+    "✅"
+  else
+    "❌"
+  end
+end
+
+@doc """
 row_mark: one row's mark in the table: ✅ executed on the declared door
 with a clean exit, ❌ otherwise.
 
@@ -548,11 +630,7 @@ with a clean exit, ❌ otherwise.
     row_mark({executed: true, door_ok: false, exit: 0}) #=> "❌"
 """
 def row_mark(receipt)
-  if receipt[:executed] and receipt[:door_ok] and receipt[:exit] == 0
-    "✅"
-  else
-    "❌"
-  end
+  mark(receipt[:executed] and receipt[:door_ok] and receipt[:exit] == 0)
 end
 
 @doc """
@@ -570,19 +648,8 @@ def table(m)
     m[:backends]
   )
   seam_line = "SEAM blue-seam (#{SEAM_DOOR}): #{join(map(row_mark, filter((r) -> r[:backend] == SEAM_ID, m[:rows])), " ")}"
-  s3_line = "S3 triangles (#{length(m[:triangles] or [])} ordered pairs): #{join(
-  map(
-    fn(t)
-      if t[:agrees]
-        "✅"
-      else
-        "❌"
-      end
-    end,
-    m[:triangles] or []
-  ),
-  " "
-)}"
+  s3_line = "S3 triangles (#{length(m[:triangles] or [])} ordered pairs): #{join(map((t) -> mark(t[:agrees]), m[:triangles] or []), " ")}"
+  s5_line = "S5 walls (#{length(m[:walls] or [])} backend walls): #{join(map((w) -> mark(w[:holds]), m[:walls] or []), " ")}"
   pending_lines = retsu::flat_map(
     declaration["pending"],
     (b) -> ["#{b["id"]} #{b["name"]}: ➖ pending — #{b["reason"]}"]
@@ -597,7 +664,7 @@ def table(m)
     append(
       ["blue ABI conformance matrix (#{SCHEMA})"],
       append(
-        append(live_lines, [seam_line, s3_line]),
+        append(live_lines, [seam_line, s3_line, s5_line]),
         append(pending_lines, append([verdict_line], failure_lines))
       )
     ),

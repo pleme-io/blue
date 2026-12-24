@@ -3,11 +3,37 @@ use std::process::ExitCode;
 
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1).peekable();
-    let receipt = if args.peek().map(String::as_str) == Some("--door-receipt") {
-        args.next();
-        args.next().map(PathBuf::from)
-    } else {
+    let mut receipt = None;
+    let mut allow = Vec::new();
+    loop {
+        match args.peek().map(String::as_str) {
+            Some("--door-receipt") => {
+                args.next();
+                receipt = args.next().map(PathBuf::from);
+            }
+            Some("--allow") => {
+                args.next();
+                allow.extend(args.next());
+            }
+            _ => break,
+        }
+    }
+    let hold = if allow.is_empty() {
         None
+    } else {
+        match blue_lang_runtime::session::granted(&allow) {
+            Ok(caps) => {
+                let frame = blue_lang_runtime::session::frame_granting(&caps);
+                Some(blue_lang_runtime::Hold {
+                    grantors: vec![(blue_lang_runtime::Grantor::Flag, frame.clone())],
+                    ..blue_lang_runtime::Hold::from(frame)
+                })
+            }
+            Err(e) => {
+                eprintln!("blue-component: {e}");
+                return ExitCode::from(64);
+            }
+        }
     };
     let Some(file) = args.next().map(PathBuf::from) else {
         eprintln!("blue-component: name the program to run (argv[1])");
@@ -47,7 +73,7 @@ fn main() -> ExitCode {
         blue_lang_runtime::inputs::Inputs::new(),
         &loader,
         None,
-        None,
+        hold.as_ref(),
     ) {
         Ok(_) => ExitCode::SUCCESS,
         Err(e) => {

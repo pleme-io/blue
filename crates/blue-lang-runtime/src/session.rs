@@ -68,6 +68,37 @@ pub fn frame_allowing(labels: &[String]) -> Waku {
 /// A frame granting the pure capabilities plus `host`, and every capability
 /// one of them implies (`filesystem` holds `storage-append`).
 #[must_use]
+pub fn allow_words() -> String {
+    std::iter::once("host")
+        .chain(std::iter::once("none"))
+        .chain(Capability::HOST_SPELLINGS.iter().copied())
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+pub fn granted(allow: &[String]) -> Result<Vec<Capability>, String> {
+    let mut granted = Vec::new();
+    for name in allow {
+        if name == "host" {
+            granted.extend(Capability::host_effects());
+            continue;
+        }
+        if name == "none" {
+            continue;
+        }
+        match Capability::host_named(name) {
+            Some(c) => granted.push(c),
+            None => {
+                return Err(format!(
+                    "--allow {name}: the host capabilities are {}",
+                    allow_words()
+                ))
+            }
+        }
+    }
+    Ok(granted)
+}
+
 pub fn frame_granting(host: &[Capability]) -> Waku {
     Waku {
         reach: Reach::only(

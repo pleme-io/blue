@@ -68,7 +68,6 @@ pub mod host_surface;
 pub mod hosted;
 pub mod inputs;
 pub mod json;
-pub mod seam;
 #[cfg(feature = "kernel")]
 pub mod kernel;
 pub mod kitei;
@@ -93,6 +92,7 @@ pub mod record;
 pub mod saturation;
 #[cfg(feature = "host")]
 pub mod scratch;
+pub mod seam;
 pub mod session;
 pub mod shape;
 pub mod shift;

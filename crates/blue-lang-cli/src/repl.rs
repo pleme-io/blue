@@ -8,10 +8,10 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicU8, Ordering};
 
+pub use blue_lang_runtime::session::{allow_words, granted};
 use blue_lang_runtime::session::{
     frame_granting, incomplete, protocol, Config, Load, Outcome, Session, Step, Stop,
 };
-use blue_lang_waku::Capability;
 
 /// What every session door takes: the frame it evaluates in, and the step
 /// budget of a request that names none.
@@ -34,14 +34,6 @@ impl SessionArgs {
     }
 }
 
-pub fn allow_words() -> String {
-    std::iter::once("host")
-        .chain(std::iter::once("none"))
-        .chain(Capability::HOST_SPELLINGS.iter().copied())
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
 pub fn allow_help(lead: &str, tail: &str) -> String {
     format!(
         "{lead}: {}. Repeatable; each `--allow` names one. {tail}",
@@ -51,28 +43,6 @@ pub fn allow_help(lead: &str, tail: &str) -> String {
 
 /// The host capabilities `--allow` names: `host` for all, `none` for no
 /// host capability, or one label per flag.
-pub fn granted(allow: &[String]) -> Result<Vec<Capability>, String> {
-    let mut granted = Vec::new();
-    for name in allow {
-        if name == "host" {
-            granted.extend(Capability::host_effects());
-            continue;
-        }
-        if name == "none" {
-            continue;
-        }
-        match Capability::host_named(name) {
-            Some(c) => granted.push(c),
-            None => {
-                return Err(format!(
-                    "--allow {name}: the host capabilities are {}",
-                    allow_words()
-                ))
-            }
-        }
-    }
-    Ok(granted)
-}
 
 /// `blue serve`.
 pub fn serve(args: &SessionArgs) -> Result<ExitCode, String> {

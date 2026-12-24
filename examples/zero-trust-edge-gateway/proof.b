@@ -108,7 +108,7 @@ test "every native door serves the admitted traffic as the monolith does"
   assert stdout_of(monolith[:ran]) == SERVED
   natives = map(
     (door) -> gateway(door, temp_dir("traces"), args),
-    %w[cranelift native]
+    %w[heapless cranelift native]
   )
   assert every?((n) -> status_of(n[:ran]) == 0, natives)
   assert every?((n) -> stdout_of(n[:ran]) == SERVED, natives)

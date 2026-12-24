@@ -138,3 +138,66 @@ fn a_builtin_passed_as_a_value_and_a_module_constant_plan_as_word_reads() {
         .collect();
     assert_eq!(read, ["to_s", "%root/LIMIT"], "{plan:#?}");
 }
+
+#[test]
+fn a_rescue_plans_its_protected_blocks_to_land_in_the_handler_parameter() {
+    let modules = modules_of("def safe(n)\n  begin\n    10 / n\n  rescue e\n    0\n  end\nend\n");
+    let plan = Plan::of(&modules, "%root/safe").expect("safe plans");
+    let landings: Vec<(usize, usize)> = plan.blocks.iter().filter_map(|b| b.catch).collect();
+    assert!(!landings.is_empty(), "{plan:#?}");
+    let (handler, slot) = landings[0];
+    assert!(landings.iter().all(|l| *l == (handler, slot)), "{plan:#?}");
+    assert_eq!(plan.blocks[handler].catch, None, "{plan:#?}");
+    assert_eq!(plan.blocks[0].catch, None, "{plan:#?}");
+    let applies_in_protected = plan
+        .blocks
+        .iter()
+        .filter(|b| b.catch.is_some())
+        .flat_map(|b| &b.ops)
+        .any(|o| matches!(o, Op::Apply { .. }));
+    assert!(applies_in_protected, "the division is protected: {plan:#?}");
+    let reads_slot = plan.blocks[handler].ops.iter().any(|o| match o {
+        Op::Apply { args, .. } => args.contains(&slot),
+        _ => false,
+    });
+    assert!(
+        reads_slot,
+        "the handler converts the caught value: {plan:#?}"
+    );
+}
+
+#[test]
+fn a_function_that_reaches_a_withheld_capability_is_never_planned() {
+    use blue_lang_waku::Capability;
+    use std::collections::BTreeSet;
+    let modules = modules_of(
+        "def home()\n  getenv(\"HOME\")\nend\n\ndef stamp()\n  t = now()\n  [t, getenv(\"TZ\")]\nend\n\ndef reader()\n  map(getenv, [\"A\"])\nend\n\ndef pure(n)\n  n + 1\nend\n",
+    );
+    let none = BTreeSet::new();
+    let environment = BTreeSet::from([Capability::Environment]);
+    for f in ["%root/home", "%root/stamp", "%root/reader", "%root/pure"] {
+        Plan::held(&modules, f, &none).unwrap_or_else(|r| panic!("{f}: {}", r.0));
+    }
+    for (f, word) in [
+        ("%root/home", "getenv"),
+        ("%root/stamp", "getenv"),
+        ("%root/reader", "getenv"),
+    ] {
+        let refusal = Plan::held(&modules, f, &environment)
+            .expect_err("a withheld capability is refused")
+            .0;
+        assert!(
+            refusal.contains(&format!(
+                "reaches `{word}`, under environment, which this run withholds"
+            )),
+            "{f}: {refusal}"
+        );
+    }
+    Plan::held(&modules, "%root/pure", &environment).expect("a pure function plans");
+    Plan::held(
+        &modules,
+        "%root/stamp",
+        &BTreeSet::from([Capability::Network]),
+    )
+    .expect("a capability the function never reaches withholds nothing from it");
+}

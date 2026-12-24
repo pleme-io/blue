@@ -278,7 +278,7 @@ unsafe fn emit(a: &Api, ctx: R, module: R, name: &CStr, plan: &Plan, host: Host)
         (a.ret)(b, k(RAISED));
 
         let callee = |addr: usize| (a.int_to_ptr)(b, k(addr as i64), ptr, none);
-        let checked = |fty: R, addr: usize, args: &mut [R]| -> R {
+        let call = |fty: R, addr: usize, args: &mut [R], fail: R| -> R {
             let out = (a.call)(
                 b,
                 fty,
@@ -289,10 +289,25 @@ unsafe fn emit(a: &Api, ctx: R, module: R, name: &CStr, plan: &Plan, host: Host)
             );
             let failed = (a.icmp)(b, INT_EQ, out, k(RAISED), none);
             let next = (a.append_block)(ctx, f, none);
-            (a.cond_br)(b, failed, raised, next);
+            (a.cond_br)(b, failed, fail, next);
             (a.position)(b, next);
             out
         };
+        let landings: Vec<R> = plan
+            .blocks
+            .iter()
+            .map(|block| match block.catch {
+                None => raised,
+                Some((handler, slot)) => {
+                    let landing = (a.append_block)(ctx, f, none);
+                    (a.position)(b, landing);
+                    let caught = call(ty2, host.caught, &mut [frame, k(0)], raised);
+                    (a.store)(b, caught, slots[slot]);
+                    (a.br)(b, blocks[handler]);
+                    landing
+                }
+            })
+            .collect();
         let edge = |e: &Edge| {
             let read: Vec<R> = e
                 .moves
@@ -307,6 +322,9 @@ unsafe fn emit(a: &Api, ctx: R, module: R, name: &CStr, plan: &Plan, host: Host)
 
         for (bi, block) in plan.blocks.iter().enumerate() {
             (a.position)(b, blocks[bi]);
+            let fail = landings[bi];
+            let checked =
+                |fty: R, addr: usize, args: &mut [R]| -> R { call(fty, addr, args, fail) };
             for op in &block.ops {
                 match op {
                     Op::Const { to, k: c } => {

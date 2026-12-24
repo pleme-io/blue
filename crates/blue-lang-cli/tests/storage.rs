@@ -351,3 +351,36 @@ fn the_lock_records_the_storage_append_bundle_and_refuses_it_under_a_ceiling_wit
     }
     let _ = std::fs::remove_dir_all(log.parent().expect("a parent"));
 }
+
+#[cfg(feature = "heapless")]
+#[test]
+fn the_in_memory_provider_serves_natively_compiled_code_with_no_host_disk() {
+    for door in ["cranelift", "llvm"] {
+        let dir = scratch(&format!("memory-native-{door}"));
+        put(
+            &dir.join("Bluefile"),
+            "package(\"memapp\", \"0.1.0\")\nallow([])\nvirtualize(:storage_append, {using: :in_memory})\n",
+        );
+        let log = dir.join("logs/app.log");
+        put(&dir.join("log.b"), &appends(&log));
+        locked(&dir);
+        let receipt = dir.join("door.json");
+        let o = blue()
+            .args(["run", "--quiet", "--door", door, "--door-receipt"])
+            .arg(&receipt)
+            .arg(dir.join("log.b"))
+            .output()
+            .expect("blue run");
+        assert!(o.status.success(), "{door}: {}{}", out(&o), err(&o));
+        assert_eq!(out(&o), "one,two", "{door}");
+        let r: Json = serde_json::from_str(&std::fs::read_to_string(&receipt).expect("a receipt"))
+            .expect("receipt json");
+        assert_eq!(r["door"], door, "{r}");
+        assert!(r["answered"].as_u64().unwrap_or(0) >= 1, "{door}: {r}");
+        assert!(
+            !dir.join("logs").exists(),
+            "{door}: no directory and no log reached the host"
+        );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}

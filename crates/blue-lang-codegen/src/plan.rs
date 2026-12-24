@@ -6,7 +6,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use blue_lang_ir::module::{Callee, Const, Function, Inst, Module, SeamKind, Terminator, ValueId};
+use blue_lang_ir::module::{
+    Callee, Const, Function, GlobalKind, Inst, Module, SeamKind, Terminator, ValueId,
+};
+use blue_lang_waku::Capability;
 use tatara_lisp::Span;
 
 use crate::Refusal;
@@ -67,6 +70,9 @@ pub enum Exit {
 pub struct Block {
     pub ops: Vec<Op>,
     pub exit: Exit,
+    /// Where an op that raises sends the caught value: the handler block
+    /// and the slot its one parameter lives in. `None` returns raised.
+    pub catch: Option<(usize, Slot)>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -98,6 +104,18 @@ impl Plan {
     }
 
     pub fn of(modules: &[Module], name: &str) -> Result<Plan, Refusal> {
+        Self::held(modules, name, &BTreeSet::new())
+    }
+
+    /// [`Plan::of`] for a run that withholds `withheld`: a function that
+    /// calls or reads a host word under one of them is refused, so no stub
+    /// for it is ever emitted, and the call runs where the run's frame
+    /// answers it.
+    pub fn held(
+        modules: &[Module],
+        name: &str,
+        withheld: &BTreeSet<Capability>,
+    ) -> Result<Plan, Refusal> {
         let f = modules
             .iter()
             .flat_map(|m| m.functions.iter())
@@ -110,6 +128,7 @@ impl Plan {
             return Err(Refusal(format!("{name} collects a rest parameter")));
         }
         refuse_unmodeled(f)?;
+        refuse_withheld(f, withheld)?;
         Builder::new(modules, f).build()
     }
 }
@@ -124,6 +143,7 @@ struct Builder<'m> {
     word_at: BTreeMap<String, usize>,
     consts: Vec<Const>,
     sites: Vec<Site>,
+    catch: Option<(usize, Slot)>,
 }
 
 impl<'m> Builder<'m> {
@@ -144,6 +164,7 @@ impl<'m> Builder<'m> {
             word_at: BTreeMap::new(),
             consts: Vec::new(),
             sites: Vec::new(),
+            catch: None,
         }
     }
 
@@ -203,12 +224,31 @@ impl<'m> Builder<'m> {
     fn build(mut self) -> Result<Plan, Refusal> {
         let f = self.f;
         for (bi, b) in f.blocks.iter().enumerate() {
+            self.catch = match b.catch {
+                None => None,
+                Some(h) => {
+                    let handler = f.blocks.get(h as usize).ok_or_else(|| {
+                        Refusal(format!("{} catches into a missing block", f.name))
+                    })?;
+                    let [param] = handler.param_values.as_slice() else {
+                        return Err(Refusal(format!(
+                            "{} catches into a block without one parameter",
+                            f.name
+                        )));
+                    };
+                    Some((h as usize, self.s(param)))
+                }
+            };
             let mut ops = Vec::new();
             for inst in &b.insts {
                 self.inst(&mut ops, inst)?;
             }
             let exit = self.exit(&mut ops, &b.term)?;
-            self.blocks[bi] = Some(Block { ops, exit });
+            self.blocks[bi] = Some(Block {
+                ops,
+                exit,
+                catch: self.catch,
+            });
         }
         let blocks = self
             .blocks
@@ -357,7 +397,11 @@ impl<'m> Builder<'m> {
                     } else {
                         let mut tail = Vec::new();
                         let exit = self.test(&mut tail, subject, test, at, *arm, next);
-                        self.blocks[extra[i - 1]] = Some(Block { ops: tail, exit });
+                        self.blocks[extra[i - 1]] = Some(Block {
+                            ops: tail,
+                            exit,
+                            catch: self.catch,
+                        });
                     }
                 }
                 first.expect("a case with arms tests its first")
@@ -492,6 +536,34 @@ fn used(i: &Inst) -> Vec<ValueId> {
         Inst::MakeRecord { fields, .. } => fields.iter().map(|f| f.1).collect(),
         Inst::FieldGet { of, .. } | Inst::TagIs { of, .. } => vec![*of],
         Inst::MakeClosure { captures, .. } => captures.iter().map(|c| c.1).collect(),
+    }
+}
+
+fn refuse_withheld(f: &Function, withheld: &BTreeSet<Capability>) -> Result<(), Refusal> {
+    let mut reached = f
+        .blocks
+        .iter()
+        .flat_map(|b| &b.insts)
+        .filter_map(|i| match i {
+            Inst::SeamCall {
+                seam: SeamKind::Host { capability },
+                callee: Callee::Builtin(word),
+                ..
+            } => Some((word.as_str(), *capability)),
+            Inst::Global {
+                name,
+                kind: GlobalKind::Word,
+                ..
+            } => blue_lang_runtime::reach::host_capability(name).map(|c| (name.as_str(), c)),
+            _ => None,
+        });
+    match reached.find(|(_, capability)| withheld.contains(capability)) {
+        Some((word, capability)) => Err(Refusal(format!(
+            "{} reaches `{word}`, under {}, which this run withholds: no host stub is emitted",
+            f.name,
+            capability.label()
+        ))),
+        None => Ok(()),
     }
 }
 

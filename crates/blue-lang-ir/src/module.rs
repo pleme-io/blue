@@ -131,6 +131,10 @@ pub struct Block {
     pub param_values: Vec<ValueId>,
     pub insts: Vec<Inst>,
     pub term: Terminator,
+    /// `try`'s protected region: an error any instruction here raises
+    /// transfers to this block, whose one parameter receives what
+    /// `(catch (e) ...)` binds. `None` lets the error leave the function.
+    pub catch: Option<BlockId>,
 }
 
 /// A literal. `Quoted` carries the data whole — quoted source is a value,

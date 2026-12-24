@@ -87,6 +87,7 @@ fn a_double_definition_is_refused() {
             },
         ],
         term: Terminator::Ret { value: 2 },
+        catch: None,
     };
     let mut modules = modules_of("def f(a)\n  a\nend\n");
     let mut function = std::mem::take(&mut modules[0].functions);
@@ -96,5 +97,25 @@ fn a_double_definition_is_refused() {
     assert!(
         errs.iter().any(|v| v.what.contains("twice")),
         "the violation names the double definition: {errs:?}"
+    );
+}
+
+#[test]
+fn a_lowered_rescue_verifies_and_a_catch_without_its_parameter_is_refused() {
+    let mut modules =
+        modules_of("def safe(n)\n  begin\n    10 / n\n  rescue e\n    0\n  end\nend\n");
+    verify(&modules).expect("a lowered rescue verifies");
+    let function = &mut modules[0].functions[0];
+    let target = function
+        .blocks
+        .iter()
+        .find_map(|b| b.catch)
+        .expect("the rescue protects a block") as usize;
+    function.blocks[target].param_values.clear();
+    function.blocks[target].params.clear();
+    let errs = verify(&modules).expect_err("a catch target with no parameter is a violation");
+    assert!(
+        errs.iter().any(|v| v.what.contains("catch target")),
+        "{errs:?}"
     );
 }

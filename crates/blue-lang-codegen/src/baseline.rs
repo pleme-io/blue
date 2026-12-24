@@ -61,6 +61,7 @@ pub(crate) struct Host {
     pub truthy: usize,
     pub apply: usize,
     pub word: usize,
+    pub caught: usize,
 }
 
 pub(crate) fn host() -> Host {
@@ -69,6 +70,7 @@ pub(crate) fn host() -> Host {
         truthy: host_truthy as usize,
         apply: host_apply as usize,
         word: host_word as usize,
+        caught: host_caught as usize,
     }
 }
 
@@ -107,6 +109,7 @@ struct Unit {
 pub struct Baseline {
     engine: Engine,
     modules: Vec<Module>,
+    withheld: BTreeSet<blue_lang_waku::Capability>,
     members: BTreeSet<String>,
     units: Mutex<HashMap<String, Result<Arc<Unit>, String>>>,
 }
@@ -129,9 +132,20 @@ impl Baseline {
         Self {
             engine,
             modules,
+            withheld: BTreeSet::new(),
             members,
             units: Mutex::new(HashMap::new()),
         }
+    }
+
+    /// This baseline for a run that withholds `withheld`: a function that
+    /// reaches a host word under one of them is never compiled
+    /// ([`Plan::held`]), and declines to the walker, where the run's frame
+    /// answers the call.
+    #[must_use]
+    pub fn withholding(mut self, withheld: BTreeSet<blue_lang_waku::Capability>) -> Self {
+        self.withheld = withheld;
+        self
     }
 
     #[must_use]
@@ -160,7 +174,7 @@ impl Baseline {
         units
             .entry(function.to_string())
             .or_insert_with(|| {
-                let plan = Plan::of(&self.modules, function).map_err(|r| r.0)?;
+                let plan = Plan::held(&self.modules, function, &self.withheld).map_err(|r| r.0)?;
                 let entry = self.engine.compile(&plan).map_err(|r| r.0)?;
                 Ok(Arc::new(Unit {
                     entry,
@@ -294,6 +308,23 @@ extern "C" fn host_word(frame: *mut Frame, w: i64) -> i64 {
     })
 }
 
+extern "C" fn host_caught(frame: *mut Frame, _: i64) -> i64 {
+    let frame = unsafe { &mut *frame };
+    frame.guard(|f| {
+        let Some(error) = f.error.take() else {
+            return RAISED;
+        };
+        let reentry = unsafe { &mut *f.reentry };
+        match reentry.catch(error) {
+            Ok(v) => f.push(v),
+            Err(e) => {
+                f.error = Some(e);
+                RAISED
+            }
+        }
+    })
+}
+
 extern "C" fn host_truthy(frame: *mut Frame, h: i64) -> i64 {
     let frame = unsafe { &mut *frame };
     frame.guard(|f| i64::from(f.value(h).is_truthy()))
@@ -384,19 +415,36 @@ fn cranelift(plan: &Plan) -> Result<usize, Refusal> {
         let r = fb.ins().iconst(types::I64, RAISED);
         fb.ins().return_(&[r]);
 
-        let checked = |fb: &mut FunctionBuilder<'_>,
-                       sig: cranelift_codegen::ir::SigRef,
-                       addr: usize,
-                       args: &[cranelift_codegen::ir::Value]| {
+        let call = |fb: &mut FunctionBuilder<'_>,
+                    sig: cranelift_codegen::ir::SigRef,
+                    addr: usize,
+                    args: &[cranelift_codegen::ir::Value],
+                    fail: cranelift_codegen::ir::Block| {
             let callee = fb.ins().iconst(types::I64, addr as i64);
             let call = fb.ins().call_indirect(sig, callee, args);
             let out = fb.inst_results(call)[0];
             let failed = fb.ins().icmp_imm(IntCC::Equal, out, RAISED);
             let next = fb.create_block();
-            fb.ins().brif(failed, raised, &[], next, &[]);
+            fb.ins().brif(failed, fail, &[], next, &[]);
             fb.switch_to_block(next);
             out
         };
+        let landings: Vec<_> = plan
+            .blocks
+            .iter()
+            .map(|b| match b.catch {
+                None => raised,
+                Some((handler, slot)) => {
+                    let landing = fb.create_block();
+                    fb.switch_to_block(landing);
+                    let zero = fb.ins().iconst(types::I64, 0);
+                    let caught = call(&mut fb, sig2, host.caught, &[frame, zero], raised);
+                    fb.def_var(vars[slot], caught);
+                    fb.ins().jump(blocks[handler], &[]);
+                    landing
+                }
+            })
+            .collect();
         let edge = |fb: &mut FunctionBuilder<'_>, e: &crate::plan::Edge| {
             let read: Vec<_> = e.moves.iter().map(|(_, a)| fb.use_var(vars[*a])).collect();
             for ((p, _), h) in e.moves.iter().zip(read) {
@@ -407,6 +455,13 @@ fn cranelift(plan: &Plan) -> Result<usize, Refusal> {
 
         for (bi, b) in plan.blocks.iter().enumerate() {
             fb.switch_to_block(blocks[bi]);
+            let fail = landings[bi];
+            let checked = |fb: &mut FunctionBuilder<'_>,
+                           sig: cranelift_codegen::ir::SigRef,
+                           addr: usize,
+                           args: &[cranelift_codegen::ir::Value]| {
+                call(fb, sig, addr, args, fail)
+            };
             for op in &b.ops {
                 match op {
                     Op::Const { to, k } => {

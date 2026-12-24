@@ -34,6 +34,13 @@ pub fn verify(modules: &[Module]) -> Result<(), Vec<Violation>> {
                 .unwrap_or_default();
             for block in &function.blocks {
                 verify_block(&mut out, &function.name, &entry_params, block);
+                let handler = block.catch.and_then(|c| function.blocks.get(c as usize));
+                if block.catch.is_some() && handler.is_none_or(|h| h.param_values.len() != 1) {
+                    out.push(Violation {
+                        function: function.name.clone(),
+                        what: "a catch target that is not a block of one parameter".into(),
+                    });
+                }
             }
         }
     }
@@ -157,7 +164,7 @@ mod tests {
 /// THIS FILE — the checker the generator's output must satisfy. The
 /// number is published in docs/BLUE-SEAM.md §9 and recomputed here, so
 /// the kernel cannot grow silently. Bump both together, consciously.
-pub const TRUSTED_LINES: usize = 177;
+pub const TRUSTED_LINES: usize = 184;
 
 #[cfg(test)]
 mod trusted {

@@ -8,7 +8,7 @@
 
 use blue_lang_ir::lower;
 use blue_lang_ir::module::{Callee, GlobalKind, Inst, SeamKind, Terminator};
-use blue_lang_ir::{Module, Posture};
+use blue_lang_ir::{Block, Module, Posture};
 use blue_lang_runtime::pipeline::{check_entry, Checked, Checking};
 use blue_lang_runtime::uses::{Entry, Loader};
 use blue_lang_waku::Capability;
@@ -578,11 +578,103 @@ fn a_set_of_a_global_is_refused_rather_than_shadowed() {
 
 // -- refusals: typed, named, located ---------------------------------------
 
+fn catches(fun: &blue_lang_ir::Function) -> Vec<(usize, Option<u32>)> {
+    fun.blocks
+        .iter()
+        .enumerate()
+        .map(|(i, b)| (i, b.catch))
+        .collect()
+}
+
 #[test]
-fn rescue_is_refused_by_name() {
-    let checked = checked_of("def inc(n)\n  n rescue 0\nend\n");
-    let refusal = lower(&checked).expect_err("try is refused");
-    assert!(refusal.what.contains("try"), "{:?}", refusal.what);
+fn a_rescue_protects_its_body_and_binds_the_caught_error() {
+    let module = one("def safe(n)\n  begin\n    10 / n\n  rescue e\n    e.message\n  end\nend\n");
+    let safe = fn_named(&module, "%root/safe");
+    let protected: Vec<&Block> = safe.blocks.iter().filter(|b| b.catch.is_some()).collect();
+    assert!(!protected.is_empty(), "{:?}", catches(safe));
+    let handler = protected[0].catch.expect("protected") as usize;
+    assert!(
+        protected.iter().all(|b| b.catch == Some(handler as u32)),
+        "{:?}",
+        catches(safe)
+    );
+    assert!(
+        protected.iter().any(|b| b
+            .insts
+            .iter()
+            .any(|i| matches!(i, Inst::Call { callee: Callee::Builtin(w), .. } if w == "/"))),
+        "the division is inside the protected region"
+    );
+    let h = &safe.blocks[handler];
+    assert_eq!(h.param_values.len(), 1, "{h:?}");
+    assert_eq!(h.catch, None, "the handler is outside its own region");
+    assert!(
+        h.insts.iter().any(
+            |i| matches!(i, Inst::Call { callee: Callee::Builtin(w), args, .. }
+            if w == "blue-caught" && args == &h.param_values)
+        ),
+        "e is blue-caught of the caught value: {:?}",
+        h.insts
+    );
+    assert_eq!(safe.blocks[0].catch, None);
+}
+
+#[test]
+fn a_rescue_expression_with_no_binder_does_not_convert_the_error() {
+    let module = one("def inc(n)\n  n rescue 0\nend\n");
+    let inc = fn_named(&module, "%root/inc");
+    let handler = inc
+        .blocks
+        .iter()
+        .find_map(|b| b.catch)
+        .expect("a protected block") as usize;
+    assert!(
+        !inc.blocks[handler].insts.iter().any(
+            |i| matches!(i, Inst::Call { callee: Callee::Builtin(w), .. } if w == "blue-caught")
+        ),
+        "{:?}",
+        inc.blocks[handler].insts
+    );
+}
+
+#[test]
+fn a_nested_rescue_hands_an_error_in_its_handler_to_the_outer_one() {
+    let module = one("def twice(n)\n  begin\n    begin\n      10 / n\n    rescue e\n      20 / n\n    end\n  rescue f\n    0\n  end\nend\n");
+    let twice = fn_named(&module, "%root/twice");
+    let handlers: std::collections::BTreeSet<u32> =
+        twice.blocks.iter().filter_map(|b| b.catch).collect();
+    assert_eq!(handlers.len(), 2, "{:?}", catches(twice));
+    let inner = twice
+        .blocks
+        .iter()
+        .filter_map(|b| b.catch)
+        .find(|h| twice.blocks[*h as usize].catch.is_some())
+        .expect("the inner handler is protected by the outer one");
+    let outer = twice.blocks[inner as usize].catch.expect("checked");
+    assert_ne!(inner, outer);
+    assert_eq!(twice.blocks[outer as usize].catch, None);
+}
+
+#[test]
+fn a_rescue_body_that_assigns_an_outer_name_is_refused() {
+    let checked = checked_of("def g()\n  y = 1\n  begin\n    y = 5\n    raise(:a, \"b\")\n  rescue _e\n    0\n  end\n  y\nend\n");
+    match lower(&checked) {
+        Err(r) => assert!(
+            r.what.contains("a try body that assigns `y`"),
+            "{:?}",
+            r.what
+        ),
+        Ok(m) => panic!("lowered: {m:?}"),
+    }
+}
+
+#[test]
+fn a_handler_that_sets_an_outer_name_is_refused() {
+    let checked = checked_of("def g()\n  y = 1\n  begin\n    raise(:a, \"b\")\n  rescue _e\n    set!(y, 5)\n  end\n  y\nend\n");
+    match lower(&checked) {
+        Err(r) => assert!(r.what.contains("a handler that set!s `y`"), "{:?}", r.what),
+        Ok(m) => panic!("lowered: {m:?}"),
+    }
 }
 
 #[test]

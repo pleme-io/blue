@@ -74,7 +74,10 @@ fn print_fun(f: &mut fmt::Formatter<'_>, fun: &Function) -> fmt::Result {
     )?;
     for (i, block) in fun.blocks.iter().enumerate() {
         if i > 0 || !block.params.is_empty() {
-            writeln!(f, "    b{}({}):", i, params_of(&block.params))?;
+            match block.catch {
+                Some(c) => writeln!(f, "    b{}({}) catch b{c}:", i, params_of(&block.params))?,
+                None => writeln!(f, "    b{}({}):", i, params_of(&block.params))?,
+            }
         }
         for inst in &block.insts {
             print_inst(f, fun, inst)?;

@@ -1068,7 +1068,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
                 return Ok(ExitCode::SUCCESS);
             }
             let door_env = std::env::var(door::ENV).ok();
-            let zone = zone_door(&file, door::native(door, door_env.as_deref()))?;
+            let zone = zone_door(&file, door::native(door, door_env.as_deref()), &allow)?;
             let invoked = invoke(
                 &cfg,
                 Invocation {
@@ -2563,13 +2563,22 @@ impl Zone {
 }
 
 #[cfg(feature = "heapless")]
-fn zone_door(file: &Path, wanted: Option<door::Native>) -> Result<Zone, CliError> {
+fn zone_door(
+    file: &Path,
+    wanted: Option<door::Native>,
+    allow: &[String],
+) -> Result<Zone, CliError> {
     let Some(native) = wanted else {
         return Ok(Zone(None));
     };
     let src = read(file)?;
+    let withheld = held(file, &src, allow)?
+        .map(|h| h.withheld().into_iter().collect())
+        .unwrap_or_default();
     let loader = blue_lang_pkg::load_path::LoadPath::for_entry(file);
-    Ok(Zone(Some(zone_door::of(native, file, &src, &loader))))
+    Ok(Zone(Some(zone_door::of(
+        native, file, &src, &loader, &withheld,
+    ))))
 }
 
 #[cfg(not(feature = "heapless"))]
@@ -2587,7 +2596,7 @@ impl Zone {
 }
 
 #[cfg(not(feature = "heapless"))]
-fn zone_door(_: &Path, wanted: Option<door::Native>) -> Result<Zone, CliError> {
+fn zone_door(_: &Path, wanted: Option<door::Native>, _: &[String]) -> Result<Zone, CliError> {
     if wanted.is_some() {
         return Err(CliError::Fmt(
             "the native doors (B7 heapless, B4 cranelift, B5 llvm) are in the blue-heapless host, packages.<system>.blue-heapless; this blue is the core host".into(),

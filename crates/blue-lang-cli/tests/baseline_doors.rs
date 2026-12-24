@@ -216,3 +216,132 @@ fn a_builtin_passed_as_a_value_and_a_module_constant_run_natively_on_each_door()
         assert_eq!(native.receipt["declined"], 0, "{}", native.receipt);
     });
 }
+
+#[test]
+fn a_rescue_catches_natively_and_binds_what_the_walker_binds() {
+    each(|door| {
+        let src = "def inner(n)\n  10 / n\nend\n\ndef safe(n)\n  begin\n    inner(n)\n  rescue e\n    e.message\n  end\nend\n\ndef kind(n)\n  begin\n    raise(:too_big, \"#{n} is past 3\")\n  rescue e\n    [e.kind, e.message]\n  end\nend\n\ndef twice(n)\n  begin\n    begin\n      10 / n\n    rescue e\n      20 / n\n    end\n  rescue f\n    -1\n  end\nend\n\ndef quiet(n)\n  (10 / n) rescue 0\nend\n\ndef main()\n  write_stdout(to_s([safe(0), safe(5), kind(7), twice(0), twice(2), quiet(0), quiet(5)]))\nend\n";
+        let (native, walker) = agree(door, "rescue", src);
+        assert_eq!(native.code, Some(0), "{}", native.stderr);
+        assert_eq!(native.stdout, walker.stdout);
+        assert!(
+            native.stdout.contains("division by zero"),
+            "{}",
+            native.stdout
+        );
+        let admitted = native.constructs();
+        for f in ["%root/safe", "%root/kind", "%root/twice", "%root/quiet"] {
+            assert!(admitted.contains(&f), "{f} in {admitted:?}");
+        }
+        assert_eq!(native.receipt["declined"], 0, "{}", native.receipt);
+    });
+}
+
+#[test]
+fn an_effect_before_a_caught_error_runs_once_and_an_uncaught_one_still_leaves() {
+    each(|door| {
+        let src = "def step(n)\n  begin\n    write_stdout(\"before \")\n    10 / n\n  rescue e\n    write_stdout(\"handled \")\n    0\n  end\nend\n\ndef main()\n  write_stdout(to_s(step(0)))\n  write_stdout(to_s(10 / 0))\nend\n";
+        let (native, _) = agree(door, "effects", src);
+        assert_eq!(native.code, Some(1), "{}", native.stderr);
+        assert_eq!(native.stdout, "before handled 0");
+        assert!(
+            native.stderr.contains("division by zero"),
+            "{}",
+            native.stderr
+        );
+    });
+}
+
+fn staged(name: &str) -> std::path::PathBuf {
+    let root = std::env::temp_dir().join(format!("blue-withheld-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let dist = root.join("bidamas");
+    let put = |p: std::path::PathBuf, text: &str| {
+        std::fs::create_dir_all(p.parent().expect("a parent")).expect("mkdir");
+        std::fs::write(p, text).expect("write");
+    };
+    put(
+        dist.join("stampy/Bluefile"),
+        "package(\"stampy\", \"0.1.0\")\n",
+    );
+    put(
+        dist.join("stampy/stampy.b"),
+        "def home()\n  getenv(\"BLUE_WITHHELD_PROBE\", \"unset\")\nend\n\ndef twice(n)\n  n * 2\nend\n",
+    );
+    let locked = std::process::Command::new(env!("CARGO_BIN_EXE_blue"))
+        .env("BLUE_PATH", &dist)
+        .arg("lock")
+        .arg(dist.join("stampy"))
+        .output()
+        .expect("blue lock");
+    assert!(
+        locked.status.success(),
+        "{}",
+        String::from_utf8_lossy(&locked.stderr)
+    );
+    put(
+        root.join("app/main.b"),
+        "use(\"stampy\")\n\ndef main()\n  write_stdout(to_s(stampy::twice(21)))\n  write_stdout(stampy::home())\nend\n",
+    );
+    root
+}
+
+fn held_run(
+    root: &std::path::Path,
+    door: &str,
+    allow: &str,
+) -> (std::process::Output, serde_json::Value) {
+    let receipt = root.join(format!("door-{door}-{allow}.json"));
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_blue"))
+        .env("BLUE_PATH", root.join("bidamas"))
+        .env("BLUE_WITHHELD_PROBE", "here")
+        .env("BLUE_MEMO", "off")
+        .env_remove("BLUE_DOOR")
+        .args([
+            "run",
+            "--quiet",
+            "--allow",
+            allow,
+            "--door",
+            door,
+            "--door-receipt",
+        ])
+        .arg(&receipt)
+        .arg(root.join("app/main.b"))
+        .output()
+        .expect("blue run");
+    let receipt = std::fs::read_to_string(&receipt)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or(serde_json::Value::Null);
+    (out, receipt)
+}
+
+#[test]
+fn a_function_reaching_a_withheld_capability_is_never_compiled_and_a_granted_one_is() {
+    each(|door| {
+        let root = staged(door);
+        let (out, receipt) = held_run(&root, door, "none");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(1), "{stderr}");
+        assert_eq!(String::from_utf8_lossy(&out.stdout), "42", "{stderr}");
+        assert!(
+            stderr.contains("reaches the host (environment)"),
+            "{stderr}"
+        );
+        let declines = receipt["declines"].to_string();
+        assert!(
+            declines.contains("reaches `getenv`, under environment, which this run withholds"),
+            "{receipt}"
+        );
+        assert!(receipt["answered"].as_u64().unwrap_or(0) >= 2, "{receipt}");
+
+        let (out, receipt) = held_run(&root, door, "environment");
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(0), "{stderr}");
+        assert_eq!(String::from_utf8_lossy(&out.stdout), "42here", "{stderr}");
+        assert_eq!(receipt["declined"], 0, "{receipt}");
+        assert!(receipt["answered"].as_u64().unwrap_or(0) >= 3, "{receipt}");
+        let _ = std::fs::remove_dir_all(root);
+    });
+}

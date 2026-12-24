@@ -53,7 +53,6 @@ impl std::error::Error for Refusal {}
 /// crossing.
 const REFUSED_WORDS: &[&str] = &[
     "eval",
-    "try",
     "delay",
     "spawn",
     "receive",
@@ -534,6 +533,7 @@ struct BuilderBlock {
     param_values: Vec<ValueId>,
     insts: Vec<Inst>,
     term: Option<Terminator>,
+    catch: Option<usize>,
 }
 
 struct FnBuilder<'a> {
@@ -544,6 +544,9 @@ struct FnBuilder<'a> {
     ret: Ty,
     capture_count: usize,
     blocks: Vec<BuilderBlock>,
+    /// The handler a block made now protects itself with: the innermost
+    /// enclosing `try`'s.
+    catch: Option<usize>,
     cur: usize,
     next_value: ValueId,
     env: BTreeMap<String, ValueId>,
@@ -586,6 +589,24 @@ fn collect_assigned(form: &Spanned, visible: &BTreeSet<String>, out: &mut BTreeS
     for item in items {
         collect_assigned(item, visible, out);
     }
+}
+
+/// The first visible name an explicit `set!` in `form` writes: a handler
+/// runs in its own scope, where `x = ...` shadows but `set!` reaches out.
+fn set_of_outer(form: &Spanned, visible: &BTreeSet<String>) -> Option<String> {
+    let items = form.as_list()?;
+    match items.first().and_then(Spanned::as_symbol) {
+        Some("quote" | "quasiquote" | "lambda") => return None,
+        Some("set!") => {
+            if let Some(n) = items.get(1).and_then(Spanned::as_symbol) {
+                if visible.contains(n) {
+                    return Some(n.to_string());
+                }
+            }
+        }
+        _ => {}
+    }
+    items.iter().find_map(|i| set_of_outer(i, visible))
 }
 
 fn nil_at(span: Span) -> Spanned {
@@ -737,7 +758,9 @@ impl<'a> FnBuilder<'a> {
                 param_values: Vec::new(),
                 insts: Vec::new(),
                 term: None,
+                catch: None,
             }],
+            catch: None,
             cur: 0,
             next_value: 0,
             env: BTreeMap::new(),
@@ -799,6 +822,7 @@ impl<'a> FnBuilder<'a> {
             param_values: Vec::new(),
             insts: Vec::new(),
             term: None,
+            catch: self.catch,
         });
         self.blocks.len() - 1
     }
@@ -1000,6 +1024,7 @@ impl<'a> FnBuilder<'a> {
                 "blue-field" | "blue-shape-at" if items.len() == 3 => {
                     return self.field_get(items, form)
                 }
+                "try" => return self.try_(items, form),
                 "raise" => return self.raise(items, form, false),
                 blue_lang_runtime::errors::RAISE_AT => return self.raise(items, form, true),
                 _ => {}
@@ -1112,6 +1137,117 @@ impl<'a> FnBuilder<'a> {
             self.types.insert(id, Ty::Dyn);
         }
         value
+    }
+
+    /// `(try body... (catch (e) handler...))`: the body runs in blocks
+    /// whose errors transfer to the handler block; the handler binds `e`
+    /// to `blue-caught` of the caught value, as erasure rebinds it.
+    fn try_(&mut self, items: &[Spanned], form: &Spanned) -> Result<ValueId, Refusal> {
+        let refuse = |s: &Self| Err(s.refuse("a try", form));
+        let Some((clause, body)) = items[1..].split_last() else {
+            return refuse(self);
+        };
+        let Some([catch, binding, handler @ ..]) = clause.as_list() else {
+            return refuse(self);
+        };
+        if body.is_empty() || handler.is_empty() || catch.as_symbol() != Some("catch") {
+            return refuse(self);
+        }
+        let Some(binder) = binding
+            .as_list()
+            .and_then(|b| match b {
+                [one] => one.as_symbol(),
+                _ => None,
+            })
+            .map(str::to_string)
+        else {
+            return refuse(self);
+        };
+        let visible: BTreeSet<String> = self.env.keys().cloned().collect();
+        let mut bound = BTreeSet::new();
+        for f in body {
+            collect_assigned(f, &visible, &mut bound);
+        }
+        if let Some(n) = bound.iter().find(|n| {
+            visible.contains(*n)
+                || self.global_kind(n).is_some()
+                || self.ctx.survey.fns.contains_key(*n)
+                || host_capability(n).is_some()
+        }) {
+            return Err(self.refuse(
+                format!("a try body that assigns `{n}`, which outlives it"),
+                form,
+            ));
+        }
+        if let Some(n) = handler.iter().find_map(|f| set_of_outer(f, &visible)) {
+            return Err(self.refuse(
+                format!("a handler that set!s `{n}`, which outlives it"),
+                form,
+            ));
+        }
+
+        let outer = self.catch;
+        let handler_b = self.new_block();
+        let merge = self.new_block();
+        let caught = self.fresh();
+        self.blocks[handler_b].params.push(Param {
+            name: format!("%caught.{caught}"),
+            ty: Ty::Dyn,
+        });
+        self.blocks[handler_b].param_values.push(caught);
+        self.types.insert(caught, Ty::Dyn);
+        self.catch = Some(handler_b);
+        let body_b = self.new_block();
+        self.terminate(Terminator::Jump {
+            to: body_b as u32,
+            args: Vec::new(),
+        });
+        let saved = self.env.clone();
+        self.cur = body_b;
+        let mut body_v = None;
+        for f in body {
+            body_v = Some(self.expr(f)?);
+        }
+        self.catch = outer;
+        let body_v = body_v.expect("a try body has a form");
+        let body_open = self.open();
+        if body_open {
+            self.terminate(Terminator::Jump {
+                to: merge as u32,
+                args: vec![body_v],
+            });
+        }
+        self.env = saved.clone();
+
+        self.cur = handler_b;
+        if binder != "_" {
+            let id = self.fresh();
+            self.push(Inst::Call {
+                to: id,
+                callee: Callee::Builtin(blue_lang_syntax::LOWERED_CAUGHT.to_string()),
+                args: vec![caught],
+                ty: Ty::Dyn,
+            });
+            self.env.insert(binder.clone(), id);
+        }
+        let mut handler_v = None;
+        for f in handler {
+            handler_v = Some(self.expr(f)?);
+        }
+        let handler_v = handler_v.expect("a handler has a form");
+        let handler_open = self.open();
+        if handler_open {
+            self.terminate(Terminator::Jump {
+                to: merge as u32,
+                args: vec![handler_v],
+            });
+        }
+        self.env = saved;
+        Ok(self.join(
+            merge,
+            &[(body_v, body_open), (handler_v, handler_open)],
+            &[],
+        ))
     }
 
     fn cond(&mut self, items: &[Spanned], form: &Spanned) -> Result<ValueId, Refusal> {
@@ -1777,6 +1913,7 @@ impl<'a> FnBuilder<'a> {
                 term: b.term.unwrap_or(Terminator::Refused {
                     what: "unreachable".to_string(),
                 }),
+                catch: b.catch.map(|c| c as u32),
             });
         }
         let captures: Vec<String> = params

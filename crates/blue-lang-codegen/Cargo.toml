@@ -15,6 +15,7 @@ blue-lang-ir = { workspace = true }
 blue-lang-pkg = { workspace = true }
 blue-lang-runtime = { workspace = true }
 blue-lang-syntax = { workspace = true }
+blue-lang-waku = { workspace = true }
 tatara-lisp = { workspace = true }
 tatara-lisp-eval = { workspace = true }
 cranelift-codegen = "0.121"

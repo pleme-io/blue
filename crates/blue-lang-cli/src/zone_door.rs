@@ -22,14 +22,15 @@ pub(crate) fn of(
     file: &Path,
     src: &str,
     loader: &dyn blue_lang_runtime::uses::Loader,
+    withheld: &std::collections::BTreeSet<blue_lang_waku::Capability>,
 ) -> Arc<dyn Door> {
     let lowered = lowered(file, src, loader);
     match native {
         Native::Heapless => ZoneDoor::of(lowered),
-        Native::Cranelift => BaselineDoor::of(lowered, Engine::Cranelift, &CRANELIFT),
+        Native::Cranelift => BaselineDoor::of(lowered, Engine::Cranelift, &CRANELIFT, withheld),
         Native::Llvm => {
             let library = std::env::var_os(LIBLLVM).map(std::path::PathBuf::from);
-            BaselineDoor::of(lowered, Engine::llvm(library.as_deref()), &LLVM)
+            BaselineDoor::of(lowered, Engine::llvm(library.as_deref()), &LLVM, withheld)
         }
     }
 }
@@ -120,9 +121,13 @@ impl BaselineDoor {
         lowered: Result<Vec<blue_lang_ir::Module>, String>,
         engine: Engine,
         names: &'static Names,
+        withheld: &std::collections::BTreeSet<blue_lang_waku::Capability>,
     ) -> Arc<dyn Door> {
         let (jit, why_empty) = match lowered {
-            Ok(modules) => (Some(Baseline::with(modules, engine)), None),
+            Ok(modules) => (
+                Some(Baseline::with(modules, engine).withholding(withheld.clone())),
+                None,
+            ),
             Err(why) => (None, Some(why)),
         };
         Arc::new(Self {

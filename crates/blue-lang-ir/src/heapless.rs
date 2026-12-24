@@ -195,6 +195,12 @@ fn local(f: &Function) -> (Vec<Violation>, BTreeSet<String>) {
             what: "a closure environment".to_string(),
         });
     }
+    if f.blocks.iter().any(|b| b.catch.is_some()) {
+        out.push(Violation::Unmodeled {
+            function: name(),
+            what: "a rescue".to_string(),
+        });
+    }
     for block in &f.blocks {
         for inst in &block.insts {
             match inst {

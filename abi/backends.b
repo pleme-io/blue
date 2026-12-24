@@ -12,9 +12,13 @@ any other corpus row.
 @doc """
 live: the backends the harness drives today, in matrix order. A live row
 names the door `blue run --door` reaches it by; B0 is the reference every
-other row is differentially compared against.
+other row is differentially compared against. A row with a `family` runs
+only the corpus rows of that family, the ones its posture permits, and every
+other row is ➖ for it, never green.
 
-    map((b) -> get(b, :id), live) #=> ["B0", "B1", "B3", "B4", "B5", "B7"]
+    map((b) -> get(b, :id), live) #=> ["B0", "B1", "B2", "B3", "B4", "B5", "B6", "B7"]
+    get(find(live, (b) -> get(b, :id) == "B6"), :family) #=> "kernel"
+    get(find(live, (b) -> get(b, :id) == "B2"), :runner) #=> "wasm"
     get(find(live, (b) -> get(b, :id) == "B7"), :bin_env) #=> "BLUE_BIN_HEAPLESS"
     get(find(live, (b) -> get(b, :id) == "B4"), :door) #=> "cranelift"
     get(find(live, (b) -> get(b, :id) == "B5"), :door) #=> "llvm"
@@ -24,6 +28,13 @@ def live()
   [
     {id: "B0", name: "Rust tree-walker", door: "walker", status: :live},
     {id: "B1", name: "tatara-lisp VM", door: "vm", status: :live},
+    {
+      id: "B2",
+      name: "WASM (blue-lang-wasm, no imports, in a JavaScript engine)",
+      door: "wasm",
+      status: :live,
+      runner: "wasm"
+    },
     {
       id: "B3",
       name: "WASI (blue-component under wasmtime)",
@@ -48,6 +59,15 @@ def live()
       native: true
     },
     {
+      id: "B6",
+      name: "kernel eBPF (kaaneru/bpf on the pure machine)",
+      door: "bpf",
+      status: :live,
+      runner: "bpf",
+      family: "kernel",
+      native: true
+    },
+    {
       id: "B7",
       name: "heapless native (Cranelift)",
       door: "heapless",
@@ -63,22 +83,10 @@ pending: the census rows no runner exists for yet (BACKENDS-ABI.md §1). A
 pending row never appears as a matrix row and is never counted green; it is
 named, with the reason, until its phase lands.
 
-    map((b) -> get(b, :id), pending) #=> ["B2", "B6"]
-    get(find(pending, (b) -> get(b, :id) == "B6"), :reason) #=> "kernel programs run; no seam yet"
+    pending #=> []
 """
 def pending()
-  [
-    {
-      id: "B2",
-      name: "WASM (blue-lang-wasm)",
-      reason: "zero-import: a program's value returns, its output does not, so the stdout rows need F8's output channel"
-    },
-    {
-      id: "B6",
-      name: "kernel eBPF (--kernel)",
-      reason: "kernel programs run; no seam yet"
-    }
-  ]
+  []
 end
 
 def main()

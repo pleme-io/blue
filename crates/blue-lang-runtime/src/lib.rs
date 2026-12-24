@@ -82,6 +82,7 @@ pub mod observe;
 pub mod parallel;
 pub mod paths;
 pub mod pipeline;
+pub mod program_args;
 pub mod program_cache;
 pub mod project_rules;
 #[cfg(feature = "host")]
@@ -176,6 +177,8 @@ pub fn interpreter<H: 'static>(host: &mut H) -> Interpreter<H> {
     // surface by construction. Only the CLI turns it on.
     #[cfg(feature = "host")]
     sys::install_sys_stdlib(&mut interp);
+    #[cfg(not(feature = "host"))]
+    program_args::install(&mut interp);
     #[cfg(not(feature = "host"))]
     install_absent_host(&mut interp);
     // Layer 6: processes. Bound here so every name oracle built from this

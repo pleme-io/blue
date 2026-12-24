@@ -81,15 +81,70 @@ def ids_under(sub)
 end
 
 @doc """
+kernel_ids: the kernel rows, integers only, the family B6's posture permits.
+
+    kernel_ids #=> ["corpus/kernel/mix"]
+"""
+def kernel_ids()
+  ids_under("corpus/kernel")
+end
+
+@doc """
 row_ids: every corpus row the matrix runs, in order: the declaration, the
 value battery, the seam rows (S1 round-trip, S2 fault battery), then the
-program families. A seam row's input is the value battery's reference
-receipt, written to the scratch directory for `blue seam` to read.
+program families, then the kernel rows. A seam row's input is the value
+battery's reference receipt, written to the scratch directory for `blue
+seam` to read.
 
     nth(0, row_ids) #=> "backends"
 """
 def row_ids()
-  append(%w[backends corpus/values seam/roundtrip seam/battery], program_ids)
+  append(
+    %w[backends corpus/values seam/roundtrip seam/battery],
+    append(program_ids, kernel_ids)
+  )
+end
+
+@doc """
+permits?: whether a backend's posture permits a row: a backend with no
+`family` runs every row, and one with a family runs only that family's.
+
+    permits?({"id" => "B1"}, "corpus/values") #=> true
+    permits?({"id" => "B6", "family" => "kernel"}, "corpus/kernel/mix") #=> true
+    permits?({"id" => "B6", "family" => "kernel"}, "corpus/values") #=> false
+"""
+def permits?(backend, id)
+  backend["family"].nil? or starts_with(id, "corpus/#{backend["family"]}/")
+end
+
+@doc """
+whole_language: the backends that run every row, so the seam triangles and
+the language walls hold for them.
+
+    map((b) -> b["id"], whole_language([{"id" => "B1"}, {"id" => "B6", "family" => "kernel"}])) #=> ["B1"]
+"""
+def whole_language(backends)
+  filter((b) -> b["family"].nil?, backends)
+end
+
+@doc """
+outside_posture: the receipt of a row a backend's posture does not permit:
+not run, and never counted as a pass or a failure.
+
+    outside_posture({"id" => "B6", "family" => "kernel"}, "corpus/values")[:posture] #=> "kernel"
+"""
+def outside_posture(backend, id)
+  {
+    backend: backend["id"],
+    row: id,
+    executed: false,
+    posture: backend["family"],
+    exit: nil,
+    stdout: nil,
+    door: nil,
+    door_ok: false,
+    answered: nil
+  }
 end
 
 @doc """
@@ -115,6 +170,20 @@ def run_words(backend, id, receipt_path, flags)
   program = path_join(abi_root, "#{id}.b")
   if seam_row?(id)
     [blue_exe, "seam", last(split(id, "/"))]
+  elsif backend["runner"] == "bpf"
+    append(
+      [blue_exe, "run", "--quiet", path_join(abi_root, "bpf.b"), "--"],
+      ["--door-receipt", receipt_path, program]
+    )
+  elsif backend["runner"] == "wasm"
+    append(
+      [
+        getenv("BLUE_NODE", nil),
+        path_join(abi_root, "../crates/blue-lang-wasm/host/run.mjs"),
+        getenv("BLUE_WASM", nil)
+      ],
+      append(flags, ["--door-receipt", receipt_path, program])
+    )
   elsif backend["runner"] == "wasi"
     append(
       [
@@ -286,7 +355,9 @@ def execution_failures(rows)
   retsu::flat_map(
     rows,
     fn(r)
-      if not r[:executed]
+      if not r[:posture].nil?
+        []
+      elsif not r[:executed]
         ["#{r[:backend]}/#{r[:row]}: did not execute"]
       elsif r[:door].nil?
         ["#{r[:backend]}/#{r[:row]}: exit #{r[:exit]}, wrote no door receipt"]
@@ -319,7 +390,9 @@ def divergences_of(rows)
   retsu::flat_map(
     rows,
     fn(r)
-      if r[:backend] == REFERENCE_ID or seam_row?(r[:row])
+      if r[:backend] == REFERENCE_ID or
+          seam_row?(r[:row]) or
+          not r[:posture].nil?
         []
       else
         ref = get(refs, r[:row])
@@ -439,14 +512,20 @@ def matrix()
         ]
       else
         map(
-          (b) -> run_row(b, pair[1], get(row_args, pair[1]), scratch, pair[0]),
+          fn(b)
+            if permits?(b, pair[1])
+              run_row(b, pair[1], get(row_args, pair[1]), scratch, pair[0])
+            else
+              outside_posture(b, pair[1])
+            end
+          end,
           backends
         )
       end
     end
   )
-  s3 = triangles(backends, scratch)
-  s5 = walls(backends, scratch)
+  s3 = triangles(whole_language(backends), scratch)
+  s5 = walls(whole_language(backends), scratch)
   reasons = append(
     append(failures(rows), silent_failures(rows, backends)),
     append(triangle_failures(s3), wall_failures(s5))
@@ -628,9 +707,14 @@ with a clean exit, ❌ otherwise.
 
     row_mark({executed: true, door_ok: true, exit: 0}) #=> "✅"
     row_mark({executed: true, door_ok: false, exit: 0}) #=> "❌"
+    row_mark({executed: false, posture: "kernel"}) #=> "➖"
 """
 def row_mark(receipt)
-  mark(receipt[:executed] and receipt[:door_ok] and receipt[:exit] == 0)
+  if receipt[:posture].nil?
+    mark(receipt[:executed] and receipt[:door_ok] and receipt[:exit] == 0)
+  else
+    "➖"
+  end
 end
 
 @doc """
@@ -845,4 +929,40 @@ test "the seam fault battery is deterministic and refuses every row with its typ
   assert receipt["rows"] > 0
   assert receipt["refused"] == receipt["rows"]
   assert receipt["mismatches"] == []
+end
+
+test "B6 refuses a kernel row that reaches the host, naming the word, and prints nothing"
+  scratch = temp_dir("abi-b6-wall")
+  row = path_join(scratch, "clock.b")
+  write_program(
+    row,
+    unlines(
+      [
+        "def kernel(a, b)",
+        "  a + b + now",
+        "end",
+        "",
+        "def inputs()",
+        "  [[1, 2]]",
+        "end",
+        "",
+        "def main()",
+        "  write_stdout(json_stringify(map((p) -> kernel(p[0], p[1]), inputs)))",
+        "end"
+      ]
+    )
+  )
+  cap = exec_capture(
+    blue_exe,
+    "run",
+    "--quiet",
+    path_join(abi_root, "bpf.b"),
+    "--",
+    "--door-receipt",
+    path_join(scratch, "door.json"),
+    row
+  )
+  assert status_of(cap) != 0
+  assert stdout_of(cap) == ""
+  assert includes(cap.stderr, "`now` has no lowering")
 end

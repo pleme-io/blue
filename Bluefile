@@ -519,7 +519,7 @@ check("vm-run", "nix/vm-run.b", {stage: :push})
 # are differentially compared against B0, and the committed abi/matrix.json
 # must be what a fresh run writes. A divergent or unexecuted row is red;
 # a pending backend is a named ➖ row, never a green one.
-check("abi-conformance", "abi/run.b", ["abi"], {stage: :push})
+check("abi-conformance", "abi/run.b", ["abi", "crates/blue-lang-wasm/host"], {stage: :push})
 
 check(
   "kernel-compile",

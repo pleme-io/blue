@@ -1220,15 +1220,7 @@ pub(crate) fn glob_match(pattern: &str, name: &str) -> bool {
 
 // ── environment ──────────────────────────────────────────────────────────
 
-/// The program's own arguments, when an embedder has named them.
-static PROGRAM_ARGS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
-
-/// Name the running program's arguments for `argv` and `argv_get`. The CLI
-/// calls this with what follows `blue run <file>`, so a program sees its own
-/// arguments rather than `run` and its own path. Only the first call counts.
-pub fn set_program_args(args: Vec<String>) {
-    let _ = PROGRAM_ARGS.set(args);
-}
+pub use crate::program_args::set_program_args;
 
 /// The blue CLI's own executable, when a program runs under it.
 static BLUE_EXE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
@@ -1238,15 +1230,6 @@ static BLUE_EXE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 /// runtime) never does, and `self_exe` is then nil. Only the first call counts.
 pub fn set_blue_exe(path: String) {
     let _ = BLUE_EXE.set(path);
-}
-
-/// The arguments `argv` answers with: those the embedder named, or else the
-/// process's own after argv[0], as before `set_program_args` existed.
-fn program_args() -> Vec<String> {
-    PROGRAM_ARGS
-        .get()
-        .cloned()
-        .unwrap_or_else(|| std::env::args().skip(1).collect())
 }
 
 thread_local! {
@@ -1391,18 +1374,7 @@ fn install_env<H: 'static>(interp: &mut Interpreter<H>) {
         },
     );
 
-    interp.register_fn(
-        "argv",
-        Arity::Exact(0),
-        |_args: &[Value], _h: &mut H, _span| {
-            let args = program_args();
-            Ok(Value::list(
-                args.into_iter()
-                    .map(|s| Value::Str(Arc::from(s)))
-                    .collect::<Vec<_>>(),
-            ))
-        },
-    );
+    crate::program_args::install(interp);
 
     // The blue CLI running this program, absolute, or nil when the program is
     // not running under the CLI. A blue program that runs blue (heni's mutation
@@ -1419,28 +1391,6 @@ fn install_env<H: 'static>(interp: &mut Interpreter<H>) {
             Ok(BLUE_EXE
                 .get()
                 .map_or(Value::Nil, |p| Value::Str(Arc::from(p.as_str()))))
-        },
-    );
-
-    interp.register_fn(
-        "argv_get",
-        Arity::Range(1, 2),
-        |args: &[Value], _h: &mut H, span| {
-            let n = arg_int(&args[0], "argv_get", span)?;
-            if n < 0 {
-                return Err(EvalError::native_fn(
-                    "argv_get",
-                    format!("index must be >= 0, got {n}"),
-                    span,
-                ));
-            }
-            let all = program_args();
-            let idx = n as usize;
-            if idx < all.len() {
-                Ok(Value::Str(Arc::from(all[idx].clone())))
-            } else {
-                Ok(args.get(1).cloned().unwrap_or(Value::Nil))
-            }
         },
     );
 }

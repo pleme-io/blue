@@ -14,8 +14,10 @@
 //!
 //! That is the same argument `waku`'s `Reach` makes at the language level, and
 //! it lands here for free — which is the point §V.17 makes about blue's WASM
-//! story being cheaper than a general sandbox. It also means no `println`: a
-//! program's *value* comes back, its output does not.
+//! story being cheaper than a general sandbox. Output needs no import either:
+//! `blue_run` keeps a whole program's output in memory and hands it back with
+//! its exit status (`program`), and `host/run.mjs` is the embedder that runs
+//! a program file that way.
 //!
 //! ## The ABI
 //!
@@ -27,6 +29,8 @@
 //! blue_eval(ptr, len) -> i64        run; see the tag encoding below
 //! blue_last_error_len() -> usize    length of the pending error, if any
 //! blue_last_error(ptr)              copy the pending error into `ptr`
+//! blue_run(ptr, len) -> usize       run a program request; the answer's length
+//! blue_last_answer(ptr)             copy the answer into `ptr`
 //! ```
 //!
 //! `blue_eval` returns a **tagged** result rather than a bare integer, because
@@ -47,6 +51,7 @@
 use std::cell::RefCell;
 
 pub mod page;
+pub mod program;
 
 thread_local! {
     /// The most recent error, held so the host can fetch it after a `2` tag.
@@ -164,6 +169,22 @@ pub unsafe extern "C" fn blue_last_answer(ptr: *mut u8) {
         let text = slot.borrow();
         std::ptr::copy_nonoverlapping(text.as_ptr(), ptr, text.len());
     });
+}
+
+/// Run a whole program: `ptr` holds a request (`program::Request` as JSON),
+/// and the answer, written where [`blue_last_answer`] copies from, carries
+/// the program's output and exit status. Returns the answer's length.
+#[no_mangle]
+pub unsafe extern "C" fn blue_run(ptr: *const u8, len: usize) -> usize {
+    let bytes = std::slice::from_raw_parts(ptr, len);
+    let answer = match std::str::from_utf8(bytes) {
+        Ok(text) => program::answer(text),
+        Err(e) => program::refused(&e.to_string()),
+    };
+    let text = answer.to_string().into_bytes();
+    let n = text.len();
+    LAST_ANSWER.with(|slot| *slot.borrow_mut() = text);
+    n
 }
 
 /// Decode a `blue_eval` result. Provided so a Rust host — and the tests — do

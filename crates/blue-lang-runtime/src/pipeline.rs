@@ -311,6 +311,7 @@ pub fn run_framed_planned(
     // name is read off the interpreter that will run it, never off a list.
     // Building it is not a stage; nothing is evaluated until `eval_prepared`.
     let inputs_again = inputs.clone();
+    let named = account.sink.clone();
     let witness = (executor == Executor::Auto).then(|| account.sink.clone().unwrap_or_default());
     if let Some(sink) = &account.sink {
         sink.pass();
@@ -386,6 +387,8 @@ pub fn run_framed_planned(
     let recording = witness.as_ref().filter(|_| executor == Executor::Vm);
     if let Some(sink) = recording {
         sink.record();
+        crate::door::gate(sink, &mut interp);
+    } else if let Some(sink) = &named {
         crate::door::gate(sink, &mut interp);
     }
     let value = match (
@@ -4090,6 +4093,47 @@ mod executor_tests {
         )
         .unwrap_or_else(|e| panic!("{e}"))
         .value
+    }
+
+    #[test]
+    fn a_sink_the_caller_names_carries_the_programs_output_on_every_executor() {
+        use crate::door::Stream;
+        for executor in [Executor::Walker, Executor::Vm, Executor::Auto] {
+            let got = std::sync::Arc::new(std::sync::Mutex::new(Vec::<(Stream, String)>::new()));
+            let into = std::sync::Arc::clone(&got);
+            let sink = std::sync::Arc::new(crate::door::Sink::to(move |stream, bytes, _| {
+                into.lock()
+                    .unwrap()
+                    .push((stream, String::from_utf8_lossy(bytes).into_owned()));
+                Ok(())
+            }));
+            let account = crate::Account {
+                sink: Some(sink),
+                ..crate::Account::default()
+            };
+            run_framed_on(
+                Entry {
+                    path: Some(std::path::Path::new("sink.b")),
+                    text: "def main()\n  write_stdout(\"out\")\n  write_stderr(\"err\")\nend\n",
+                },
+                Inputs::new(),
+                &crate::uses::NoLoader,
+                None,
+                None,
+                &account,
+                executor,
+            )
+            .unwrap_or_else(|e| panic!("{executor:?}: {e}"));
+            let got = got.lock().unwrap().clone();
+            assert_eq!(
+                got,
+                [
+                    (Stream::Stdout, "out".to_string()),
+                    (Stream::Stderr, "err".to_string())
+                ],
+                "{executor:?}"
+            );
+        }
     }
 
     #[test]

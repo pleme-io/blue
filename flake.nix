@@ -543,15 +543,15 @@
       toolchainEntries = (substrate.blueBuilders.toolchain { inherit lib; trio = moduleTrio; }).entries;
       chartLibraries = { pleme-lib = "${helmworks}/charts/pleme-lib"; };
 
-      componentFor = system:
+      wasmArtifactFor = { pname, package, target, artifact, stackBytes ? null }: system:
         let
           pkgs = pkgsFor system;
           fx = substrate.inputs.fenix.packages.${system};
-          toolchain = fx.combine [ fx.stable.rustc fx.stable.cargo fx.targets.wasm32-wasip2.stable.rust-std ];
+          toolchain = fx.combine [ fx.stable.rustc fx.stable.cargo fx.targets.${target}.stable.rust-std ];
           rust = pkgs.makeRustPlatform { cargo = toolchain; rustc = toolchain; };
         in
-        pkgs.stdenv.mkDerivation {
-          pname = "blue-component";
+        pkgs.stdenv.mkDerivation ({
+          inherit pname;
           BLUE_EMBED_SOURCES = (import ./nix/project.nix { inherit lib; }).embedSources;
           version = (lib.importTOML ./Cargo.toml).workspace.package.version;
           src = lib.fileset.toSource {
@@ -562,16 +562,33 @@
           nativeBuildInputs = [ rust.cargoSetupHook toolchain ];
           buildPhase = ''
             runHook preBuild
-            cargo build --release --offline --locked -p blue-lang-component --target wasm32-wasip2
+            cargo build --release --offline --locked -p ${package} --target ${target}
             runHook postBuild
           '';
           installPhase = ''
             runHook preInstall
-            cp target/wasm32-wasip2/release/blue-component.wasm $out
+            cp target/${target}/release/${artifact} $out
             runHook postInstall
           '';
           dontFixup = true;
-        };
+        } // lib.optionalAttrs (stackBytes != null) {
+          "CARGO_TARGET_${lib.toUpper (lib.replaceStrings [ "-" ] [ "_" ] target)}_RUSTFLAGS" = "-C link-arg=-zstack-size=${toString stackBytes}";
+        });
+
+      componentFor = wasmArtifactFor {
+        pname = "blue-component";
+        package = "blue-lang-component";
+        target = "wasm32-wasip2";
+        artifact = "blue-component.wasm";
+      };
+
+      wasmModuleFor = wasmArtifactFor {
+        pname = "blue-wasm";
+        package = "blue-lang-wasm";
+        target = "wasm32-unknown-unknown";
+        artifact = "blue_lang_wasm.wasm";
+        stackBytes = 64 * 1024 * 1024;
+      };
 
       applianceRelease = (import "${substrate}/lib/rust-workspace-release-flake.nix" {
         inherit nixpkgs crate2nix flake-utils;
@@ -619,6 +636,8 @@
             heapless = "${standardWith (hostCoreFor "heapless" system) system}/bin/blue";
             native = "${standardWith (hostCoreFor "native" system) system}/bin/blue";
             component = "${componentFor system}";
+            wasm = "${wasmModuleFor system}";
+            node = "${(pkgsFor system).nodejs}/bin/node";
             wasmtime = "${(pkgsFor system).wasmtime}/bin/wasmtime";
             libllvm = libllvmFor system;
           };
@@ -776,6 +795,7 @@
               tree-sitter-blue = treeSitterBlueFor (pkgsFor system);
               blue-appliance = applianceFor system;
               blue-component = componentFor system;
+              blue-wasm = wasmModuleFor system;
               rust-tests = (rustTestsFor system).all;
             } // lib.mapAttrs' (g: d: lib.nameValuePair "prepush-${g}" d) (rustTestsFor system).gates))
       ) base.packages;

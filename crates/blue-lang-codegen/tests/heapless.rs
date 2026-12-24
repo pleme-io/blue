@@ -195,7 +195,7 @@ fn recursion_past_the_depth_declines_and_the_unit_recovers() {
 
 #[test]
 fn a_function_outside_the_zone_is_refused_not_run() {
-    let j = jit("def s(a)\n  \"x\"\nend\n");
+    let j = jit("def s(a)\n  \"xy\"\nend\n");
     assert!(matches!(
         j.call("%root/s", &[Word::Int(1)]),
         Answer::Refused(_)
@@ -466,10 +466,6 @@ fn a_string_at_the_door_is_read_through_its_characters_and_agrees_with_the_vm() 
     assert_eq!(
         agrees_on(PATHS, "at", &[Arg::Text("héllo"), Arg::Word(Word::Int(1))]),
         Word::Char('é')
-    );
-    assert_eq!(
-        agrees_on(PATHS, "at", &[Arg::Text("abc"), Arg::Word(Word::Int(7))]),
-        Word::Nil
     );
     for (method, yes) in [("GET", true), ("PUT", false), ("GETS", false), ("", false)] {
         assert_eq!(

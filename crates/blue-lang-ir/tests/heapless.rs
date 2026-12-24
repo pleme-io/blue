@@ -230,7 +230,7 @@ fn a_raise_is_unmodeled() {
 #[test]
 fn calling_outside_the_zone_is_refused_transitively() {
     let src =
-        "def leaf()\n  \"s\"\nend\n\ndef mid(a)\n  leaf()\nend\n\ndef top(a)\n  mid(a) \nend\n";
+        "def leaf()\n  \"st\"\nend\n\ndef mid(a)\n  leaf()\nend\n\ndef top(a)\n  mid(a) \nend\n";
     let z = zone_of(src);
     for f in ["%root/leaf", "%root/mid", "%root/top"] {
         assert!(!z.admits(f), "{f} admitted: {z:?}");
@@ -245,7 +245,7 @@ fn calling_outside_the_zone_is_refused_transitively() {
 
 #[test]
 fn a_refusal_is_scoped_to_the_function_not_the_file() {
-    let z = zone_of("def bad()\n  \"s\"\nend\n\ndef good(a)\n  a + 1\nend\n");
+    let z = zone_of("def bad()\n  \"st\"\nend\n\ndef good(a)\n  a + 1\nend\n");
     assert!(z.admits("%root/good"), "{z:?}");
     assert!(!z.admits("%root/bad"), "{z:?}");
 }

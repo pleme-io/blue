@@ -7,7 +7,7 @@
 //! downstream.
 
 use blue_lang_ir::lower;
-use blue_lang_ir::module::{Callee, Inst, SeamKind, Terminator};
+use blue_lang_ir::module::{Callee, GlobalKind, Inst, SeamKind, Terminator};
 use blue_lang_ir::{Module, Posture};
 use blue_lang_runtime::pipeline::{check_entry, Checked, Checking};
 use blue_lang_runtime::uses::{Entry, Loader};
@@ -492,7 +492,8 @@ fn every_defined_value_has_a_type() {
                     | Inst::MakeRecord { to, .. }
                     | Inst::FieldGet { to, .. }
                     | Inst::TagIs { to, .. }
-                    | Inst::MakeClosure { to, .. } => *to,
+                    | Inst::MakeClosure { to, .. }
+                    | Inst::Global { to, .. } => *to,
                 };
                 assert!(
                     fun.types.contains_key(&to),
@@ -504,6 +505,74 @@ fn every_defined_value_has_a_type() {
                 assert!(fun.types.contains_key(v), "param value v{v} with no type");
             }
         }
+    }
+}
+
+#[test]
+fn a_builtin_word_taken_as_a_value_reads_the_global() {
+    let module = one("def strs(xs)\n  map(to_s, xs)\nend\n");
+    let strs = fn_named(&module, "%root/strs");
+    assert!(
+        insts_of(strs).iter().any(
+            |i| matches!(i, Inst::Global { name, kind: GlobalKind::Word, .. } if name == "to_s")
+        ),
+        "{:?}",
+        insts_of(strs)
+    );
+    assert!(module.capabilities.is_empty(), "{:?}", module.capabilities);
+}
+
+#[test]
+fn a_module_constant_reads_the_global() {
+    let module = one("LIMIT = 5\n\ndef over(n)\n  n > LIMIT\nend\n");
+    let over = fn_named(&module, "%root/over");
+    assert!(
+        insts_of(over).iter().any(|i| matches!(i, Inst::Global { name, kind: GlobalKind::Constant, .. } if name == "%root/LIMIT")),
+        "{:?}",
+        insts_of(over)
+    );
+}
+
+#[test]
+fn a_host_word_taken_as_a_value_keeps_its_capability() {
+    let module = one("def slurp(ps)\n  map(read_file, ps)\nend\n");
+    let slurp = fn_named(&module, "%root/slurp");
+    assert!(
+        insts_of(slurp).iter().any(|i| matches!(i, Inst::Global { name, kind: GlobalKind::Word, .. } if name == "read_file")),
+        "read_file is passed, not called: {:?}",
+        insts_of(slurp)
+    );
+    assert!(seams_of(slurp).is_empty(), "{:?}", seams_of(slurp));
+    assert_eq!(
+        module.capabilities,
+        vec![Capability::FileSystem].into_iter().collect(),
+        "a host word passed as a value still crosses the host seam"
+    );
+}
+
+#[test]
+fn a_nullary_builtin_written_bare_is_still_a_call() {
+    let module = one("def args()\n  argv\nend\n");
+    let args = fn_named(&module, "%root/args");
+    assert!(
+        !insts_of(args)
+            .iter()
+            .any(|i| matches!(i, Inst::Global { .. })),
+        "{:?}",
+        insts_of(args)
+    );
+}
+
+#[test]
+fn a_set_of_a_global_is_refused_rather_than_shadowed() {
+    let checked = checked_of("LIMIT = 5\n\ndef raise_it()\n  set!(LIMIT, 6)\n  LIMIT\nend\n");
+    match lower(&checked) {
+        Err(refusal) => assert!(
+            refusal.what.contains("a set! of the global"),
+            "{:?}",
+            refusal.what
+        ),
+        Ok(modules) => panic!("a set! of a global lowered: {modules:?}"),
     }
 }
 

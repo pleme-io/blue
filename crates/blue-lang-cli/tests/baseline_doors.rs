@@ -201,3 +201,18 @@ fn a_capability_the_run_withholds_is_refused_before_any_function_compiles() {
         assert_eq!(held.receipt["answered"], 0, "{}", held.receipt);
     });
 }
+
+#[test]
+fn a_builtin_passed_as_a_value_and_a_module_constant_run_natively_on_each_door() {
+    each(|door| {
+        let src = "LIMIT = 3\n\ndef shown(xs)\n  map(to_s, take(LIMIT, xs))\nend\n\ndef evens(xs)\n  filter(even?, xs)\nend\n\ndef main()\n  write_stdout(to_s([shown([1, 2, 3, 4]), evens([1, 2, 3, 4]), LIMIT]))\nend\n";
+        let (native, _) = agree(door, "globals", src);
+        assert_eq!(native.code, Some(0), "{}", native.stderr);
+        assert_eq!(native.stdout, "[[\"1\", \"2\", \"3\"], [2, 4], 3]");
+        let admitted = native.constructs();
+        for f in ["%root/shown", "%root/evens", "%root/main"] {
+            assert!(admitted.contains(&f), "{f} in {admitted:?}");
+        }
+        assert_eq!(native.receipt["declined"], 0, "{}", native.receipt);
+    });
+}

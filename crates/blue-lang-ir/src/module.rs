@@ -245,6 +245,33 @@ pub enum Inst {
         captures: Vec<(String, ValueId)>,
         ty: Ty,
     },
+    /// `map(to_s, xs)`, `LIMIT + 1`: the value a name the running program
+    /// binds globally holds, read where the function runs.
+    Global {
+        to: ValueId,
+        name: String,
+        kind: GlobalKind,
+        ty: Ty,
+    },
+}
+
+/// What a [`Inst::Global`] reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GlobalKind {
+    /// A builtin word taken as a value: `to_s` passed to `map`.
+    Word,
+    /// A module constant: `LIMIT = 5` at the top of a file.
+    Constant,
+}
+
+impl GlobalKind {
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            GlobalKind::Word => "word",
+            GlobalKind::Constant => "constant",
+        }
+    }
 }
 
 /// How a block ends. Exactly one per block.

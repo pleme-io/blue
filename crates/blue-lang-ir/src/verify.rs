@@ -85,7 +85,7 @@ fn verify_block(
 /// build, never the silence of a skipped check.
 fn operands(inst: &Inst) -> Vec<u32> {
     match inst {
-        Inst::Const { .. } => Vec::new(),
+        Inst::Const { .. } | Inst::Global { .. } => Vec::new(),
         Inst::List { items, .. } => items.clone(),
         Inst::Map { pairs, .. } => pairs.iter().map(|(_, v)| *v).collect(),
         Inst::Call { args, .. } => args.clone(),
@@ -108,7 +108,8 @@ fn defined_by(inst: &Inst) -> Option<u32> {
         | Inst::MakeRecord { to, .. }
         | Inst::FieldGet { to, .. }
         | Inst::TagIs { to, .. }
-        | Inst::MakeClosure { to, .. } => *to,
+        | Inst::MakeClosure { to, .. }
+        | Inst::Global { to, .. } => *to,
     };
     Some(to)
 }
@@ -156,7 +157,7 @@ mod tests {
 /// THIS FILE — the checker the generator's output must satisfy. The
 /// number is published in docs/BLUE-SEAM.md §9 and recomputed here, so
 /// the kernel cannot grow silently. Bump both together, consciously.
-pub const TRUSTED_LINES: usize = 176;
+pub const TRUSTED_LINES: usize = 177;
 
 #[cfg(test)]
 mod trusted {

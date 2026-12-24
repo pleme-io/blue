@@ -236,3 +236,12 @@ fn a_refusal_is_scoped_to_the_function_not_the_file() {
     assert!(z.admits("%root/good"), "{z:?}");
     assert!(!z.admits("%root/bad"), "{z:?}");
 }
+
+#[test]
+fn a_global_read_as_a_value_is_refused_by_the_zone() {
+    let v = refused("LIMIT = 5\n\ndef over(n)\n  n > LIMIT\nend\n", "%root/over");
+    assert!(
+        v.iter().any(|v| matches!(v, Violation::Unmodeled { what, .. } if what.contains("the constant `%root/LIMIT`"))),
+        "{v:?}"
+    );
+}

@@ -175,6 +175,12 @@ fn print_inst(f: &mut fmt::Formatter<'_>, fun: &Function, inst: &Inst) -> fmt::R
             to(*id, f)?;
             writeln!(f, "tag-is {} {}", v(fun, *of), predicate)
         }
+        Inst::Global {
+            to: id, name, kind, ..
+        } => {
+            to(*id, f)?;
+            writeln!(f, "global {} {name}", kind.name())
+        }
         Inst::MakeClosure {
             to: id,
             fun: name,

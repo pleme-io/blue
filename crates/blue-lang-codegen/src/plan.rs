@@ -40,6 +40,10 @@ pub enum Op {
         to: Slot,
         of: Slot,
     },
+    Word {
+        to: Slot,
+        word: usize,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -284,6 +288,10 @@ impl<'m> Builder<'m> {
             Inst::MakeClosure { .. } => {
                 return Err(Refusal(format!("{} makes a closure", self.f.name)))
             }
+            Inst::Global { name, .. } => {
+                let word = self.word(name);
+                ops.push(Op::Word { to, word });
+            }
         }
         Ok(())
     }
@@ -464,13 +472,14 @@ fn defined(i: &Inst) -> ValueId {
         | Inst::MakeRecord { to, .. }
         | Inst::FieldGet { to, .. }
         | Inst::TagIs { to, .. }
-        | Inst::MakeClosure { to, .. } => *to,
+        | Inst::MakeClosure { to, .. }
+        | Inst::Global { to, .. } => *to,
     }
 }
 
 fn used(i: &Inst) -> Vec<ValueId> {
     match i {
-        Inst::Const { .. } => Vec::new(),
+        Inst::Const { .. } | Inst::Global { .. } => Vec::new(),
         Inst::List { items, .. } => items.clone(),
         Inst::Map { pairs, .. } => pairs.iter().map(|p| p.1).collect(),
         Inst::Call { callee, args, .. } | Inst::SeamCall { callee, args, .. } => {

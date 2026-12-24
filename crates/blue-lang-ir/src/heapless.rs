@@ -222,6 +222,12 @@ fn local(f: &Function) -> (Vec<Violation>, BTreeSet<String>) {
                     function: name(),
                     what: "a closure".to_string(),
                 }),
+                Inst::Global {
+                    name: global, kind, ..
+                } => out.push(Violation::Unmodeled {
+                    function: name(),
+                    what: format!("the {} `{global}` read as a value", kind.name()),
+                }),
                 Inst::Map { .. } | Inst::MakeRecord { .. } => {}
                 Inst::FieldGet { of, field, .. } if field != "nil?" && !records.contains(of) => {
                     out.push(Violation::Unmodeled {
@@ -333,7 +339,7 @@ fn escapes(f: &Function, records: &BTreeSet<ValueId>, lists: &BTreeSet<ValueId>)
                 }
                 Inst::TagIs { of, .. } => flag(of, "a tag test"),
                 Inst::FieldGet { of, field, .. } if field == "nil?" => flag(of, "a nil test"),
-                Inst::Const { .. } | Inst::FieldGet { .. } => {}
+                Inst::Const { .. } | Inst::FieldGet { .. } | Inst::Global { .. } => {}
             }
         }
         match &block.term {

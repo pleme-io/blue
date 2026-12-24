@@ -41,8 +41,8 @@ pub mod verify;
 pub use goals::{goals, Goal};
 pub use lower::{lower, Refusal};
 pub use module::{
-    Block, Callee, Const, FieldDef, Function, Inst, Module, Param, RecordDef, SeamKind, Terminator,
-    UnionArm, UnionDef, ValueId,
+    Block, Callee, Const, FieldDef, Function, GlobalKind, Inst, Module, Param, RecordDef, SeamKind,
+    Terminator, UnionArm, UnionDef, ValueId,
 };
 pub use posture::Posture;
 pub use verify::{verify, Violation};

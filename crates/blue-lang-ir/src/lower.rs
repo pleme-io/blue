@@ -15,7 +15,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
-use blue_lang_check::Ty;
+use blue_lang_check::{Namespace, Ty};
 use blue_lang_runtime::pipeline::Checked;
 use blue_lang_runtime::reach::host_capability;
 use blue_lang_runtime::shift::{rung_of, Rung};
@@ -25,8 +25,8 @@ use blue_lang_waku::Capability;
 use tatara_lisp::{Atom, Span, Spanned, SpannedForm};
 
 use crate::module::{
-    Block, Callee, Const, FieldDef, Function, Inst, Module, Param, RecordDef, SeamKind, Terminator,
-    UnionArm, UnionDef, ValueId,
+    Block, Callee, Const, FieldDef, Function, GlobalKind, Inst, Module, Param, RecordDef, SeamKind,
+    Terminator, UnionArm, UnionDef, ValueId,
 };
 use crate::posture::Posture;
 
@@ -103,6 +103,8 @@ struct Survey<'a> {
     union_at: BTreeMap<String, (usize, usize)>,
     /// runtime key ("%root/add") -> its signature.
     fns: BTreeMap<String, FnInfo>,
+    /// runtime keys of module constants ("%root/LIMIT").
+    constants: BTreeSet<String>,
 }
 
 fn module_key(checked: &Checked, top: usize) -> String {
@@ -218,6 +220,7 @@ impl<'a> Survey<'a> {
             record_predicate: BTreeMap::new(),
             union_at: BTreeMap::new(),
             fns: BTreeMap::new(),
+            constants: BTreeSet::new(),
         };
 
         // Records first: unions name their arms by predicate.
@@ -298,6 +301,10 @@ impl<'a> Survey<'a> {
             };
             let typed = head == "define-typed";
             if !typed && head != "define" {
+                continue;
+            }
+            if let Some(constant) = items.get(1).and_then(Spanned::as_symbol) {
+                survey.constants.insert(constant.to_string());
                 continue;
             }
             let Some(sig) = items.get(1).and_then(Spanned::as_list) else {
@@ -810,6 +817,28 @@ impl<'a> FnBuilder<'a> {
         id
     }
 
+    /// Whether `name` is a global the running program binds: a module
+    /// constant, or a builtin word the check stage resolved.
+    fn global_kind(&self, name: &str) -> Option<GlobalKind> {
+        if self.ctx.survey.constants.contains(name) {
+            return Some(GlobalKind::Constant);
+        }
+        self.builtin(name)
+            .filter(|b| !b.nullary)
+            .map(|_| GlobalKind::Word)
+    }
+
+    fn builtin(&self, name: &str) -> Option<&blue_lang_check::Binding> {
+        self.ctx
+            .survey
+            .checked
+            .names
+            .scopes()
+            .iter()
+            .filter(|s| s.namespace == Namespace::Builtin)
+            .find_map(|s| s.get(name))
+    }
+
     fn refuse(&self, what: impl Into<String>, at: &Spanned) -> Refusal {
         Refusal {
             what: what.into(),
@@ -877,6 +906,17 @@ impl<'a> FnBuilder<'a> {
             return Err(self.refuse(name, at));
         }
         if let Some(capability) = host_capability(name) {
+            if self.builtin(name).is_some_and(|b| !b.nullary) {
+                self.ctx.host_seam(self.module, capability);
+                let id = self.fresh();
+                self.push(Inst::Global {
+                    to: id,
+                    name: name.to_string(),
+                    kind: GlobalKind::Word,
+                    ty: Ty::Dyn,
+                });
+                return Ok(id);
+            }
             let id = self.fresh();
             self.push(Inst::SeamCall {
                 to: id,
@@ -901,6 +941,16 @@ impl<'a> FnBuilder<'a> {
                     info.params.iter().map(|p| p.ty.clone()).collect(),
                     Box::new(info.ret.clone()),
                 ),
+            });
+            return Ok(id);
+        }
+        if let Some(kind) = self.global_kind(name) {
+            let id = self.fresh();
+            self.push(Inst::Global {
+                to: id,
+                name: name.to_string(),
+                kind,
+                ty: Ty::Dyn,
             });
             return Ok(id);
         }
@@ -1393,6 +1443,9 @@ impl<'a> FnBuilder<'a> {
         let Some(name) = items.get(1).and_then(Spanned::as_symbol) else {
             return Err(self.refuse("a set!", form));
         };
+        if !self.env.contains_key(name) && self.global_kind(name).is_some() {
+            return Err(self.refuse(format!("a set! of the global `{name}`"), form));
+        }
         let value = match items.get(2) {
             Some(expr) => self.expr(expr)?,
             None => self.const_nil(),
@@ -1757,7 +1810,8 @@ fn inst_to(inst: &Inst) -> ValueId {
         | Inst::MakeRecord { to, .. }
         | Inst::FieldGet { to, .. }
         | Inst::TagIs { to, .. }
-        | Inst::MakeClosure { to, .. } => *to,
+        | Inst::MakeClosure { to, .. }
+        | Inst::Global { to, .. } => *to,
     }
 }
 
@@ -1770,7 +1824,8 @@ fn inst_ty(inst: &Inst) -> Option<Ty> {
         | Inst::SeamCall { ty, .. }
         | Inst::MakeRecord { ty, .. }
         | Inst::FieldGet { ty, .. }
-        | Inst::MakeClosure { ty, .. } => Some(ty.clone()),
+        | Inst::MakeClosure { ty, .. }
+        | Inst::Global { ty, .. } => Some(ty.clone()),
         Inst::TagIs { .. } => Some(Ty::Bool),
     }
 }

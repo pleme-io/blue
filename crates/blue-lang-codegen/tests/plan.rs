@@ -77,7 +77,10 @@ fn every_slot_an_op_reads_is_one_some_op_or_parameter_writes() {
     for b in &plan.blocks {
         for op in &b.ops {
             match op {
-                Op::Const { to, .. } | Op::Apply { to, .. } | Op::Truthy { to, .. } => {
+                Op::Const { to, .. }
+                | Op::Apply { to, .. }
+                | Op::Truthy { to, .. }
+                | Op::Word { to, .. } => {
                     written.insert(*to);
                 }
             }
@@ -95,7 +98,7 @@ fn every_slot_an_op_reads_is_one_some_op_or_parameter_writes() {
     for b in &plan.blocks {
         for op in &b.ops {
             let read: Vec<usize> = match op {
-                Op::Const { .. } => Vec::new(),
+                Op::Const { .. } | Op::Word { .. } => Vec::new(),
                 Op::Apply { args, .. } => args.clone(),
                 Op::Truthy { of, .. } => vec![*of],
             };
@@ -118,4 +121,20 @@ fn a_rest_parameter_and_a_closure_are_declined_with_their_reason() {
     assert!(rest.0.contains("collects a rest parameter"), "{}", rest.0);
     let closure = Plan::of(&modules, "%root/adder").expect_err("a closure declines");
     assert!(closure.0.contains("makes a closure"), "{}", closure.0);
+}
+
+#[test]
+fn a_builtin_passed_as_a_value_and_a_module_constant_plan_as_word_reads() {
+    let modules = modules_of("LIMIT = 5\n\ndef strs(xs)\n  map(to_s, take(LIMIT, xs))\nend\n");
+    let plan = Plan::of(&modules, "%root/strs").expect("strs plans");
+    let read: Vec<&str> = plan
+        .blocks
+        .iter()
+        .flat_map(|b| &b.ops)
+        .filter_map(|o| match o {
+            Op::Word { word, .. } => Some(plan.words[*word].as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(read, ["to_s", "%root/LIMIT"], "{plan:#?}");
 }

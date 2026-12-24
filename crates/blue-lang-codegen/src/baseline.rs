@@ -60,6 +60,7 @@ pub(crate) struct Host {
     pub constant: usize,
     pub truthy: usize,
     pub apply: usize,
+    pub word: usize,
 }
 
 pub(crate) fn host() -> Host {
@@ -67,6 +68,7 @@ pub(crate) fn host() -> Host {
         constant: host_const as usize,
         truthy: host_truthy as usize,
         apply: host_apply as usize,
+        word: host_word as usize,
     }
 }
 
@@ -284,6 +286,14 @@ extern "C" fn host_const(frame: *mut Frame, k: i64) -> i64 {
     })
 }
 
+extern "C" fn host_word(frame: *mut Frame, w: i64) -> i64 {
+    let frame = unsafe { &mut *frame };
+    frame.guard(|f| {
+        let v = f.words[w as usize].clone();
+        f.push(v)
+    })
+}
+
 extern "C" fn host_truthy(frame: *mut Frame, h: i64) -> i64 {
     let frame = unsafe { &mut *frame };
     frame.guard(|f| i64::from(f.value(h).is_truthy()))
@@ -402,6 +412,11 @@ fn cranelift(plan: &Plan) -> Result<usize, Refusal> {
                     Op::Const { to, k } => {
                         let k = fb.ins().iconst(types::I64, *k as i64);
                         let out = checked(&mut fb, sig2, host.constant, &[frame, k]);
+                        fb.def_var(vars[*to], out);
+                    }
+                    Op::Word { to, word } => {
+                        let w = fb.ins().iconst(types::I64, *word as i64);
+                        let out = checked(&mut fb, sig2, host.word, &[frame, w]);
                         fb.def_var(vars[*to], out);
                     }
                     Op::Truthy { to, of } => {

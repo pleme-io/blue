@@ -52,7 +52,7 @@ aarch64-darwin and x86_64-linux.
 | A0, A1 | ✅ |
 | A2 | ✅ S1, S2, S3 (30 triangles), S4, S5 at the language wall (30 backend walls). ✅ S6: tier-0 costs equal the writer's bytes, and `blue ir --cost` crossings equal the measured `host_io`. ✅ the LSP hover of a definition lists each crossing with its cost |
 | A3 | ✅ scalar zone (B7). ✅ frame lists on the data stack: a fixed slot per indexed list, freed on return, an out-of-range index declines (`crates/blue-lang-codegen/tests/heapless.rs`, the `scalars` family). ✅ scope rooting: a list passes down to a zone callee as a pointer, one instance per length and item kind, and a callee that returns or stores it is refused. ⏳ strings, which need a seam word at the door |
-| A4 | ✅ 4a baseline (B4): named functions as Cranelift control flow over the running program. ✅ 4b (B5): the same plan through LLVM's C API, loaded with `dlopen`, no waiver. Each answers 236 calls natively across 7 of 9 corpus rows. ⏳ the IR does not lower `try` or a builtin passed as a value, so `errors` and `lists` run on the walker. ⏳ 4c: dispatch, object emission and artifact caching |
+| A4 | ✅ 4a baseline (B4): named functions as Cranelift control flow over the running program. ✅ 4b (B5): the same plan through LLVM's C API, loaded with `dlopen`, no waiver. Each answers 240 calls natively across 8 of 9 corpus rows: a builtin passed as a value and a module constant lower as a global read. ⏳ the IR does not lower `try`, so `errors` runs on the walker. ⏳ 4c: dispatch, object emission and artifact caching |
 
 A4 buys the backend that V6's `IsCompiledFrom` theorem is stated over
 (RATTLE.md).

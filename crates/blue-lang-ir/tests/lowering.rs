@@ -792,3 +792,58 @@ fn a_rest_parameter_is_marked_on_the_function() {
     assert!(fn_named(&module, "%root/pack").rest);
     assert!(!fn_named(&module, "%root/pair").rest);
 }
+
+fn calls_in_block(f: &blue_lang_ir::Function, block: usize, name: &str) -> usize {
+    f.blocks[block]
+        .insts
+        .iter()
+        .filter(|i| matches!(i, Inst::Call { callee: Callee::Builtin(b), .. } if b == name))
+        .count()
+}
+
+fn block_calling(f: &blue_lang_ir::Function, name: &str) -> usize {
+    (0..f.blocks.len())
+        .find(|b| calls_in_block(f, *b, name) > 0)
+        .expect("some block calls it")
+}
+
+#[test]
+fn an_or_evaluates_its_second_operand_only_where_the_first_is_falsy() {
+    let m = one("def f(parts)\n  length(parts) == 1 or first(rest(parts)) == \"z\"\nend\n");
+    let f = fn_named(&m, "%root/f");
+    assert_eq!(calls_in_block(f, 0, "rest"), 0, "{f:?}");
+    let Terminator::Branch {
+        otherwise, then, ..
+    } = &f.blocks[0].term
+    else {
+        panic!("the entry branches on the first operand: {f:?}");
+    };
+    assert_eq!(block_calling(f, "rest"), otherwise.0 as usize, "{f:?}");
+    assert_eq!(calls_in_block(f, then.0 as usize, "rest"), 0, "{f:?}");
+}
+
+#[test]
+fn an_and_evaluates_its_second_operand_only_where_the_first_is_truthy() {
+    let m = one("def g(xs)\n  length(xs) > 0 and first(xs) > 2\nend\n");
+    let f = fn_named(&m, "%root/g");
+    assert_eq!(calls_in_block(f, 0, "first"), 0, "{f:?}");
+    let Terminator::Branch {
+        then, otherwise, ..
+    } = &f.blocks[0].term
+    else {
+        panic!("the entry branches on the first operand: {f:?}");
+    };
+    assert_eq!(block_calling(f, "first"), then.0 as usize, "{f:?}");
+    assert_eq!(calls_in_block(f, otherwise.0 as usize, "first"), 0, "{f:?}");
+}
+
+#[test]
+fn an_operand_that_assigns_is_refused_rather_than_lowered_on_one_path() {
+    let checked = checked_of("def h(x)\n  x > 0 and set!(x, x + 1)\n  x\nend\n");
+    let refusal = lower(&checked).expect_err("an assigning operand is refused");
+    assert!(
+        refusal.what.contains("operand that assigns `x`"),
+        "{:?}",
+        refusal.what
+    );
+}

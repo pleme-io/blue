@@ -2575,10 +2575,7 @@ fn zone_door(
     let withheld = held(file, &src, allow)?
         .map(|h| h.withheld().into_iter().collect())
         .unwrap_or_default();
-    let loader = blue_lang_pkg::load_path::LoadPath::for_entry(file);
-    Ok(Zone(Some(zone_door::of(
-        native, file, &src, &loader, &withheld,
-    ))))
+    Ok(Zone(Some(zone_door::of(native, file, &withheld))))
 }
 
 #[cfg(not(feature = "heapless"))]

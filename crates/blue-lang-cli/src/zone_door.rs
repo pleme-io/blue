@@ -1,6 +1,6 @@
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use blue_lang_codegen::baseline::{Baseline, Engine, Outcome};
 use blue_lang_codegen::zone::{Answer, Fault, HeaplessJit, Word};
@@ -20,21 +20,59 @@ pub(crate) fn observer(door: Arc<dyn Door>) -> Arc<dyn CallObserver> {
 pub(crate) fn of(
     native: Native,
     file: &Path,
-    src: &str,
-    loader: &dyn blue_lang_runtime::uses::Loader,
     withheld: &std::collections::BTreeSet<blue_lang_waku::Capability>,
 ) -> Arc<dyn Door> {
-    let lowered = lowered(file, src, loader);
     match native {
-        Native::Heapless => ZoneDoor::of(lowered),
-        Native::Cranelift => BaselineDoor::of(lowered, Engine::Cranelift, &CRANELIFT, withheld),
-        Native::Llvm => BaselineDoor::of(lowered, llvm(), &LLVM, withheld),
+        Native::Heapless => ZoneDoor::of(Lazy::new(file, HeaplessJit::new)),
+        Native::Cranelift => BaselineDoor::of(file, Engine::Cranelift, &CRANELIFT, withheld),
+        Native::Llvm => BaselineDoor::of(file, llvm(), &LLVM, withheld),
         Native::Dispatch => BaselineDoor::of(
-            lowered,
+            file,
             Engine::dispatch(vec![llvm(), Engine::Cranelift]),
             &DISPATCH,
             withheld,
         ),
+    }
+}
+
+type Build<T> = Box<dyn Fn(Vec<blue_lang_ir::Module>) -> T + Send + Sync>;
+
+/// A door's compiled program, lowered on first use from the file as the run
+/// then holds it: a run that formats its file in place does so before the
+/// first call, so every site the door reports is a site of the text that ran.
+struct Lazy<T> {
+    file: PathBuf,
+    build: Build<T>,
+    cell: OnceLock<Result<T, String>>,
+}
+
+impl<T> Lazy<T> {
+    fn new(
+        file: &Path,
+        build: impl Fn(Vec<blue_lang_ir::Module>) -> T + Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            file: file.to_path_buf(),
+            build: Box::new(build),
+            cell: OnceLock::new(),
+        }
+    }
+
+    fn get(&self) -> &Result<T, String> {
+        self.cell.get_or_init(|| {
+            let src = std::fs::read_to_string(&self.file)
+                .map_err(|e| format!("it could not be read: {e}"))?;
+            let loader = blue_lang_pkg::load_path::LoadPath::for_entry(&self.file);
+            lowered(&self.file, &src, &loader).map(&self.build)
+        })
+    }
+
+    fn ready(&self) -> Option<&T> {
+        self.get().as_ref().ok()
+    }
+
+    fn why_empty(&self) -> Option<&String> {
+        self.get().as_ref().err()
     }
 }
 
@@ -127,8 +165,7 @@ const DISPATCH: Names = Names {
 
 pub(crate) struct BaselineDoor {
     names: &'static Names,
-    jit: Option<Baseline>,
-    why_empty: Option<String>,
+    jit: Lazy<Baseline>,
     answered: AtomicUsize,
     declined: AtomicUsize,
     declines: std::sync::Mutex<std::collections::BTreeMap<String, usize>>,
@@ -136,22 +173,18 @@ pub(crate) struct BaselineDoor {
 
 impl BaselineDoor {
     fn of(
-        lowered: Result<Vec<blue_lang_ir::Module>, String>,
+        file: &Path,
         engine: Engine,
         names: &'static Names,
         withheld: &std::collections::BTreeSet<blue_lang_waku::Capability>,
     ) -> Arc<dyn Door> {
-        let (jit, why_empty) = match lowered {
-            Ok(modules) => (
-                Some(Baseline::with(modules, engine).withholding(withheld.clone())),
-                None,
-            ),
-            Err(why) => (None, Some(why)),
-        };
+        let withheld = withheld.clone();
+        let jit = Lazy::new(file, move |modules| {
+            Baseline::with(modules, engine.clone()).withholding(withheld.clone())
+        });
         Arc::new(Self {
             names,
             jit,
-            why_empty,
             answered: AtomicUsize::new(0),
             declined: AtomicUsize::new(0),
             declines: std::sync::Mutex::new(std::collections::BTreeMap::new()),
@@ -163,21 +196,21 @@ impl Door for BaselineDoor {
     fn receipt(&self) -> serde_json::Value {
         let members = self
             .jit
-            .as_ref()
+            .ready()
             .map(|j| j.members().iter().cloned().collect())
             .unwrap_or_default();
         let mut out = receipt(
             self.names.door,
             self.names.empty,
             self.names.engine,
-            self.why_empty.as_ref(),
+            self.jit.why_empty(),
             members,
             self.answered.load(Ordering::Relaxed),
             self.declined.load(Ordering::Relaxed),
         );
         let declines = self.declines.lock().map(|d| d.clone()).unwrap_or_default();
         out["declines"] = serde_json::json!(declines);
-        if let Some(objects) = self.jit.as_ref().and_then(|j| j.engine().objects()) {
+        if let Some(objects) = self.jit.ready().and_then(|j| j.engine().objects()) {
             out["objects"] = serde_json::json!({
                 "linked": objects.linked,
                 "emitted": objects.emitted,
@@ -198,7 +231,7 @@ impl CallObserver for BaselineDoor {
         args: &[Value],
         reentry: &mut dyn Reentry,
     ) -> Option<Result<Value, EvalError>> {
-        let jit = self.jit.as_ref()?;
+        let jit = self.jit.ready()?;
         let function = jit.resolve(call.name?)?;
         match jit.call(function, args, reentry) {
             Outcome::Ran(result) => {
@@ -244,21 +277,15 @@ fn pop() {
 }
 
 struct ZoneDoor {
-    jit: Option<HeaplessJit>,
-    why_empty: Option<String>,
+    jit: Lazy<HeaplessJit>,
     answered: AtomicUsize,
     declined: AtomicUsize,
 }
 
 impl ZoneDoor {
-    fn of(lowered: Result<Vec<blue_lang_ir::Module>, String>) -> Arc<dyn Door> {
-        let (jit, why_empty) = match lowered {
-            Ok(modules) => (Some(HeaplessJit::new(modules)), None),
-            Err(why) => (None, Some(why)),
-        };
+    fn of(jit: Lazy<HeaplessJit>) -> Arc<dyn Door> {
         Arc::new(Self {
             jit,
-            why_empty,
             answered: AtomicUsize::new(0),
             declined: AtomicUsize::new(0),
         })
@@ -269,14 +296,14 @@ impl Door for ZoneDoor {
     fn receipt(&self) -> serde_json::Value {
         let members = self
             .jit
-            .as_ref()
+            .ready()
             .map(|j| j.zone().members.iter().cloned().collect())
             .unwrap_or_default();
         receipt(
             "heapless",
             "the heapless zone",
             "Cranelift-compiled heapless code",
-            self.why_empty.as_ref(),
+            self.jit.why_empty(),
             members,
             self.answered.load(Ordering::Relaxed),
             self.declined.load(Ordering::Relaxed),
@@ -306,7 +333,7 @@ impl CallObserver for ZoneDoor {
         let answer = if deep() {
             None
         } else {
-            self.jit.as_ref().and_then(|jit| {
+            self.jit.ready().and_then(|jit| {
                 let function = jit.resolve(call.name?)?;
                 let words = args.iter().map(word).collect::<Option<Vec<_>>>()?;
                 Some(jit.call(function, &words))

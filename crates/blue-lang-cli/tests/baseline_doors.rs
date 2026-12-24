@@ -107,7 +107,7 @@ fn a_function_that_makes_a_closure_runs_on_the_walker_and_the_rest_is_compiled()
 #[test]
 fn a_program_that_does_not_lower_runs_on_the_walker_and_says_why() {
     each(|door| {
-        let src = "def main()\n  x = begin\n    raise(:bad, \"no\")\n  rescue _e\n    1\n  end\n  write_stdout(to_s(x))\nend\n";
+        let src = "def main()\n  p = spawn(() -> 1, [])\n  write_stdout(\"1\")\nend\n";
         let (native, _) = agree(door, "nolower", src);
         assert_eq!(native.code, Some(0), "{}", native.stderr);
         assert_eq!(native.receipt["answered"], 0);
@@ -337,7 +337,10 @@ fn a_function_reaching_a_withheld_capability_is_never_compiled_and_a_granted_one
         let root = staged(door);
         let (out, receipt) = held_run(&root, door, "none");
         let stderr = String::from_utf8_lossy(&out.stderr);
-        assert_eq!(out.status.code(), Some(1), "{stderr}");
+        let (walker, _) = held_run(&root, "walker", "none");
+        assert_ne!(out.status.code(), Some(0), "{stderr}");
+        assert_eq!(out.status.code(), walker.status.code(), "{stderr}");
+        assert_eq!(out.stdout, walker.stdout);
         assert_eq!(String::from_utf8_lossy(&out.stdout), "42", "{stderr}");
         assert!(
             stderr.contains("reaches the host (environment)"),
@@ -517,4 +520,20 @@ fn the_native_door_takes_llvm_and_falls_back_to_cranelift_where_llvm_is_absent()
     );
     let llvm_only = run_with("dispatch", SHAPES, "llvm", &["BLUE_LIBLLVM"], &[]);
     assert_eq!(llvm_only.receipt["declined"], 8, "{}", llvm_only.receipt);
+}
+
+#[test]
+fn and_and_or_never_run_an_operand_the_walker_skips() {
+    each(|door| {
+        let src = "def tail_is_z(parts)\n  length(parts) == 1 or first(rest(parts)) == \"z\"\nend\n\ndef positive_head(xs)\n  length(xs) > 0 and first(xs) > 0\nend\n\ndef main()\n  write_stdout(to_s([tail_is_z([\"x\"]), tail_is_z([\"x\", \"z\"]), positive_head([]), positive_head([3])]))\nend\n";
+        let (native, _) = agree(door, "shortcircuit", src);
+        assert_eq!(native.code, Some(0), "{}", native.stderr);
+        assert_eq!(native.stdout, "[true, true, false, true]");
+        assert_eq!(native.receipt["declined"], 0, "{}", native.receipt);
+        assert!(
+            native.receipt["answered"].as_u64().unwrap_or(0) >= 5,
+            "{}",
+            native.receipt
+        );
+    });
 }

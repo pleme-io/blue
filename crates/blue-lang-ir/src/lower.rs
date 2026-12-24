@@ -1408,15 +1408,16 @@ impl<'a> FnBuilder<'a> {
             });
             return Ok(id);
         }
+        let visible: BTreeSet<String> = self.env.keys().cloned().collect();
+        for next in &values[1..] {
+            let mut bound = BTreeSet::new();
+            collect_assigned(next, &visible, &mut bound);
+            if let Some(n) = bound.first() {
+                return Err(self.refuse(format!("an `{word}` operand that assigns `{n}`"), next));
+            }
+        }
         let mut acc = self.expr(&values[0])?;
         for next in &values[1..] {
-            let next_v = self.expr(next)?;
-            // `and`: if acc then next else acc. `or`: if acc then acc else next.
-            let (then_v, else_v) = if word == "and" {
-                (next_v, acc)
-            } else {
-                (acc, next_v)
-            };
             let merge = self.new_block();
             let then_b = self.new_block();
             let else_b = self.new_block();
@@ -1425,17 +1426,28 @@ impl<'a> FnBuilder<'a> {
                 then: (then_b as u32, Vec::new()),
                 otherwise: (else_b as u32, Vec::new()),
             });
-            self.cur = then_b;
+            let (evaluate, keep) = if word == "and" {
+                (then_b, else_b)
+            } else {
+                (else_b, then_b)
+            };
+            self.cur = keep;
             self.terminate(Terminator::Jump {
                 to: merge as u32,
-                args: vec![then_v],
+                args: vec![acc],
             });
-            self.cur = else_b;
-            self.terminate(Terminator::Jump {
-                to: merge as u32,
-                args: vec![else_v],
-            });
-            acc = self.join(merge, &[(then_v, true), (else_v, true)], &[]);
+            self.cur = evaluate;
+            let saved = self.env.clone();
+            let next_v = self.expr(next)?;
+            let open = self.open();
+            if open {
+                self.terminate(Terminator::Jump {
+                    to: merge as u32,
+                    args: vec![next_v],
+                });
+            }
+            self.env = saved;
+            acc = self.join(merge, &[(acc, true), (next_v, open)], &[]);
         }
         Ok(acc)
     }

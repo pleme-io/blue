@@ -56,7 +56,7 @@ fn an_overflow_declines_and_the_walker_raises_the_same_error() {
 
 #[test]
 fn a_program_that_does_not_lower_runs_on_the_walker_and_says_why() {
-    let src = "def main()\n  x = begin\n    raise(:bad, \"no\")\n  rescue _e\n    1\n  end\n  write_stdout(to_s(x))\nend\n";
+    let src = "def main()\n  p = spawn(() -> 1, [])\n  write_stdout(\"1\")\nend\n";
     let native = run("nolower", src, "heapless");
     assert_eq!(native.code, Some(0), "{}", native.stderr);
     assert_eq!(native.stdout, "1");

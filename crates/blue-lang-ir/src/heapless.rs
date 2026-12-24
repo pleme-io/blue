@@ -175,6 +175,20 @@ fn local(f: &Function) -> (Vec<Violation>, BTreeSet<String>) {
             _ => None,
         })
         .collect();
+    let lists: BTreeSet<ValueId> = f
+        .blocks
+        .iter()
+        .flat_map(|b| b.insts.iter())
+        .filter_map(|i| match i {
+            Inst::List { to, .. } => Some(*to),
+            _ => None,
+        })
+        .collect();
+    let params: BTreeSet<ValueId> = f
+        .blocks
+        .first()
+        .map(|b| b.param_values.iter().copied().collect())
+        .unwrap_or_default();
     if !f.captures.is_empty() {
         out.push(Violation::Allocates {
             function: name(),
@@ -225,7 +239,7 @@ fn local(f: &Function) -> (Vec<Violation>, BTreeSet<String>) {
                     Callee::Builtin(b) if list_position(b).is_some() => {
                         let made = list_position(b)
                             .and_then(|at| args.get(at))
-                            .is_some_and(|v| records.contains(v));
+                            .is_some_and(|v| lists.contains(v) || params.contains(v));
                         if !made {
                             out.push(Violation::Unmodeled {
                                 function: name(),
@@ -264,11 +278,11 @@ fn local(f: &Function) -> (Vec<Violation>, BTreeSet<String>) {
             }),
         }
     }
-    out.extend(escapes(f, &records));
+    out.extend(escapes(f, &records, &lists));
     (out, callees)
 }
 
-fn escapes(f: &Function, records: &BTreeSet<ValueId>) -> Vec<Violation> {
+fn escapes(f: &Function, records: &BTreeSet<ValueId>, lists: &BTreeSet<ValueId>) -> Vec<Violation> {
     let mut out = Vec::new();
     let mut flag = |v: &ValueId, how: &str| {
         if records.contains(v) {
@@ -300,6 +314,14 @@ fn escapes(f: &Function, records: &BTreeSet<ValueId>) -> Vec<Violation> {
                         .filter(|(i, _)| Some(*i) != at)
                         .for_each(|(_, v)| flag(v, "a call argument"));
                 }
+                Inst::Call {
+                    args,
+                    callee: Callee::Fun(_),
+                    ..
+                } => args
+                    .iter()
+                    .filter(|v| !lists.contains(v))
+                    .for_each(|v| flag(v, "a call argument")),
                 Inst::Call { args, callee, .. } | Inst::SeamCall { args, callee, .. } => {
                     args.iter().for_each(|v| flag(v, "a call argument"));
                     if let Callee::Value(v) = callee {

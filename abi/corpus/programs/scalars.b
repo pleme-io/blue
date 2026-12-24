@@ -2,8 +2,8 @@
 scalars: the heapless family of the ABI corpus (docs/BACKENDS-ABI.md §3):
 integer recursion, the language's `%` on every sign, comparisons, booleans
 and nil as values, records read only by field, and lists read only in the
-frame that made them, which the heapless door keeps on its data stack and
-frees when the frame returns. Every helper is in the
+frame that made them or a frame below it, which the heapless door keeps on
+its data stack and frees when the making frame returns. Every helper is in the
 heapless zone, so the heapless door (B7) answers each call from native
 code; `count_down` recurses past that door's depth and is answered by the
 walker, and `fact_of(9)` indexes past its table, which declines to the
@@ -60,13 +60,16 @@ def fact_of(i)
   t[i]
 end
 
-def table_sum(i, acc)
-  t = [3, 1, 4, 1, 5, 9, 2, 6]
-  if i >= length(t)
+def sum_from(l, i, acc)
+  if i >= length(l)
     acc
   else
-    table_sum(i + 1, acc + t[i])
+    sum_from(l, i + 1, acc + l[i])
   end
+end
+
+def table_sum(i)
+  sum_from([3, 1, 4, 1, 5, 9, 2, 6], i, 0)
 end
 
 def count_down(n)
@@ -97,7 +100,7 @@ def run(input)
     count_down(20000),
     fact_of(input[:n] - 15),
     fact_of(input[:n] - 11),
-    table_sum(input[:n] - 20, 0)
+    table_sum(input[:n] - 20)
   ]
 end
 

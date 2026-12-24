@@ -342,3 +342,63 @@ fn a_frame_list_in_a_recursive_function_agrees() {
         Word::Int(31)
     );
 }
+
+const SUM: &str = "def sum(l, i, acc)\n  if i >= length(l)\n    acc\n  else\n    sum(l, i + 1, acc + l[i])\n  end\nend\n\ndef total(a)\n  sum([a, a * 2, a * 3, 7], 0, 0)\nend\n\ndef ends(a)\n  edge([a, 0, 0 - a])\nend\n\ndef edge(l)\n  first(l) * 100 + last(l) * 10 + nth(1, l) + length(l)\nend\n";
+
+#[test]
+fn a_list_passed_down_is_read_by_the_callee_and_agrees() {
+    for a in [0, 1, 5, -7, 1_000] {
+        agrees(SUM, "total", &[Word::Int(a)]);
+    }
+    assert_eq!(agrees(SUM, "total", &[Word::Int(2)]), Word::Int(19));
+}
+
+#[test]
+fn a_borrowed_list_resolves_first_last_and_a_constant_index() {
+    for a in [3, -3, 0] {
+        agrees(SUM, "ends", &[Word::Int(a)]);
+    }
+}
+
+#[test]
+fn a_borrowed_list_indexed_past_its_end_declines() {
+    let src = "def at(l, i)\n  l[i]\nend\n\ndef pick(i)\n  at([10, 20, 30], i)\nend\n";
+    let j = jit(src);
+    assert!(matches!(
+        j.call("%root/pick", &[Word::Int(2)]),
+        Answer::Native(Word::Int(30))
+    ));
+    for i in [3, -1] {
+        assert!(
+            matches!(
+                j.call("%root/pick", &[Word::Int(i)]),
+                Answer::Declined(Fault::Index)
+            ),
+            "{i}"
+        );
+        assert_eq!(
+            flat(&vm(&format!("{src}pick({})", spell(Word::Int(i))))),
+            "nil"
+        );
+    }
+}
+
+#[test]
+fn a_borrowed_list_returned_or_mixed_is_refused() {
+    let j = jit("def id(l)\n  l\nend\n\ndef f(a)\n  id([a])\n  1\nend\n");
+    assert!(j.zone().admits("%root/f"), "{:?}", j.zone());
+    assert!(
+        matches!(j.call("%root/f", &[Word::Int(1)]), Answer::Refused(r) if r.0.contains("a list where a scalar is read")),
+        "a list returned up out of its callee compiled"
+    );
+    let j = jit("def at(l, i)\n  l[i]\nend\n\ndef f(i)\n  at([1, true], i)\nend\n");
+    assert!(
+        matches!(j.call("%root/f", &[Word::Int(0)]), Answer::Refused(r) if r.0.contains("join")),
+    );
+}
+
+#[test]
+fn each_list_length_is_its_own_instance() {
+    let src = "def n(l)\n  length(l)\nend\n\ndef f(a)\n  n([a]) * 10 + n([a, a, a])\nend\n";
+    assert_eq!(agrees(src, "f", &[Word::Int(4)]), Word::Int(13));
+}

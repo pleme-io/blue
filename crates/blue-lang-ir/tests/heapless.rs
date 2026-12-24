@@ -72,11 +72,23 @@ fn a_returned_list_escapes() {
 }
 
 #[test]
-fn a_list_passed_to_a_function_escapes() {
-    let v = refused("def g(l)\n  1\nend\n\ndef f(a)\n  g([a])\nend\n", "%root/f");
+fn a_list_passed_down_to_a_zone_function_is_admitted() {
+    let z = zone_of(
+        "def sum(l, i, acc)\n  if i >= length(l)\n    acc\n  else\n    sum(l, i + 1, acc + l[i])\n  end\nend\n\ndef total(a)\n  sum([a, a + 1, a + 2], 0, 0)\nend\n",
+    );
+    assert!(z.admits("%root/sum"), "{z:?}");
+    assert!(z.admits("%root/total"), "{z:?}");
+}
+
+#[test]
+fn a_list_passed_to_a_function_outside_the_zone_is_refused() {
+    let v = refused(
+        "def g(l)\n  to_s(l)\nend\n\ndef f(a)\n  g([a])\n  1\nend\n",
+        "%root/f",
+    );
     assert!(
         v.iter()
-            .any(|x| matches!(x, Violation::Escapes { how, .. } if how == "a call argument")),
+            .any(|x| matches!(x, Violation::CallsOutside { .. })),
         "{v:?}"
     );
 }
@@ -93,7 +105,10 @@ fn a_list_inside_a_list_escapes() {
 
 #[test]
 fn a_list_read_of_a_value_it_did_not_make_is_unmodeled() {
-    let v = refused("def f(l)\n  length(l)\nend\n", "%root/f");
+    let v = refused(
+        "def g(a)\n  a\nend\n\ndef f(a)\n  length(g(a))\nend\n",
+        "%root/f",
+    );
     assert!(
         v.iter().any(
             |x| matches!(x, Violation::Unmodeled { what, .. } if what == "`length` of a list it did not make")

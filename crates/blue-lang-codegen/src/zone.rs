@@ -93,13 +93,20 @@ pub enum Answer {
 
 pub const DEPTH: i64 = 10_000;
 
-type Instance = (String, Vec<Kind>);
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Param {
+    Scalar(Kind),
+    List { len: i64, of: Option<Kind> },
+}
+
+type Instance = (String, Vec<Param>);
 
 #[derive(Clone, Debug, PartialEq)]
 enum Shape {
     Scalar(Kind),
     Record(Vec<(String, ValueId)>),
     List(Vec<ValueId>),
+    Borrowed { len: i64, of: Option<Kind> },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -107,6 +114,7 @@ enum Read {
     Item(ValueId),
     Nil,
     Length(i64),
+    At { list: ValueId, at: i64 },
     Indexed { list: ValueId, len: i64 },
 }
 
@@ -192,7 +200,31 @@ fn scalar(
             f,
             format!("v{v} is a record where a scalar is read"),
         )),
-        Some(Shape::List(_)) => Err(refuse(f, format!("v{v} is a list where a scalar is read"))),
+        Some(Shape::List(_) | Shape::Borrowed { .. }) => {
+            Err(refuse(f, format!("v{v} is a list where a scalar is read")))
+        }
+    }
+}
+
+fn param_of(
+    shapes: &BTreeMap<ValueId, Shape>,
+    f: &Function,
+    v: ValueId,
+) -> Result<Option<Param>, Refusal> {
+    match shapes.get(&v) {
+        Some(Shape::List(items)) => {
+            let mut of = None;
+            for item in items {
+                match scalar(shapes, f, *item)? {
+                    Some(k) => join(f, &mut of, Some(k))?,
+                    None => return Ok(None),
+                }
+            }
+            let len = i64::try_from(items.len()).map_err(|_| refuse(f, "a list too long"))?;
+            Ok(Some(Param::List { len, of }))
+        }
+        Some(Shape::Borrowed { len, of }) => Ok(Some(Param::List { len: *len, of: *of })),
+        _ => Ok(scalar(shapes, f, v)?.map(Param::Scalar)),
     }
 }
 
@@ -208,6 +240,9 @@ fn list_read(
         return Err(refuse(f, format!("`{name}` with {} arguments", args.len())));
     }
     let list = args[at];
+    if let Some(Shape::Borrowed { len, of }) = shapes.get(&list) {
+        return borrowed_read(f, shapes, ints, name, args, list, *len, *of);
+    }
     let Some(Shape::List(items)) = shapes.get(&list) else {
         return Err(refuse(
             f,
@@ -297,9 +332,42 @@ fn builtin_kind(f: &Function, name: &str, args: &[Option<Kind>]) -> Result<Optio
     }
 }
 
+#[allow(clippy::too_many_arguments)]
+fn borrowed_read(
+    f: &Function,
+    shapes: &BTreeMap<ValueId, Shape>,
+    ints: &BTreeMap<ValueId, i64>,
+    name: &str,
+    args: &[ValueId],
+    list: ValueId,
+    len: i64,
+    of: Option<Kind>,
+) -> Result<(Read, Option<Shape>), Refusal> {
+    let item = of.map(Shape::Scalar);
+    match name {
+        "length" => Ok((Read::Length(len), Some(Shape::Scalar(Kind::Int)))),
+        "first" | "last" if len == 0 => Err(refuse(f, format!("`{name}` of an empty list raises"))),
+        "first" => Ok((Read::At { list, at: 0 }, item)),
+        "last" => Ok((Read::At { list, at: len - 1 }, item)),
+        _ => {
+            let index = args[0];
+            match scalar(shapes, f, index)? {
+                Some(Kind::Int) | None => {}
+                Some(other) => return Err(refuse(f, format!("`nth` at a {other:?}"))),
+            }
+            match ints.get(&index) {
+                Some(i) if (0..len).contains(i) => Ok((Read::At { list, at: *i }, item)),
+                Some(_) => Ok((Read::Nil, Some(Shape::Scalar(Kind::Nil)))),
+                None if len == 0 => Ok((Read::Nil, Some(Shape::Scalar(Kind::Nil)))),
+                None => Ok((Read::Indexed { list, len }, item)),
+            }
+        }
+    }
+}
+
 fn analyze(
     f: &Function,
-    params: &[Kind],
+    params: &[Param],
     rets: &BTreeMap<Instance, Option<Kind>>,
     zone: &Zone,
 ) -> Result<Analysis, Refusal> {
@@ -322,8 +390,12 @@ fn analyze(
     let mut reads: BTreeMap<ValueId, Read> = BTreeMap::new();
     let mut indexed: BTreeSet<ValueId> = BTreeSet::new();
     let mut shapes: BTreeMap<ValueId, Shape> = BTreeMap::new();
-    for (v, k) in entry.param_values.iter().zip(params) {
-        shapes.insert(*v, Shape::Scalar(*k));
+    for (v, p) in entry.param_values.iter().zip(params) {
+        let shape = match p {
+            Param::Scalar(k) => Shape::Scalar(*k),
+            Param::List { len, of } => Shape::Borrowed { len: *len, of: *of },
+        };
+        shapes.insert(*v, shape);
     }
     let mut incoming: BTreeMap<usize, Vec<Option<Kind>>> = BTreeMap::new();
     let mut reachable = BTreeSet::from([0]);
@@ -456,9 +528,14 @@ fn analyze(
                     }
                     let kinds = args
                         .iter()
-                        .map(|a| scalar(&shapes, f, *a))
+                        .map(|a| param_of(&shapes, f, *a))
                         .collect::<Result<Vec<_>, _>>()?;
-                    if let Some(kinds) = kinds.into_iter().collect::<Option<Vec<Kind>>>() {
+                    for a in args {
+                        if matches!(shapes.get(a), Some(Shape::List(_))) {
+                            indexed.insert(*a);
+                        }
+                    }
+                    if let Some(kinds) = kinds.into_iter().collect::<Option<Vec<Param>>>() {
                         let instance = (g.clone(), kinds);
                         if let Some(Some(k)) = rets.get(&instance) {
                             shapes.insert(*to, Shape::Scalar(*k));
@@ -619,7 +696,7 @@ impl HeaplessJit {
         }
         let instance: Instance = (
             function.to_string(),
-            args.iter().map(|w| w.kind()).collect(),
+            args.iter().map(|w| Param::Scalar(w.kind())).collect(),
         );
         let unit = {
             let Ok(mut units) = self.units.lock() else {
@@ -978,6 +1055,11 @@ fn lower(
                 Read::Item(v) => reg(regs, f, v)?,
                 Read::Nil => fb.ins().iconst(types::I64, 0),
                 Read::Length(n) => fb.ins().iconst(types::I64, n),
+                Read::At { list, at } => {
+                    let base = reg(regs, f, list)?;
+                    let off = i32::try_from(8 * at).map_err(|_| refuse(f, "a list too long"))?;
+                    fb.ins().load(types::I64, MemFlags::trusted(), base, off)
+                }
                 Read::Indexed { list, len } => {
                     let Inst::Call { args, .. } = inst else {
                         return Err(refuse(f, "a list read that is not a call"));
@@ -1017,9 +1099,12 @@ fn lower(
             args,
             ..
         } => {
-            let kinds: Vec<Kind> = args
+            let kinds: Vec<Param> = args
                 .iter()
-                .map(|v| kind(a, *v).ok_or_else(|| refuse(f, format!("v{v} has no kind"))))
+                .map(|v| {
+                    param_of(&a.shapes, f, *v)?
+                        .ok_or_else(|| refuse(f, format!("v{v} has no kind")))
+                })
                 .collect::<Result<_, _>>()?;
             let callee = refs
                 .get(&(g.clone(), kinds))

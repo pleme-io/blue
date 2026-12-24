@@ -32,7 +32,7 @@ are its rows.
 | B4 | Cranelift JIT | native, dev | ❌ Phase 4a |
 | B5 | LLVM AOT | native, release | ❌ Phase 4b |
 | B6 | kernel eBPF (--kernel) | native, kernel | ⏳ kernel programs run |
-| B7 | heapless native (no heap, no Arc) | native, bare | ✅ live 2026-12-23: the zone `blue_lang_ir::heapless` admits (integers, booleans, nil, records read only by field, and lists read only by `nth`, `length`, `first` and `last` in the frame that made them) on Cranelift. A list that is indexed at run time gets a fixed slot on the frame's data stack, freed when the frame returns; an index past it declines with `Fault::Index` and the walker gives nil; `blue-heapless` host, `--door heapless`; data stacks for variable-sized values pending |
+| B7 | heapless native (no heap, no Arc) | native, bare | ✅ live 2026-12-23: the zone `blue_lang_ir::heapless` admits (integers, booleans, nil, records read only by field, and lists read only by `nth`, `length`, `first` and `last` in the frame that made them or a frame below it) on Cranelift. A list that is indexed at run time gets a fixed slot on the frame's data stack, freed when the frame returns; an index past it declines with `Fault::Index` and the walker gives nil; `blue-heapless` host, `--door heapless`; data stacks for variable-sized values pending |
 
 B0 and B1 are the parity precedent this program generalizes: sui-spec
 already proves two evaluators against one spec corpus with drift

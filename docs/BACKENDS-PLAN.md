@@ -66,7 +66,9 @@ AST substrate, OTP supervision, or lock-first Nix packaging:
    seam-cost reporting in check and the LSP.
 3. The heapless posture: static enforcement (no heap, no Arc, no escaping
    closures), data stacks with scope rooting, seam-only boundary types,
-   negative-test battery.
+   negative-test battery. ✅ 2026-12-24: the scalar zone (B7), frame lists
+   on the data stack with scope rooting, and strings read through their
+   characters at the door; an index past the end declines.
 4. Native backends: 4a Cranelift (dev), 4b LLVM (release AOT), 4c dispatch
    + artifact caching keyed by IR hash + posture + capability set.
    Decided 2026-12-24 (operator): LLVM is reached through its C API,

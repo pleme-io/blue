@@ -38,11 +38,11 @@ Canonical: [`BACKENDS-PLAN.md`](BACKENDS-PLAN.md) (what) +
 | A0 | **Land Phase 1** (blue-lang-ir, 28 gates green on the land branch) | the land run greens; main fast-forwards |
 | A1 | ABI corpus skeleton + `abi/run.b` differential harness over B0/B1 | two-backend matrix green in CI |
 | A2 | Phase 2: blue-seam (flat layout, verifier, marshalers) + S1/S2/S6 corpus rows — spec: docs/BLUE-SEAM.md | fault battery red-run |
-| A3 | Phase 3: heapless posture (B7 row) | negative-test battery (✅ B7 live 2026-12-23 for the scalar zone; data stacks for strings and lists pending) |
+| A3 | Phase 3: heapless posture (B7 row) | negative-test battery (✅ B7 live 2026-12-23 for the scalar zone; ✅ frame lists; ✅ strings 2026-12-24) |
 | A4 | Phase 4a/4b: Cranelift + LLVM rows; artifact-level S3 in CD | matrix on shipped artifacts |
 | A5 | Phases 5–6: capability codegen; the zero-trust showcase (a DEMONSTRATION by then) | composite-equals-monolithic |
 
-**Next action: A3 (strings on the heapless door), then land B2/B6**, measured 2026-12-24.
+**Next action: none.** Track A is done: A3, A4, A5, B2 and B6 are on main, measured 2026-12-24.
 The matrix has 12 rows and 8 live backends: B0 walker, B1 VM, B2 WASM in a
 JavaScript engine, B3 WASI, B4 Cranelift baseline, B5 LLVM baseline, B6
 kernel eBPF (the kernel family), B7 heapless Cranelift. The cranelift and
@@ -53,7 +53,7 @@ x86_64-linux.
 |---|---|
 | A0, A1 | ✅ |
 | A2 | ✅ S1, S2, S3 (30 triangles), S4, S5 at the language wall (30 backend walls). ✅ S6: tier-0 costs equal the writer's bytes, and `blue ir --cost` crossings equal the measured `host_io`. ✅ the LSP hover of a definition lists each crossing with its cost |
-| A3 | ✅ scalar zone (B7). ✅ frame lists on the data stack: a fixed slot per indexed list, freed on return, an out-of-range index declines (`crates/blue-lang-codegen/tests/heapless.rs`, the `scalars` family). ✅ scope rooting: a list passes down to a zone callee as a pointer, one instance per length and item kind, and a callee that returns or stores it is refused. ⏳ strings, which need a seam word at the door |
+| A3 | ✅ scalar zone (B7). ✅ frame lists on the data stack: a fixed slot per indexed list, freed on return, an out-of-range index declines (`crates/blue-lang-codegen/tests/heapless.rs`, the `scalars` family). ✅ scope rooting: a list passes down to a zone callee as a pointer, one instance per length and item kind, and a callee that returns or stores it is refused. ✅ strings 2026-12-24: a string crosses the door as text and is read natively through `chars`, `nth`, `first`, `last` and `length`; a one-character literal is a scalar; an index past the end declines (`a_string_crosses_the_door_and_is_read_natively_through_its_characters`, and the showcase proof answers on the heapless door). |
 | A4 | ✅ 4a baseline (B4): named functions as Cranelift control flow over the running program. ✅ 4b (B5): the same plan through LLVM's C API, loaded with `dlopen`, no waiver. Each answers 244 calls natively across 9 of 9 corpus rows. ✅ `try` lowers to a protected region; a raise inside it lands in its handler on every native door. ✅ a construct the IR refuses (spawn, receive, eval) refuses its own function, and the rest of the program still compiles. ✅ `and`/`or` evaluate an operand only on the branch that needs it. ✅ 4c: LLVM emits an object, stored under a key over the plan, the withheld set and the target, and linked by a later run (`BLUE_CODE_CACHE`); a damaged object is emitted again; `--door native` takes LLVM, else Cranelift, else the walker |
 | A5 | ✅ Phase 5: a function that reaches a host word under a withheld capability is never compiled, its call runs on the walker under the run's frame, and an object stored under one withheld set is never linked under another. ✅ Phase 6: `examples/zero-trust-edge-gateway`, an XDP edge, a sealed plugin (`sekisho`, floor empty in the lock), a supervised worker whose crash replays, and `proof.b` holding the composite to the monolith on the cranelift and native doors (`checks.example-zero-trust-edge-gateway`) |
 
@@ -346,7 +346,7 @@ as G1 to G38, ids the spec rows already used; each row took the id 38 above
 | G# | Missing part | Track | Size |
 |---|---|---|---|
 | G39 | blue-seam: flat ABI layouts, verifier, marshalers (Ph2) | A2 | L |
-| G40 | heapless posture + negative battery (Ph3): zone, battery and B7 done 2026-12-23; data stacks for variable-sized values open | A3 | M |
+| G40 | heapless posture + negative battery (Ph3): zone, battery and B7 done 2026-12-23; frame lists and strings done 2026-12-24 | A3 | M |
 | G41 | Cranelift backend (Ph4a) | A4 | XL |
 | G42 | LLVM backend (Ph4b): B5 live 2026-12-24 over ORC; object emission is 4c | A4 | XL |
 | G43 | capability-enforced codegen (Ph5) | A5 | M |

@@ -108,17 +108,23 @@ pub struct Crossing {
     pub result: blue_seam::cost::Path,
 }
 
+impl Crossing {
+    #[must_use]
+    pub fn cost(&self) -> String {
+        let args: Vec<String> = self.args.iter().map(ToString::to_string).collect();
+        format!("[{}] → {}", args.join(", "), self.result)
+    }
+}
+
 impl std::fmt::Display for Crossing {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let args: Vec<String> = self.args.iter().map(ToString::to_string).collect();
         write!(
             f,
-            "{} → {} ({}): [{}] → {}",
+            "{} → {} ({}): {}",
             self.function,
             self.callee,
             self.seam,
-            args.join(", "),
-            self.result
+            self.cost()
         )
     }
 }

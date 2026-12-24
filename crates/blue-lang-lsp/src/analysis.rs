@@ -481,6 +481,27 @@ pub struct Hover {
 }
 
 /// Hover for the name at byte `offset` of document `id`.
+#[must_use]
+pub fn seam_lines(text: &str, function: &str) -> Vec<String> {
+    use blue_lang_runtime::pipeline::{check_entry, Checking};
+    use blue_lang_runtime::uses::{Entry, NoLoader};
+    let Ok(checked) = check_entry(Entry::anonymous(text), &NoLoader, None, Checking::Program)
+    else {
+        return Vec::new();
+    };
+    if !checked.outcome.ok() {
+        return Vec::new();
+    }
+    let Ok(modules) = blue_lang_ir::lower(&checked) else {
+        return Vec::new();
+    };
+    blue_lang_ir::seam::crossings(&modules)
+        .into_iter()
+        .filter(|c| c.function == function)
+        .map(|c| format!("crosses `{}` ({}): {}", c.callee, c.seam, c.cost()))
+        .collect()
+}
+
 pub fn hover_of(engine: &Engine, id: &str, offset: usize) -> Option<Hover> {
     use blue_lang_mondou::Symbol;
     let a = engine.analysis(id)?;
@@ -493,7 +514,11 @@ pub fn hover_of(engine: &Engine, id: &str, offset: usize) -> Option<Hover> {
                 .doc_view(&a, &at, &ns, &name)
                 .map(|v| v.derived_lines())
                 .unwrap_or_default();
-            derived.extend(a.default_lines(&blue_lang_check::names::key(&ns, &name)));
+            let key = blue_lang_check::names::key(&ns, &name);
+            derived.extend(a.default_lines(&key));
+            if let Some(text) = engine.document_text(id) {
+                derived.extend(seam_lines(&text, &key));
+            }
             Some(Hover {
                 signature: item.signature,
                 namespace: ns.to_string(),

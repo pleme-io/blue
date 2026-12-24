@@ -603,6 +603,7 @@ version = "0.0.192"
 dependencies = [
  "blue-lang-check",
  "blue-lang-fmt",
+ "blue-lang-ir",
  "blue-lang-mondou",
  "blue-lang-pkg",
  "blue-lang-runtime",

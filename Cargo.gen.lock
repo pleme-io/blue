@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "cargo_lock_sha256": "ae73314fdef1217773573425d71c0c1bdb1e0f1f2f8e806d63b58ac33b25bc16",
+  "cargo_lock_sha256": "55bb5301ffc2400a5aaafc4edfcd86b3a7eb125fe68c44c87b503c0e8d5d376a",
   "manifest_sha256": {
     "Cargo.toml": "d174dcd1e421e1bb96839778aa36484fe1f889f7e1a0099d9af5397b8b22f988",
     "crates/blue-lang-appliance/Cargo.toml": "72da422691d14356450606a218eed12ed6a26ed3a23c64116dc3ef8546937526",
@@ -18,7 +18,7 @@
     "crates/blue-lang-ir/Cargo.toml": "28da28ca2743d6085c71c5981c632a335bf2d2747f71b358f3fc39002710016d",
     "crates/blue-lang-kernel/Cargo.toml": "ade0db0e2d949194ab8c8441e2e8d6dba03a4b60e1587dda9a92441fe4043ba6",
     "crates/blue-lang-kiwari/Cargo.toml": "0fc2e8eebc9c29350a8e8ec7ad48771ade15f1b72638b78daf1740317b460b66",
-    "crates/blue-lang-lsp/Cargo.toml": "6ee650c395599803eaa4f13f2194ea1a1145a5f5f491e27a1e90a95e183fce00",
+    "crates/blue-lang-lsp/Cargo.toml": "9bb104765066b9175ffa65cbd59e4a8b932492131d3be0c7ee5366acaef6549a",
     "crates/blue-lang-mondou/Cargo.toml": "062c1b9d28347c5f36a7e3c93b71f3e25b329773d224803ab52c7ba0f212bf5a",
     "crates/blue-lang-pkg/Cargo.toml": "3d83c634137f1f46025f22327a4026b36b82adc4dcb81d439cd2050c0fab8226",
     "crates/blue-lang-proc/Cargo.toml": "84d0fc0f2223461e180e38eb73bfd8a1e3e474b12d0eb8d9814198520ae9c48b",
@@ -1005,6 +1005,16 @@
           {
             "name": "blue_lang_fmt",
             "package_key": "blue-lang-fmt-0.0.192",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "blue_lang_ir",
+            "package_key": "blue-lang-ir-0.0.192",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,

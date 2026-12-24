@@ -1937,6 +1937,43 @@ mod tests {
         assert!(md.contains("- pure: reaches no host capability\n"), "{md}");
     }
 
+    #[test]
+    fn hover_carries_the_seam_cost_of_each_crossing() {
+        let mut s = Server::new();
+        open(
+            &mut s,
+            "file:///c.b",
+            "def nap()\n  sleep_ms(5)\n  getenv(\"HOME\", \"x\")\nend\n\ndef add(a, b)\n  a + b\nend\n",
+        );
+        let hover = |s: &mut Server, line: u32| {
+            let Response::Reply(r) = s.handle_value(&req(
+                23,
+                "textDocument/hover",
+                json!({
+                    "textDocument": { "uri": "file:///c.b" },
+                    "position": { "line": line, "character": 5 },
+                }),
+            )) else {
+                panic!()
+            };
+            r["result"]["contents"]["value"]
+                .as_str()
+                .expect("markdown")
+                .to_string()
+        };
+        let md = hover(&mut s, 0);
+        assert!(
+            md.contains("- crosses `sleep_ms` (host clock): [registers(1)] → sized\n"),
+            "{md}"
+        );
+        assert!(
+            md.contains("- crosses `getenv` (host environment): [sized, sized] → sized\n"),
+            "{md}"
+        );
+        let md = hover(&mut s, 5);
+        assert!(!md.contains("crosses"), "{md}");
+    }
+
     /// And it names what is HOLDING IT BACK, which is the actionable half.
     #[test]
     fn hover_names_what_is_holding_the_shift_back() {

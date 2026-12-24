@@ -82,3 +82,16 @@ fn a_frame_list_is_answered_natively_and_an_index_past_it_declines_to_the_walker
     let zone = native.constructs();
     assert!(zone.contains(&"%root/fact_of"), "{zone:?}");
 }
+
+const REQUESTS: &str = "def get?(line)\n  cs = chars(line)\n  length(line) > 4 and\n    cs[0] == \"G\" and\n    cs[1] == \"E\" and\n    cs[2] == \"T\" and\n    cs[3] == \" \"\nend\n\ndef main()\n  write_stdout(to_s([get?(\"GET /a\"), get?(\"PUT /a\"), get?(\"GET\"), get?(\"GETX/\")]))\nend\n";
+
+#[test]
+fn a_string_crosses_the_door_and_is_read_natively_through_its_characters() {
+    let native = run("requests", REQUESTS, "heapless");
+    let walker = run("requests", REQUESTS, "walker");
+    assert_eq!(native.code, Some(0), "{}", native.stderr);
+    assert_eq!(native.stdout, walker.stdout);
+    assert_eq!(native.stdout, "[true, false, false, false]");
+    assert_eq!(native.receipt["answered"], 4, "{}", native.receipt);
+    assert_eq!(native.receipt["declined"], 0, "{}", native.receipt);
+}

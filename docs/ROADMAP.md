@@ -43,8 +43,11 @@ Canonical: [`BACKENDS-PLAN.md`](BACKENDS-PLAN.md) (what) +
 | A5 | Phases 5–6: capability codegen; the zero-trust showcase (a DEMONSTRATION by then) | composite-equals-monolithic |
 
 **Next action: A3 (strings on the heapless door), then land B2/B6**, measured 2026-12-24.
-The cranelift and llvm conformance columns hold 889 rows each on
-aarch64-darwin and x86_64-linux.
+The matrix has 12 rows and 8 live backends: B0 walker, B1 VM, B2 WASM in a
+JavaScript engine, B3 WASI, B4 Cranelift baseline, B5 LLVM baseline, B6
+kernel eBPF (the kernel family), B7 heapless Cranelift. The cranelift and
+llvm conformance columns hold 889 rows each on aarch64-darwin and
+x86_64-linux.
 
 | Step | State |
 |---|---|

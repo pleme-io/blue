@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:c7a9b64ec0063697c0809a71c974d5dc2ea9f02225d88fbd4a9addf2836e0765",
+  "bluefile_b3": "b3:2e39d3e853ca16ba637714f6228e43cb5f5bbaaa0fc7cda833de9a994eac7cce",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -358,7 +358,8 @@
       "abi-conformance": {
         "file": "abi/run.b",
         "inputs": [
-          "abi"
+          "abi",
+          "crates/blue-lang-wasm/host"
         ],
         "stage": "push"
       },

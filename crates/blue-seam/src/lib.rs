@@ -50,8 +50,8 @@ pub mod write;
 pub use fault::Fault;
 pub use fuel::SeamBudget;
 pub use ownership::{Grantor, OwnedSeamBuf, SeamCursor, SeamSlice};
-pub use ty::SeamType;
 pub use schema::{Catalogue, Schema, OVERLAP_FIXTURE, SHIPPING};
+pub use ty::SeamType;
 pub use verify::{verify, verify_in, verify_signed, verify_signed_in, Verified};
 pub use write::{to_flat, to_flat_in, Layout};
 

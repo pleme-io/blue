@@ -17,12 +17,12 @@ use std::collections::HashSet;
 use crate::fault::{Fault, Interval, NonCanonical, VerifyRefusal};
 use crate::fuel::SeamBudget;
 use crate::read;
+use crate::schema::{Catalogue, Schema, SHIPPING};
 use crate::ty::{
     align_up, payload_align, SeamType, ENUM_ALIGN, LEN_WIDTH, NODE_HEADER, NODE_SIZE,
     NODE_SLOT_ALIGN, TAG_BOOL, TAG_BYTES, TAG_FLOAT, TAG_INT, TAG_KEYWORD, TAG_LIST, TAG_MAP,
     TAG_NIL, TAG_STR, TAG_SYMBOL,
 };
-use crate::schema::{Catalogue, Schema, SHIPPING};
 use crate::write::{reach_width, Layout, NodeOut};
 
 const BASE_ALIGN: u64 = 16;

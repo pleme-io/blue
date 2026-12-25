@@ -174,7 +174,11 @@ impl Schema {
             .map(|t| t.code.to_string())
             .collect();
         codes.sort();
-        format!("a tag version {} defines ({})", self.version, codes.join(", "))
+        format!(
+            "a tag version {} defines ({})",
+            self.version,
+            codes.join(", ")
+        )
     }
 }
 
@@ -188,14 +192,39 @@ pub struct Catalogue {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum SchemaFault {
     NoSchema,
-    VersionsOutOfOrder { before: u8, after: u8 },
-    EmitsUnknown { emits: u8 },
-    DuplicateCode { version: u8, code: u8 },
-    LiveCount { version: u8, layout: Layout, live: usize },
-    NoReplacement { version: u8, code: u8, replacement: &'static str },
-    SkippedDeprecation { version: u8, code: u8 },
-    Reused { version: u8, code: u8 },
-    Vanished { version: u8, code: u8 },
+    VersionsOutOfOrder {
+        before: u8,
+        after: u8,
+    },
+    EmitsUnknown {
+        emits: u8,
+    },
+    DuplicateCode {
+        version: u8,
+        code: u8,
+    },
+    LiveCount {
+        version: u8,
+        layout: Layout,
+        live: usize,
+    },
+    NoReplacement {
+        version: u8,
+        code: u8,
+        replacement: &'static str,
+    },
+    SkippedDeprecation {
+        version: u8,
+        code: u8,
+    },
+    Reused {
+        version: u8,
+        code: u8,
+    },
+    Vanished {
+        version: u8,
+        code: u8,
+    },
 }
 
 impl fmt::Display for SchemaFault {
@@ -468,7 +497,9 @@ mod tests {
     fn only_int(faults: Vec<SchemaFault>) -> Vec<SchemaFault> {
         faults
             .into_iter()
-            .filter(|f| !matches!(f, SchemaFault::LiveCount { layout, .. } if *layout != Layout::Int))
+            .filter(
+                |f| !matches!(f, SchemaFault::LiveCount { layout, .. } if *layout != Layout::Int),
+            )
             .collect()
     }
 

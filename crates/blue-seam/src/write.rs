@@ -477,7 +477,8 @@ fn emit_variable_slot(
     let at = align_up(ctx.buf.len() as u64, NODE_SLOT_ALIGN);
     zero_fill(&mut ctx.buf, at + NODE_SIZE);
     let tag = variable_tag(ty, value)?;
-    let layout = crate::schema::Layout::of_code(tag).ok_or_else(|| mismatch(ty.to_string(), value))?;
+    let layout =
+        crate::schema::Layout::of_code(tag).ok_or_else(|| mismatch(ty.to_string(), value))?;
     ctx.buf[at as usize] = ctx.schema.wire(layout).ok_or_else(|| {
         Fault::Layout(LayoutRefusal::UnsupportedType {
             ty: format!("{} in seam version {}", layout.name(), ctx.schema.version),

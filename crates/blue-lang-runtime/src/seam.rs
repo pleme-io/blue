@@ -18,19 +18,31 @@ fn catalogue_of(
             let known: Vec<&str> = schema::CATALOGUES.iter().map(|c| c.name).collect();
             EvalError::native_fn(
                 word,
-                format!("no seam catalogue is named `{name}`; the catalogues are {}", known.join(", ")),
+                format!(
+                    "no seam catalogue is named `{name}`; the catalogues are {}",
+                    known.join(", ")
+                ),
                 span,
             )
         }),
-        Some(_) => Err(EvalError::native_fn(word, "a seam catalogue is named by a string", span)),
+        Some(_) => Err(EvalError::native_fn(
+            word,
+            "a seam catalogue is named by a string",
+            span,
+        )),
     }
 }
 
 fn bytes_of(word: &'static str, v: &Value, span: tatara_lisp::Span) -> Result<Vec<u8>, EvalError> {
     let Value::Str(text) = v else {
-        return Err(EvalError::native_fn(word, "a seam buffer is hex text", span));
+        return Err(EvalError::native_fn(
+            word,
+            "a seam buffer is hex text",
+            span,
+        ));
     };
-    blue_seam::hex_decode(text).ok_or_else(|| EvalError::native_fn(word, "the buffer is not hex", span))
+    blue_seam::hex_decode(text)
+        .ok_or_else(|| EvalError::native_fn(word, "the buffer is not hex", span))
 }
 
 fn kw(s: &str) -> Value {
@@ -119,9 +131,8 @@ pub fn install_seam_stdlib<H: 'static>(interp: &mut Interpreter<H>) {
             let catalogue = catalogue_of("seam_take", args, 1, span)?;
             let bytes = bytes_of("seam_take", &args[0], span)?;
             let mut budget = SeamBudget::new();
-            let verified =
-                blue_seam::verify_in(&bytes, &SeamType::Value, &mut budget, &catalogue)
-                    .map_err(|e| EvalError::native_fn("seam_take", e.to_string(), span))?;
+            let verified = blue_seam::verify_in(&bytes, &SeamType::Value, &mut budget, &catalogue)
+                .map_err(|e| EvalError::native_fn("seam_take", e.to_string(), span))?;
             blue_seam::read::to_value_in(&bytes, &SeamType::Value, &verified, &catalogue)
                 .map_err(|e| EvalError::native_fn("seam_take", e.to_string(), span))
         },
@@ -133,9 +144,8 @@ pub fn install_seam_stdlib<H: 'static>(interp: &mut Interpreter<H>) {
             let catalogue = catalogue_of("seam_tags", args, 1, span)?;
             let bytes = bytes_of("seam_tags", &args[0], span)?;
             let mut budget = SeamBudget::new();
-            let verified =
-                blue_seam::verify_in(&bytes, &SeamType::Value, &mut budget, &catalogue)
-                    .map_err(|e| EvalError::native_fn("seam_tags", e.to_string(), span))?;
+            let verified = blue_seam::verify_in(&bytes, &SeamType::Value, &mut budget, &catalogue)
+                .map_err(|e| EvalError::native_fn("seam_tags", e.to_string(), span))?;
             let mut codes: Vec<u8> = verified
                 .layout
                 .nodes

@@ -15,12 +15,12 @@ use tatara_lisp_eval::Value;
 
 use crate::fault::{Fault, MarshalRefusal, VerifyRefusal};
 use crate::fuel::SeamBudget;
+use crate::schema::{Catalogue, Schema, SHIPPING};
 use crate::ty::{
     align_up, payload_align, Scalar, SeamType, ENUM_ALIGN, LEN_WIDTH, NODE_HEADER, NODE_SIZE,
     NODE_SLOT_ALIGN, TAG_BOOL, TAG_BYTES, TAG_FLOAT, TAG_INT, TAG_KEYWORD, TAG_LIST, TAG_MAP,
     TAG_NIL, TAG_STR, TAG_SYMBOL,
 };
-use crate::schema::{Catalogue, Schema, SHIPPING};
 use crate::verify::Verified;
 
 const READ_DEPTH_CAP: u32 = 1024;

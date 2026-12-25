@@ -84,7 +84,9 @@ fn a_tag_a_later_version_adds_is_refused_by_tag_in_an_earlier_version() {
     let mut forged = emit(OVERLAP_FIXTURE.emitting());
     forged[0] = 1;
     match take(&forged, &OVERLAP_FIXTURE) {
-        Err(Fault::Verify(VerifyRefusal::BadTag { tag: 10, expected, .. })) => {
+        Err(Fault::Verify(VerifyRefusal::BadTag {
+            tag: 10, expected, ..
+        })) => {
             assert!(expected.contains("version 1"), "{expected}");
         }
         other => panic!("a v1 buffer carrying tag 10 was {other:?}"),
@@ -95,7 +97,10 @@ fn a_tag_a_later_version_adds_is_refused_by_tag_in_an_earlier_version() {
 fn a_deprecated_tag_reads_in_its_later_version_but_is_never_its_canonical_form() {
     let mut old_ints = emit(&V1);
     old_ints[0] = 2;
-    assert_eq!(take(&old_ints, &OVERLAP_FIXTURE).unwrap(), v1_bytes(&battery()));
+    assert_eq!(
+        take(&old_ints, &OVERLAP_FIXTURE).unwrap(),
+        v1_bytes(&battery())
+    );
     assert!(matches!(
         verify_signed_in(
             &old_ints,
@@ -109,7 +114,13 @@ fn a_deprecated_tag_reads_in_its_later_version_but_is_never_its_canonical_form()
         }))
     ));
     let v2 = emit(OVERLAP_FIXTURE.emitting());
-    assert!(verify_signed_in(&v2, &SeamType::Value, &mut SeamBudget::new(), &OVERLAP_FIXTURE).is_ok());
+    assert!(verify_signed_in(
+        &v2,
+        &SeamType::Value,
+        &mut SeamBudget::new(),
+        &OVERLAP_FIXTURE
+    )
+    .is_ok());
 }
 
 #[test]

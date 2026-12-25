@@ -1,9 +1,8 @@
 use("gitto", %i[as_tester ask changed_generated changed_generated_in])
 use("hadome")
 use("hizuke", [:rfc3339_of_ms])
-use("kakehashi/hyouka", [:current_system])
+use("kakehashi/hyouka", %i[build_system store_words])
 use("kazu", [:min])
-use("kyohi", [:value])
 use("moji", %i[after_first before_first includes take_chars])
 use("retsu", %i[find_first first reject])
 use("shisutemu", %i[status_of stderr_of stdout_of])
@@ -189,26 +188,6 @@ def direct_steps(check, regen)
 end
 
 @doc """
-land_system_of: The system a direct land builds its checks for, from
-BLUE_LAND_SYSTEM: the system it names, else the system of the machine that
-lands (kakehashi::hyouka::current_system), asked of nix only then. The machine
-that lands is the judge: its store and cache hold what it built before, so a
-land builds only what the change touched, and no remote builder or runner has
-to be up. BLUE_LAND_SYSTEM=x86_64-linux judges on CI's system through the
-remote builder.
-
-    land_system_of("x86_64-linux") #=> "x86_64-linux"
-    land_system_of("aarch64-darwin") #=> "aarch64-darwin"
-"""
-def land_system_of(v)
-  if v.nil? or v == ""
-    value(current_system)
-  else
-    v
-  end
-end
-
-@doc """
 check_names_words: The evaluation that lists the flake's checks on `system`.
 CI lists them the same way to deal them into its flake-check shards.
 
@@ -285,30 +264,12 @@ def check_names(system, held)
 end
 
 @doc """
-store_words: The flags that send the pre-merge build to the store
-BLUE_LAND_STORE names, so that machine builds the checks and this one only
-evaluates them (`ssh-ng://plo` puts the build on plo's cores); none when it is
-unset or empty, and the land builds in the local store.
-
-    store_words(nil) #=> []
-    store_words("") #=> []
-    store_words("ssh-ng://plo") #=> ["--store", "ssh-ng://plo", "--eval-store", "auto"]
-"""
-def store_words(store)
-  if store.nil? or store == ""
-    []
-  else
-    ["--store", store, "--eval-store", "auto"]
-  end
-end
-
-@doc """
 check_before_push: Build `check` (direct_check_of) on the rebased tree, so a
 red check stops a direct land before main moves, as it stops a queued land's
 CI.
 """
 def check_before_push(check, held)
-  system = land_system_of(getenv("BLUE_LAND_SYSTEM"))
+  system = build_system(getenv("BLUE_LAND_SYSTEM"))
   names = if check == :pre_merge
     check_names(system, held)
   else
@@ -2777,15 +2738,19 @@ end
 @doc """
 head_regen_env: The environment a land's regen hands gen/regen.b, from
 head_regen_of: BLUE_REGEN_HEAD_SYSTEM naming the system `system_of` gives (the
-land's system, land_system_of) when it is :on and `dir` holds
-nix/ship-tier.json; none otherwise, and `system_of` is never asked.
+land's system, build_system) and BLUE_REGEN_HEAD_STORE naming the store the
+land builds in (BLUE_LAND_STORE, empty for the local store) when it is :on and
+`dir` holds nix/ship-tier.json; none otherwise, and `system_of` is never asked.
 
     head_regen_env("/nonexistent", :on, () -> "x86_64-linux") #=> []
     head_regen_env(".", :off, () -> "x86_64-linux") #=> []
 """
 def head_regen_env(dir, head, system_of)
   if head == :on and path_exists(path_join(dir, "nix/ship-tier.json"))
-    [["BLUE_REGEN_HEAD_SYSTEM", system_of()]]
+    [
+      ["BLUE_REGEN_HEAD_SYSTEM", system_of()],
+      ["BLUE_REGEN_HEAD_STORE", getenv("BLUE_LAND_STORE", "")]
+    ]
   else
     []
   end
@@ -2848,11 +2813,7 @@ def regen_as(dir, message, told)
       dir,
       {message:, told:},
       regen_steps(pins),
-      head_regen_env(
-        dir,
-        head,
-        () -> land_system_of(getenv("BLUE_LAND_SYSTEM"))
-      )
+      head_regen_env(dir, head, () -> build_system(getenv("BLUE_LAND_SYSTEM")))
     )
   end
 end
@@ -4875,8 +4836,8 @@ test "a direct land builds every check CI builds, on CI's system, before main mo
   assert direct_check_of("project") == :project
   assert direct_check_of("prepush-only") == :off
   assert direct_check_of("prepush") == {refused: "prepush"}
-  assert land_system_of("x86_64-linux") == "x86_64-linux"
-  here = land_system_of(nil)
+  assert build_system("x86_64-linux") == "x86_64-linux"
+  here = build_system(nil)
   assert here.nil? or includes(here, "-")
   assert check_names_words("aarch64-darwin") ==
     [

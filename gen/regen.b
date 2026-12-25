@@ -1,5 +1,6 @@
 use("eigyou/haibi", [:files])
 use("fairu", [:write_tree])
+use("kakehashi/hyouka", [:store_words])
 use("mokuroku", %i[catalog_of registered_only render_markdown])
 use("retsu", %i[concat_lists first flat_map is_empty last])
 use("shisutemu", %i[blue_exe status_of stderr_of stdout_of])
@@ -158,29 +159,47 @@ def head_system(name, heads, head, system)
 end
 
 @doc """
-built_words: the nix command that renders generator `name` for `system` as the flake's `packages.<system>.generated-<name>`, the derivation its fresh check compares against.
+built_words: the nix command that renders generator `name` for `system` as the flake's `packages.<system>.generated-<name>`, the derivation its fresh check compares against, in the store `store` names (kakehashi::hyouka::store_words; BLUE_REGEN_HEAD_STORE, the land's BLUE_LAND_STORE), else the local one.
 
-    built_words("obligation-debt", "x86_64-linux") #=> ["nix", "build", "--no-link", "--print-out-paths", ".#packages.x86_64-linux.generated-obligation-debt"]
+    built_words("obligation-debt", "x86_64-linux", nil) #=> ["nix", "build", "--no-link", "--print-out-paths", ".#packages.x86_64-linux.generated-obligation-debt"]
+    built_words("d", "x86_64-linux", "ssh-ng://rio") #=> ["nix", "build", "--no-link", "--print-out-paths", "--store", "ssh-ng://rio", "--eval-store", "auto", ".#packages.x86_64-linux.generated-d"]
 """
-def built_words(name, system)
-  [
-    "nix",
-    "build",
-    "--no-link",
-    "--print-out-paths",
-    ".#packages.#{system}.generated-#{name}"
-  ]
+def built_words(name, system, store)
+  concat_lists(
+    concat_lists(%w[nix build --no-link --print-out-paths], store_words(store)),
+    [".#packages.#{system}.generated-#{name}"]
+  )
 end
 
-def regenerate_built(g, system)
-  cap = exec_capture(*built_words(g[0], system))
+@doc """
+read_words: the nix command that prints the store file `path` from the store `store` names, else the local one: a build in a remote store leaves nothing on this machine to read.
+
+    read_words("/nix/store/a", nil) #=> ["nix", "store", "cat", "/nix/store/a"]
+    read_words("/nix/store/a", "ssh-ng://rio") #=> ["nix", "store", "cat", "--store", "ssh-ng://rio", "/nix/store/a"]
+"""
+def read_words(path, store)
+  if store.nil? or store == ""
+    ["nix", "store", "cat", path]
+  else
+    ["nix", "store", "cat", "--store", store, path]
+  end
+end
+
+def nix_out(words, g)
+  cap = exec_capture(*words)
   if status_of(cap) != 0
     raise(
       :regen,
-      "#{join(built_words(g[0], system), " ")} failed; #{g[1]} was not rewritten: #{stderr_of(cap)}"
+      "#{join(words, " ")} failed; #{g[1]} was not rewritten: #{stderr_of(cap)}"
     )
   end
-  write_file(g[1], read_file(trim(stdout_of(cap))))
+  stdout_of(cap)
+end
+
+def regenerate_built(g, system)
+  store = getenv("BLUE_REGEN_HEAD_STORE")
+  path = trim(nix_out(built_words(g[0], system, store), g))
+  write_file(g[1], nix_out(read_words(path, store), g))
   g[1]
 end
 

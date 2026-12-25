@@ -1,6 +1,6 @@
 use("gitto", [:changed_generated])
 use("jisho", %i[from_entries keys merge])
-use("kakehashi/hyouka", [:current_system])
+use("kakehashi/hyouka", %i[build_system current_system store_words])
 use("kyohi", [:value])
 use("moji", %i[drop_chars glob_match? take_chars])
 
@@ -1081,17 +1081,54 @@ def toolchain_step(missing, build)
   end
 end
 
-def nix_build(refs)
-  exec_capture(
-    "nix",
-    "build",
-    "--option",
-    "builders",
-    "",
-    "--no-link",
-    "--print-out-paths",
-    *refs
+@doc """
+build_words: The nix build of `refs` a pre-push gate runs: on this machine's
+own cores (`--option builders ""`), in the store `store` names
+(kakehashi::hyouka::store_words) when one is named, so that machine builds and
+this one only evaluates; with none, today's local build exactly.
+
+    build_words(nil, ["/r#a"]) #=> ["nix", "build", "--option", "builders", "", "--no-link", "--print-out-paths", "/r#a"]
+    build_words("ssh-ng://rio", ["/r#a"]) #=> ["nix", "build", "--option", "builders", "", "--no-link", "--print-out-paths", "--store", "ssh-ng://rio", "--eval-store", "auto", "/r#a"]
+"""
+def build_words(store, refs)
+  append(
+    append(
+      [
+        "nix",
+        "build",
+        "--option",
+        "builders",
+        "",
+        "--no-link",
+        "--print-out-paths"
+      ],
+      store_words(store)
+    ),
+    refs
   )
+end
+
+def nix_build(refs)
+  exec_capture(*build_words(nil, refs))
+end
+
+@doc """
+gate_nix_build: Build `refs` for a gate that reads only the verdict, in the
+store BLUE_LAND_STORE names (a land's knob, read the same way), so a machine
+that cannot build (max-jobs 0, no builder for its system) judges on one that
+can. A build whose outputs this machine reads (the toolchain, the head blue,
+a scoped coverage run) stays nix_build.
+"""
+def gate_nix_build(refs)
+  exec_capture(*build_words(getenv("BLUE_LAND_STORE"), refs))
+end
+
+@doc """
+gate_system: The system the gates build for: BLUE_LAND_SYSTEM when it names
+one, else this machine's (kakehashi::hyouka::build_system).
+"""
+def gate_system()
+  build_system(getenv("BLUE_LAND_SYSTEM"))
 end
 
 def build_toolchain(root, dir)
@@ -1110,7 +1147,7 @@ def gate_ref(root, system, id)
 end
 
 def gate_build(root, id)
-  verdict(nix_build([gate_ref(root, value(current_system), id)]))
+  verdict(gate_nix_build([gate_ref(root, gate_system, id)]))
 end
 
 @doc """
@@ -1127,7 +1164,7 @@ end
 mirrored: A `workspaceTests` flake check, built as CI builds it: the check itself, through nix, so its tests run once per input and every later run, CI's included, reads the result from the store. No host `target/` is involved.
 """
 def mirrored(root, attr)
-  verdict(nix_build(["#{root}#checks.#{value(current_system)}.#{attr}"]))
+  verdict(gate_nix_build(["#{root}#checks.#{gate_system}.#{attr}"]))
 end
 
 def beside_runs(dir, outs, packages)
@@ -1176,9 +1213,9 @@ def beside(bin, root, paths, whole)
   end
   if scope == :whole
     verdict(
-      nix_build(
+      gate_nix_build(
         [
-          "#{root}##{tier_output("test-beside", off_tier(root))}.#{system}.test-beside"
+          "#{root}##{tier_output("test-beside", off_tier(root))}.#{gate_system}.test-beside"
         ]
       )
     )

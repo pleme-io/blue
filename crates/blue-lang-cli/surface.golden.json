@@ -313,29 +313,29 @@
     "argv": [
       "run",
       "--door",
-      "vm",
+      "native",
       "x.b"
     ],
-    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: Some(Vm), door_receipt: None, args: [] } }"
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: Some(Native), door_receipt: None, args: [] } }"
   },
   {
     "argv": [
       "run",
       "--door",
-      "vm",
+      "native",
       "x.b",
       "--door",
-      "vm"
+      "native"
     ],
     "answer": "refused"
   },
   {
     "argv": [
       "run",
-      "--door=vm",
+      "--door=native",
       "x.b"
     ],
-    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: Some(Vm), door_receipt: None, args: [] } }"
+    "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: Some(Native), door_receipt: None, args: [] } }"
   },
   {
     "argv": [
@@ -715,6 +715,23 @@
       "--goals",
       "x.b",
       "--goals"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "ir",
+      "--cost",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Ir { file: \"x.b\", goals: false, cost: true } }"
+  },
+  {
+    "argv": [
+      "ir",
+      "--cost",
+      "x.b",
+      "--cost"
     ],
     "answer": "refused"
   },
@@ -1565,7 +1582,7 @@
     "argv": [
       "census"
     ],
-    "answer": "ok Cli { cmd: Census { root: \".\", findings: false, reuse: false, baseline: None, record: false, receipt: None, json: false, facts: false } }"
+    "answer": "ok Cli { cmd: Census { root: \".\", findings: false, reuse: false, baseline: None, record: false, receipt: None, json: false, facts: false, owed: None } }"
   },
   {
     "argv": [
@@ -1578,21 +1595,21 @@
     "argv": [
       "census"
     ],
-    "answer": "ok Cli { cmd: Census { root: \".\", findings: false, reuse: false, baseline: None, record: false, receipt: None, json: false, facts: false } }"
+    "answer": "ok Cli { cmd: Census { root: \".\", findings: false, reuse: false, baseline: None, record: false, receipt: None, json: false, facts: false, owed: None } }"
   },
   {
     "argv": [
       "census",
       "x.b"
     ],
-    "answer": "ok Cli { cmd: Census { root: \"x.b\", findings: false, reuse: false, baseline: None, record: false, receipt: None, json: false, facts: false } }"
+    "answer": "ok Cli { cmd: Census { root: \"x.b\", findings: false, reuse: false, baseline: None, record: false, receipt: None, json: false, facts: false, owed: None } }"
   },
   {
     "argv": [
       "census",
       "--findings"
     ],
-    "answer": "ok Cli { cmd: Census { root: \".\", findings: true, reuse: false, baseline: None, record: false, receipt: None, json: false, facts: false } }"
+    "answer": "ok Cli { cmd: Census { root: \".\", findings: true, reuse: false, baseline: None, record: false, receipt: None, json: false, facts: false, owed: None } }"
   },
   {
     "argv": [
@@ -1607,7 +1624,7 @@
       "census",
       "--reuse"
     ],
-    "answer": "ok Cli { cmd: Census { root: \".\", findings: false, reuse: true, baseline: None, record: false, receipt: None, json: false, facts: false } }"
+    "answer": "ok Cli { cmd: Census { root: \".\", findings: false, reuse: true, baseline: None, record: false, receipt: None, json: false, facts: false, owed: None } }"
   },
   {
     "argv": [
@@ -1723,6 +1740,38 @@
       "census",
       "--facts",
       "--facts"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--owed",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Census { root: \".\", findings: false, reuse: false, baseline: None, record: false, receipt: None, json: false, facts: false, owed: Some(\"x.b\") } }"
+  },
+  {
+    "argv": [
+      "census",
+      "--owed",
+      "x.b",
+      "--owed",
+      "x.b"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "census",
+      "--owed=x.b"
+    ],
+    "answer": "ok Cli { cmd: Census { root: \".\", findings: false, reuse: false, baseline: None, record: false, receipt: None, json: false, facts: false, owed: Some(\"x.b\") } }"
+  },
+  {
+    "argv": [
+      "census",
+      "--owed"
     ],
     "answer": "refused"
   },
@@ -8330,23 +8379,6 @@
   {
     "argv": [
       "nope"
-    ],
-    "answer": "refused"
-  },
-  {
-    "argv": [
-      "ir",
-      "--cost",
-      "x.b"
-    ],
-    "answer": "ok Cli { cmd: Ir { file: \"x.b\", goals: false, cost: true } }"
-  },
-  {
-    "argv": [
-      "ir",
-      "--cost",
-      "x.b",
-      "--cost"
     ],
     "answer": "refused"
   }

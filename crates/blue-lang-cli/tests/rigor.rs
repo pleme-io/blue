@@ -197,7 +197,7 @@ fn the_same_program_and_posture_give_the_same_verdict() {
 /// never refused.
 #[test]
 fn an_unlowered_def_is_debt_and_not_a_refusal() {
-    let go = "@doc \"\"\"\ngo: One, or zero when it raises.\n\n    go(1) #=> 1\n\"\"\"\ndef go(x)\n  x rescue 0\nend\n";
+    let go = "@doc \"\"\"\ngo: A process that answers x.\n\n    go(1).nil? #=> false\n\"\"\"\ndef go(x)\n  spawn(() -> x)\nend\n";
     let f = project("unlowered", Some(&bluefile("strict")), &file(&[go, KEEP]));
     let o = run("check", &f);
     assert!(o.status.success(), "{}{}", out(&o), err(&o));

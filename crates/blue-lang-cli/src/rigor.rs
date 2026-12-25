@@ -87,11 +87,9 @@ fn budget() -> tatara_lisp_eval::vm::Budget {
     }
 }
 
-const JUDGE: &str = "rigor.b";
-
 fn source() -> Result<String, String> {
     static TEXT: std::sync::OnceLock<Result<String, String>> = std::sync::OnceLock::new();
-    TEXT.get_or_init(|| crate::program(JUDGE).2.map_err(|e| e.to_string()))
+    TEXT.get_or_init(|| crate::program("rigor.b").2.map_err(|e| e.to_string()))
         .clone()
 }
 

@@ -275,8 +275,8 @@ rendered:
 
 | | |
 |---|---|
-| Built-in names | 422: 395 functions, 14 special forms, 13 macros |
-| Surface forms | 39, with 13 operators and 26 reserved words |
+| Built-in names | 418: 391 functions, 14 special forms, 13 macros |
+| Surface forms | 38, with 13 operators and 26 reserved words |
 | Check rules | 100: 43 fix themselves, 9 suggest a fix |
 | Bluefile words | 35 |
 | Commands | 71 |

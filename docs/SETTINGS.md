@@ -49,6 +49,8 @@ switching over: whether a system switch must run, may be skipped, or must wait. 
 | `guard.allow_unpublished` | bool | `false` | any bool |  | `KIRIKAE_GUARD__ALLOW_UNPUBLISHED` |  | file, env |  | build commits origin does not hold |
 | `guard.branch` | text | `main` | any text |  | `KIRIKAE_GUARD__BRANCH` |  | file, env |  | the branch a switch builds from |
 | `guard.fast_forward` | bool | `true` | any bool |  | `KIRIKAE_GUARD__FAST_FORWARD` |  | file, env |  | fast-forward the checkout to origin first |
+| `guard.remote_tries` | int | `4` | 1 or more |  | `KIRIKAE_GUARD__REMOTE_TRIES` |  | file, env |  | ask origin for its rev this many times before refusing |
+| `guard.remote_wait_seconds` | int | `5` | 0 or more | seconds | `KIRIKAE_GUARD__REMOTE_WAIT_SECONDS` |  | file, env |  | the pause after origin's first silence, doubled after each one |
 | `host` | text | `unset` | any text |  | `KIRIKAE_HOST` |  | file, env |  | the host to switch; the machine's short name when unset |
 | `kind` | text | `unset` | any text |  | `KIRIKAE_KIND` |  | file, env |  | nixos or darwin; read from the machine when unset |
 | `narrate` | text | `unset` | one of off, brief, full |  | `KIRIKAE_NARRATE` |  | file, env |  | how much to say; full for a run and brief for a plan when unset, and empty text is refused as any other word is |
@@ -95,15 +97,24 @@ the nix builders and substituters that answer: each declared one probed, and the
 | Setting | Type | Default | Range | Unit | Environment | Flag | Set by | Since | About |
 |---|---|---|---|---|---|---|---|---|---|
 | `curl` | text | `curl` | any text |  | `TEHAI_CURL` |  | file, env |  | the curl binary |
+| `daemon` | text | `nix-daemon` | any text |  | `TEHAI_DAEMON` |  | file, env |  | the daemon's program name, as ps shows its basename |
 | `declared` | text | `/etc/nix/machines` | any text |  | `TEHAI_DECLARED` |  | file, env |  | the machines file nix-darwin or NixOS declares |
+| `default_locality` | text | `lan` | any text |  | `TEHAI_DEFAULT_LOCALITY` |  | file, env |  | the locality of a substituter line that declares none: lan, or any (up or down only) |
 | `live` | text | `/var/run/tehai/machines` | any text |  | `TEHAI_LIVE` |  | file, env |  | the machines file of the builders that answered |
+| `max_fetch_ms` | int | `50` | 0 or more | milliseconds | `TEHAI_MAX_FETCH_MS` |  | file, env |  | a locality=lan substituter whose narinfo request takes longer is out, unless its line sets its own |
 | `max_handshake_ms` | int | `0` | 0 or more | milliseconds | `TEHAI_MAX_HANDSHAKE_MS` |  | file, env |  | a builder slower to answer is left out; 0 keeps every builder that answers |
 | `max_load_per_core` | float | `2.0` | 0 or more |  | `TEHAI_MAX_LOAD_PER_CORE` |  | file, env |  | a builder whose 1-minute load per core rises above this is busy and left out; 0 keeps every builder whatever its load |
+| `max_rtt_ms` | int | `5` | 0 or more | milliseconds | `TEHAI_MAX_RTT_MS` |  | file, env |  | a locality=lan substituter whose TCP round trip is longer is out, unless its line sets its own |
+| `probe_narinfo` | text | `00000000000000000000000000000000` | any text |  | `TEHAI_PROBE_NARINFO` |  | file, env |  | the store hash whose narinfo the throughput probe requests; a hit or a miss both answer |
+| `ps` | text | `ps` | any text |  | `TEHAI_PS` |  | file, env |  | the ps binary the reload reads the daemon's age and clients from |
+| `reload` | text | `unset` | any text |  | `TEHAI_RELOAD` |  | file, env |  | the command, split on spaces, that restarts the nix daemon so it reads the live substituters; none is run when unset |
 | `resume_load_per_core` | float | `1.5` | 0 or more |  | `TEHAI_RESUME_LOAD_PER_CORE` |  | file, env |  | a busy builder returns once its load per core falls below this |
+| `route` | text | `route` | any text |  | `TEHAI_ROUTE` |  | file, env |  | the program that names the interface an address is routed through: BSD route, or iproute2's ip |
 | `ssh` | text | `ssh` | any text |  | `TEHAI_SSH` |  | file, env |  | the ssh binary; a bare name is looked up on PATH, and the state says so |
 | `state` | text | `/var/run/tehai/state.json` | any text |  | `TEHAI_STATE` |  | file, env |  | the state record of the last check |
 | `substituters_declared` | text | `unset` | any text |  | `TEHAI_SUBSTITUTERS_DECLARED` |  | file, env |  | the substituters file to check; none is checked when unset |
 | `substituters_live` | text | `/var/run/tehai/substituters.conf` | any text |  | `TEHAI_SUBSTITUTERS_LIVE` |  | file, env |  | the substituters that answered |
 | `substituters_state` | text | `/var/run/tehai/substituters.json` | any text |  | `TEHAI_SUBSTITUTERS_STATE` |  | file, env |  | the state record of the last substituter check |
 | `timeout_s` | int | `2` | 1 or more | seconds | `TEHAI_TIMEOUT_S` |  | file, env |  | how long one probe may take |
+| `tunnel_interfaces` | text | `utun,tailscale,tun,ppp,wg,ipsec,gif,stf,zt` | any text |  | `TEHAI_TUNNEL_INTERFACES` |  | file, env |  | interface name prefixes that are tunnels, comma separated; a locality=lan substituter reached through one is out |
 

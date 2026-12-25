@@ -408,11 +408,6 @@ enum Cmd {
         receipt: Option<String>,
         json: bool,
         facts: bool,
-        #[arg(
-            long,
-            conflicts_with = "reuse",
-            help = "The owed-test baseline, one hadome row a ledger unit (`owed: RG.0f 4`), held exactly (default ROOT/owed.baseline). BLUE_LEDGER, a ledger.b, also refuses a unit the ledger does not hold. docs/OBLIGATION-ENGINES.md section 7"
-        )]
         owed: Option<PathBuf>,
     },
     /// Explain a diagnostic code (`blue explain B0001`), or list them all.

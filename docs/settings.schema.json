@@ -207,6 +207,19 @@
             "default": true,
             "description": "fast-forward the checkout to origin first",
             "type": "boolean"
+          },
+          "remote_tries": {
+            "default": 4,
+            "description": "ask origin for its rev this many times before refusing",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "remote_wait_seconds": {
+            "default": 5,
+            "description": "the pause after origin's first silence, doubled after each one",
+            "minimum": 0,
+            "type": "integer",
+            "x-unit": "seconds"
           }
         },
         "type": "object"
@@ -324,15 +337,32 @@
         "description": "the curl binary",
         "type": "string"
       },
+      "daemon": {
+        "default": "nix-daemon",
+        "description": "the daemon's program name, as ps shows its basename",
+        "type": "string"
+      },
       "declared": {
         "default": "/etc/nix/machines",
         "description": "the machines file nix-darwin or NixOS declares",
+        "type": "string"
+      },
+      "default_locality": {
+        "default": "lan",
+        "description": "the locality of a substituter line that declares none: lan, or any (up or down only)",
         "type": "string"
       },
       "live": {
         "default": "/var/run/tehai/machines",
         "description": "the machines file of the builders that answered",
         "type": "string"
+      },
+      "max_fetch_ms": {
+        "default": 50,
+        "description": "a locality=lan substituter whose narinfo request takes longer is out, unless its line sets its own",
+        "minimum": 0,
+        "type": "integer",
+        "x-unit": "milliseconds"
       },
       "max_handshake_ms": {
         "default": 0,
@@ -347,11 +377,37 @@
         "minimum": 0,
         "type": "number"
       },
+      "max_rtt_ms": {
+        "default": 5,
+        "description": "a locality=lan substituter whose TCP round trip is longer is out, unless its line sets its own",
+        "minimum": 0,
+        "type": "integer",
+        "x-unit": "milliseconds"
+      },
+      "probe_narinfo": {
+        "default": "00000000000000000000000000000000",
+        "description": "the store hash whose narinfo the throughput probe requests; a hit or a miss both answer",
+        "type": "string"
+      },
+      "ps": {
+        "default": "ps",
+        "description": "the ps binary the reload reads the daemon's age and clients from",
+        "type": "string"
+      },
+      "reload": {
+        "description": "the command, split on spaces, that restarts the nix daemon so it reads the live substituters; none is run when unset",
+        "type": "string"
+      },
       "resume_load_per_core": {
         "default": 1.5,
         "description": "a busy builder returns once its load per core falls below this",
         "minimum": 0,
         "type": "number"
+      },
+      "route": {
+        "default": "route",
+        "description": "the program that names the interface an address is routed through: BSD route, or iproute2's ip",
+        "type": "string"
       },
       "ssh": {
         "default": "ssh",
@@ -383,6 +439,11 @@
         "minimum": 1,
         "type": "integer",
         "x-unit": "seconds"
+      },
+      "tunnel_interfaces": {
+        "default": "utun,tailscale,tun,ppp,wg,ipsec,gif,stf,zt",
+        "description": "interface name prefixes that are tunnels, comma separated; a locality=lan substituter reached through one is out",
+        "type": "string"
       }
     },
     "title": "tehai settings",

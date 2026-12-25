@@ -209,3 +209,23 @@ fn an_unlowered_def_is_debt_and_not_a_refusal() {
         "{lines:?}"
     );
 }
+
+/// A bare blue, with no distribution, as a bidama's build runs it: a file
+/// nothing declares a posture for is checked and asks no judge.
+///
+/// Red run (2026-12-25): with the judge asked for every file, each bidama's
+/// build was refused by "the proof judge failed".
+#[test]
+fn a_bare_blue_checks_a_file_that_declares_no_posture() {
+    let f = project("bare", None, &file(&[KEEP]));
+    let o = blue()
+        .env("BLUE_LAUNCH", "off")
+        .env_remove("BLUE_DIST")
+        .arg("check")
+        .arg(&f)
+        .current_dir(f.parent().expect("dir"))
+        .output()
+        .expect("spawn");
+    assert!(o.status.success(), "{}", err(&o));
+    assert_eq!(proof_lines(&o), Vec::<String>::new());
+}

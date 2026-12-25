@@ -126,10 +126,23 @@ fn judge(judge: &mut Judge, facts: &Json) -> Result<Json, String> {
     }
 }
 
+fn declares(facts: &Json) -> bool {
+    !facts["project"].is_null()
+        || !facts["posture"].is_null()
+        || facts["defs"]
+            .as_array()
+            .is_some_and(|defs| defs.iter().any(|d| !d["proof"].is_null()))
+}
+
 /// The verdict on `file`: the judge resolves every def's posture from the
-/// declarations, and when one is not off it reads the goals the IR lifts.
+/// declarations, and when one is not off it reads the goals the IR lifts. A
+/// file nothing declares a posture for asks no judge, so a blue with no
+/// distribution, as a bidama's build runs, still checks it.
 pub fn verdict(file: &Path, src: &str, checked: &Checked) -> Verdict {
     let mut facts = declarations(file, src, checked);
+    if !declares(&facts) {
+        return Verdict::default();
+    }
     let said = load().and_then(|mut j| {
         let said = judge(&mut j, &facts)?;
         if said["lower"] == json!(true) {

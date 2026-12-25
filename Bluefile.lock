@@ -1454,9 +1454,9 @@
     },
     "bidama-touroku": {
       "url": "github:pleme-io/bidama-touroku",
-      "rev": "05da981b942abdca38bb387c2ee0e42dbdf0ad79",
-      "narHash": "sha256-5wrcpX1p9KCuNzonvJMe1B1r6MIpFdpvAZUILn0NZhY=",
-      "storePath": "/nix/store/42zg4inw6r6mh2vmys2yvspy1a885avf-source"
+      "rev": "f3445c3d1475f1bf3b0d51c7fd8857d8111da492",
+      "narHash": "sha256-9X1Cu9ahNihz3g/b8qc+sl4IzaEjd/6+aP6AV5d4uLE=",
+      "storePath": "/nix/store/6cyi9l2smrivd1ij4j4g0lzjacm82966-source"
     },
     "bidama-ugoki": {
       "url": "github:pleme-io/bidama-ugoki",

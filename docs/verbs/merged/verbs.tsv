@@ -63,15 +63,15 @@ B	asshuku?	unpack	pure	unpack(archive, opts) -> [entry]	error,validate	-	absent	
 B	asshuku?	unpack_to	effect	unpack_to(archive, to, opts) -> [path]	capability,error,validate	-	absent	write an archive under a directory; traversal refused	2	unpack_to(archive, to, opts) -> [path]	yes
 A	asshuku?	verify	pure	verify(archive) -> nil	error,validate	-	absent	check checksums and structure	3	verify(archive) -> nil	yes
 B	asshuku?	verify?	pure	verify?(archive) -> Bool	validate	-	absent	whether every entry of an archive decodes and checks	2	verify?(archive) -> Bool	yes
-E	bajon?	bump	pure	bump(version, part) -> version	-	-	absent	next major, minor, patch or prerelease	1		na
+E	bajon?	bump	pure	bump(version, part) -> version	-	-	exists:touroku/bajon	next major, minor, patch or prerelease	1		na
 E	bajon?	change	pure	change(a, b) -> :major, :minor, :patch or :none	-	-	absent	how big a step between two versions is	2		na
-E	bajon?	compare	pure	compare(a, b) -> -1, 0 or 1	-	-	absent	order two versions by their scheme	1	compare(a, b) -> -1, 0 or 1	yes
+E	bajon?	compare	pure	compare(a, b) -> -1, 0 or 1	-	-	exists:touroku/bajon	order two versions by their scheme	1	compare(a, b) -> -1, 0 or 1	yes
 E	bajon?	constraint	pure	constraint(text) -> constraint	validate	-	absent	a version constraint as a value	1	constraint(text) -> constraint	yes
 E	bajon?	intersect	pure	intersect(a, b) -> constraint or nil	-	-	absent	what two constraints both allow	2	intersect(a, b) -> constraint or nil	yes
 E	bajon?	next	pure	next(version, changes) -> version	-	-	absent	the bump that conventional commits require	2	next(version, changes) -> version	yes
-E	bajon?	parse	pure	parse(text, scheme) -> version	validate	-	absent	text into a version, semver or calver	1	parse(text, scheme) -> version	yes
+E	bajon?	parse	pure	parse(text, scheme) -> version	validate	-	exists:touroku/bajon	text into a version, semver or calver	1	parse(text, scheme) -> version	yes
 E	bajon?	pick	pure	pick(versions, constraint) -> version or nil	-	-	absent	the highest version a constraint allows	1	pick(versions, constraint) -> version or nil	yes
-E	bajon?	render	pure	render(version) -> text	serialize	-	absent	a version as canonical text	1	render(version) -> text	yes
+E	bajon?	render	pure	render(version) -> text	serialize	-	exists:touroku/bajon	a version as canonical text	1	render(version) -> text	yes
 E	bajon?	satisfies?	pure	satisfies?(version, constraint) -> Bool	-	-	absent	whether a version fits a constraint	1		na
 E	bajon?	valid?	pure	valid?(text, scheme) -> Bool	validate	-	absent	whether text is a well-formed version	1		na
 B	bakkuappu?	backup	effect	backup(source, target, opts) -> manifest	cancel,deadline,error,idempotent,log,retry	hozon	absent	copy a snapshot to a target, hashed and optionally encrypted	2		na
@@ -1713,7 +1713,7 @@ A	moji	words	pure	words(text) -> [text]	-	-	exists:moji	Split on RUNS of whitesp
 A	moji	wrap	pure	wrap(text, width) -> [text]	-	-	partial:moji	break text into lines of at most a width	0	wrap(text, width) -> [text]	yes
 G	mokei?	ask	effect	ask(model, prompt, opts) -> reply	cache,deadline,ratelimit,retry,trace	arnes-anthropic	partial:chokkan	one call to a model; reply holds text, tool uses, usage	2		na
 G	mokei?	classify	effect	classify(model, input, labels, opts) -> {label, confidence}	cache,deadline,retry	chokkan	partial:chokkan	one label from a closed set, with confidence	2	classify(model, input, opts) -> {label, confidence}	no
-G	mokei?	cost	pure	cost(usage, price) -> money	-	arnes-loop	absent	what a usage record costs at a price	1		na
+G	mokei?	cost	pure	cost(usage, price) -> money	-	arnes-loop	exists:sodan	what a usage costs at one price row, in micro-dollars: every token kind times its per-million rate, summed first and floored once, so sub-micro precision survives across kinds instead of dying per term	1		na
 G	mokei?	embed	effect	embed(model, texts, opts) -> vectors	cache,deadline,ratelimit,retry	codesearch	absent	vectors for texts, one per text	2	embed(model, texts, opts) -> vectors	yes
 G	mokei?	example	decl	example(input, output) -> example	-	-	absent	declare one worked case for few-shot prompting	1		na
 G	mokei?	extract	effect	extract(model, text, shape) -> record	deadline,retry,validate	-	absent	a record of the given shape pulled from text	2	extract(model, text, opts) -> record	no

@@ -275,7 +275,7 @@ rendered:
 
 | | |
 |---|---|
-| Built-in names | 418: 391 functions, 14 special forms, 13 macros |
+| Built-in names | 422: 395 functions, 14 special forms, 13 macros |
 | Surface forms | 39, with 13 operators and 26 reserved words |
 | Check rules | 100: 43 fix themselves, 9 suggest a fix |
 | Bluefile words | 35 |
@@ -286,7 +286,7 @@ rendered:
 <details>
 <summary>Every bidama, with the purpose its <code>@moduledoc</code> states</summary>
 
-84 packages, 7741 definitions, 2904 tests.
+85 packages, 7853 definitions, 2956 tests.
 
 - [angou](https://github.com/pleme-io/bidama-angou) (暗号) — number theory and the classical ciphers built on it.
 - [baito](https://github.com/pleme-io/bidama-baito) (バイト) — bytes as data: integers at a declared width and order, and record layouts that say where each field sits.
@@ -328,7 +328,7 @@ rendered:
 - [kitei](https://github.com/pleme-io/bidama-kitei) (既定) — defaults: the registry of the rules by which blue picks a default from a fact it holds.
 - [kiwari](https://github.com/pleme-io/bidama-kiwari) (木割): one grammar spec, every syntax artifact emitted from it.
 - [kodou](https://github.com/pleme-io/bidama-kodou) (鼓動) — the dual-pulse wire: a Flash channel paced by ibuki's token bucket and a Tide channel paced by ibuki's LEDBAT controller from the one-way delay each acknowledgement measures, over one UDP socket the host frames (0x02 Flash, 0x01 Tide); and the gossip of crash proofs on it: an alert on Flash, the artifact on Tide when a peer asks for it, verified by its content hash and kept in kensa's `kensa-immunity.v1` file.
-- [koubou](https://github.com/pleme-io/bidama-koubou) (工房, workshop) — shapes made, measured and cut.
+- [koubou](https://github.com/pleme-io/bidama-koubou) (工房, workshop) — shapes made, measured, checked and cut.
 - [kousei](https://github.com/pleme-io/bidama-kousei) (構成) — a system composed entry by entry: each entry checked, configured off, tuned or refused alone, then judged into what stands.
 - [koutei](https://github.com/pleme-io/bidama-koutei) (工程) — one step of a pipeline, as GitHub Actions runs it.
 - [kueri](https://github.com/pleme-io/bidama-kueri) (クエリ) — queries: analysis is authored in blue, and SQL is only the rendered bridge to DuckDB.
@@ -365,6 +365,7 @@ rendered:
 - [todokede](bidamas/CATALOG.md#todokede) (届出, filings) — what a person or a company declares as entries.
 - [toride](https://github.com/pleme-io/bidama-toride) (砦) — a fort at the border: split-horizon DNS for a machine that roams between sites.
 - [toriyose](https://github.com/pleme-io/bidama-toriyose) (取り寄せ, fetching on order) — what a frontend asks for and keeps.
+- [touei](https://github.com/pleme-io/bidama-touei): the one-model law packaged (theory/SEIZOUCHI.md § the access law) — a program's state is ONE central structure, and every access surface (CLI, API/REST, MCP, GraphQL, gRPC) is a PROJECTION of it, generated, never hand-built beside it.
 - [touroku](https://github.com/pleme-io/bidama-touroku) (登録) — registry: a project published to and resolved from registry backends, each a rendering of the Bluefile, never its truth.
 - [ugoki](https://github.com/pleme-io/bidama-ugoki) (動き) — motion: how a value moves over time.
 - [ukai](https://github.com/pleme-io/bidama-ukai) (迂回) — a detour: keep an overlay VPN reaching its control plane and relays while a full-tunnel corporate VPN owns the default route.
@@ -478,7 +479,7 @@ Read it in order as [The blue Book](docs/BOOK.md), or open one page:
 ### Explanation
 
 <details>
-<summary>79 pages on why blue is shaped as it is</summary>
+<summary>80 pages on why blue is shaped as it is</summary>
 
 - [ABSENCE — no undeclared nil](docs/ABSENCE.md): no undeclared nil, and the one error model: absence, refusal and fault, each in its own channel
 - [API-EVOLUTION — the API is a versioned rendering of the one model](docs/API-EVOLUTION.md): the API as a versioned rendering of one model (design)
@@ -523,6 +524,7 @@ Read it in order as [The blue Book](docs/BOOK.md), or open one page:
 - [Model efficiency: one form per idea, measured](docs/MODEL-EFFICIENCY.md): why blue's one canonical form per idea makes it cheap and accurate for language models, how its syntax evolves by measurement, and the editor and library work that follows
 - [Namespaces: a bidama definition stays in its bidama](docs/NAMESPACES.md): a bidama definition stays in its bidama: the rule as built and its gates
 - [naturalize(tree-sitter) — the destination, before the build](docs/NATURALIZE-TREESITTER.md): tree-sitter naturalized: the grammar spec and what is emitted from it
+- [Obligation engines — many provers, one kernel, chosen by blueshift (2026-12-22)](docs/OBLIGATION-ENGINES.md): one obligation shape across blue — a site owes a claim, an engine pays it with evidence, a small kernel re-checks it, trust is counted; the engines are rows, the default is a blueshift position, and the families reach past programs and values to resources, effects, flow, time, supply and delivery
 - [The obligation graph](docs/OBLIGATION-GRAPH.md): the relations between obligations, discovered from evidence and decided as registry rows that extend the check stage (design and first run, 2026-11-14)
 - [OPERATORS — short notation for what blue says most, keyed to the blueshift](docs/OPERATORS.md): short notation for what blue says most, keyed to the blueshift (design)
 - [P2P: a zero-server peer network in blue, and a game platform on it](docs/P2P.md): a zero-server peer network in blue with capability memory regions, fault-scoped tamper evidence, and a game platform on it (design, destination approved 2026-11-09)

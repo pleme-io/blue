@@ -106,7 +106,7 @@ Higher binding power binds tighter.
 
 ## Built-in names
 
-418 names are bound in every program, with no `use`. Arity is what the runtime declares: `2`, `1..3` (one to three), `1+` (one or more). Home is where a name runs: every name runs on the Rust runtime, and `native` marks one hashiru also compiles to x86-64 machine code (its `native_names`, R4 of docs/PURE-BLUE.md). A further 201 bound names cannot head a blue call: tatara-lisp's kebab-case words, and the reserved words described above.
+422 names are bound in every program, with no `use`. Arity is what the runtime declares: `2`, `1..3` (one to three), `1+` (one or more). Home is where a name runs: every name runs on the Rust runtime, and `native` marks one hashiru also compiles to x86-64 machine code (its `native_names`, R4 of docs/PURE-BLUE.md). A further 201 bound names cannot head a blue call: tatara-lisp's kebab-case words, and the reserved words described above.
 
 ### Forms
 
@@ -276,7 +276,7 @@ Higher binding power binds tighter.
 | `any?` | `any?(f, xs)` | 2 | native | Whether f accepts some element; false for []. |
 | `apply` | `apply(f, args..., xs)` | 2+ | — | Call f with the elements of the last list as its arguments. With f a name it is written as a splat, max(*xs) (B0042); apply stays for a function computed by an expression. |
 | `comp` | `comp(f, g)` | 2 | — | The function x -> f(g(x)). |
-| `compose` | `compose(fs...)` | 0+ | — | Right to left: compose(f, g)(x) is f(g(x)). Also defined by `kansuu` (`kansuu::compose`), `utsushi` (`utsushi::compose`): a file that lists it gets that one. |
+| `compose` | `compose(fs...)` | 0+ | — | Right to left: compose(f, g)(x) is f(g(x)). Also defined by `kansuu` (`kansuu::compose`), `touei` (`touei::compose`), `utsushi` (`utsushi::compose`): a file that lists it gets that one. |
 | `const` | `const(x)` | 1 | — | A function that ignores its argument and returns x. |
 | `decorate` | `decorate(f, keys-and-values...)` | 1+ | — | f with metadata attached; it still calls as f. |
 | `def_hash` | `def_hash(f)` | 1 | — | The engine's identity of the definition f is bound under, as b3: and 64 hex digits: the hash of its resolved tree and @doc, with each definition it names by that one's hash, so it changes exactly when f or anything f reaches changes, never on a rename. It is the def_hash that run's crash traces and receipts name for f. Nil for a function no definition binds (a lambda, a builtin) and in a door that identifies no program (a session, an appliance); blue run, test, profile and trace identify theirs. Reads no host state; raises unless f is a function. |
@@ -362,6 +362,15 @@ Higher binding power binds tighter.
 | `json_read` | `json_read(text)` | 1 | — | Parse JSON with every object a map keyed by its field names, read with get and map_entries; an array is a list, null is nil. |
 | `json_stringify` | `json_stringify(v)` | 1 | — | Compact JSON text, a map's keys sorted, a keyword as its name. |
 | `json_write` | `json_write(v)` | 1 | — | Compact JSON text where a list is always an array and a map is always an object, the inverse of json_read: an array of [string, value] pairs stays an array, a map's keys sorted, a keyword as its name. |
+
+### The seam's flat layout
+
+| name | call | arity | home | meaning |
+|---|---|---|---|---|
+| `seam_emit` | `seam_emit(v[, catalogue])` | 1..2 | — | v in the seam's flat layout (docs/BLUE-SEAM.md) as hex text, in the version the named catalogue emits: canonical, so equal values emit equal text on every backend. Raises when v has no seam form, a function for one, or when no catalogue has the name. |
+| `seam_schema` | `seam_schema([catalogue])` | 0..1 | — | A seam catalogue as data ("shipping", what every backend reads and emits, when none is named; "overlap-fixture" adds a version 2 for the cross-version rows): {name, emits, versions, faults}, each version {version, note, tags} and each tag {code, name, layout, standing, replacement, emitted}. faults lists every break of the evolution law (docs/BACKENDS-ABI.md §7), empty when it holds. |
+| `seam_tags` | `seam_tags(hex[, catalogue])` | 1..2 | — | The node tags a verified seam buffer carries, as the bytes on the wire, ascending and each once: what its emitter emits, which the ABI matrix counts against a retired tag. |
+| `seam_take` | `seam_take(hex[, catalogue])` | 1..2 | — | The value a seam buffer holds, after the verifier admits it under the named catalogue: a version the catalogue does not hold is bad_version, a tag that version does not define is bad_tag. Raises when hex is not hex or the verifier refuses the buffer, and names the fault. |
 
 ### Nix source
 

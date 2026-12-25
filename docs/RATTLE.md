@@ -155,6 +155,7 @@ flowchart LR
 | what "on" means while the IR reaches 3% | a def the IR lowers is judged in full; a def it cannot lower is blue's gap, so it is counted as debt that only shrinks, never a refusal of the program (scoped to the fault) | refusing every program blue cannot yet lower |
 | a goal nobody can discharge | refuses that def by name; its siblings still run | refusing the file or project |
 | when the implicit default flips | after the wire, the auto prover and the goal set land, so the flip costs a measured number of reds; each red repo gets an explicit override with its debt row in the same change | flipping first and fixing the fleet after |
+| what the flip owes a bare blue | the judge is a program of the distribution, and a bidama's build runs a blue with none: today a file that declares no posture asks no judge, and one that declares a posture is refused by name there. Before the flip, `bidamas/mk-bidama.nix` hands the build the judge |
 | linear-by-default types | a seam resource (handle, socket, lock) is consumed exactly once; plain values stay free | linear values everywhere in a dynamic language |
 
 ### The rungs — ledger track `rigor`, units RG.*

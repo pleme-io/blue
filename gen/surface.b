@@ -688,11 +688,30 @@ def surface()
             requires: ["reuse"],
             takes: "flag",
             value_name: "FACTS"
+          },
+          {
+            conflicts: ["reuse"],
+            help: "The owed-test baseline, one hadome row a ledger unit (`owed: RG.0f 4`), held exactly (default ROOT/owed.baseline). BLUE_LEDGER, a ledger.b, also refuses a unit the ledger does not hold. docs/OBLIGATION-ENGINES.md section 7",
+            id: "owed",
+            long: "owed",
+            takes: "one",
+            ty: "path",
+            value_name: "OWED"
           }
         ],
         groups: [
           {
-            args: %w[root findings reuse baseline record receipt json facts],
+            args: %w[
+              root
+              findings
+              reuse
+              baseline
+              record
+              receipt
+              json
+              facts
+              owed
+            ],
             id: "Census",
             multiple: true
           }

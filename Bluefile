@@ -421,6 +421,13 @@ check(
 )
 
 check(
+  "shipped-hosts",
+  "gen/shipped-hosts.b",
+  %w[gen/shipped-hosts.b flake.nix],
+  {stage: :push}
+)
+
+check(
   "proof",
   "gen/proof.b",
   %w[

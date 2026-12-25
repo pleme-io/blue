@@ -752,7 +752,7 @@
           checkCore = coreByHost host tiers.checks.project;
         in
         engine.mkProjectOutputs (projectArgs // {
-          blueFor = system: standardWith (hostCoreFor host system) system;
+          blueFor = shippedHostFor host;
           coreFor = hostCoreFor host;
           checkBlueFor = system: standardWith (checkCore system) system;
           checkCoreFor = checkCore;

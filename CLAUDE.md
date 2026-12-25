@@ -71,6 +71,7 @@ These commands come from the Bluefile. Run them from the repository root.
 | `blue test gen/release.b` | `checks.release` |
 | `blue test gen/rust-lines.b` | `checks.rust-lines` |
 | `blue test gen/service-contracts.b` | `checks.service-contracts` |
+| `blue test gen/shipped-hosts.b` | `checks.shipped-hosts` |
 | `blue test gen/split.b` | `checks.split` |
 | `blue test gen/test-beside.b` | `checks.test-beside-judge` |
 | `blue test gen/verb-graph.b` | `checks.verb-graph` |

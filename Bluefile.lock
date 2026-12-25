@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:0ff288d4412c8422e4761c15c4865e423f401a3231c72b75585e4e24ff0b9162",
+  "bluefile_b3": "b3:8d9d978b9784a70d083a293a8d36ffe0024a2f247c31871c3db54228b1f7aca7",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -306,6 +306,10 @@
       },
       "bidama-toriyose": {
         "url": "github:pleme-io/bidama-toriyose",
+        "dir": "bidamas"
+      },
+      "bidama-touei": {
+        "url": "github:pleme-io/bidama-touei",
         "dir": "bidamas"
       },
       "bidama-touroku": {
@@ -1441,6 +1445,12 @@
       "rev": "f46a78d3e13181d628dc5fa443da902bba3e952e",
       "narHash": "sha256-TnTpKh+89v2jChFNQx47ATLA7DsYPy2DiBWHotH6Ynk=",
       "storePath": "/nix/store/xlps3p45l9qq9fmfnl8kl430a259lx16-source"
+    },
+    "bidama-touei": {
+      "url": "github:pleme-io/bidama-touei",
+      "rev": "50d2e717b801c3d244fd278e120cc9621d5b6c19",
+      "narHash": "sha256-wgkRGQluKnZB4W1v3MFkcHUPNOHQU7sT5Oy13tAWelw=",
+      "storePath": "/nix/store/71l27dvmryp9357l4qrkwwlnk3mxn2aw-source"
     },
     "bidama-touroku": {
       "url": "github:pleme-io/bidama-touroku",

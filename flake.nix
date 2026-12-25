@@ -515,6 +515,7 @@
       projectCheckBlueFor = system: standardWith (projectCheckCoreFor system) system;
       projectArgs = { inherit systems pkgsFor blueFor coreFor ociFor moduleTrio toolchainEntries chartLibraries componentFor applianceFor tameshi; };
       standardFor = system: standardWith (coreFor system) system;
+      shippedHostFor = host: system: standardWith (hostCoreFor host system) system;
       standardWith = core: system:
         (bidamaLibFor (pkgsFor system)).mkBlueWithBidamas {
           name = "blue";
@@ -633,8 +634,8 @@
       checkEnvFor = system:
         let
           made = {
-            heapless = "${standardWith (hostCoreFor "heapless" system) system}/bin/blue";
-            native = "${standardWith (hostCoreFor "native" system) system}/bin/blue";
+            heapless = "${shippedHostFor "heapless" system}/bin/blue";
+            native = "${shippedHostFor "native" system}/bin/blue";
             component = "${componentFor system}";
             wasm = "${wasmModuleFor system}";
             node = "${(pkgsFor system).nodejs}/bin/node";
@@ -787,7 +788,7 @@
       # with no overlay.
       packages = lib.mapAttrs (system: existing:
         engine.disjoint "package"
-          (engine.disjoint "package" (existing // { default = standardFor system; check-blue = checkBlueFor system; }) repository.${system}.packages)
+          (engine.disjoint "package" (existing // { default = standardFor system; check-blue = checkBlueFor system; blue-threshold = shippedHostFor "threshold" system; blue-heapless = shippedHostFor "heapless" system; blue-native = shippedHostFor "native" system; }) repository.${system}.packages)
           (engine.disjoint "package"
             (lib.getAttrs (lib.attrNames commands)
               (blueSetFor { pkgs = pkgsFor system; blue = coreFor system; }))
@@ -865,9 +866,9 @@
                 ];
                 env = {
                   BLUE_BIN = "${blue}/bin/blue";
-                  BLUE_BIN_THRESHOLD = "${standardWith (hostCoreFor "threshold" system) system}/bin/blue";
-                  BLUE_BIN_HEAPLESS = "${standardWith (hostCoreFor "heapless" system) system}/bin/blue";
-                  BLUE_BIN_NATIVE = "${standardWith (hostCoreFor "native" system) system}/bin/blue";
+                  BLUE_BIN_THRESHOLD = "${shippedHostFor "threshold" system}/bin/blue";
+                  BLUE_BIN_HEAPLESS = "${shippedHostFor "heapless" system}/bin/blue";
+                  BLUE_BIN_NATIVE = "${shippedHostFor "native" system}/bin/blue";
                   BLUE_LIBLLVM = libllvmFor system;
                   BLUE_COMPONENT = "${componentFor system}";
                   BLUE_WASMTIME = "${pkgs.wasmtime}/bin/wasmtime";
@@ -1311,7 +1312,7 @@
           # and exactly its capabilities, and a release that cannot widen them.
           # It loads no program, so it needs no KVM.
           example-zero-trust-edge-gateway =
-            let ex = engine.projectFor { inherit pkgs; blue = standardWith (hostCoreFor "native" system) system; src = ./examples/zero-trust-edge-gateway; };
+            let ex = engine.projectFor { inherit pkgs; blue = shippedHostFor "native" system; src = ./examples/zero-trust-edge-gateway; };
             in pkgs.runCommand "example-zero-trust-edge-gateway" { } ''
               ${lib.concatMapStrings (d: "echo ${d} >> $out\n") (lib.attrValues ex.checks ++ lib.attrValues ex.packages)}
             '';

@@ -20,7 +20,7 @@ took another door cannot read as executed.
 """
 
 use("jisho", [:from_entries])
-use("moji", %i[ends_with includes starts_with take_chars trim])
+use("moji", %i[drop_chars ends_with includes starts_with take_chars trim])
 use("retsu", [:last])
 use("shisutemu", %i[blue_exe read_or status_of stdout_of])
 use("shuugou", [:unique])
@@ -558,9 +558,13 @@ def matrix()
   )
   s3 = triangles(whole_language(backends), scratch)
   s5 = walls(whole_language(backends), scratch)
+  e = evolution(whole_language(backends), scratch)
   reasons = append(
     append(failures(rows), silent_failures(rows, backends)),
-    append(triangle_failures(s3), wall_failures(s5))
+    append(
+      triangle_failures(s3),
+      append(wall_failures(s5), evolution_failures(e))
+    )
   )
   {
     schema: SCHEMA,
@@ -573,6 +577,7 @@ def matrix()
     rows:,
     triangles: s3,
     walls: s5,
+    evolution: e,
     failures: reasons
   }
 end
@@ -696,6 +701,285 @@ def wall_failures(ws)
   )
 end
 
+CATALOGUES = %w[shipping overlap-fixture]
+
+@doc """
+version_cell_holds?: one cross-version cell (docs/BACKENDS-ABI.md §7, E5) holds when
+a cell that must read exits 0 with the expected buffer, and a cell that
+must refuse exits non-zero, prints nothing, and names its fault.
+
+    version_cell_holds?({expect: "v2hex"}, 0, "v2hex", "") #=> true
+    version_cell_holds?({expect: "v2hex"}, 0, "v1hex", "") #=> false
+    version_cell_holds?({refuses: "bad_version: 2"}, 1, "", "seam_take: bad_version: 2") #=> true
+    version_cell_holds?({refuses: "bad_version: 2"}, 0, "v2hex", "") #=> false
+    version_cell_holds?({refuses: "bad_tag"}, 1, "", "seam_take: bad_version: 2") #=> false
+"""
+def version_cell_holds?(cell, status, stdout, stderr)
+  if cell[:refuses].nil?
+    status == 0 and stdout == cell[:expect]
+  else
+    status != 0 and stdout == "" and includes(stderr or "", cell[:refuses])
+  end
+end
+
+@doc """
+version_cells: the cells every consumer runs, from the buffers B0 emitted:
+a v1 buffer under a consumer that also holds v2, a v2 buffer under a v1
+consumer, a v2 buffer under a v2 consumer, a v1 buffer carrying the tag v2
+added, and a version no catalogue holds.
+
+    map((c) -> c[:name], version_cells("01aa", "02bb")) #=> ["v1→v1+v2", "v2→v1", "v2→v1+v2", "v1+tag10→v1+v2", "v3→v1+v2"]
+    get(nth(3, version_cells("01aa", "02bb")), :buffer) #=> "01bb"
+"""
+def version_cells(v1, v2)
+  body = drop_chars(v2, 2)
+  [
+    {name: "v1→v1+v2", buffer: v1, catalogue: "overlap-fixture", expect: v2},
+    {
+      name: "v2→v1",
+      buffer: v2,
+      catalogue: "shipping",
+      refuses: "bad_version: 2"
+    },
+    {name: "v2→v1+v2", buffer: v2, catalogue: "overlap-fixture", expect: v2},
+    {
+      name: "v1+tag10→v1+v2",
+      buffer: concat("01", body),
+      catalogue: "overlap-fixture",
+      refuses: "bad_tag"
+    },
+    {
+      name: "v3→v1+v2",
+      buffer: concat("03", body),
+      catalogue: "overlap-fixture",
+      refuses: "bad_version: 3"
+    }
+  ]
+end
+
+def emitted(backends, catalogue, scratch)
+  map(
+    fn(b)
+      r = run_row(
+        b,
+        "corpus/values",
+        ["emit", catalogue],
+        scratch,
+        "e5-#{b["id"]}-#{catalogue}"
+      )
+      {backend: b["id"], catalogue:, exit: r[:exit], stdout: r[:stdout]}
+    end,
+    backends
+  )
+end
+
+@doc """
+emitter_failures: every backend whose emission under a catalogue differs
+from B0's, or did not exit clean: the cross-version cells run each
+consumer against one buffer per version, so every emitter must agree on it.
+
+    emitter_failures([{backend: "B0", catalogue: "c", exit: 0, stdout: "x"}, {backend: "B1", catalogue: "c", exit: 0, stdout: "x"}]) #=> []
+    emitter_failures([{backend: "B0", catalogue: "c", exit: 0, stdout: "x"}, {backend: "B1", catalogue: "c", exit: 0, stdout: "y"}]) #=> ["E5 B1 emits another c buffer than B0"]
+"""
+def emitter_failures(emits)
+  reference = retsu::first(emits)
+  map(
+    fn(e)
+      "E5 #{e[:backend]} emits another #{e[:catalogue]} buffer than #{reference[:backend]}"
+    end,
+    retsu::reject(
+      (e) -> e[:exit] == 0 and e[:stdout] == reference[:stdout],
+      emits
+    )
+  )
+end
+
+@doc """
+retired_emissions: the retired tags (deprecated or removed in the version a
+catalogue emits) that its measured emission still carries: E3's measured
+half. A retired tag with a live emitter is never deleted.
+
+    retired_emissions({emits: 2, versions: [{version: 2, tags: [{code: 2, standing: :deprecated}, {code: 10, standing: :live}]}]}, [0, 10]) #=> []
+    retired_emissions({emits: 2, versions: [{version: 2, tags: [{code: 2, standing: :deprecated}, {code: 10, standing: :live}]}]}, [2, 10]) #=> [2]
+    retired_emissions({emits: 1, versions: [{version: 1, tags: [{code: 2, standing: :live}]}]}, [2]) #=> []
+"""
+def retired_emissions(schema, tags)
+  version = find(schema[:versions], (v) -> v[:version] == schema[:emits])
+  retired = map(
+    (t) -> t[:code],
+    filter((t) -> t[:standing] != :live, version[:tags])
+  )
+  filter((code) -> member?(code, retired), tags)
+end
+
+def evolution(backends, scratch)
+  reference = retsu::first(backends)
+  emits = map((c) -> emitted(backends, c, scratch), CATALOGUES)
+  v1 = retsu::first(emits[0])[:stdout] or ""
+  v2 = retsu::first(emits[1])[:stdout] or ""
+  cells = retsu::flat_map(
+    backends,
+    fn(b)
+      map(
+        fn(cell)
+          words = run_words(
+            b,
+            "corpus/values",
+            path_join(scratch, "e5-#{b["id"]}-#{cell[:name]}.json"),
+            []
+          )
+          cap = exec_capture(
+            *append(
+              words,
+              append(["--"], ["take", cell[:buffer], cell[:catalogue]])
+            )
+          ) rescue
+            nil
+          {
+            backend: b["id"],
+            cell: cell[:name],
+            holds: not cap.nil? and
+              version_cell_holds?(
+                cell,
+                status_of(cap),
+                stdout_of(cap),
+                cap.stderr
+              )
+          }
+        end,
+        version_cells(v1, v2)
+      )
+    end
+  )
+  catalogues = map(
+    fn(i)
+      name = CATALOGUES[i]
+      schema = seam_schema(name)
+      buffer = retsu::first(emits[i])[:stdout] or ""
+      tags = run_row(
+        reference,
+        "corpus/values",
+        ["tags", buffer, name],
+        scratch,
+        "e3-#{name}"
+      )
+      measured = json_parse(tags[:stdout] or "null")
+      {
+        name:,
+        emits: schema[:emits],
+        faults: schema[:faults],
+        emitted_tags: measured,
+        retired_emitted: if measured.nil?
+          nil
+        else
+          retired_emissions(schema, measured)
+        end
+      }
+    end,
+    range(0, length(CATALOGUES))
+  )
+  {cells:, catalogues:, emitters: retsu::flat_map(emits, (e) -> e)}
+end
+
+@doc """
+evolution_failures: every way the evolution section breaks §7: a catalogue
+fault (E3's static half), a retired tag still emitted or an unmeasured
+emission (E3's measured half), an emitter that disagrees, or a
+cross-version cell that does not hold (E2, E5).
+
+    evolution_failures({cells: [], catalogues: [], emitters: []}) #=> []
+    evolution_failures({cells: [{backend: "B1", cell: "v2→v1", holds: false}], catalogues: [], emitters: []}) #=> ["E5 B1/v2→v1: the cell does not hold"]
+    evolution_failures({cells: [], catalogues: [{name: "c", faults: ["x"], retired_emitted: [2]}], emitters: []}) #=> ["E3 c: x", "E3 c: emits retired tag 2"]
+    evolution_failures({cells: [], catalogues: [{name: "c", faults: [], retired_emitted: nil}], emitters: []}) #=> ["E3 c: its emission was not measured"]
+"""
+def evolution_failures(e)
+  static = retsu::flat_map(
+    e[:catalogues],
+    (c) -> map((f) -> "E3 #{c[:name]}: #{f}", c[:faults])
+  )
+  measured = retsu::flat_map(
+    e[:catalogues],
+    fn(c)
+      if c[:retired_emitted].nil?
+        ["E3 #{c[:name]}: its emission was not measured"]
+      else
+        map(
+          (t) -> "E3 #{c[:name]}: emits retired tag #{t}",
+          c[:retired_emitted]
+        )
+      end
+    end
+  )
+  cells = map(
+    (c) -> "E5 #{c[:backend]}/#{c[:cell]}: the cell does not hold",
+    retsu::reject((c) -> c[:holds], e[:cells])
+  )
+  append(
+    append(static, measured),
+    append(emitter_failures_of(e[:emitters]), cells)
+  )
+end
+
+def emitter_failures_of(emits)
+  retsu::flat_map(
+    unique(map((x) -> x[:catalogue], emits)),
+    (c) -> emitter_failures(filter((x) -> x[:catalogue] == c, emits))
+  )
+end
+
+@doc """
+changelog: abi/CHANGELOG.md, the seam schema's history rendered from the
+shipping catalogue (E4): one section per version with its note and its
+tags. A schema change and its corpus rows land in one commit, and this
+file is regenerated with them, never hand-written.
+
+    starts_with(changelog({name: "shipping", emits: 1, versions: []}), "# The seam schema") #=> true
+"""
+def changelog(schema)
+  sections = map(
+    fn(v)
+      rows = map(
+        fn(t)
+          replacement = if t[:replacement].nil?
+            ""
+          else
+            " → `#{t[:replacement]}`"
+          end
+          "| #{t[:code]} | `#{t[:name]}` | #{t[:layout]} | #{t[:standing]}#{replacement} |"
+        end,
+        v[:tags]
+      )
+      join(
+        append(
+          [
+            "## Version #{v[:version]}",
+            "",
+            v[:note],
+            "",
+            "| Tag | Name | Layout | Standing |",
+            "|---|---|---|---|"
+          ],
+          rows
+        ),
+        line_break
+      )
+    end,
+    reverse(schema[:versions])
+  )
+  join(
+    append(
+      [
+        "# The seam schema",
+        "",
+        "Generated by `blue run abi/run.b` from the `#{schema[:name]}` catalogue in `crates/blue-seam/src/schema.rs`; never edit it by hand. Writers emit version #{schema[:emits]}. Law: docs/BACKENDS-ABI.md §7.",
+        ""
+      ],
+      [join(sections, concat(line_break, line_break))]
+    ),
+    line_break
+  )
+end
+
 @doc """
 triangle_failures: every ordered pair whose triangle disagrees.
 
@@ -765,6 +1049,8 @@ def table(m)
   )
   seam_line = "SEAM blue-seam (#{SEAM_DOOR}): #{join(map(row_mark, filter((r) -> r[:backend] == SEAM_ID, m[:rows])), " ")}"
   s3_line = "S3 triangles (#{length(m[:triangles] or [])} ordered pairs): #{join(map((t) -> mark(t[:agrees]), m[:triangles] or []), " ")}"
+  e5_cells = (m[:evolution] or {})[:cells] or []
+  e5_line = "E5 versions (#{length(e5_cells)} consumer cells): #{join(map((c) -> mark(c[:holds]), e5_cells), " ")}"
   s5_line = "S5 walls (#{length(m[:walls] or [])} backend walls): #{join(map((w) -> mark(w[:holds]), m[:walls] or []), " ")}"
   pending_lines = retsu::flat_map(
     declaration["pending"],
@@ -780,7 +1066,7 @@ def table(m)
     append(
       ["blue ABI conformance matrix (#{SCHEMA})"],
       append(
-        append(live_lines, [seam_line, s3_line, s5_line]),
+        append(live_lines, [seam_line, s3_line, s5_line, e5_line]),
         append(pending_lines, append([verdict_line], failure_lines))
       )
     ),
@@ -796,11 +1082,30 @@ def main()
     path_join(abi_root, "matrix.json"),
     concat(matrix_json, line_break)
   )
+  write_file(
+    path_join(abi_root, "CHANGELOG.md"),
+    concat(changelog(seam_schema("shipping")), line_break)
+  )
   if m[:verdict] == "green"
     exit_with(0)
   else
     exit_with(1)
   end
+end
+
+test "the committed changelog is what the shipping catalogue renders"
+  assert concat(changelog(seam_schema("shipping")), line_break) ==
+    read_or(path_join(abi_root, "CHANGELOG.md"), nil)
+end
+
+test "every cross-version cell holds on every backend, and no retired tag is emitted"
+  e = matrix[:evolution]
+  assert length(e[:cells]) == 5 * length(whole_language(live_backends))
+  assert every?((c) -> c[:holds], e[:cells])
+  assert evolution_failures(e) == []
+  fixture = find(e[:catalogues], (c) -> c[:name] == "overlap-fixture")
+  assert member?(10, fixture[:emitted_tags])
+  assert not member?(2, fixture[:emitted_tags])
 end
 
 test "the committed matrix is what a fresh run writes"

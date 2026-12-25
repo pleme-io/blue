@@ -20,8 +20,9 @@ use crate::read;
 use crate::ty::{
     align_up, payload_align, SeamType, ENUM_ALIGN, LEN_WIDTH, NODE_HEADER, NODE_SIZE,
     NODE_SLOT_ALIGN, TAG_BOOL, TAG_BYTES, TAG_FLOAT, TAG_INT, TAG_KEYWORD, TAG_LIST, TAG_MAP,
-    TAG_NIL, TAG_STR, TAG_SYMBOL, VERSION,
+    TAG_NIL, TAG_STR, TAG_SYMBOL,
 };
+use crate::schema::{Catalogue, Schema, SHIPPING};
 use crate::write::{reach_width, Layout, NodeOut};
 
 const BASE_ALIGN: u64 = 16;
@@ -45,9 +46,18 @@ pub fn base_alignment(base: usize) -> Result<(), Fault> {
 }
 
 pub fn verify(buf: &[u8], ty: &SeamType, budget: &mut SeamBudget) -> Result<Verified, Fault> {
+    verify_in(buf, ty, budget, &SHIPPING)
+}
+
+pub fn verify_in(
+    buf: &[u8],
+    ty: &SeamType,
+    budget: &mut SeamBudget,
+    catalogue: &Catalogue,
+) -> Result<Verified, Fault> {
     ty.validate()?;
     budget.enter()?;
-    let result = walk(buf, ty, budget);
+    let result = walk_in(buf, ty, budget, catalogue);
     budget.exit();
     result
 }
@@ -57,9 +67,19 @@ pub fn verify_signed(
     ty: &SeamType,
     budget: &mut SeamBudget,
 ) -> Result<Verified, Fault> {
-    let verified = verify(buf, ty, budget)?;
-    let value = read::to_value_of(buf, ty, &verified)?;
-    let (re_emitted, _) = crate::write::to_flat(ty, &value, budget)?;
+    verify_signed_in(buf, ty, budget, &SHIPPING)
+}
+
+pub fn verify_signed_in(
+    buf: &[u8],
+    ty: &SeamType,
+    budget: &mut SeamBudget,
+    catalogue: &Catalogue,
+) -> Result<Verified, Fault> {
+    let verified = verify_in(buf, ty, budget, catalogue)?;
+    let value = read::to_value_in(buf, ty, &verified, catalogue)?;
+    let schema = schema_of(buf, catalogue)?;
+    let (re_emitted, _) = crate::write::to_flat_in(ty, &value, budget, schema)?;
     if re_emitted.as_slice() != buf {
         return Err(Fault::Verify(VerifyRefusal::NonCanonical {
             at: 0,
@@ -72,14 +92,28 @@ pub fn verify_signed(
     Ok(verified)
 }
 
+/// The schema a buffer's version byte names in `catalogue`, or
+/// `bad_version` when the catalogue does not hold it.
+pub fn schema_of(buf: &[u8], catalogue: &Catalogue) -> Result<&'static Schema, Fault> {
+    let tag = buf.first().copied().unwrap_or(0);
+    catalogue
+        .schema(tag)
+        .ok_or(Fault::Verify(VerifyRefusal::BadVersion { tag }))
+}
+
 pub fn walk(buf: &[u8], ty: &SeamType, budget: &mut SeamBudget) -> Result<Verified, Fault> {
-    if buf.is_empty() {
-        return Err(Fault::Verify(VerifyRefusal::BadVersion { tag: 0 }));
-    }
-    if buf[0] != VERSION {
-        return Err(Fault::Verify(VerifyRefusal::BadVersion { tag: buf[0] }));
-    }
+    walk_in(buf, ty, budget, &SHIPPING)
+}
+
+pub fn walk_in(
+    buf: &[u8],
+    ty: &SeamType,
+    budget: &mut SeamBudget,
+    catalogue: &Catalogue,
+) -> Result<Verified, Fault> {
+    let schema = schema_of(buf, catalogue)?;
     let mut w = Walk {
+        schema,
         buf,
         nodes: Vec::new(),
         intervals: Vec::new(),
@@ -142,6 +176,7 @@ pub fn walk(buf: &[u8], ty: &SeamType, budget: &mut SeamBudget) -> Result<Verifi
 }
 
 struct Walk<'t, 'b> {
+    schema: &'static Schema,
     buf: &'b [u8],
     nodes: Vec<NodeOut>,
     intervals: Vec<(Interval, usize)>,
@@ -388,7 +423,18 @@ impl<'t, 'b> Walk<'t, 'b> {
             }));
         }
         self.check_zero(pos + 1, pos + NODE_HEADER)?;
-        let tag = self.buf[pos as usize];
+        let raw = self.buf[pos as usize];
+        let tag = self
+            .schema
+            .layout_of(raw)
+            .ok_or_else(|| {
+                Fault::Verify(VerifyRefusal::BadTag {
+                    at: pos,
+                    tag: raw as u64,
+                    expected: self.schema.readable(),
+                })
+            })?
+            .code();
         match ty {
             SeamType::Str => self.expect_tag(pos, tag, TAG_STR)?,
             SeamType::Bytes => self.expect_tag(pos, tag, TAG_BYTES)?,

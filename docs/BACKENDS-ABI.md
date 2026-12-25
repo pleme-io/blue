@@ -125,9 +125,9 @@ proven.
 - With F8/WASI: B2/B3 rows; the matrix reaches the browser target (✅ B3 2026-12-23, B2 2026-12-24 in a JavaScript engine; B6 the kernel family 2026-12-24)
 - The showcase (Phase 6) is then a DEMONSTRATION, not a test — the proof
   already exists in the matrix (✅ 2026-12-24: `examples/zero-trust-edge-gateway`)
-- §7's E1 is built: every seam buffer opens with `VERSION`, and an unknown
-  tag is `bad_version`. E2 to E5 govern a second schema version; none
-  exists, so they have no work until one is proposed
+- §7 is built (✅ 2026-12-25): the schema is the typed catalogue in
+  `crates/blue-seam/src/schema.rs`, and the matrix's evolution section
+  holds E1 to E5 on every whole-language backend
 
 ## 7. Evolving the ABI itself (the schema's own law)
 
@@ -160,6 +160,24 @@ with the same discipline blue applies to its own words:
 This is the DOMINATION REFLEX applied to the ABI: the schema is a typed
 catalogue, evolution is a declaration against it, and the matrix is the
 gate that refuses the unproven combination.
+
+**Built (2026-12-25).** One catalogue, `crates/blue-seam/src/schema.rs`,
+names each version's tags with a layout and a standing (live, deprecated
+with its replacement, removed). The verifier, reader and writer take their
+tags from it; `seam_emit`, `seam_take`, `seam_tags` and `seam_schema` name
+the catalogue they act under.
+
+| Rule | Where it holds |
+|---|---|
+| E1 | `bad_version` for a version the consumer's catalogue does not hold (`tests/evolution.rs`, matrix cell `v3→v1+v2`) |
+| E2 | `bad_tag` for a tag the buffer's version does not define (cell `v1+tag10→v1+v2`) |
+| E3 | static: `Catalogue::faults` refuses a skipped deprecation, a dropped row, a reused code, a missing replacement; measured: the matrix refuses a retired tag any emitter still emits (`seam_tags`) |
+| E4 | `abi/CHANGELOG.md`, rendered from the shipping catalogue by `blue run abi/run.b` and held fresh by the check. It renders the catalogue, not the commit log: the catalogue lands in the same commit as its corpus rows, and it is the typed source |
+| E5 | five cells per consumer: `v1→v1+v2`, `v2→v1`, `v2→v1+v2`, `v1+tag10→v1+v2`, `v3→v1+v2`, every emitter first held to one buffer per version |
+
+Shipping holds only version 1. The `overlap-fixture` catalogue adds a
+version 2 that moves integers to tag 10 and deprecates tag 2, so every
+cell runs against a real second version. No shipped writer emits it.
 
 ## 8. Blueshift generalized
 

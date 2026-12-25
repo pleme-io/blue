@@ -14,6 +14,7 @@ matrix is the product; the backends are its rows.
 | `corpus/faults.b` | the fault battery generator: deterministic bit flips at declared offsets (0, first byte after the header, middle, last) over each value's flat buffer |
 | `run.b` | the harness: runs every row on every live backend through `blue run --door`, reads each door receipt back, differentially compares against B0, writes the matrix |
 | `matrix.json` | the committed matrix, written by a fresh `blue run abi/run.b` — never by hand |
+| `CHANGELOG.md` | the seam schema's history, rendered by the same run from the shipping catalogue (`crates/blue-seam/src/schema.rs`) — never by hand |
 
 ## Running
 
@@ -42,6 +43,12 @@ an absent one. The door receipt (`--door-receipt`) is read back on every
 row so a run that silently took another evaluator cannot read as executed.
 
 ## What is not here yet
+
+The evolution section holds docs/BACKENDS-ABI.md §7: each whole-language
+backend emits the battery under the `shipping` (v1) and `overlap-fixture`
+(v1 + v2) catalogues, every emitter must agree, and each backend then runs
+five consumer cells (`v1→v1+v2`, `v2→v1`, `v2→v1+v2`, `v1+tag10→v1+v2`,
+`v3→v1+v2`). A catalogue fault or a retired tag still emitted is red.
 
 S1 and S2 run as the seam rows. S3 runs as the triangles: each ordered
 pair of live backends exchanges the value battery as one seam buffer. S5

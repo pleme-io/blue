@@ -42,7 +42,7 @@ Canonical: [`BACKENDS-PLAN.md`](BACKENDS-PLAN.md) (what) +
 | A4 | Phase 4a/4b: Cranelift + LLVM rows; artifact-level S3 in CD | matrix on shipped artifacts |
 | A5 | Phases 5–6: capability codegen; the zero-trust showcase (a DEMONSTRATION by then) | composite-equals-monolithic |
 
-**Next action: none.** Track A is done: A3, A4, A5, B2 and B6 are on main, measured 2026-12-24.
+**Next action: none.** Track A is done: A3, A4, A5, B2 and B6 are on main, measured 2026-12-24; BACKENDS-ABI §7 (E1 to E5, the schema catalogue and its matrix cells) 2026-12-25. The matrix runs the shipped `blue-heapless`, `blue-native` and `blue-threshold` packages, the standard library included.
 The matrix has 12 rows and 8 live backends: B0 walker, B1 VM, B2 WASM in a
 JavaScript engine, B3 WASI, B4 Cranelift baseline, B5 LLVM baseline, B6
 kernel eBPF (the kernel family), B7 heapless Cranelift. The cranelift and

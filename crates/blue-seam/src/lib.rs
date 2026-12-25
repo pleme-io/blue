@@ -42,6 +42,7 @@ pub mod hash;
 pub mod marshal;
 pub mod ownership;
 pub mod read;
+pub mod schema;
 pub mod ty;
 pub mod verify;
 pub mod write;
@@ -50,8 +51,9 @@ pub use fault::Fault;
 pub use fuel::SeamBudget;
 pub use ownership::{Grantor, OwnedSeamBuf, SeamCursor, SeamSlice};
 pub use ty::SeamType;
-pub use verify::{verify, verify_signed, Verified};
-pub use write::{to_flat, Layout};
+pub use schema::{Catalogue, Schema, OVERLAP_FIXTURE, SHIPPING};
+pub use verify::{verify, verify_in, verify_signed, verify_signed_in, Verified};
+pub use write::{to_flat, to_flat_in, Layout};
 
 pub fn hex_encode(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()

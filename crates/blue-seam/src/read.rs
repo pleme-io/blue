@@ -20,6 +20,7 @@ use crate::ty::{
     NODE_SLOT_ALIGN, TAG_BOOL, TAG_BYTES, TAG_FLOAT, TAG_INT, TAG_KEYWORD, TAG_LIST, TAG_MAP,
     TAG_NIL, TAG_STR, TAG_SYMBOL,
 };
+use crate::schema::{Catalogue, Schema, SHIPPING};
 use crate::verify::Verified;
 
 const READ_DEPTH_CAP: u32 = 1024;
@@ -31,7 +32,16 @@ pub fn to_value(buf: &[u8], verified: &Verified) -> Result<Value, Fault> {
 }
 
 pub fn to_value_of(buf: &[u8], ty: &SeamType, verified: &Verified) -> Result<Value, Fault> {
-    let mut reader = Reader::new(buf);
+    to_value_in(buf, ty, verified, &SHIPPING)
+}
+
+pub fn to_value_in(
+    buf: &[u8],
+    ty: &SeamType,
+    verified: &Verified,
+    catalogue: &Catalogue,
+) -> Result<Value, Fault> {
+    let mut reader = Reader::new(buf, crate::verify::schema_of(buf, catalogue)?);
     let (value, _) = reader.read_at(ty, verified.root)?;
     Ok(value)
 }
@@ -43,7 +53,7 @@ pub fn struct_field(buf: &[u8], ty: &SeamType, root: u64, name: &str) -> Result<
     let SeamType::Struct(fields) = ty else {
         return Err(mismatch(ty.to_string(), "struct"));
     };
-    let mut reader = Reader::new(buf);
+    let mut reader = Reader::new(buf, crate::verify::schema_of(buf, &SHIPPING)?);
     let mut cur = align_up(root, ty.align()?.max(1));
     for f in fields {
         if f.name == name {
@@ -56,13 +66,15 @@ pub fn struct_field(buf: &[u8], ty: &SeamType, root: u64, name: &str) -> Result<
 
 struct Reader<'b> {
     buf: &'b [u8],
+    schema: &'static Schema,
     budget: SeamBudget,
 }
 
 impl<'b> Reader<'b> {
-    fn new(buf: &'b [u8]) -> Self {
+    fn new(buf: &'b [u8], schema: &'static Schema) -> Self {
         Self {
             buf,
+            schema,
             budget: SeamBudget::bounded(READ_DEPTH_CAP, u64::MAX),
         }
     }
@@ -182,7 +194,18 @@ impl<'b> Reader<'b> {
     }
 
     fn node(&mut self, ty: &SeamType, pos: u64) -> Result<Value, Fault> {
-        let tag = self.byte(pos)?;
+        let raw = self.byte(pos)?;
+        let tag = self
+            .schema
+            .layout_of(raw)
+            .ok_or_else(|| {
+                Fault::Verify(VerifyRefusal::BadTag {
+                    at: pos,
+                    tag: raw as u64,
+                    expected: self.schema.readable(),
+                })
+            })?
+            .code();
         let slot = pos + NODE_HEADER;
         Ok(match tag {
             TAG_NIL => Value::Nil,

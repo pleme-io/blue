@@ -78,7 +78,7 @@ their elements, map entries as [key, value] pairs. A plain JSON column
 flattens keyword, symbol and record; this one does not.
 
     wire_of(nil) #=> {"$t" => "nil"}
-    wire_of(:done) #=> {"$t" => "kw", "v" => ":done"}
+    wire_of(:done) #=> {"$t" => "kw", "v" => :done}
 """
 def wire_of(v)
   if v.nil?
@@ -121,25 +121,37 @@ def row_receipt(row)
 end
 
 @doc """
-exchange: the battery's side of the S3 triangle (docs/BACKENDS-ABI.md §2).
-`["emit"]` is the whole corpus as one seam buffer, in hex; `["take", hex]`
-takes the buffer back, refuses it unless it holds this side's own corpus,
-and emits it again. Equal hex from every side is the triangle.
+exchange: the battery's side of the S3 triangle and of the cross-version
+rows (docs/BACKENDS-ABI.md §2, §7). `["emit"]` is the whole corpus as one
+seam buffer, in hex; `["take", hex]` takes the buffer back, refuses it
+unless it holds this side's own corpus, and emits it again. Equal hex from
+every side is the triangle. A last word names the seam catalogue the side
+reads and emits under, `shipping` when it is absent; `["tags", hex,
+catalogue]` is the tags the buffer carries, as JSON.
 
     exchange(["take", exchange(["emit"])]) == exchange(["emit"]) #=> true
+    exchange(["take", exchange(["emit"]), "overlap-fixture"]) == exchange(["emit", "overlap-fixture"]) #=> true
+    exchange(["tags", exchange(["emit", "overlap-fixture"]), "overlap-fixture"]) #=> "[0,1,3,4,6,7,8,9,10]"
 """
 def exchange(args)
   values = map((r) -> r[:value], corpus)
-  if args == ["emit"]
-    seam_emit(values)
-  elsif length(args) == 2 and first(args) == "take"
-    taken = seam_take(args[1])
+  verb = first(args)
+  if verb == "emit" and length(args) <= 2
+    seam_emit(values, args[1] or "shipping")
+  elsif verb == "take" and (length(args) == 2 or length(args) == 3)
+    catalogue = args[2] or "shipping"
+    taken = seam_take(args[1], catalogue)
     if taken != values
       raise(:abi_exchange, "the buffer holds another value than this corpus")
     end
-    seam_emit(taken)
+    seam_emit(taken, catalogue)
+  elsif verb == "tags" and length(args) == 3
+    json_stringify(seam_tags(args[1], args[2]))
   else
-    raise(:abi_exchange, "exchange takes [\"emit\"] or [\"take\", hex]")
+    raise(
+      :abi_exchange,
+      "exchange takes [\"emit\"], [\"take\", hex] or [\"tags\", hex, catalogue], each with a catalogue last"
+    )
   end
 end
 

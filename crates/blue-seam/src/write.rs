@@ -27,10 +27,11 @@ use tatara_lisp_eval::Value;
 
 use crate::fault::{Fault, LayoutRefusal, MarshalRefusal};
 use crate::fuel::SeamBudget;
+use crate::schema::{Schema, SHIPPING};
 use crate::ty::{
     align_up, payload_align, Scalar, SeamType, ENUM_ALIGN, LEN_WIDTH, NODE_HEADER, NODE_SIZE,
     NODE_SLOT_ALIGN, TAG_BOOL, TAG_BYTES, TAG_FLOAT, TAG_INT, TAG_KEYWORD, TAG_LIST, TAG_MAP,
-    TAG_NIL, TAG_STR, TAG_SYMBOL, VERSION,
+    TAG_NIL, TAG_STR, TAG_SYMBOL,
 };
 
 pub const REL_WIDTHS: [u8; 3] = [1, 2, 4];
@@ -61,6 +62,7 @@ struct Pending {
 }
 
 struct Emit<'a> {
+    schema: &'static Schema,
     buf: Vec<u8>,
     layout: Layout,
     budget: &'a mut SeamBudget,
@@ -83,9 +85,20 @@ pub fn to_flat(
     value: &Value,
     budget: &mut SeamBudget,
 ) -> Result<(Vec<u8>, Layout), Fault> {
+    to_flat_in(ty, value, budget, SHIPPING.emitting())
+}
+
+/// `value` as a buffer of `schema`'s version, each node under the one
+/// tag that version keeps live for its layout.
+pub fn to_flat_in(
+    ty: &SeamType,
+    value: &Value,
+    budget: &mut SeamBudget,
+    schema: &'static Schema,
+) -> Result<(Vec<u8>, Layout), Fault> {
     ty.validate()?;
     budget.enter()?;
-    let out = plan(value, budget).and_then(|()| emit_root(ty, value, budget));
+    let out = plan(value, budget).and_then(|()| emit_root(ty, value, budget, schema));
     budget.exit();
     out
 }
@@ -112,13 +125,15 @@ fn emit_root(
     ty: &SeamType,
     value: &Value,
     budget: &mut SeamBudget,
+    schema: &'static Schema,
 ) -> Result<(Vec<u8>, Layout), Fault> {
     let mut ctx = Emit {
+        schema,
         buf: Vec::new(),
         layout: Layout::default(),
         budget,
     };
-    ctx.buf.push(VERSION);
+    ctx.buf.push(schema.version);
     let mut pendings = Vec::new();
     let root = align_up(1, ty.align()?.max(1));
     match ty.scalar() {
@@ -462,7 +477,12 @@ fn emit_variable_slot(
     let at = align_up(ctx.buf.len() as u64, NODE_SLOT_ALIGN);
     zero_fill(&mut ctx.buf, at + NODE_SIZE);
     let tag = variable_tag(ty, value)?;
-    ctx.buf[at as usize] = tag;
+    let layout = crate::schema::Layout::of_code(tag).ok_or_else(|| mismatch(ty.to_string(), value))?;
+    ctx.buf[at as usize] = ctx.schema.wire(layout).ok_or_else(|| {
+        Fault::Layout(LayoutRefusal::UnsupportedType {
+            ty: format!("{} in seam version {}", layout.name(), ctx.schema.version),
+        })
+    })?;
     let node = ctx.layout.nodes.len();
     let mut pending_ty = ty.clone();
     let mut len = 0u32;

@@ -408,6 +408,12 @@ enum Cmd {
         receipt: Option<String>,
         json: bool,
         facts: bool,
+        #[arg(
+            long,
+            conflicts_with = "reuse",
+            help = "The owed-test baseline, one hadome row a ledger unit (`owed: RG.0f 4`), held exactly (default ROOT/owed.baseline). BLUE_LEDGER, a ledger.b, also refuses a unit the ledger does not hold. docs/OBLIGATION-ENGINES.md section 7"
+        )]
+        owed: Option<PathBuf>,
     },
     /// Explain a diagnostic code (`blue explain B0001`), or list them all.
     Explain {
@@ -1505,6 +1511,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             receipt,
             json,
             facts,
+            ..
         } => {
             let scan = census::reuse_scan(&root);
             if facts {
@@ -1536,7 +1543,12 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             embedded("reuse.b", args)
         }
 
-        Cmd::Census { root, findings, .. } => {
+        Cmd::Census {
+            root,
+            findings,
+            owed,
+            ..
+        } => {
             let c = census::take(&root).map_err(CliError::Pkg)?;
             println!("{} file(s)", c.files);
             for r in blue_lang_check::RULES
@@ -1613,8 +1625,20 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
                     "blue census: {package} is documented and holds {n} {code} finding(s); its ratchet is 0 (census::DOCUMENTED)"
                 );
             }
+            let report = serde_json::json!({
+                "owes": c.owes.iter().map(census::Owes::to_json).collect::<Vec<_>>(),
+            });
+            let held = owed.unwrap_or_else(|| root.join("owed.baseline"));
+            let owed_ok = embedded(
+                "owed.b",
+                vec![
+                    "--report".to_string(),
+                    report.to_string(),
+                    held.display().to_string(),
+                ],
+            )? == ExitCode::SUCCESS;
             Ok(exit(
-                bad.is_empty() && undocumented.is_empty() && unheld.is_empty() && !loose,
+                bad.is_empty() && undocumented.is_empty() && unheld.is_empty() && !loose && owed_ok,
             ))
         }
 

@@ -122,8 +122,34 @@ row(
   join_lines(["test \"t\", {tags: [:slow]}", "  assert true", "end"]),
   fails(
     :parse,
-    "a test declares `satisfies:`, `target:`, `kind:`, `allow:` and `fakes:`"
+    "a test declares `satisfies:`, `target:`, `kind:`, `allow:`, `fakes:` and `owes:`"
   )
+)
+
+row(
+  "testing.declaration.owes.stub_formats",
+  join_lines(["test \"t\", {kind: :unit, owes: \"RG.0f\"}", "end"]),
+  formats(
+    unlines(["test \"t\", {kind: :unit, owes: \"RG.0f\"}", "  nil", "end"])
+  )
+)
+
+row(
+  "testing.declaration.owes.order",
+  join_lines(["test \"t\", {owes: \"RG.0f\", kind: :unit}", "  nil", "end"]),
+  diagnoses(["B0068"])
+)
+
+row(
+  "testing.declaration.owes.is_a_unit",
+  join_lines(["test \"t\", {owes: :rg_0f}", "  nil", "end"]),
+  fails(:parse, "`owes:` names the ledger unit the test is owed to")
+)
+
+row(
+  "testing.declaration.owes.unit_shape",
+  join_lines(["test \"t\", {owes: \"rigor\"}", "  nil", "end"]),
+  fails(:parse, "`owes:` names the ledger unit the test is owed to")
 )
 
 row(
@@ -307,6 +333,66 @@ row(
   ),
   diagnoses(["B0088"]),
   covers("rule:B0088"),
+  bidama("kagi")
+)
+
+row(
+  "testing.B0088.an_owed_stub_is_counted_not_refused",
+  unlines(
+    [
+      "@moduledoc \"\"\"",
+      "kagi holds one value.",
+      "",
+      "    kagi #=> 1",
+      "\"\"\"",
+      "",
+      "@doc \"\"\"",
+      "kagi is one.",
+      "",
+      "    kagi #=> 1",
+      "\"\"\"",
+      "def kagi()",
+      "  1",
+      "end",
+      "",
+      "test \"kagi is two\", {owes: \"RG.0f\"}",
+      "  nil",
+      "end",
+      "",
+      "test \"kagi is one\"",
+      "  assert kagi == 1",
+      "end"
+    ]
+  ),
+  diagnoses([]),
+  bidama("kagi")
+)
+
+row(
+  "testing.B0088.a_paid_test_asserts_like_any",
+  unlines(
+    [
+      "@moduledoc \"\"\"",
+      "kagi holds one value.",
+      "",
+      "    kagi #=> 1",
+      "\"\"\"",
+      "",
+      "@doc \"\"\"",
+      "kagi is one.",
+      "",
+      "    kagi #=> 1",
+      "\"\"\"",
+      "def kagi()",
+      "  1",
+      "end",
+      "",
+      "test \"kagi runs\", {owes: \"RG.0f\"}",
+      "  kagi",
+      "end"
+    ]
+  ),
+  diagnoses(["B0088"]),
   bidama("kagi")
 )
 

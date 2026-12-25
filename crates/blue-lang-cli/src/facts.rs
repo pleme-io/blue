@@ -172,6 +172,7 @@ mod tests {
                 target: Some("%root/f".into()),
                 kind: "unit".into(),
                 allow: None,
+                owes: None,
             },
             passed,
             assertions: Tally {

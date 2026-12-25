@@ -10,6 +10,9 @@
     { crate = "blue-lang-cli"; targets = [ "registry_graph" "check_corpus" "verb_graph" "twins" ]; }
     { crate = "blue-lang-pkg"; targets = [ "distribution" ]; }
   ];
+  owed = [
+    { crate = "blue-lang-cli"; targets = [ "census_owed" "census_undeclared" "census_reuse" ]; }
+  ];
   test-targets = [
     { crate = "blue-lang-cli"; workspace = true; noRun = true; }
   ];

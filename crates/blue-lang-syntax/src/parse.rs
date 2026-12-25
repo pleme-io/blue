@@ -3202,7 +3202,7 @@ impl Parser {
         };
         if items.len() == 1 {
             return Err(fail(
-                "an empty declaration declares nothing: write `satisfies:`, `target:`, `kind:`, `allow:`, `fakes:` or none",
+                "an empty declaration declares nothing: write `satisfies:`, `target:`, `kind:`, `allow:`, `fakes:`, `owes:` or none",
                 map.span,
             ));
         }
@@ -3210,6 +3210,7 @@ impl Parser {
         let mut lists: Vec<(&'static str, Span, Vec<Spanned>)> = Vec::new();
         let mut target: Option<Spanned> = None;
         let mut kind: Option<Spanned> = None;
+        let mut owes: Option<Spanned> = None;
         for pair in items[1..].chunks(2) {
             let [key, value] = pair else {
                 return Err(fail(SHAPE, map.span));
@@ -3270,10 +3271,23 @@ impl Parser {
                     }
                     kind = Some(value.clone());
                 }
+                "owes" => {
+                    if !value
+                        .as_string()
+                        .is_some_and(crate::test_form::unit_id)
+                    {
+                        return Err(fail(
+                            "`owes:` names the ledger unit the test is owed to, as a string: \
+                             `owes: \"RG.0f\"`",
+                            value.span,
+                        ));
+                    }
+                    owes = Some(value.clone());
+                }
                 _ => {
                     return Err(fail(
                         format!(
-                            "a test declares `satisfies:`, `target:`, `kind:`, `allow:` and `fakes:`; `{}` is not one",
+                            "a test declares `satisfies:`, `target:`, `kind:`, `allow:`, `fakes:` and `owes:`; `{}` is not one",
                             self.text(key.span)
                         ),
                         key.span,
@@ -3330,6 +3344,7 @@ impl Parser {
             let single = match *key {
                 "target" => target.as_ref(),
                 "kind" => kind.as_ref(),
+                "owes" => owes.as_ref(),
                 _ => None,
             };
             if let Some(v) = single {

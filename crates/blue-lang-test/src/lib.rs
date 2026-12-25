@@ -101,6 +101,8 @@ pub struct Declared {
     /// The host capabilities it declares it touches, by label; `None` when
     /// it declares none.
     pub allow: Option<Vec<String>>,
+    /// The ledger unit it is owed to (`owes: "RG.0f"`), stub or paid.
+    pub owes: Option<String>,
 }
 
 impl Default for Declared {
@@ -110,6 +112,7 @@ impl Default for Declared {
             target: None,
             kind: "unit".to_string(),
             allow: None,
+            owes: None,
         }
     }
 }
@@ -129,6 +132,7 @@ impl Declared {
                 .map(|(c, _)| (*c).to_string())
                 .collect(),
             target: blue_lang_syntax::target_key(&meta).map(str::to_string),
+            owes: meta.owes.map(|(u, _)| u.to_string()),
         }
     }
 }
@@ -308,6 +312,30 @@ impl std::fmt::Display for Skipped {
     }
 }
 
+/// A test owed to a ledger unit whose body is still the hole: it does not
+/// run, and it is never a pass and never a failure (docs/OBLIGATION-ENGINES.md
+/// section 7).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Owed {
+    pub test: String,
+    pub unit: String,
+}
+
+impl std::fmt::Display for Owed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "OWED {}: owed to {}", self.test, self.unit)
+    }
+}
+
+/// The unit `declared` owes when `hole` says its body is still `nil`.
+fn owed(name: &str, declared: &Declared, hole: bool) -> Option<Owed> {
+    let unit = declared.owes.as_ref().filter(|_| hole)?;
+    Some(Owed {
+        test: name.to_string(),
+        unit: unit.clone(),
+    })
+}
+
 /// The error kind that says a test cannot run here.
 const SKIP_KIND: &str = "test_skipped";
 
@@ -329,6 +357,9 @@ pub struct Report {
     /// Each test that said it cannot run here, and why. Never a pass: the
     /// tally names them, and `BLUE_TEST_SKIP=refuse` turns each into a failure.
     pub skipped: Vec<Skipped>,
+    /// Each owed stub, by its unit. Never a pass, never a failure: the tally
+    /// names them, and `blue census` holds their count.
+    pub owed: Vec<Owed>,
     /// How many times the file's preamble was evaluated. **One**, regardless
     /// of test count — the tests fork a prototype that already holds it.
     ///
@@ -355,7 +386,7 @@ impl Report {
     }
 
     pub fn total(&self) -> usize {
-        self.passed + self.failures.len() + self.skipped.len() + self.cached.len()
+        self.passed + self.failures.len() + self.skipped.len() + self.cached.len() + self.owed.len()
     }
 
     /// The tally a person reads: a skip shows only when there is one.
@@ -370,8 +401,13 @@ impl Report {
         } else {
             format!(", {} cached", self.cached.len())
         };
+        let owed = if self.owed.is_empty() {
+            String::new()
+        } else {
+            format!(", {} owed", self.owed.len())
+        };
         format!(
-            "{} test(s): {} passed, {} failed{skipped}{cached}",
+            "{} test(s): {} passed, {} failed{skipped}{cached}{owed}",
             self.total(),
             self.passed,
             self.failures.len()
@@ -396,6 +432,9 @@ impl std::fmt::Display for Report {
         }
         for skip in &self.skipped {
             writeln!(f, "{skip}")?;
+        }
+        for owed in &self.owed {
+            writeln!(f, "{owed}")?;
         }
         write!(f, "{}", self.tally())
     }
@@ -767,6 +806,10 @@ pub fn run(forms: &[Sexp]) -> Report {
     }
 
     for test in &tests {
+        if let Some(o) = owed(&test.name, &test.declared, test.body == Sexp::Nil) {
+            report.owed.push(o);
+            continue;
+        }
         let rec = Recorder::default();
         let mut interp = prototype.fork();
         install_assert(&mut interp, &rec, &Bounds::default());
@@ -1052,6 +1095,11 @@ pub fn run_guarded(
     }
 
     for block in &blocks {
+        let hole = matches!(block.body.form, tatara_lisp::SpannedForm::Nil);
+        if let Some(o) = owed(&block.name, &block.declared, hole) {
+            report.owed.push(o);
+            continue;
+        }
         if guard.cached.contains(&block.top_level) {
             report.cached.push(block.name.clone());
             continue;
@@ -1518,6 +1566,34 @@ mod tests {
         r.refuse_skips();
         assert!(r.skipped.is_empty());
         assert_eq!(r.failures.len(), 3);
+    }
+
+    /// An owed stub reports owed and runs nothing; the same declaration with a
+    /// body is paid and runs as any test, so a paid test turned red fails.
+    #[test]
+    fn an_owed_stub_reports_owed_and_a_paid_test_fails_like_any() {
+        let src = [
+            "test \"owed\", {owes: \"RG.0f\"}\n  nil\nend\n\n",
+            "test \"paid\", {owes: \"RG.0f\"}\n  assert 1 == 1\nend\n\n",
+            "test \"paid then broken\", {owes: \"RG.0f\"}\n  assert 1 == 2\nend\n\n",
+            "test \"plain\"\n  assert 2 == 2\nend\n",
+        ]
+        .concat();
+        let expected = vec![Owed {
+            test: "owed".to_string(),
+            unit: "RG.0f".to_string(),
+        }];
+        let r = run_guarded(&checked(&src), None, None, &Guard::default());
+        assert_eq!(r.owed, expected, "{r}");
+        assert_eq!(r.passed, 2, "{r}");
+        assert_eq!(r.failures.len(), 1, "{r}");
+        assert_eq!(r.failures[0].test(), "paid then broken");
+        assert_eq!(r.outcomes.len(), 3, "an owed stub does not run");
+        assert_eq!(r.tally(), "4 test(s): 2 passed, 1 failed, 1 owed");
+        assert!(r.to_string().contains("OWED owed: owed to RG.0f"));
+        let plain = report(&src);
+        assert_eq!(plain.owed, expected, "{plain}");
+        assert_eq!(plain.failures.len(), 1, "{plain}");
     }
 
     /// **Each arm a test took is recorded, and each it did not is named.**

@@ -170,6 +170,13 @@ end
   that names none is B0069. A test that declares no `allow:` runs as before.
   `fakes:` names the fakes the test stands up; a test that declares one and
   reaches no effect or seam point is B0097 (T6).
+- `owes: "RG.0f"` names the ledger unit a test is owed to
+  ([OBLIGATION-ENGINES.md](OBLIGATION-ENGINES.md) § 7). With the hole body
+  `nil` it is an owed stub: `blue test` reports it `OWED` and runs nothing,
+  B0088 does not refuse it, and `blue census` holds the count of stubs per
+  unit exactly against `owed.baseline` (`owed: RG.0f 4`). With a body it is
+  paid and runs as any test. A unit the ledger does not hold is refused by
+  name (`BLUE_LEDGER` names the ledger; unset, a unit is known by its row).
 - `assert_panics expr` passes only when `expr`, moved into a child the way
   `spawn` moves a function (its helpers defined, its data copied, nothing
   shared) and run held to a pure frame, ends on a capability breach having

@@ -100,6 +100,18 @@ pub fn render(suites: &[Suite<'_>]) -> String {
                 );
             }
         }
+        for x in &report.owed {
+            if seen.insert(x.test.clone()) {
+                t += 1;
+                k += 1;
+                let _ = writeln!(
+                    cases,
+                    "    <testcase classname=\"{name}\" name=\"{}\"><skipped message=\"owed to {}\"/></testcase>",
+                    escape(&x.test),
+                    escape(&x.unit)
+                );
+            }
+        }
         for c in &report.cached {
             if seen.insert(c.clone()) {
                 t += 1;

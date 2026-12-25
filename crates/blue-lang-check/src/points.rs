@@ -353,7 +353,7 @@ pub fn strength(p: &Program<'_>) -> Vec<Diagnostic> {
         let Some(parts) = blue_lang_syntax::test_parts(form) else {
             continue;
         };
-        if blue_lang_syntax::doc::is_doctest(form) {
+        if blue_lang_syntax::doc::is_doctest(form) || blue_lang_syntax::owed(&parts).is_some() {
             continue;
         }
         if tautology(parts.body) {

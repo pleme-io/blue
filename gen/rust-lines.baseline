@@ -40,4 +40,5 @@
 # receipt: capability: the blue binary builds 128 crates where it built 225 (shikumi, figment, egg and clap leave it); config.rs reads blue config, saturation::cheapest makes the e-graph's choice, surface.rs and literal.rs parse argv against gen/surface.b, and the core binds the threshold words as typed absence. main measured 163047 before this change, 1269 past 161778 with no receipt; that rise is banked here too
 # receipt: capability: RG.0 the proof posture's wire: @proof in the reader and formatter, lower_each (a def the IR cannot lower is named, never a refusal of its siblings) and the fact gatherer that hands blue's judge (zenbu/cli/rigor.b) a file's declarations and goals; the decision is blue's
 # receipt: capability: RT.3a a list of Floats crosses the native tier's seam (Word::Floats, the BLUE_NATIVE_FLOAT_LISTS switch) and its seam test (+99 lines)
+# receipt: capability: RG.31 owed tests: the owes: test key in the reader, the harness's owed outcome, B0088's stub exemption, and the census facts handed to zenbu/cli/owed.b; the judge is blue
 rust-lines: crates 164332

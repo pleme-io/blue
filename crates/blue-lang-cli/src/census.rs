@@ -39,6 +39,51 @@ pub struct Census {
     /// The undeclared scripts that reach the host, with what they reach.
     pub undeclared: BTreeMap<String, Vec<&'static str>>,
     pub over_reach: BTreeMap<String, Vec<String>>,
+    /// Every test that declares `owes:`, stub or paid.
+    pub owes: BTreeSet<Owes>,
+}
+
+/// A test that declares `owes: UNIT`: where it is, and whether its body is
+/// still the hole.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Owes {
+    pub unit: String,
+    pub file: String,
+    pub line: usize,
+    pub test: String,
+    pub owed: bool,
+}
+
+impl Owes {
+    #[must_use]
+    pub fn to_json(&self) -> serde_json::Value {
+        serde_json::json!({
+            "unit": self.unit,
+            "file": self.file,
+            "line": self.line,
+            "test": self.test,
+            "owed": self.owed,
+        })
+    }
+}
+
+fn owes_of(rel: &str, text: &str, program: &ResolvedProgram) -> Vec<Owes> {
+    (0..program.forms().len())
+        .filter(|i| program.owner_of(*i) == Some(ResolvedProgram::ENTRY))
+        .filter_map(|i| {
+            let form = &program.forms()[i];
+            let parts = blue_lang_syntax::test_parts(form)?;
+            let meta = blue_lang_syntax::test_meta(parts.meta?)?;
+            let (unit, _) = meta.owes?;
+            Some(Owes {
+                unit: unit.to_string(),
+                file: rel.to_string(),
+                line: blue_lang_syntax::Span::line_col(text, form.span.start).0,
+                test: parts.name.to_string(),
+                owed: blue_lang_syntax::owed(&parts).is_some(),
+            })
+        })
+        .collect()
 }
 
 /// The undeclared scripts that reach the host (SAFETY.md D3). The census
@@ -262,6 +307,7 @@ pub fn take_files(root: &Path, files: Vec<PathBuf>) -> Result<Census, String> {
     let mut forms = 0;
     let mut undeclared = BTreeMap::new();
     let mut over_reach = BTreeMap::new();
+    let mut owes = BTreeSet::new();
     for path in &files {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let checked = check_entry(
@@ -280,6 +326,7 @@ pub fn take_files(root: &Path, files: Vec<PathBuf>) -> Result<Census, String> {
             .unwrap_or(path)
             .display()
             .to_string();
+        owes.extend(owes_of(&rel, &text, &checked.program));
         if !reach.is_empty() {
             undeclared.insert(rel.clone(), reach);
         }
@@ -351,6 +398,7 @@ pub fn take_files(root: &Path, files: Vec<PathBuf>) -> Result<Census, String> {
         forms,
         undeclared,
         over_reach,
+        owes,
     })
 }
 

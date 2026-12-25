@@ -257,7 +257,7 @@ pub(crate) fn test(
         crate::facts::write(facts, hold, &evidence).map_err(CliError::Fmt)?;
     }
     let (mut total, mut passed, mut failed, mut skipped, mut broken) = (0, 0, 0, 0, 0);
-    let mut cached = 0;
+    let (mut cached, mut owed) = (0, 0);
     for run in &runs {
         eprint!("{}", run.errors);
         match &run.report {
@@ -267,6 +267,7 @@ pub(crate) fn test(
                 failed += r.failures.len();
                 skipped += r.skipped.len();
                 cached += r.cached.len();
+                owed += r.owed.len();
                 if tree {
                     println!("{}: {}", run.path.display(), r.tally());
                 }
@@ -287,10 +288,15 @@ pub(crate) fn test(
     } else {
         String::new()
     };
+    let owed = if owed > 0 {
+        format!(", {owed} owed")
+    } else {
+        String::new()
+    };
     if let Some(laws) = law_tally(&runs) {
         println!("{laws}");
     }
-    let tally = format!("{total} test(s): {passed} passed, {failed} failed{skips}{cached}");
+    let tally = format!("{total} test(s): {passed} passed, {failed} failed{skips}{cached}{owed}");
     if tree {
         let files = runs.len();
         let broken = if broken > 0 {
@@ -687,6 +693,9 @@ fn test_file(
     }
     for skip in &report.skipped {
         let _ = writeln!(errors, "{skip}");
+    }
+    for o in &report.owed {
+        let _ = writeln!(errors, "{o}");
     }
     Ok(FileRun {
         path: path.to_path_buf(),

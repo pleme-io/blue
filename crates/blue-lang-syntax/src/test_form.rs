@@ -31,11 +31,12 @@ pub struct TestMeta<'a> {
     pub kind: Option<(&'a str, Span)>,
     pub allow: Vec<(&'a str, Span)>,
     pub fakes: Vec<(&'a str, Span)>,
+    pub owes: Option<(&'a str, Span)>,
 }
 
 /// The keys a test's declaration may hold, in the one order its tree holds
 /// them.
-pub const TEST_KEYS: &[&str] = &["satisfies", "target", "kind", "allow", "fakes"];
+pub const TEST_KEYS: &[&str] = &["satisfies", "target", "kind", "allow", "fakes", "owes"];
 
 /// The kinds a test may declare (docs/TESTING.md section 4); `unit` when it
 /// declares none.
@@ -104,6 +105,7 @@ pub fn test_meta(meta: &Spanned) -> Option<TestMeta<'_>> {
             "fakes" => out.fakes = keywords(value)?,
             "target" => out.target = Some(value),
             "kind" => out.kind = Some((value.as_keyword()?, value.span)),
+            "owes" => out.owes = Some((value.as_string()?, value.span)),
             _ => return None,
         }
     }
@@ -125,6 +127,31 @@ fn keywords(value: &Spanned) -> Option<Vec<(&str, Span)>> {
 #[must_use]
 pub fn kind_of<'a>(meta: &TestMeta<'a>) -> &'a str {
     meta.kind.map_or("unit", |(k, _)| k)
+}
+
+/// The ledger unit an owed stub names: its `owes:` value, when its body is
+/// still the hole (`nil`). A test that declares `owes:` and has a body is
+/// paid, and runs as any test.
+#[must_use]
+pub fn owed<'a>(parts: &TestParts<'a>) -> Option<&'a str> {
+    let unit = test_meta(parts.meta?)?.owes?.0;
+    matches!(parts.body.form, tatara_lisp::SpannedForm::Nil).then_some(unit)
+}
+
+/// Is `unit` spelled as a ledger unit id: a track of capitals and digits, a
+/// dot, then letters, digits and dots (`RG.0f`, `BP.1a`, `S.T0`).
+#[must_use]
+pub fn unit_id(unit: &str) -> bool {
+    let Some((track, rest)) = unit.split_once('.') else {
+        return false;
+    };
+    track.starts_with(|c: char| c.is_ascii_uppercase())
+        && track
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+        && !rest.is_empty()
+        && !rest.ends_with('.')
+        && rest.chars().all(|c| c.is_ascii_alphanumeric() || c == '.')
 }
 
 /// The key a target symbol names: `%root/parse_token` after resolution,
@@ -203,6 +230,38 @@ mod tests {
         ] {
             let err = crate::parse_program_tree(src).expect_err(src);
             assert!(err.to_string().contains(says), "{src}: {err}");
+        }
+    }
+
+    #[test]
+    fn an_owed_stub_is_owed_until_its_body_is_written() {
+        let stub = first("test \"t\", {owes: \"RG.0f\"}\nend\n");
+        assert_eq!(
+            stub.to_sexp().to_string(),
+            "(deftest \"t\" (blue-test-meta (hash-map :owes \"RG.0f\")) ())"
+        );
+        assert_eq!(owed(&test_parts(&stub).expect("a test")), Some("RG.0f"));
+        let paid = first("test \"t\", {kind: :unit, owes: \"RG.0f\"}\n  assert 1 == 2\nend\n");
+        let parts = test_parts(&paid).expect("a test");
+        assert_eq!(owed(&parts), None);
+        assert_eq!(
+            test_meta(parts.meta.expect("meta")).and_then(|m| m.owes.map(|o| o.0)),
+            Some("RG.0f")
+        );
+        assert_eq!(
+            owed(&test_parts(&first("test \"t\"\nend\n")).expect("a test")),
+            None
+        );
+        for bad in ["\"rigor\"", ":rg_0f", "\"RG.\"", "\"rg.0\"", "\"RG0f\""] {
+            let src = format!("test \"t\", {{owes: {bad}}}\nend\n");
+            let err = crate::parse_program_tree(&src).expect_err(&src);
+            assert!(
+                err.to_string().contains("`owes:` names the ledger unit"),
+                "{src}: {err}"
+            );
+        }
+        for good in ["RG.0f", "BP.1a", "S.T0", "RT.12", "A1.2.3"] {
+            assert!(unit_id(good), "{good}");
         }
     }
 

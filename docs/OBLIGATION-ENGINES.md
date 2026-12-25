@@ -243,6 +243,16 @@ flowchart LR
 5. **Trust stays counted.** An owed goal pays at the `guarded` tier, like
    Dafny's `assume`: shown, never silent.
 
+| Step | State (RG.31) | Where |
+|---|---|---|
+| `owes:` test key, unit-shaped string | ✅ built | parser, `test_form::owed`, spec rows `testing.declaration.owes.*` |
+| stub reports owed, paid runs as any test | ✅ built | `blue-lang-test` `Report::owed`, `blue test` tally `N owed` |
+| B0088 does not refuse a stub | ✅ built | `points::strength`, spec row `testing.B0088.an_owed_stub_is_counted_not_refused` |
+| exact count per unit | ✅ built | `blue census` → `zenbu/cli/owed.b` against `owed.baseline` |
+| unknown unit refused by name | ✅ built | the ledger at `BLUE_LEDGER`; unset, the baseline's rows |
+| pay only on a land with a kill record | ❌ waits on RG.12 | today a stub is paid when its body is written |
+| `roadmap done` blocked while owed | ❌ theory's door | not in blue |
+
 ## 8. Rungs
 
 Order: RG.0 (the wire) → RG.0f (on by default) → RG.31 (owed tests) → RG.10 (one record) →

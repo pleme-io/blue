@@ -375,13 +375,70 @@ pub fn format_forms(forms: &[Sexp]) -> String {
 // The renderer
 // ---------------------------------------------------------------------------
 
+/// Things in source order, found by search. Every element read is counted, and
+/// there is no way to one that is not, so a lookup that scans the file shows in
+/// [`reads`] whatever it is written with.
+mod ordered {
+    use std::cell::Cell;
+
+    thread_local! {
+        static READS: Cell<usize> = const { Cell::new(0) };
+    }
+
+    fn read<T>(x: &T) -> &T {
+        READS.with(|n| n.set(n.get() + 1));
+        x
+    }
+
+    #[cfg(test)]
+    pub fn reads() -> usize {
+        READS.with(Cell::get)
+    }
+
+    pub struct Ordered<T>(Vec<T>);
+
+    impl<T> Ordered<T> {
+        pub fn new(items: Vec<T>) -> Self {
+            Self(items)
+        }
+
+        /// How many elements come before the first one `earlier` refuses.
+        pub fn seek(&self, earlier: impl Fn(&T) -> bool) -> usize {
+            self.0.partition_point(|x| earlier(read(x)))
+        }
+
+        /// The elements before index `at`, the nearest first.
+        pub fn before(&self, at: usize) -> impl Iterator<Item = &T> {
+            self.0[..at].iter().rev().map(read)
+        }
+
+        /// The elements from index `at` on, the nearest first.
+        pub fn from(&self, at: usize) -> impl Iterator<Item = &T> {
+            self.0[at..].iter().map(read)
+        }
+
+        pub fn iter(&self) -> impl DoubleEndedIterator<Item = &T> {
+            self.0.iter().map(read)
+        }
+    }
+
+    impl<T> std::ops::Index<usize> for Ordered<T> {
+        type Output = T;
+        fn index(&self, i: usize) -> &T {
+            read(&self.0[i])
+        }
+    }
+}
+
+use ordered::Ordered;
+
 /// The source's trivia, and which of it has been placed.
 ///
 /// A tree-only renderer has none: empty source, no comments, no tokens, and
 /// every position question answers "nothing here".
 struct Renderer<'s> {
     src: &'s str,
-    comments: Vec<Comment>,
+    comments: Ordered<Comment>,
     /// One flag per comment. Each placement marks its comment; anything left
     /// unmarked after rendering had no line and is refused. Placement is
     /// counted, not assumed — that is what makes "no comment is lost" a fact
@@ -389,7 +446,7 @@ struct Renderer<'s> {
     used: RefCell<Vec<bool>>,
     /// Every non-trivia token, in order: what "the keyword after this body"
     /// and "the token before this statement" are measured against.
-    toks: Vec<Token>,
+    toks: Ordered<Token>,
     /// Inside a quote, where `"\n"` stays a string, so a probe reads there.
     quoted: Cell<bool>,
 }
@@ -420,9 +477,9 @@ impl<'s> Renderer<'s> {
     fn tree_only() -> Renderer<'static> {
         Renderer {
             src: "",
-            comments: Vec::new(),
+            comments: Ordered::new(Vec::new()),
             used: RefCell::new(Vec::new()),
-            toks: Vec::new(),
+            toks: Ordered::new(Vec::new()),
             quoted: Cell::new(false),
         }
     }
@@ -437,8 +494,8 @@ impl<'s> Renderer<'s> {
         Renderer {
             src,
             used: RefCell::new(vec![false; comments.len()]),
-            comments,
-            toks,
+            comments: Ordered::new(comments),
+            toks: Ordered::new(toks),
             quoted: Cell::new(false),
         }
     }
@@ -496,13 +553,18 @@ impl<'s> Renderer<'s> {
         }
         let mut used = self.used.borrow_mut();
         let mut out = Vec::new();
-        for (i, c) in self.comments.iter().enumerate() {
-            if !used[i] && c.span.start >= lo && c.span.start < hi {
+        for i in self.comments_from(lo, hi) {
+            if !used[i] {
                 used[i] = true;
                 out.push(i);
             }
         }
         out
+    }
+
+    /// The comments starting in `[lo, hi)`, by index.
+    fn comments_from(&self, lo: usize, hi: usize) -> std::ops::Range<usize> {
+        self.comments.seek(|c| c.span.start < lo)..self.comments.seek(|c| c.span.start < hi)
     }
 
     fn probe<T>(&self, build: impl FnOnce() -> T) -> T {
@@ -514,20 +576,15 @@ impl<'s> Renderer<'s> {
 
     fn has_comments(&self, lo: usize, hi: usize) -> bool {
         let used = self.used.borrow();
-        self.comments
-            .iter()
-            .enumerate()
-            .any(|(i, c)| !used[i] && c.span.start >= lo && c.span.start < hi)
+        self.comments_from(lo, hi).any(|i| !used[i])
     }
 
     /// End of the last token that ends at or before `pos`, an opening `(`
     /// skipped — the header a body follows. A statement written `(a + b)` has
     /// the span of `a + b`; its `(` is not the header.
     fn prev_end(&self, pos: usize) -> usize {
-        let upto = self.toks.partition_point(|t| t.span.end <= pos);
-        self.toks[..upto]
-            .iter()
-            .rev()
+        self.toks
+            .before(self.toks.seek(|t| t.span.end <= pos))
             .find(|t| t.kind != TokenKind::LParen)
             .map_or(0, |t| t.span.end)
     }
@@ -535,9 +592,8 @@ impl<'s> Renderer<'s> {
     /// Start of the first token at or after `pos`, a closing `)` skipped — the
     /// keyword (`end`, `else`, `when`) a body runs up to.
     fn next_start(&self, pos: usize) -> usize {
-        let from = self.toks.partition_point(|t| t.span.start < pos);
-        self.toks[from..]
-            .iter()
+        self.toks
+            .from(self.toks.seek(|t| t.span.start < pos))
             .find(|t| t.kind != TokenKind::RParen)
             .map_or(self.src.len(), |t| t.span.start)
     }
@@ -1428,8 +1484,14 @@ impl<'s> Renderer<'s> {
         if !self.real(s.span) {
             return (Vec::new(), Vec::new());
         }
-        let before = self.toks.iter().rev().find(|t| t.span.end <= s.span.start);
-        let after = self.toks.iter().find(|t| t.span.start >= s.span.end);
+        let before = self
+            .toks
+            .before(self.toks.seek(|t| t.span.end <= s.span.start))
+            .next();
+        let after = self
+            .toks
+            .from(self.toks.seek(|t| t.span.start < s.span.end))
+            .next();
         match (before, after) {
             (Some(l), Some(r)) if l.kind == TokenKind::LParen && r.kind == TokenKind::RParen => (
                 self.take(l.span.end, s.span.start),
@@ -2655,25 +2717,44 @@ mod tests {
     }
 
     #[test]
-    fn formatting_grows_linearly_with_the_number_of_definitions() {
-        let program = |n: usize| -> String {
-            (0..n)
-                .map(|i| format!("def f{i}(x, y)\n  a = x * {i} + y\n  if a > 10\n    a - 1\n  else\n    a + 1\n  end\nend\n\n"))
-                .collect()
+    fn comment_ranges_by_search_match_a_full_scan() {
+        let src = "# a\ndef f(x)\n  # b\n  (x + 1) # c\nend # d\n# e\n";
+        let toks = lexed(src).unwrap();
+        let r = Renderer::lossless_in(src, &toks);
+        for lo in 0..=src.len() + 1 {
+            for hi in lo..=src.len() + 1 {
+                let scan: Vec<usize> = r
+                    .comments
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, c)| c.span.start >= lo && c.span.start < hi)
+                    .map(|(i, _)| i)
+                    .collect();
+                assert_eq!(
+                    r.comments_from(lo, hi).collect::<Vec<_>>(),
+                    scan,
+                    "{lo}..{hi}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn formatting_reads_in_proportion_to_the_number_of_definitions() {
+        let reads = |n: usize| {
+            let src: String = (0..n)
+                .map(|i| format!("# note {i}\ndef f{i}(x, y)\n  a = (x + {i}) * y # why\n  if a > 10\n    a - 1\n  else\n    a + 1\n  end\nend\n\n"))
+                .collect();
+            let before = ordered::reads();
+            format_source_lossless(&src).unwrap();
+            ordered::reads() - before
         };
-        let best = |src: &str| {
-            (0..3)
-                .map(|_| {
-                    let t = std::time::Instant::now();
-                    format_source_lossless(src).unwrap();
-                    t.elapsed()
-                })
-                .min()
-                .unwrap()
-        };
-        let (small, large) = (program(500), program(2000));
-        let ratio = best(&large).as_secs_f64() / best(&small).as_secs_f64();
-        assert!(ratio < 6.0, "4x the definitions cost {ratio:.1}x the time");
+        let (small, large) = (reads(500), reads(2000));
+        assert!(small > 500, "{small} reads: the lookups are not counted");
+        assert!(
+            large < 5 * small,
+            "4x the definitions read {large} tokens and comments, against {small}"
+        );
     }
 
     fn l(src: &str) -> String {

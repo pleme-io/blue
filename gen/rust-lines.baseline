@@ -42,4 +42,5 @@
 # receipt: capability: RT.3a a list of Floats crosses the native tier's seam (Word::Floats, the BLUE_NATIVE_FLOAT_LISTS switch) and its seam test (+99 lines)
 # receipt: capability: RG.31 owed tests: the owes: test key in the reader, the harness's owed outcome, B0088's stub exemption, and the census facts handed to zenbu/cli/owed.b; the judge is blue
 # receipt: capability: main's codegen backends of 2026-12-24 (B4 Cranelift, B5 LLVM, zone, plan, the heapless frame, the typed seam catalogue) landed 6033 net lines past the last record with no receipt; that rise is banked here, with the merge's 720 (@proof, owed tests, lists of Floats)
-rust-lines: crates 171085
+# receipt: correctness: a supervised child that finished is forgotten when nothing can restart it, and the formatter's tokens and comments are counted as they are read, so a lookup that scans the file is a red test; most of the rise is tests
+rust-lines: crates 171178

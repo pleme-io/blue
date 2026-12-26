@@ -373,17 +373,14 @@ mod tests {
         };
         let held = Held::default();
         let rules = rules(written, fused, &held);
-        let started = std::time::Instant::now();
-        let _ = blue_lang_saturate::cheapest(
-            written,
-            &rules,
-            Limits::default(),
-            node_price(&measured_like(), 1000.0, &held),
-        );
-        assert!(
-            started.elapsed() < Limits::default().time / 2,
-            "saturation ran to its time limit: {:?}",
-            started.elapsed()
+        let limits = Limits {
+            time: std::time::Duration::from_secs(60),
+            ..Limits::default()
+        };
+        assert_eq!(
+            blue_lang_saturate::equivalent(written, &leaf("another"), &rules, limits),
+            Some(false),
+            "a limit stopped the graph before it saturated"
         );
         assert_eq!(held.lock().0.len(), 1, "one fused tree, made once");
     }

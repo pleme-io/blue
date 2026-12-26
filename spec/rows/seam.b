@@ -29,3 +29,29 @@ row(
   "seam_take(\"0a\")",
   fails(:eval, "seam_take")
 )
+
+row(
+  "seam.schema_with_no_name_is_the_shipping_one",
+  "get(seam_schema(), :name)",
+  value("\"shipping\""),
+  covers("builtin:seam_schema")
+)
+
+row(
+  "seam.schema_by_name",
+  "get(seam_schema(\"overlap-fixture\"), :emits)",
+  value("2")
+)
+
+row(
+  "seam.schema_of_a_name_no_catalogue_has",
+  "seam_schema(\"v9\")",
+  fails(:eval, "no seam catalogue is named `v9`")
+)
+
+row(
+  "seam.tags_are_the_bytes_on_the_wire",
+  "seam_tags(seam_emit([1, nil]))",
+  value("[0, 2, 8]"),
+  covers("builtin:seam_tags")
+)

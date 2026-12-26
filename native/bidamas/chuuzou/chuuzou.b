@@ -6021,6 +6021,7 @@ test "a list of Floats is a refcounted list of f64: built, mapped, filtered, red
   assert cz_ty_text(ty) == "a list of Floats"
   assert cz_fun_name({fun: [:float], ret: ty}) == "F_f_lf"
   assert cz_items_seam_fns([ty], []) == []
+  assert cz_elem_seam(:float, "in")[:segments] == %w[kiban_heap float_in]
   assert cz_value_arg(rs_path("a"), ty, [])[:func] == %w[kiban_heap items_in]
   assert contains?(to_s(cz_value_result(rs_path("r"), ty, [])), "float_out")
   ctx = {types: [["xs", ty], ["x", :float]], params: %w[xs x]}

@@ -6,12 +6,13 @@
 # receipt: platform: 2026-11-21: first linux rows, measured on rio (x86-64, 32 cores): every native path, and bluec (hashiru through gen/native-row.b, :run mode) for fib, loop and mutual; bluec refuses shapes (records) and sums (reclaim)
 # receipt: un-gain: 2026-11-21: mutual's seven rows leave the gate. It has no N, so each path's time and Rust's are a process start of 0.2-0.6 ms and their ratio is noise (bluec linux read 1333, 3000 and 1500 on three runs of one build); a program with no N is still run and its output still held to the Rust twin's, it is only not timed against it
 # receipt: 2026-11-21: the linux rows name the machine that measured them (rio); on any other machine CI's hosted runners among them, the native ratios are shown, not judged
+# receipt: un-gain: 2026-12-25: the fib and sums tree linux rows were not the tree-walker's time (fib 46 times under it, the native tier's speed), and the bench did not turn the tier off. On rio 22 blue builds from 0.0.192 to 0.0.309 all run fib in 550 to 720 ms with the tier empty or off. The tree path now runs with BLUE_NATIVE=off, and both rows are the walker's
 native-machine: linux amd-ryzen-9-9955hx-16-core-processor 1
 native-ratio: fib bluec linux 13577
 native-ratio: fib chuuzou darwin 1284
 native-ratio: fib chuuzou linux 1604
 native-ratio: fib tree darwin 787735
-native-ratio: fib tree linux 9727
+native-ratio: fib tree linux 457694
 native-ratio: fib vm darwin 708181
 native-ratio: fib vm linux 449408
 native-ratio: loop bluec linux 28915
@@ -30,6 +31,6 @@ native-ratio: shapes vm linux 14860843
 native-ratio: sums chuuzou darwin 1319
 native-ratio: sums chuuzou linux 1182
 native-ratio: sums tree darwin 1264134
-native-ratio: sums tree linux 42808
+native-ratio: sums tree linux 1365820
 native-ratio: sums vm darwin 1250456
 native-ratio: sums vm linux 1186815

@@ -1249,7 +1249,7 @@ the example. It writes nothing it cannot source; what stays is counted by
         fix: Machine,
         law: "a `@doc` holds at least one example, an indented `expr #=> value` line",
         witness: "@moduledoc \"\"\"\nkagi holds one value.\n\n    kagi #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi is one.\n\"\"\"\ndef kagi()\n  1\nend\n",
-        ratchet: 746,
+        ratchet: 745,
         package: "kagi",
         explanation: "\
 An example shows how a definition is called and what it answers, and blue
@@ -1943,7 +1943,7 @@ not refused: each side runs the code.",
         fix: None,
         law: "each definition of a bidama is named by a test of its file: called, referenced, or its `target:`",
         witness: "@moduledoc \"\"\"\nkagi holds one value.\n\n    kagi #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi is one.\n\n    kagi #=> 1\n\"\"\"\ndef kagi()\n  1\nend\n",
-        ratchet: 3476,
+        ratchet: 3444,
         package: "kagi",
         explanation: "\
 A definition reached only through a caller is tested only as far as the
@@ -1959,7 +1959,7 @@ fall; at zero the rule is an error on every door.",
         fix: None,
         law: "each tag a definition of a bidama raises is named by a test of its file, the way a test expects it",
         witness: "@moduledoc \"\"\"\nkagi refuses a negative.\n\n    kagi(1) #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi gives back a count.\n\n    kagi(1) #=> 1\n\"\"\"\ndef kagi(n)\n  if n < 0\n    raise(:negative, \"no\")\n  end\n  n\nend\n\ntest \"kagi\"\n  assert kagi(2) == 2\nend\n",
-        ratchet: 188,
+        ratchet: 187,
         package: "kagi",
         explanation: "\
 A refusal is behaviour: a caller relies on the tag (docs/COVERAGE.md E2). The
@@ -2035,7 +2035,7 @@ above the union.",
         fix: None,
         law: "a definition with optional parameters that the tests of its file call is called with every optional argument given and with one left out",
         witness: "@moduledoc \"\"\"\nkagi adds an optional step.\n\n    kagi(1) #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi adds b when given.\n\n    kagi(1) #=> 1\n\"\"\"\ndef kagi(a, b?)\n  if b.nil?\n    a\n  else\n    a + b\n  end\nend\n\ntest \"kagi\"\n  assert kagi(1) == 1\nend\n",
-        ratchet: 81,
+        ratchet: 48,
         package: "kagi",
         explanation: "\
 An optional parameter is two behaviours, the argument given and the

@@ -631,7 +631,7 @@ def float_bits_drawn(seed, n)
   )
 end
 
-test "a list of Floats crosses the seam both ways and a Float lambda maps it natively", {
+test "a list of Floats crosses the seam both ways, mapped natively", {
   kind: :integration
 }
   work = temp_dir("native-floats")
@@ -658,7 +658,7 @@ test "a list of Floats crosses the seam both ways and a Float lambda maps it nat
   ) == unlines(["[2.0, -1.75]"])
 end
 
-test "map of a Float lambda answers Rust's f64 bit for bit on 100 drawn Floats", {
+test "a Float lambda answers Rust's f64 bit for bit on 100 Floats", {
   kind: :integration
 }
   work = temp_dir("native-floats-twin")
@@ -681,7 +681,7 @@ test "map of a Float lambda answers Rust's f64 bit for bit on 100 drawn Floats",
   assert got == want
 end
 
-test "a nested list of Floats is refused by name, builds no artifact and runs on the VM", {
+test "a nested list of Floats is refused by name and runs on the VM", {
   kind: :integration
 }
   work = temp_dir("native-floats-nested")

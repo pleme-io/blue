@@ -977,6 +977,15 @@ def rust_twin(name, out)
   out
 end
 
+@doc """
+tree_command: The run that times the tree-walker: the native tier off, so a machine that holds artifacts for the program still times the walker.
+
+    tree_command("blue", "BLUE_PATH=b", "fib.b") #=> ["env", "BLUE_PATH=b", "BLUE_NATIVE=off", "blue", "run", "--quiet", "fib.b"]
+"""
+def tree_command(blue, bidamas, program)
+  ["env", bidamas, "BLUE_NATIVE=off", blue, "run", "--quiet", program]
+end
+
 def native_commands(blue, spec, work, host)
   name = spec.name
   bidamas = "BLUE_PATH=#{path_join(cwd, "native/bidamas")}"
@@ -1017,7 +1026,7 @@ def native_commands(blue, spec, work, host)
     bluec_image(blue, big_program, path_join(work, "#{name}-bluec"))
   end
   {
-    tree: ["env", bidamas, blue, "run", "--quiet", program],
+    tree: tree_command(blue, bidamas, program),
     vm: ["env", bidamas, blue, "run", "--quiet", "--vm", program],
     chuuzou: [image],
     bluec:,

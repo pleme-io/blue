@@ -279,6 +279,7 @@ def head_fixture()
       [
         "#!/bin/sh",
         "echo \"$*\" >> '#{path_join(dir, "nix.log")}'",
+        "[ \"$1\" = store ] && exec cat \"$3\"",
         "'#{self_exe}' obligations history '#{path_join(dir, "debt.tsv")}' > '#{path_join(dir, "built.tsv")}' || exit 1",
         "echo '#{path_join(dir, "built.tsv")}'"
       ]

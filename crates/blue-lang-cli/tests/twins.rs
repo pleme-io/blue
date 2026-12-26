@@ -46,7 +46,10 @@ impl Drop for Tree {
 }
 
 fn b0018(report: &str) -> Vec<&str> {
-    report.lines().filter(|l| l.contains("error[B0018]")).collect()
+    report
+        .lines()
+        .filter(|l| l.contains("error[B0018]"))
+        .collect()
 }
 
 fn census(path: &Path) -> BTreeSet<String> {
@@ -114,5 +117,8 @@ fn control_a_planted_qualifier_with_no_twin_is_refused_by_name() {
     let report = t.check("d.b");
     let refused = b0018(&report);
     assert_eq!(refused.len(), 1, "{report}");
-    assert!(refused[0].contains("`blue::length` needs no qualifier"), "{report}");
+    assert!(
+        refused[0].contains("`blue::length` needs no qualifier"),
+        "{report}"
+    );
 }

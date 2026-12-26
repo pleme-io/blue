@@ -205,6 +205,33 @@ pub fn copy_data(v: &Value) -> Result<Value, &'static str> {
     })
 }
 
+/// Slots a persistent list allocates at a time, used or not.
+const LIST_CHUNK: usize = 64;
+
+/// The bytes keeping `v` keeps, near enough to hold a buffer to a bound: what
+/// its strings, lists, maps and errors allocate. A part two values share is
+/// counted in each.
+#[must_use]
+pub fn weight(v: &Value) -> usize {
+    const SLOT: usize = std::mem::size_of::<Value>();
+    match v {
+        Value::Str(s) | Value::Symbol(s) | Value::Keyword(s) => s.len(),
+        Value::List(items) => {
+            items.len().div_ceil(LIST_CHUNK) * LIST_CHUNK * SLOT
+                + items.iter().map(weight).sum::<usize>()
+        }
+        Value::Map(m) => m.iter().map(|(_, v)| 2 * SLOT + weight(v)).sum(),
+        Value::Error(e) => {
+            e.message.len()
+                + e.data
+                    .iter()
+                    .map(|(k, v)| 2 * SLOT + weight(k) + weight(v))
+                    .sum::<usize>()
+        }
+        _ => 0,
+    }
+}
+
 /// What a non-data value is, in words a refusal can use. A function is a
 /// function whichever executor made it: the VM's closures are `Foreign`
 /// values, and naming them "foreign" would make one refusal read two ways.

@@ -229,8 +229,15 @@ fn a_runaway_replays_as_a_runaway() {
 
 #[test]
 fn a_truncated_tape_never_claims_a_reproduction() {
+    for (entries, bytes) in [(2, usize::MAX), (usize::MAX, 200)] {
+        truncated_at(entries, bytes);
+    }
+}
+
+fn truncated_at(entries: usize, bytes: usize) {
     let mut config = NodeConfig::new(Arc::new(blue_lang_runtime::interpreter_hostless));
-    config.max_tape = 2;
+    config.max_tape = entries;
+    config.max_tape_bytes = bytes;
     config.clock = ClockKind::Virtual;
     config.trace_dir = None;
     let (mut root, node) = configure(config);

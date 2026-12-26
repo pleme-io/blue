@@ -155,6 +155,18 @@ impl TapeEntry {
             at,
         }
     }
+
+    /// The bytes keeping this entry keeps.
+    #[must_use]
+    pub fn weight(&self) -> usize {
+        std::mem::size_of::<Self>()
+            + self.call.len()
+            + self.fatal.as_ref().map_or(0, String::len)
+            + match &self.outcome {
+                Ok(v) => crate::mailbox::weight(v),
+                Err(m) => m.len(),
+            }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

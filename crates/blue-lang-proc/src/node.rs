@@ -100,6 +100,10 @@ pub const DEFAULT_QUANTUM: usize = 1_000;
 /// rather than replaying a suffix.
 pub const DEFAULT_MAX_TAPE: usize = 100_000;
 
+/// Bytes one incarnation's tape may hold before its trace is marked truncated,
+/// so a process that lives long holds a bounded recording of itself.
+pub const DEFAULT_MAX_TAPE_BYTES: usize = 4 << 20;
+
 /// Messages a held process's mailbox journal keeps of each kind (taken,
 /// still waiting), when the host does not say.
 pub const DEFAULT_JOURNAL: usize = 8;
@@ -316,6 +320,7 @@ pub struct NodeConfig {
     pub budget: Budget,
     pub clock: ClockKind,
     pub max_tape: usize,
+    pub max_tape_bytes: usize,
     /// Where crash traces are written, if anywhere.
     pub trace_dir: Option<PathBuf>,
     pub child: ChildFactory,
@@ -363,6 +368,7 @@ impl NodeConfig {
             },
             clock: ClockKind::Virtual,
             max_tape: DEFAULT_MAX_TAPE,
+            max_tape_bytes: DEFAULT_MAX_TAPE_BYTES,
             trace_dir: TRACE_DIR.get().cloned().flatten(),
             child,
             frame: None,
@@ -433,9 +439,30 @@ enum Kind {
     Supervisor(Sup),
 }
 
-/// What the node knows about one live process.
+/// Everything the node holds for one process. It is the only place a process's
+/// state lives, so [`NodeState::bury`] frees all of it by dropping one value.
 struct Info {
     kind: Kind,
+    mailbox: VecDeque<Value>,
+    wait: Option<Wait>,
+    /// What it asked and was told since its last boundary; a supervisor has
+    /// none.
+    tape: Option<Tape>,
+    /// The last messages a held process took, oldest first.
+    journal: VecDeque<Value>,
+    brought: Option<Brought>,
+    evicting: bool,
+    net: Option<Net>,
+    migration: Option<Migration>,
+    /// Node times its recent restarts happened at, pruned to its supervisor's
+    /// window when the supervisor decides.
+    restarts_at: Vec<u64>,
+    /// The restart it waits for: its key in [`NodeState::pending_restarts`].
+    due: Option<u64>,
+    /// The timers addressed to it: their keys in [`NodeState::timers`].
+    alarms: BTreeSet<(u64, u64)>,
+    /// `(ref, target)` for every monitor it holds on another process.
+    watching: BTreeSet<(i64, Pid)>,
     /// The program a restart recompiles and a trace writes down.
     code: Code,
     chunk: Option<Arc<Chunk>>,
@@ -473,6 +500,18 @@ impl Info {
     fn new(kind: Kind) -> Self {
         Self {
             kind,
+            mailbox: VecDeque::new(),
+            wait: None,
+            tape: None,
+            journal: VecDeque::new(),
+            brought: None,
+            evicting: false,
+            net: None,
+            migration: None,
+            restarts_at: Vec::new(),
+            due: None,
+            alarms: BTreeSet::new(),
+            watching: BTreeSet::new(),
             code: Code::default(),
             chunk: None,
             def_name: None,
@@ -566,6 +605,7 @@ struct Migration {
 #[derive(Default, Clone)]
 struct Tape {
     entries: Vec<TapeEntry>,
+    bytes: usize,
     truncated: bool,
     carried: Option<Carried>,
 }
@@ -575,11 +615,13 @@ impl Tape {
         match carried {
             Some(entries) => Self {
                 carried: Some(Carried::of(&entries, image)),
+                bytes: entries.iter().map(TapeEntry::weight).sum(),
                 entries,
                 truncated: false,
             },
             None => Self {
                 entries: Vec::new(),
+                bytes: 0,
                 truncated: true,
                 carried: None,
             },
@@ -598,19 +640,16 @@ struct NodeState {
     next_pid: u64,
     next_ref: i64,
     next_request: u64,
-    boxes: BTreeMap<Pid, VecDeque<Value>>,
+    /// Every process the node knows. The other maps here are orders over these
+    /// records (by time, by flight), never a second home for their state.
     info: BTreeMap<Pid, Info>,
     /// Spawned, not yet in the run queue: a spawn inside a slice cannot touch
     /// the queue the scheduler is walking.
     pending: Vec<Proc<()>>,
-    waits: BTreeMap<Pid, Wait>,
-    tapes: BTreeMap<Pid, Tape>,
-    /// The last messages each held process took, oldest first.
-    journals: BTreeMap<Pid, VecDeque<Value>>,
-    accounts: BTreeMap<Pid, Brought>,
     /// Exit signals sent inside a slice, delivered between slices.
     signals: VecDeque<(Pid, Pid, Value)>,
-    migrations: BTreeMap<Pid, Migration>,
+    /// The answers a waiting `defmigrate` collects. A request nobody waits for
+    /// has no entry, so its answers are dropped.
     outcomes: BTreeMap<u64, Vec<(Pid, Result<(), String>)>>,
     schedule: VecDeque<SliceRecord>,
     traces: VecDeque<Trace>,
@@ -620,17 +659,12 @@ struct NodeState {
     /// Bytes of the messages children delivered to the root while it waited,
     /// charged to it when its wait returns.
     root_due: i64,
-    evicting: BTreeSet<Pid>,
     arrivals: Arrivals,
     aloft: BTreeSet<Pid>,
     doomed: BTreeMap<Pid, Value>,
     recalled: BTreeSet<Pid>,
     timers: BTreeMap<(u64, u64), (Pid, Value)>,
     next_timer: u64,
-    nets: BTreeMap<Pid, Net>,
-    /// Node times a child's recent restarts happened at, pruned to each
-    /// supervisor's window when it decides.
-    restarts_at: BTreeMap<Pid, Vec<u64>>,
     /// Restart a child is waiting for, keyed by the node time it happens at,
     /// so backoff is a parked restart rather than a sleep that blocks.
     pending_restarts: BTreeMap<u64, Pid>,
@@ -640,30 +674,20 @@ impl NodeState {
     fn new(clock: ClockKind) -> Self {
         let mut info = BTreeMap::new();
         info.insert(ROOT, Info::new(Kind::Root));
-        let mut boxes = BTreeMap::new();
-        boxes.insert(ROOT, VecDeque::new());
         Self {
             current: ROOT,
             next_pid: 1,
             next_ref: 1,
             next_request: 1,
-            boxes,
             info,
             pending: Vec::new(),
-            waits: BTreeMap::new(),
-            tapes: BTreeMap::new(),
-            journals: BTreeMap::new(),
-            accounts: BTreeMap::new(),
             signals: VecDeque::new(),
-            migrations: BTreeMap::new(),
             outcomes: BTreeMap::new(),
             schedule: VecDeque::new(),
             traces: VecDeque::new(),
             clock: Clock::new(clock),
             root_signal: None,
             root_due: 0,
-            evicting: BTreeSet::new(),
-            restarts_at: BTreeMap::new(),
             pending_restarts: BTreeMap::new(),
             arrivals: Arrivals::default(),
             aloft: BTreeSet::new(),
@@ -671,7 +695,6 @@ impl NodeState {
             recalled: BTreeSet::new(),
             timers: BTreeMap::new(),
             next_timer: 1,
-            nets: BTreeMap::new(),
         }
     }
 
@@ -698,7 +721,6 @@ impl NodeState {
                 backoff_ms,
             })),
         );
-        self.boxes.insert(sup, VecDeque::new());
         sup
     }
 
@@ -723,15 +745,15 @@ impl NodeState {
     }
 
     fn held_at_boundary(&self, pid: Pid) -> bool {
-        self.migrations.contains_key(&pid) || self.evicting.contains(&pid)
+        self.info
+            .get(&pid)
+            .is_some_and(|i| i.migration.is_some() || i.evicting)
     }
 
     fn held_at_receive(&self, pid: Pid) -> bool {
-        self.evicting.contains(&pid)
-            && self
-                .info
-                .get(&pid)
-                .is_some_and(|i| matches!(i.kind, Kind::Plain))
+        self.info
+            .get(&pid)
+            .is_some_and(|i| i.evicting && matches!(i.kind, Kind::Plain))
     }
 
     fn opens_dispatch(&mut self, pid: Pid) -> bool {
@@ -744,9 +766,11 @@ impl NodeState {
         }
     }
 
+    /// Put `msg` in `to`'s mailbox. A process that ended and may be restarted
+    /// takes nothing: its next incarnation starts with an empty mailbox.
     fn deliver(&mut self, to: Pid, msg: Value) {
-        if let Some(q) = self.boxes.get_mut(&to) {
-            q.push_back(msg);
+        if let Some(i) = self.info.get_mut(&to).filter(|i| i.live) {
+            i.mailbox.push_back(msg);
         }
     }
 
@@ -754,27 +778,45 @@ impl NodeState {
     /// reads; the call itself is what takes.
     fn is_ready(&mut self, pid: Pid) -> bool {
         let now = self.clock.now();
-        let mailbox = self.boxes.get(&pid);
-        match self.waits.get(&pid) {
+        let Some(i) = self.info.get(&pid) else {
+            return false;
+        };
+        match &i.wait {
             Some(w @ Wait::Receive { pattern, .. }) => {
                 !self.held_at_receive(pid)
-                    && (mailbox.is_some_and(|b| pattern::first_match(b, pattern).is_some())
+                    && (pattern::first_match(&i.mailbox, pattern).is_some()
                         || w.wakes().is_some_and(|d| now >= d))
             }
             Some(w @ Wait::Timer { .. }) => w.wakes().is_some_and(|d| now >= d),
             Some(w @ Wait::Net { .. }) => {
-                self.nets.get(&pid).is_some_and(|n| n.answer.is_some())
+                i.net.as_ref().is_some_and(|n| n.answer.is_some())
                     || w.wakes().is_some_and(|d| now >= d)
             }
-            Some(Wait::ServerNext) => {
-                mailbox.is_some_and(|b| !b.is_empty()) && !self.held_at_boundary(pid)
-            }
-            None => mailbox.is_some_and(|b| !b.is_empty()),
+            Some(Wait::ServerNext) => !i.mailbox.is_empty() && !self.held_at_boundary(pid),
+            None => !i.mailbox.is_empty(),
         }
     }
 
+    fn park(&mut self, pid: Pid, wait: Wait) {
+        if let Some(i) = self.info.get_mut(&pid) {
+            i.wait = Some(wait);
+        }
+    }
+
+    fn unpark(&mut self, pid: Pid) -> Option<Wait> {
+        self.info.get_mut(&pid)?.wait.take()
+    }
+
+    fn waiting(&self, pid: Pid) -> Option<&Wait> {
+        self.info.get(&pid)?.wait.as_ref()
+    }
+
     fn earliest_deadline(&self) -> Option<u64> {
-        let waits = self.waits.values().filter_map(Wait::wakes).min();
+        let waits = self
+            .info
+            .values()
+            .filter_map(|i| i.wait.as_ref()?.wakes())
+            .min();
         let timers = self.timers.keys().next().map(|(at, _)| *at);
         earliest(
             earliest(waits, timers),
@@ -789,36 +831,164 @@ impl NodeState {
     fn fire_timers(&mut self) {
         let now = self.clock.now();
         while let Some(entry) = self.timers.first_entry() {
-            if entry.key().0 > now {
+            let key = *entry.key();
+            if key.0 > now {
                 break;
             }
             let (to, msg) = entry.remove();
+            if let Some(i) = self.info.get_mut(&to) {
+                i.alarms.remove(&key);
+            }
             self.deliver(to, msg);
         }
     }
 
-    fn forget(&mut self, pid: Pid) {
-        self.info.remove(&pid);
-        self.boxes.remove(&pid);
-        self.waits.remove(&pid);
-        self.tapes.remove(&pid);
-        self.journals.remove(&pid);
-        self.accounts.remove(&pid);
-        self.evicting.remove(&pid);
-        self.nets.remove(&pid);
-        self.restarts_at.remove(&pid);
+    /// Send `msg` to `to` at `at`. The timer belongs to `to`: nobody can take
+    /// it once `to` is gone, so it goes then.
+    fn set_timer(&mut self, at: u64, to: Pid, msg: Value) -> u64 {
+        let seq = self.next_timer;
+        self.next_timer += 1;
+        if let Some(i) = self.info.get_mut(&to) {
+            i.alarms.insert((at, seq));
+            self.timers.insert((at, seq), (to, msg));
+        }
+        seq
+    }
+
+    /// Owe `pid` a restart at `at` or the first free moment after it.
+    fn owe_restart(&mut self, pid: Pid, mut at: u64) {
+        self.settle_restart(pid);
+        while self.pending_restarts.contains_key(&at) {
+            at += 1;
+        }
+        if let Some(i) = self.info.get_mut(&pid) {
+            i.due = Some(at);
+            self.pending_restarts.insert(at, pid);
+        }
+    }
+
+    /// `pid` is owed no restart any more.
+    fn settle_restart(&mut self, pid: Pid) {
+        if let Some(at) = self.info.get_mut(&pid).and_then(|i| i.due.take()) {
+            self.pending_restarts.remove(&at);
+        }
+    }
+
+    /// `pid` stops watching every process it monitored.
+    fn unwatch(&mut self, pid: Pid) {
+        let watching = self
+            .info
+            .get_mut(&pid)
+            .map(|i| std::mem::take(&mut i.watching))
+            .unwrap_or_default();
+        for (r, target) in watching {
+            if let Some(t) = self.info.get_mut(&target) {
+                t.monitors.retain(|(x, _)| *x != r);
+            }
+        }
+    }
+
+    /// Tell everyone who monitors `pid` that it ended with `reason`.
+    fn tell_monitors(&mut self, pid: Pid, reason: &Value) {
+        let monitors = self
+            .info
+            .get_mut(&pid)
+            .map(|i| std::mem::take(&mut i.monitors))
+            .unwrap_or_default();
+        self.tell(pid, monitors, reason);
+    }
+
+    fn tell(&mut self, pid: Pid, monitors: Vec<(i64, Pid)>, reason: &Value) {
+        for (r, watcher) in monitors {
+            if let Some(w) = self.info.get_mut(&watcher) {
+                w.watching.remove(&(r, pid));
+            }
+            self.deliver(
+                watcher,
+                Value::list([kw("down"), int(r), int(pid.0), reason.clone()]),
+            );
+        }
+    }
+
+    /// Unlink `pid` from every process it was linked to, and answer them.
+    fn unlink_all(&mut self, pid: Pid) -> BTreeSet<Pid> {
+        let links = self
+            .info
+            .get_mut(&pid)
+            .map(|i| std::mem::take(&mut i.links))
+            .unwrap_or_default();
+        for l in &links {
+            if let Some(i) = self.info.get_mut(l) {
+                i.links.remove(&pid);
+            }
+        }
+        links
+    }
+
+    /// The one way a process leaves the node: its record is dropped, and every
+    /// mention of it in another record or in an order over them goes with it.
+    /// Who is still to be told is the caller's to take first.
+    fn bury(&mut self, pid: Pid) -> Option<Info> {
+        self.unlink_all(pid);
+        self.unwatch(pid);
+        self.settle_restart(pid);
+        let info = self.info.remove(&pid)?;
+        for key in &info.alarms {
+            self.timers.remove(key);
+        }
+        for (r, watcher) in &info.monitors {
+            if let Some(w) = self.info.get_mut(watcher) {
+                w.watching.remove(&(*r, pid));
+            }
+        }
+        if let Some(s) = info.sup {
+            self.drop_child(s, pid);
+        }
+        Some(info)
+    }
+
+    /// Answer a migration `request`, if somebody waits for it.
+    fn answer(&mut self, request: u64, pid: Pid, result: Result<(), String>) {
+        if let Some(answers) = self.outcomes.get_mut(&request) {
+            answers.push((pid, result));
+        }
+    }
+
+    /// Every process named in this state that has no record. A settled node
+    /// names none: each one is memory nothing will ever free.
+    fn strays(&self) -> BTreeSet<Pid> {
+        let known = |p: &Pid| self.info.contains_key(p) || self.aloft.contains(p);
+        let mut named: BTreeSet<Pid> = BTreeSet::new();
+        for i in self.info.values() {
+            named.extend(&i.links);
+            named.extend(i.monitors.iter().map(|(_, p)| p));
+            named.extend(i.watching.iter().map(|(_, p)| p));
+            named.extend(i.sup.iter());
+            if let Kind::Supervisor(s) = &i.kind {
+                named.extend(&s.children);
+            }
+        }
+        named.extend(self.timers.values().map(|(p, _)| p));
+        named.extend(self.pending_restarts.values());
+        named.extend(self.doomed.keys());
+        named.extend(self.recalled.iter());
+        named.extend(self.pending.iter().map(|p| p.pid));
+        named.retain(|p| !known(p));
+        named
     }
 
     /// `pid` took `msg`: keep it among its last `bound`.
     fn note_taken(&mut self, pid: Pid, msg: &Value, bound: usize) {
-        let ring = self.journals.entry(pid).or_default();
-        if ring.len() == bound {
-            ring.pop_front();
-            if let Some(a) = self.accounts.get_mut(&pid) {
-                a.mark.dropped_oldest(ring);
+        let Some(i) = self.info.get_mut(&pid) else {
+            return;
+        };
+        if i.journal.len() == bound {
+            i.journal.pop_front();
+            if let Some(a) = &mut i.brought {
+                a.mark.dropped_oldest(&mut i.journal);
             }
         }
-        ring.push_back(msg.clone());
+        i.journal.push_back(msg.clone());
     }
 }
 
@@ -1289,14 +1459,14 @@ fn install_child(proto: &mut Interpreter<()>, me: &Weak<Node>, carrying: Carryin
             let held = st.held_at_receive(pid);
             if !held
                 && st
-                    .boxes
+                    .info
                     .get(&pid)
-                    .is_some_and(|b| pattern::first_match(b, &pattern).is_some())
+                    .is_some_and(|i| pattern::first_match(&i.mailbox, &pattern).is_some())
             {
                 return true;
             }
             let now = st.clock.now();
-            let deadline = match st.waits.get(&pid) {
+            let deadline = match st.waiting(pid) {
                 Some(Wait::Receive { deadline, .. }) => *deadline,
                 _ => timeout.map(|t| now.saturating_add(t)),
             };
@@ -1307,7 +1477,7 @@ fn install_child(proto: &mut Interpreter<()>, me: &Weak<Node>, carrying: Carryin
                 bound,
             };
             let wakes = wait.wakes();
-            st.waits.insert(pid, wait);
+            st.park(pid, wait);
             !held && wakes.is_some_and(|d| now >= d)
         },
         move |args: &[Value], _h: &mut (), span| {
@@ -1317,10 +1487,10 @@ fn install_child(proto: &mut Interpreter<()>, me: &Weak<Node>, carrying: Carryin
             let out = {
                 let mut st = node.st();
                 let pid = st.running();
-                let waited = st.waits.remove(&pid);
-                let taken = st.boxes.get_mut(&pid).and_then(|b| {
-                    let i = pattern::first_match(b, &pattern)?;
-                    b.remove(i)
+                let waited = st.unpark(pid);
+                let taken = st.info.get_mut(&pid).and_then(|i| {
+                    let at = pattern::first_match(&i.mailbox, &pattern)?;
+                    i.mailbox.remove(at)
                 });
                 node.journal(&mut st, pid, taken.as_ref());
                 let now = st.clock.now();
@@ -1353,7 +1523,7 @@ fn install_child(proto: &mut Interpreter<()>, me: &Weak<Node>, carrying: Carryin
                     return true;
                 };
                 let pid = node.current();
-                let waiting = match node.st().waits.get(&pid) {
+                let waiting = match node.st().waiting(pid) {
                     Some(Wait::Timer { until, .. }) => Some(*until),
                     _ => None,
                 };
@@ -1372,7 +1542,7 @@ fn install_child(proto: &mut Interpreter<()>, me: &Weak<Node>, carrying: Carryin
                     bound: st.bound_of(pid),
                 };
                 let wakes = wait.wakes();
-                st.waits.insert(pid, wait);
+                st.park(pid, wait);
                 wakes.is_some_and(|d| now >= d)
             },
             move |args: &[Value], _h: &mut (), span| {
@@ -1381,7 +1551,7 @@ fn install_child(proto: &mut Interpreter<()>, me: &Weak<Node>, carrying: Carryin
                 let (waited, now) = {
                     let mut st = node.st();
                     let pid = st.running();
-                    (st.waits.remove(&pid), st.clock.now())
+                    (st.unpark(pid), st.clock.now())
                 };
                 let out = match waited {
                     Some(Wait::Timer { until, bound }) if bound_fired(bound, Some(until), now) => {
@@ -1418,10 +1588,10 @@ fn install_child(proto: &mut Interpreter<()>, me: &Weak<Node>, carrying: Carryin
             let pid = st.running();
             let opens = st.opens_dispatch(pid);
             let ready = !opens
-                && st.boxes.get(&pid).is_some_and(|b| !b.is_empty())
+                && st.info.get(&pid).is_some_and(|i| !i.mailbox.is_empty())
                 && !st.held_at_boundary(pid);
             if !ready {
-                st.waits.insert(pid, Wait::ServerNext);
+                st.park(pid, Wait::ServerNext);
             }
             ready
         },
@@ -1430,8 +1600,8 @@ fn install_child(proto: &mut Interpreter<()>, me: &Weak<Node>, carrying: Carryin
             let _pass = node.pass(SERVER_NEXT, span)?;
             let mut st = node.st();
             let pid = st.running();
-            st.waits.remove(&pid);
-            let taken = st.boxes.get_mut(&pid).and_then(VecDeque::pop_front);
+            st.unpark(pid);
+            let taken = st.info.get_mut(&pid).and_then(|i| i.mailbox.pop_front());
             node.journal(&mut st, pid, taken.as_ref());
             let msg = taken.unwrap_or(Value::Nil);
             // A boundary: the tape restarts here, from this state, so a
@@ -1439,8 +1609,8 @@ fn install_child(proto: &mut Interpreter<()>, me: &Weak<Node>, carrying: Carryin
             if let Some(info) = st.info.get_mut(&pid) {
                 info.snapshot = Some(args.first().cloned().unwrap_or(Value::Nil));
                 info.armed = false;
+                info.tape = Some(Tape::default());
             }
-            st.tapes.insert(pid, Tape::default());
             drop(st);
             let out = Ok(msg);
             node.record(pid, SERVER_NEXT, &out);
@@ -1679,23 +1849,27 @@ impl Node {
     }
 
     fn record(&self, pid: Pid, call: &str, out: &Result<Value, EvalError>) {
-        let max = self.config.max_tape;
+        let (max, max_bytes) = (self.config.max_tape, self.config.max_tape_bytes);
         let mut st = self.st();
-        let Some(tape) = st.tapes.get_mut(&pid) else {
+        let Some(tape) = st.info.get_mut(&pid).and_then(|i| i.tape.as_mut()) else {
             return;
         };
         if tape.truncated {
             return;
         }
-        if tape.entries.len() >= max {
+        let entry = TapeEntry::of(call, out);
+        let bytes = tape.bytes + entry.weight();
+        if tape.entries.len() >= max || bytes > max_bytes {
             // The whole tape or nothing: a replay of a suffix would run the
             // process from a state it never had.
             tape.truncated = true;
             tape.entries = Vec::new();
+            tape.bytes = 0;
             tape.carried = None;
             return;
         }
-        tape.entries.push(TapeEntry::of(call, out));
+        tape.bytes = bytes;
+        tape.entries.push(entry);
     }
 
     /// The process running now took `msg`, if `taken`.
@@ -1789,7 +1963,7 @@ impl Node {
         }
         let burned = p.vm.burned();
         let mut st = self.st();
-        let boundary = matches!(st.waits.get(&p.pid), Some(Wait::ServerNext));
+        let boundary = matches!(st.waiting(p.pid), Some(Wait::ServerNext));
         let Some(info) = st.info.get_mut(&p.pid) else {
             return out;
         };
@@ -2057,9 +2231,8 @@ impl Node {
         info.bound = bound;
         info.scheduling = scheduling;
         info.dispatch = dispatch;
+        info.tape = Some(Tape::default());
         st.info.insert(pid, info);
-        st.boxes.insert(pid, VecDeque::new());
-        st.tapes.insert(pid, Tape::default());
         st.pending.push(proc);
         Ok(pid)
     }
@@ -2220,31 +2393,17 @@ impl Node {
             .is_abnormal()
             .then(|| self.trace_of(&mut st, pid, reason, &value));
         let receipt = self.receipt_of(&st, sched, pid, reason);
-        let (links, monitors, sup) = {
-            let info = st.info.get_mut(&pid).expect("checked above");
-            (
-                std::mem::take(&mut info.links),
-                std::mem::take(&mut info.monitors),
-                info.sup,
-            )
-        };
-        for l in &links {
-            if let Some(li) = st.info.get_mut(l) {
-                li.links.remove(&pid);
-            }
-        }
-        for (r, watcher) in monitors {
-            st.deliver(
-                watcher,
-                Value::list([kw("down"), int(r), int(pid.0), value.clone()]),
-            );
-        }
-        st.waits.remove(&pid);
-        if let Some(m) = st.migrations.remove(&pid) {
-            st.outcomes.entry(m.request).or_default().push((
+        let sup = st.info.get(&pid).and_then(|i| i.sup);
+        let links = st.unlink_all(pid);
+        st.unwatch(pid);
+        st.tell_monitors(pid, &value);
+        st.unpark(pid);
+        if let Some(m) = st.info.get_mut(&pid).and_then(|i| i.migration.take()) {
+            st.answer(
+                m.request,
                 pid,
                 Err("the process exited before it reached a boundary".into()),
-            ));
+            );
         }
         let supervised =
             sup.filter(|s| matches!(st.info.get(s).map(|i| &i.kind), Some(Kind::Supervisor(_))));
@@ -2253,14 +2412,12 @@ impl Node {
                 Some(Kind::Supervisor(spec)) if spec.strategy.restarts_finished())
         });
         if reason.is_fatal() || !(reason.is_restartable() || sweeps) {
-            if let Some(s) = supervised {
-                st.drop_child(s, pid);
-            }
-            st.forget(pid);
+            st.bury(pid);
         } else if supervised.is_none() {
-            st.forget(pid);
+            st.bury(pid);
         } else if let Some(info) = st.info.get_mut(&pid) {
             info.live = false;
+            info.mailbox = VecDeque::new();
         }
         drop(st);
 
@@ -2290,9 +2447,10 @@ impl Node {
             let counted = match spec.window_ms {
                 Some(window) => {
                     let now = st.clock.now();
-                    let at = st.restarts_at.entry(child).or_default();
-                    at.retain(|t| now.saturating_sub(*t) < window);
-                    at.len()
+                    st.info.get_mut(&child).map_or(0, |i| {
+                        i.restarts_at.retain(|t| now.saturating_sub(*t) < window);
+                        i.restarts_at.len()
+                    })
                 }
                 None => st.info.get(&child).map_or(0, |i| i.restarts),
             };
@@ -2303,9 +2461,7 @@ impl Node {
         // counts the restarts inside it, so a child that misbehaved once an
         // hour keeps running under a per-minute window.
         if in_window >= spec.max_restarts {
-            let mut st = self.st();
-            st.pending_restarts.retain(|_, p| *p != child);
-            drop(st);
+            self.st().settle_restart(child);
             self.shutdown_sup(sched, sup, Value::list([kw("gave_up"), int(child.0)]));
             return;
         }
@@ -2321,11 +2477,8 @@ impl Node {
             let target = spec.children[t];
             if t == pos && delay > 0 {
                 let mut st = self.st();
-                let mut at = st.clock.now() + delay;
-                while st.pending_restarts.contains_key(&at) {
-                    at += 1;
-                }
-                st.pending_restarts.insert(at, target);
+                let at = st.clock.now() + delay;
+                st.owe_restart(target, at);
             } else {
                 self.restart(sched, target);
             }
@@ -2338,20 +2491,10 @@ impl Node {
         let due: Vec<Pid> = {
             let mut st = self.st();
             let now = st.clock.now();
-            let due = st
-                .pending_restarts
-                .range(..=now)
-                .map(|(_, p)| *p)
-                .collect::<Vec<_>>();
-            let keys = st
-                .pending_restarts
-                .range(..=now)
-                .map(|(at, _)| *at)
-                .collect::<Vec<_>>();
-            for at in keys {
-                st.pending_restarts.remove(&at);
+            let due: Vec<Pid> = st.pending_restarts.range(..=now).map(|(_, p)| *p).collect();
+            for pid in &due {
+                st.settle_restart(*pid);
             }
-            drop(st);
             due
         };
         for pid in due {
@@ -2374,17 +2517,20 @@ impl Node {
             // The messages in flight were addressed to the incarnation that
             // died; replaying them is how a poison message kills a process
             // forever.
-            if let Some(b) = st.boxes.get_mut(&pid) {
-                b.clear();
-            }
-            st.waits.remove(&pid);
-            st.tapes.insert(pid, Tape::default());
-            st.journals.remove(&pid);
-            st.accounts.remove(&pid);
+            st.settle_restart(pid);
             self.config.host_io.take(pid);
             let now = st.clock.now();
-            st.restarts_at.entry(pid).or_default().push(now);
-            st.info.get_mut(&pid).map_or((None, None), |info| {
+            let Some(info) = st.info.get_mut(&pid) else {
+                return;
+            };
+            {
+                info.mailbox.clear();
+                info.wait = None;
+                info.net = None;
+                info.tape = Some(Tape::default());
+                info.journal.clear();
+                info.brought = None;
+                info.restarts_at.push(now);
                 info.restarts += 1;
                 info.live = true;
                 info.held = 0;
@@ -2395,7 +2541,7 @@ impl Node {
                 info.snapshot.clone_from(&state);
                 info.entered = state;
                 (info.chunk.clone(), kept)
-            })
+            }
         };
         if let Some(c) = chunk {
             p.chunk = c;
@@ -2411,10 +2557,10 @@ impl Node {
     fn shutdown_sup(&self, sched: &mut Vec<Proc<()>>, sup: Pid, reason: Value) {
         let (children, links, monitors) = {
             let mut st = self.st();
-            let Some(info) = st.info.remove(&sup) else {
+            let links = st.unlink_all(sup);
+            let Some(info) = st.bury(sup) else {
                 return;
             };
-            st.boxes.remove(&sup);
             let children = match info.kind {
                 Kind::Supervisor(s) => s.children,
                 _ => Vec::new(),
@@ -2424,12 +2570,7 @@ impl Node {
                     ci.sup = None;
                 }
             }
-            for l in &info.links {
-                if let Some(li) = st.info.get_mut(l) {
-                    li.links.remove(&sup);
-                }
-            }
-            (children, info.links, info.monitors)
+            (children, links, info.monitors)
         };
         for c in children {
             self.kill(sched, c, kw("shutdown"));
@@ -2442,18 +2583,10 @@ impl Node {
                     .iter()
                     .any(|p| p.pid == c && (p.is_runnable() || p.state.is_blocked()))
             {
-                st.forget(c);
+                st.bury(c);
             }
         }
-        {
-            let mut st = self.st();
-            for (r, watcher) in monitors {
-                st.deliver(
-                    watcher,
-                    Value::list([kw("down"), int(r), int(sup.0), reason.clone()]),
-                );
-            }
-        }
+        self.st().tell(sup, monitors, &reason);
         for l in links {
             self.signal(sched, sup, l, reason.clone());
         }
@@ -2465,7 +2598,13 @@ impl Node {
     ///
     /// Answers whether any was applied, so a waiting root checks again.
     fn apply_migrations(&self, sched: &mut [Proc<()>]) -> bool {
-        let pending: Vec<Pid> = self.st().migrations.keys().copied().collect();
+        let pending: Vec<Pid> = self
+            .st()
+            .info
+            .iter()
+            .filter(|(_, i)| i.migration.is_some())
+            .map(|(p, _)| *p)
+            .collect();
         let mut applied = false;
         for pid in pending {
             let Some(idx) = sched.iter().position(|p| p.pid == pid) else {
@@ -2479,12 +2618,12 @@ impl Node {
                 let p = &sched[idx];
                 let ready = match info.kind {
                     Kind::Server => {
-                        p.state.is_blocked() && matches!(st.waits.get(&pid), Some(Wait::ServerNext))
+                        p.state.is_blocked() && matches!(st.waiting(pid), Some(Wait::ServerNext))
                     }
                     Kind::Plain => p.is_runnable() || p.state.is_blocked(),
                     _ => false,
                 };
-                (ready, st.migrations.get(&pid).cloned(), info.kind.clone())
+                (ready, info.migration.clone(), info.kind.clone())
             };
             let (true, Some(m)) = (ready, m) else {
                 continue;
@@ -2493,11 +2632,10 @@ impl Node {
             let result = self.migrate(&mut sched[idx], &kind, &m);
             let mut st = self.st();
             self.switch(&mut st, ROOT);
-            st.migrations.remove(&pid);
-            st.outcomes
-                .entry(m.request)
-                .or_default()
-                .push((pid, result));
+            if let Some(i) = st.info.get_mut(&pid) {
+                i.migration = None;
+            }
+            st.answer(m.request, pid, result);
             applied = true;
         }
         applied
@@ -2606,7 +2744,7 @@ impl Node {
             info.snapshot = state;
         }
         let bindings = info.code.bindings.clone();
-        st.tapes.insert(p.pid, Tape::default());
+        info.tape = Some(Tape::default());
         drop(st);
         p.build = self.builder(&bindings);
         Ok(())
@@ -2699,11 +2837,16 @@ impl Node {
         let word = "evict";
         let carrier = self.carrier(word, span)?;
         self.evictable(pid).map_err(|m| refuse(word, m, span))?;
-        self.st().evicting.insert(pid);
+        let evicting = |on: bool| {
+            if let Some(i) = self.st().info.get_mut(&pid) {
+                i.evicting = on;
+            }
+        };
+        evicting(true);
         let parked = self.drive(
             |st| {
                 let info = st.info.get(&pid).filter(|i| i.live);
-                let boundary = match (info.map(|i| &i.kind), st.waits.get(&pid)) {
+                let boundary = match (info.map(|i| &i.kind), st.waiting(pid)) {
                     (None, _) => return Some(false),
                     (Some(Kind::Server), Some(Wait::ServerNext))
                     | (Some(Kind::Plain), Some(Wait::Receive { .. })) => true,
@@ -2731,11 +2874,11 @@ impl Node {
                 }
             )),
             Err(e) => {
-                self.st().evicting.remove(&pid);
+                evicting(false);
                 return Err(e);
             }
         };
-        self.st().evicting.remove(&pid);
+        evicting(false);
         moved.map_err(|m| refuse(word, m, span))
     }
 
@@ -2766,15 +2909,15 @@ impl Node {
             }),
             _ => None,
         };
-        let tape = st
-            .tapes
-            .get(&pid)
+        let tape = info
+            .tape
+            .as_ref()
             .filter(|t| plain && !t.truncated)
             .map(|t| t.entries.clone());
         let input_root = (!plain && self.config.frame.is_some())
             .then(|| {
-                st.accounts
-                    .get(&pid)
+                info.brought
+                    .as_ref()
                     .and_then(|b| b.input_root.clone())
                     .or_else(|| {
                         self.config
@@ -2796,12 +2939,10 @@ impl Node {
             .filter(|_| carries)
             .map(|_| Account {
                 host_io: self.config.host_io.of(pid),
-                journal: self.config.journals().then(|| {
-                    st.journals
-                        .get(&pid)
-                        .map(|r| r.iter().cloned().collect())
-                        .unwrap_or_default()
-                }),
+                journal: self
+                    .config
+                    .journals()
+                    .then(|| info.journal.iter().cloned().collect()),
                 input_root,
             });
         let mut image = Image {
@@ -2809,11 +2950,7 @@ impl Node {
             scheduling: info.scheduling,
             trap_exit: info.trap_exit,
             code,
-            mailbox: st
-                .boxes
-                .get(&pid)
-                .map(|b| b.iter().cloned().collect())
-                .unwrap_or_default(),
+            mailbox: info.mailbox.iter().cloned().collect(),
             supervision,
             dispatch_steps: info.asked,
             parked: None,
@@ -2835,7 +2972,7 @@ impl Node {
             .ok_or("the process is gone")?;
         let mut st = self.st();
         let now = st.clock.now();
-        let wait_ms = match st.waits.get(&pid) {
+        let wait_ms = match st.waiting(pid) {
             Some(Wait::Receive {
                 deadline: Some(d), ..
             }) => Some(d.saturating_sub(now)),
@@ -2916,7 +3053,7 @@ impl Node {
             .map_err(|e| parking(&e))?;
         if let Some(ms) = c.wait_ms {
             let deadline = st.clock.now().saturating_add(ms);
-            st.waits.insert(
+            st.park(
                 pid,
                 Wait::Receive {
                     pattern: kw(pattern::WILDCARD),
@@ -2925,7 +3062,9 @@ impl Node {
                 },
             );
         }
-        st.tapes.insert(pid, tape);
+        if let Some(i) = st.info.get_mut(&pid) {
+            i.tape = Some(tape);
+        }
         Ok(())
     }
 
@@ -2966,36 +3105,13 @@ impl Node {
         lock(&self.sched).retain(|p| p.pid != pid);
         lock(&self.lanes).remove(&pid);
         let mut st = self.st();
-        let (monitors, links, sup) = st
-            .info
-            .get_mut(&pid)
-            .map(|i| {
-                (
-                    std::mem::take(&mut i.monitors),
-                    std::mem::take(&mut i.links),
-                    i.sup,
-                )
-            })
-            .unwrap_or_default();
-        for (r, watcher) in monitors {
-            st.deliver(
-                watcher,
-                Value::list([kw("down"), int(r), int(pid.0), kw(EVICTED)]),
-            );
-        }
-        for l in links {
-            let trapping = st.info.get_mut(&l).is_some_and(|i| {
-                i.links.remove(&pid);
-                i.trap_exit
-            });
-            if trapping {
+        st.tell_monitors(pid, &kw(EVICTED));
+        for l in st.unlink_all(pid) {
+            if st.info.get(&l).is_some_and(|i| i.trap_exit) {
                 st.deliver(l, Value::list([kw("exit"), int(pid.0), kw(EVICTED)]));
             }
         }
-        if let Some(s) = sup {
-            st.drop_child(s, pid);
-        }
-        st.forget(pid);
+        st.bury(pid);
         drop(st);
         self.config.host_io.take(pid);
     }
@@ -3070,7 +3186,7 @@ impl Node {
                 .map_err(|why| {
                     let mut st = self.st();
                     st.pending.retain(|p| p.pid != pid);
-                    st.forget(pid);
+                    st.bury(pid);
                     format!("the image cannot resume here: {why}")
                 }),
             None => Ok(pid),
@@ -3079,7 +3195,7 @@ impl Node {
             Ok(pid) => pid,
             Err(m) => {
                 if let Some(sup) = sup {
-                    self.st().forget(sup);
+                    self.st().bury(sup);
                 }
                 return Err(refuse("accept", m, span));
             }
@@ -3112,8 +3228,8 @@ impl Node {
             if let Some(i) = st.info.get_mut(&pid) {
                 i.trap_exit = image.trap_exit;
                 i.ask_dispatch(image.dispatch_steps);
+                i.mailbox = mailbox;
             }
-            st.boxes.insert(pid, mailbox);
         }
         self.credit(pid, bytes);
         if let Some(a) = account {
@@ -3133,17 +3249,15 @@ impl Node {
             });
         let mark = CarriedAccount::of(journal.as_deref(), account.host_io, image);
         self.config.host_io.carry(pid, account.host_io);
-        let mut st = self.st();
-        if let Some(j) = journal {
-            st.journals.insert(pid, j.into());
-        }
-        st.accounts.insert(
-            pid,
-            Brought {
+        if let Some(i) = self.st().info.get_mut(&pid) {
+            if let Some(j) = journal {
+                i.journal = j.into();
+            }
+            i.brought = Some(Brought {
                 mark,
                 input_root: account.input_root,
-            },
-        );
+            });
+        }
     }
 
     // ── traces ─────────────────────────────────────────────────────────────
@@ -3154,22 +3268,13 @@ impl Node {
         if let (Kind::Server, Some(s)) = (&info.kind, &info.snapshot) {
             code.bind("%state", s.clone());
         }
-        let tape = st.tapes.get(&pid).cloned().unwrap_or_default();
+        let tape = info.tape.clone().unwrap_or_default();
         let bound = self.config.journal;
-        let mailbox = self.config.journals().then(|| {
-            let waiting = st.boxes.get(&pid);
-            Journal {
-                bound,
-                recent: st
-                    .journals
-                    .get(&pid)
-                    .map(|r| r.iter().cloned().collect())
-                    .unwrap_or_default(),
-                unconsumed: waiting
-                    .map(|b| b.iter().take(bound).cloned().collect())
-                    .unwrap_or_default(),
-                unconsumed_total: waiting.map_or(0, VecDeque::len),
-            }
+        let mailbox = self.config.journals().then(|| Journal {
+            bound,
+            recent: info.journal.iter().cloned().collect(),
+            unconsumed: info.mailbox.iter().take(bound).cloned().collect(),
+            unconsumed_total: info.mailbox.len(),
         });
         let reason_kind = crate::trace::reason_kind(reason).to_string();
         let places = &self.config.places;
@@ -3201,7 +3306,7 @@ impl Node {
             budget: self.config.budget,
             code,
             carried: tape.carried,
-            carried_account: st.accounts.get(&pid).map(|b| b.mark.clone()),
+            carried_account: info.brought.as_ref().map(|b| b.mark.clone()),
             tape: tape.entries,
             truncated: tape.truncated,
             schedule: st.schedule.iter().cloned().collect(),
@@ -3226,7 +3331,7 @@ impl Node {
         let steps = proc
             .filter(|_| self.config.count_steps)
             .map(|p| u64::try_from(p.vm.burned()).unwrap_or(u64::MAX));
-        let brought = st.accounts.get(&pid);
+        let brought = info.brought.as_ref();
         let roots = match (&info.kind, self.config.state_root, &info.entered) {
             (Kind::Server, Some(root), Some(entered)) => {
                 let left = proc
@@ -3422,15 +3527,20 @@ impl Node {
     /// with nothing left to wake it, can never apply: answer them.
     fn fail_stuck_migrations(&self) -> bool {
         let mut st = self.st();
-        let stuck: Vec<(Pid, Migration)> = std::mem::take(&mut st.migrations).into_iter().collect();
+        let stuck: Vec<(Pid, Migration)> = st
+            .info
+            .iter_mut()
+            .filter_map(|(p, i)| Some((*p, i.migration.take()?)))
+            .collect();
         let any = !stuck.is_empty();
         for (pid, m) in stuck {
-            st.outcomes.entry(m.request).or_default().push((
+            st.answer(
+                m.request,
                 pid,
                 Err("the process is waiting inside its handler and nothing can wake it, so it never \
                      reached a boundary"
                     .into()),
-            ));
+            );
         }
         any
     }
@@ -3444,7 +3554,7 @@ impl Node {
         let deadline = timeout.map(|t| now.saturating_add(t));
         let driven = self.drive(
             |st| {
-                let b = st.boxes.get_mut(&ROOT)?;
+                let b = &mut st.info.get_mut(&ROOT)?.mailbox;
                 let i = pattern::first_match(b, &pattern)?;
                 b.remove(i)
             },
@@ -3520,10 +3630,28 @@ impl Node {
     #[must_use]
     pub fn mailbox(&self, pid: Pid) -> Vec<Value> {
         self.st()
-            .boxes
+            .info
             .get(&pid)
-            .map(|b| b.iter().cloned().collect())
+            .map(|i| i.mailbox.iter().cloned().collect())
             .unwrap_or_default()
+    }
+
+    /// Processes the node names somewhere and holds no record of, and records
+    /// it holds of processes that are not there. For tests: it is empty
+    /// whenever the node is not inside a word.
+    #[must_use]
+    pub fn strays(&self) -> Vec<Pid> {
+        let sched = lock(&self.sched);
+        let st = self.st();
+        let mut strays = st.strays();
+        strays.extend(st.info.iter().filter_map(|(p, i)| {
+            let runs = matches!(i.kind, Kind::Plain | Kind::Server);
+            let there = st.aloft.contains(p)
+                || st.pending.iter().any(|q| q.pid == *p)
+                || sched.iter().any(|q| q.pid == *p);
+            (runs && !there).then_some(*p)
+        }));
+        strays.into_iter().collect()
     }
 }
 
@@ -3869,10 +3997,7 @@ fn w_after(node: &Node, who: Who, args: &[Value], span: Span) -> Result<Value, E
     })?;
     let timer = {
         let mut st = node.st();
-        let seq = st.next_timer;
-        st.next_timer += 1;
-        st.timers.insert((at, seq), (to, msg));
-        seq
+        st.set_timer(at, to, msg)
     };
     node.credit(to, bytes);
     Ok(int(timer))
@@ -3942,7 +4067,12 @@ fn w_monitor(node: &Node, who: Who, args: &[Value], span: Span) -> Result<Value,
     let r = st.next_ref;
     st.next_ref += 1;
     match st.info.get_mut(&target) {
-        Some(i) => i.monitors.push((r, me)),
+        Some(i) => {
+            i.monitors.push((r, me));
+            if let Some(w) = st.info.get_mut(&me) {
+                w.watching.insert((r, target));
+            }
+        }
         None => st.deliver(
             me,
             Value::list([kw("down"), int(r), int(target.0), kw("noproc")]),
@@ -3962,6 +4092,7 @@ fn w_demonitor(node: &Node, _who: Who, args: &[Value], span: Span) -> Result<Val
     let mut st = node.st();
     for i in st.info.values_mut() {
         i.monitors.retain(|(x, _)| *x != r);
+        i.watching.retain(|(x, _)| *x != r);
     }
     Ok(Value::Bool(true))
 }
@@ -4251,17 +4382,14 @@ fn w_defmigrate(node: &Node, who: Who, args: &[Value], span: Span) -> Result<Val
     {
         let mut st = node.st();
         for pid in targets {
-            match st.info.get(&pid).map(|i| &i.kind) {
-                Some(Kind::Plain | Kind::Server) => {
-                    st.migrations.insert(
-                        pid,
-                        Migration {
-                            request,
-                            code: new_code.clone(),
-                            new_name: new_name.clone(),
-                            transform: transform.clone(),
-                        },
-                    );
+            match st.info.get_mut(&pid) {
+                Some(i) if matches!(i.kind, Kind::Plain | Kind::Server) => {
+                    i.migration = Some(Migration {
+                        request,
+                        code: new_code.clone(),
+                        new_name: new_name.clone(),
+                        transform: transform.clone(),
+                    });
                     queued.push(pid);
                 }
                 _ => answers.push((pid, Err("no such process".into()))),
@@ -4277,16 +4405,18 @@ fn w_defmigrate(node: &Node, who: Who, args: &[Value], span: Span) -> Result<Val
     }
     if !queued.is_empty() {
         let want = queued.len();
+        node.st().outcomes.insert(request, Vec::new());
         let driven = node.drive(
             |st| {
-                (st.outcomes.get(&request).map_or(0, Vec::len) >= want)
-                    .then(|| st.outcomes.remove(&request).unwrap_or_default())
+                let answers = st.outcomes.get_mut(&request)?;
+                (answers.len() >= want).then(|| std::mem::take(answers))
             },
             None,
             "defmigrate",
             span,
-        )?;
-        if let Driven::Done(done) = driven {
+        );
+        node.st().outcomes.remove(&request);
+        if let Driven::Done(done) = driven? {
             answers.extend(done);
         }
     }
@@ -4438,16 +4568,20 @@ impl Node {
     }
 
     fn has_nets(&self) -> bool {
-        self.st().nets.values().any(|n| n.answer.is_none())
+        self.st()
+            .info
+            .values()
+            .any(|i| i.net.as_ref().is_some_and(|n| n.answer.is_none()))
     }
 
     fn poll_nets(&self, limit: Option<Duration>) -> bool {
         let waiting: Vec<(Pid, Handles)> = self
             .st()
-            .nets
+            .info
             .iter()
+            .filter_map(|(p, i)| Some((*p, i.net.as_ref()?)))
             .filter(|(_, n)| n.answer.is_none())
-            .map(|(p, n)| (*p, n.handles.clone()))
+            .map(|(p, n)| (p, n.handles.clone()))
             .collect();
         if waiting.is_empty() {
             return false;
@@ -4466,7 +4600,8 @@ impl Node {
                 Err(e) => Some(Err(e.clone())),
             };
             at += handles.len();
-            if let (Some(a), Some(n)) = (answer, st.nets.get_mut(pid)) {
+            let net = st.info.get_mut(pid).and_then(|i| i.net.as_mut());
+            if let (Some(a), Some(n)) = (answer, net) {
                 n.answer = Some(a);
                 woke = true;
             }
@@ -4517,20 +4652,21 @@ impl Node {
         if timeout == Some(0) {
             return Ok(timed(Value::list(Vec::<Value>::new()), now));
         }
-        self.st().nets.insert(
-            ROOT,
-            Net {
+        if let Some(i) = self.st().info.get_mut(&ROOT) {
+            i.net = Some(Net {
                 handles,
                 answer: None,
-            },
-        );
+            });
+        }
         let driven = self.drive(
-            |st| st.nets.get_mut(&ROOT).and_then(|n| n.answer.take()),
+            |st| st.info.get_mut(&ROOT)?.net.as_mut()?.answer.take(),
             earliest(deadline, bound),
             "net_wait",
             span,
         );
-        self.st().nets.remove(&ROOT);
+        if let Some(i) = self.st().info.get_mut(&ROOT) {
+            i.net = None;
+        }
         let now = self.now();
         match driven? {
             Driven::Done(Ok(a)) => Ok(timed(a, now)),
@@ -4565,11 +4701,10 @@ fn install_child_net(proto: &mut Interpreter<()>, me: &Weak<Node>) {
             {
                 let mut st = node.st();
                 let now = st.clock.now();
-                if let Some(n) = st.nets.get(&pid) {
+                if let Some(n) = st.info.get(&pid).and_then(|i| i.net.as_ref()) {
                     return n.answer.is_some()
                         || st
-                            .waits
-                            .get(&pid)
+                            .waiting(pid)
                             .and_then(Wait::wakes)
                             .is_some_and(|d| now >= d);
                 }
@@ -4595,15 +4730,14 @@ fn install_child_net(proto: &mut Interpreter<()>, me: &Weak<Node>) {
                     until: timeout.map(|t| now.saturating_add(t)),
                     bound: st.bound_of(pid),
                 };
-                st.waits.insert(pid, wait);
+                st.park(pid, wait);
             }
-            st.nets.insert(
-                pid,
-                Net {
+            if let Some(i) = st.info.get_mut(&pid) {
+                i.net = Some(Net {
                     handles,
                     answer: found,
-                },
-            );
+                });
+            }
             ready
         },
         move |args: &[Value], _h: &mut (), span| {
@@ -4618,7 +4752,8 @@ fn install_child_net(proto: &mut Interpreter<()>, me: &Weak<Node>) {
             let taped = node.config.host_io.through("net_wait", span, || {
                 let (waited, net, now) = {
                     let mut st = node.st();
-                    (st.waits.remove(&pid), st.nets.remove(&pid), st.clock.now())
+                    let net = st.info.get_mut(&pid).and_then(|i| i.net.take());
+                    (st.unpark(pid), net, st.clock.now())
                 };
                 let Some(net) = net else {
                     net_args(fd_of, args, span)?;

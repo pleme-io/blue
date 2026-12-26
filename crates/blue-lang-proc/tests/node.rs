@@ -301,6 +301,51 @@ fn a_finished_process_is_reaped_so_memory_follows_live_processes() {
     );
 }
 
+#[test]
+fn a_finished_supervised_child_is_reaped_unless_a_sibling_can_restart_it() {
+    for (strategy, held) in [
+        ("one_for_one", 0),
+        ("one_for_all", 200),
+        ("rest_for_one", 200),
+    ] {
+        let (mut root, node) = node(50);
+        let out = show(
+            &mut root,
+            &format!(
+                "me = self()\n\
+                 sup = supervisor(:{strategy}, [], 3)\n\
+                 map(fn(i) supervisor_adopt(sup, fn() send(me, i) end) end, range(200))\n\
+                 map(fn(i) receive() end, range(200))\n\
+                 receive(:_, 100, :none)\n\
+                 [length(children(sup)), alive?(sup)]"
+            ),
+        );
+        assert_eq!(out, format!("({held} #t)"), "{strategy}");
+        assert_eq!(node.process_count(), held, "{strategy}");
+    }
+}
+
+#[test]
+fn a_child_that_crashed_and_then_finished_is_reaped() {
+    let (mut root, node) = node(50);
+    let out = show(
+        &mut root,
+        "me = self()\n\
+         def child(parent)\n  send(parent, :started)\n  if receive() == :crash\n    throw(error(:asked, \"x\"))\n  end\n  send(parent, :finished)\nend\n\
+         sup = supervisor(:one_for_one, [[child, [me]]], 3, {window_ms: 1000, backoff_ms: [5]})\n\
+         c = nth(0, children(sup))\n\
+         receive(:started)\n\
+         send(c, :crash)\n\
+         receive(:started)\n\
+         send(c, :finish)\n\
+         receive(:finished)\n\
+         receive(:_, 100, :none)\n\
+         [children(sup), alive?(c), alive?(sup)]",
+    );
+    assert_eq!(out, "(() #f #t)");
+    assert_eq!(node.process_count(), 0);
+}
+
 /// A restarted incarnation gives its memory back.
 ///
 /// A measurement found ~832 B kept per dead incarnation, because a

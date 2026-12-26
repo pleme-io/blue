@@ -447,8 +447,8 @@ struct Info {
     trap_exit: bool,
     sup: Option<Pid>,
     restarts: usize,
-    /// Running or parked. A supervised child keeps its record after it
-    /// finishes, so its supervisor can restart it, and is not live then.
+    /// Running or parked. A supervised child that ended keeps its record while
+    /// its supervisor can still restart it, and is not live then.
     live: bool,
     /// A server's state at its last boundary: where its tape starts.
     snapshot: Option<Value>,
@@ -806,6 +806,7 @@ impl NodeState {
         self.accounts.remove(&pid);
         self.evicting.remove(&pid);
         self.nets.remove(&pid);
+        self.restarts_at.remove(&pid);
     }
 
     /// `pid` took `msg`: keep it among its last `bound`.
@@ -2247,7 +2248,11 @@ impl Node {
         }
         let supervised =
             sup.filter(|s| matches!(st.info.get(s).map(|i| &i.kind), Some(Kind::Supervisor(_))));
-        if reason.is_fatal() {
+        let sweeps = supervised.is_some_and(|s| {
+            matches!(st.info.get(&s).map(|i| &i.kind),
+                Some(Kind::Supervisor(spec)) if spec.strategy.restarts_finished())
+        });
+        if reason.is_fatal() || !(reason.is_restartable() || sweeps) {
             if let Some(s) = supervised {
                 st.drop_child(s, pid);
             }
@@ -3502,8 +3507,8 @@ impl Node {
     }
 
     /// Processes the node still holds: queued, running, parked, or finished
-    /// under a supervisor that may restart them. A finished unsupervised
-    /// process is not among them; its interpreter has been dropped.
+    /// under a supervisor that may restart them. Any other finished process is
+    /// not among them; its interpreter has been dropped.
     #[must_use]
     pub fn process_count(&self) -> usize {
         let sched = lock(&self.sched).len();

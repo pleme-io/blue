@@ -379,6 +379,16 @@ impl Strategy {
         }
     }
 
+    /// Can a child that finished without crashing start again? Only when a
+    /// sibling's crash sweeps it, so under `OneForOne` never.
+    #[must_use]
+    pub fn restarts_finished(self) -> bool {
+        match self {
+            Strategy::OneForOne => false,
+            Strategy::OneForAll | Strategy::RestForOne => true,
+        }
+    }
+
     /// The blue spelling: `:one_for_one`, `:one_for_all`, `:rest_for_one`.
     #[must_use]
     pub fn from_keyword(word: &str) -> Option<Self> {

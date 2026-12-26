@@ -264,9 +264,9 @@ loop (plan, build, test, ancestry, DuckDB analysis, promote) is the `blue-develo
 
 ### Strict by default: every level owes its evidence
 
-Rigor is on by default, from values to delivery ([OBLIGATION-ENGINES.md](OBLIGATION-ENGINES.md)):
-engines pay obligations, one kernel re-checks, today's goals are debt that only shrinks, and a weaker
-posture names its reason. Plan a unit's tests as obligations before its code; keep every paid one green.
+Rigor is on from values to delivery ([OBLIGATION-ENGINES.md](OBLIGATION-ENGINES.md)): engines pay
+obligations, one kernel re-checks, debt only shrinks, a weaker posture says why. Plan tests as
+obligations before the code; keep paid ones green.
 
 ### Speed: blue decides, Rust carries
 

@@ -140,6 +140,7 @@ use("tesuto")
 use("todokede")
 use("toride")
 use("toriyose")
+use("touei")
 use("touroku")
 use("ugoki")
 use("ukai", [:decide])
@@ -274,6 +275,7 @@ test "every bidama in the distribution answers through this one import"
     toriyose::outou::fixture,
     "{ hero { id } }"
   ) == {data: {"hero" => {"id" => "2001"}}}
+  assert size(touei::surface_kinds) == 5
   assert touroku::visibility_of({}) == "private"
   assert chozou::kiibariu::versioned_key("o", "h", :order, 1) == "o:vh:order:1"
   assert gurafu::topo(gurafu::graph([%w[b c], %w[a b]], {})) == %w[a b c]

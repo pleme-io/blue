@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:713c5cf1383fce1cb31cb0d566d44b6ffcb80d1961042d1ac3cab8a82f0d4f1d",
+  "bluefile_b3": "b3:77031bbe424b81afe88d1bbb468f53ec674eff69e81e81ccd1a38b77d101af7f",
   "manifest": {
     "schema": 1,
     "name": "zenbu",
@@ -83,6 +83,7 @@
       "todokede": "^0.1.0",
       "toride": "^0.1.0",
       "toriyose": "^0.1.0",
+      "touei": "^0.1.0",
       "touroku": "^0.1.0",
       "ugoki": "^0.1.0",
       "ukai": "^0.1.0",

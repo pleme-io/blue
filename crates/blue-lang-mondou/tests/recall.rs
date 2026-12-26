@@ -77,6 +77,7 @@ fn eager() -> Policy {
     Policy {
         store_min: Duration::ZERO,
         window: u64::MAX,
+        key_budget: Duration::MAX,
         ..Policy::default()
     }
 }
@@ -138,6 +139,7 @@ fn a_tail_call_chain_is_stored_under_its_first_call() {
     let src = "def count(n, acc)\n  if n == 0\n    acc\n  else\n    count(n - 1, acc + n)\n  end\nend\n\n[count(300, 0), count(300, 0)]\n";
     let policy = Policy {
         store_min: Duration::ZERO,
+        key_budget: Duration::MAX,
         ..Policy::default()
     };
     let (answer, report) = memoized(src, None, policy);
@@ -383,11 +385,13 @@ fn measure_the_cost_of_a_lookup() {
     let never = Policy {
         store_min: Duration::MAX,
         window: u64::MAX,
+        key_budget: Duration::MAX,
         ..Policy::default()
     };
     let always = Policy {
         store_min: Duration::ZERO,
         window: u64::MAX,
+        key_budget: Duration::MAX,
         ..Policy::default()
     };
     let off = time("memo off: inc1(x), fresh arguments", &fresh, None);

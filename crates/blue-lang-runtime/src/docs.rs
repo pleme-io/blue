@@ -619,6 +619,9 @@ pub const NAMES: &[NameDoc] = names! {
     Crypto: "ed25519_keypair" "ed25519_keypair(seed_hex)" "[secret, public] in hex for a 32-byte seed. The caller supplies the seed; random_bytes draws one.";
     Crypto: "ed25519_sign" "ed25519_sign(secret_hex, message)" "The Ed25519 signature of a message, in hex.";
     Crypto: "ed25519_verify" "ed25519_verify(public_hex, message, signature_hex)" "Whether the signature is valid.";
+    Crypto: "p256_keypair" "p256_keypair(seed_hex)" "The ECDSA P-256 keypair for a 32-byte seed: [secret_hex, public_hex], the public key an uncompressed point. A seed that is zero or not below the curve's order is refused.";
+    Crypto: "p256_sign" "p256_sign(secret_hex, message)" "The ECDSA P-256 signature over the SHA-256 of a message, DER-encoded, in hex; the same message is signed the same way twice (RFC 6979).";
+    Crypto: "p256_verify" "p256_verify(public_hex, message, signature_hex)" "Whether a DER-encoded ECDSA P-256 signature over the SHA-256 of a message is valid, the kind a passkey makes.";
     Crypto: "x25519_keypair" "x25519_keypair(seed_hex)" "[secret, public] in hex for a 32-byte X25519 secret (RFC 7748). The caller supplies the seed; random_bytes draws one.";
     Crypto: "x25519_shared" "x25519_shared(secret_hex, peer_public_hex)" "The 32-byte X25519 shared secret in hex. A peer key of low order gives an all-zero secret, which raises :refused.";
     Crypto: "chacha20poly1305_seal" "chacha20poly1305_seal(key_hex, nonce_hex, aad, plaintext)" "The ChaCha20-Poly1305 (RFC 8439) ciphertext and its 16-byte tag in hex, for a 32-byte key and a 12-byte nonce; aad and plaintext are a string or byte list. Never seal twice under one key and nonce.";

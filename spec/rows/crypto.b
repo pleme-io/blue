@@ -27,6 +27,36 @@ row(
 )
 
 row(
+  "crypto.p256.rfc6979",
+  join_lines(
+    [
+      "k = p256_keypair(\"c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721\")",
+      "sig = p256_sign(k[0], \"sample\")",
+      "[k[1] == \"0460fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb67903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299\", sig, p256_verify(k[1], \"sample\", sig), p256_verify(k[1], \"simple\", sig)]"
+    ]
+  ),
+  value("[true, \"3046022100efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716022100f7cb1c942d657c41d436c7a1b6e29f65f3e900dbb9aff4064dc4ab2f843acda8\", true, false]"),
+  covers("builtin:p256_keypair", "builtin:p256_sign", "builtin:p256_verify")
+)
+
+row(
+  "crypto.p256.garbage_is_refused",
+  join_lines(
+    [
+      "pub = p256_keypair(\"c9afa9d845ba75166b5c215767b1d6934e50c3db36e89b127b8a622b120f6721\")[1]",
+      "why = (f) -> begin",
+      "  f()",
+      "rescue e",
+      "  e.message",
+      "end",
+      "[contains?(why(() -> p256_verify(pub, \"m\", \"00\")), \"DER\"), contains?(why(() -> p256_verify(\"0400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\", \"m\", \"00\")), \"P-256 curve\"), contains?(why(() -> p256_keypair(\"0000000000000000000000000000000000000000000000000000000000000000\")), \"order\")]"
+    ]
+  ),
+  value("[true, true, true]"),
+  covers("builtin:p256_keypair", "builtin:p256_verify")
+)
+
+row(
   "crypto.digest",
   "[digest_hex(\"sha1\", \"abc\"), digest_hex(:sha256, \"abc\"), digest_hex(\"sha512\", [97, 98, 99]), digest_hex(\"blake3\", \"\") == blake3_hex(\"\")]",
   value("[\"a9993e364706816aba3e25717850c26c9cd0d89d\", \"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\", \"ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f\", true]"),

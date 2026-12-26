@@ -4030,6 +4030,18 @@
           "tree": "target"
         },
         {
+          "name": "p256",
+          "package_key": "p256-0.13.2",
+          "kind": "normal",
+          "features": [
+            "ecdsa"
+          ],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
           "name": "quick_xml",
           "package_key": "quick-xml-0.42.0",
           "kind": "normal",
@@ -5800,6 +5812,33 @@
         "preBuild": "export CARGO_CRATE_NAME=const_hex;"
       }
     },
+    "const-oid-0.9.6": {
+      "name": "const-oid",
+      "version": "0.9.6",
+      "edition": "2021",
+      "source": {
+        "kind": "registry",
+        "url": "https://static.crates.io/crates/const-oid/const-oid-0.9.6.crate",
+        "sha256": "c2459377285ad874054d797f3ccebf984978aa39129f6eafde5cdc8315b612f8",
+        "name_with_ext": "const-oid-0.9.6.tar.gz"
+      },
+      "features": [],
+      "proc_macro": false,
+      "build_script": null,
+      "links": null,
+      "binaries": [],
+      "lib_target": null,
+      "runtime_dependencies": [],
+      "build_dependencies": [],
+      "crate_renames": {},
+      "build_rust_crate_args": {
+        "crateName": "const-oid",
+        "version": "0.9.6",
+        "edition": "2021",
+        "release": true,
+        "preBuild": "export CARGO_CRATE_NAME=const_oid;"
+      }
+    },
     "constant_time_eq-0.6.2": {
       "name": "constant_time_eq",
       "version": "0.6.2",
@@ -7472,6 +7511,98 @@
         "preBuild": "export CARGO_CRATE_NAME=cranelift_srcgen;"
       }
     },
+    "crypto-bigint-0.5.5": {
+      "name": "crypto-bigint",
+      "version": "0.5.5",
+      "edition": "2021",
+      "source": {
+        "kind": "registry",
+        "url": "https://static.crates.io/crates/crypto-bigint/crypto-bigint-0.5.5.crate",
+        "sha256": "0dc92fb57ca44df6db8059111ab3af99a63d5d0f8375d9972e319a379c6bab76",
+        "name_with_ext": "crypto-bigint-0.5.5.tar.gz"
+      },
+      "features": [
+        "generic-array",
+        "rand_core",
+        "zeroize"
+      ],
+      "proc_macro": false,
+      "build_script": null,
+      "links": null,
+      "binaries": [],
+      "lib_target": null,
+      "runtime_dependencies": [
+        {
+          "name": "generic_array",
+          "package_key": "generic-array-0.14.7",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": true,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "rand_core",
+          "package_key": "rand_core-0.6.4",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": true,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "subtle",
+          "package_key": "subtle-2.6.1",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "zeroize",
+          "package_key": "zeroize-1.9.2",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        }
+      ],
+      "build_dependencies": [],
+      "crate_renames": {
+        "generic-array": [
+          {
+            "version": "0.14.7",
+            "rename": "generic_array"
+          }
+        ]
+      },
+      "build_rust_crate_args": {
+        "crateName": "crypto-bigint",
+        "version": "0.5.5",
+        "edition": "2021",
+        "features": [
+          "generic-array",
+          "rand_core",
+          "zeroize"
+        ],
+        "crateRenames": {
+          "generic-array": [
+            {
+              "version": "0.14.7",
+              "rename": "generic_array"
+            }
+          ]
+        },
+        "release": true,
+        "preBuild": "export CARGO_CRATE_NAME=crypto_bigint;"
+      }
+    },
     "crypto-common-0.1.7": {
       "name": "crypto-common",
       "version": "0.1.7",
@@ -7923,6 +8054,76 @@
         "preBuild": "export CARGO_CRATE_NAME=curve25519_dalek_derive;"
       }
     },
+    "der-0.7.10": {
+      "name": "der",
+      "version": "0.7.10",
+      "edition": "2021",
+      "source": {
+        "kind": "registry",
+        "url": "https://static.crates.io/crates/der/der-0.7.10.crate",
+        "sha256": "e7c1832837b905bbfb5101e07cc24c8deddf52f93225eee6ead5f4d63d53ddcb",
+        "name_with_ext": "der-0.7.10.tar.gz"
+      },
+      "features": [
+        "oid",
+        "zeroize"
+      ],
+      "proc_macro": false,
+      "build_script": null,
+      "links": null,
+      "binaries": [],
+      "lib_target": null,
+      "runtime_dependencies": [
+        {
+          "name": "const_oid",
+          "package_key": "const-oid-0.9.6",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": true,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "zeroize",
+          "package_key": "zeroize-1.9.2",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        }
+      ],
+      "build_dependencies": [],
+      "crate_renames": {
+        "const-oid": [
+          {
+            "version": "0.9.6",
+            "rename": "const_oid"
+          }
+        ]
+      },
+      "build_rust_crate_args": {
+        "crateName": "der",
+        "version": "0.7.10",
+        "edition": "2021",
+        "features": [
+          "oid",
+          "zeroize"
+        ],
+        "crateRenames": {
+          "const-oid": [
+            {
+              "version": "0.9.6",
+              "rename": "const_oid"
+            }
+          ]
+        },
+        "release": true,
+        "preBuild": "export CARGO_CRATE_NAME=der;"
+      }
+    },
     "derive-getters-0.5.0": {
       "name": "derive-getters",
       "version": "0.5.0",
@@ -8017,9 +8218,11 @@
       "features": [
         "alloc",
         "block-buffer",
+        "const-oid",
         "core-api",
         "default",
         "mac",
+        "oid",
         "std",
         "subtle"
       ],
@@ -8032,6 +8235,16 @@
         {
           "name": "block_buffer",
           "package_key": "block-buffer-0.10.4",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": true,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "const_oid",
+          "package_key": "const-oid-0.9.6",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -8068,6 +8281,12 @@
             "rename": "block_buffer"
           }
         ],
+        "const-oid": [
+          {
+            "version": "0.9.6",
+            "rename": "const_oid"
+          }
+        ],
         "crypto-common": [
           {
             "version": "0.1.7",
@@ -8082,9 +8301,11 @@
         "features": [
           "alloc",
           "block-buffer",
+          "const-oid",
           "core-api",
           "default",
           "mac",
+          "oid",
           "std",
           "subtle"
         ],
@@ -8093,6 +8314,12 @@
             {
               "version": "0.10.4",
               "rename": "block_buffer"
+            }
+          ],
+          "const-oid": [
+            {
+              "version": "0.9.6",
+              "rename": "const_oid"
             }
           ],
           "crypto-common": [
@@ -8235,6 +8462,123 @@
         "libName": "document_features",
         "libPath": "lib.rs",
         "preBuild": "export CARGO_CRATE_NAME=document_features;"
+      }
+    },
+    "ecdsa-0.16.9": {
+      "name": "ecdsa",
+      "version": "0.16.9",
+      "edition": "2021",
+      "source": {
+        "kind": "registry",
+        "url": "https://static.crates.io/crates/ecdsa/ecdsa-0.16.9.crate",
+        "sha256": "ee27f32b5c5292967d2d4a9d7f1e0b0aed2c15daded5a60300e4abb9d8020bca",
+        "name_with_ext": "ecdsa-0.16.9.tar.gz"
+      },
+      "features": [
+        "arithmetic",
+        "der",
+        "digest",
+        "hazmat",
+        "rfc6979",
+        "signing",
+        "verifying"
+      ],
+      "proc_macro": false,
+      "build_script": null,
+      "links": null,
+      "binaries": [],
+      "lib_target": null,
+      "runtime_dependencies": [
+        {
+          "name": "der",
+          "package_key": "der-0.7.10",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": true,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "digest",
+          "package_key": "digest-0.10.7",
+          "kind": "normal",
+          "features": [
+            "oid"
+          ],
+          "uses_default_features": false,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "elliptic_curve",
+          "package_key": "elliptic-curve-0.13.8",
+          "kind": "normal",
+          "features": [
+            "digest",
+            "sec1"
+          ],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "rfc6979",
+          "package_key": "rfc6979-0.4.0",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": true,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "signature",
+          "package_key": "signature-2.2.0",
+          "kind": "normal",
+          "features": [
+            "rand_core"
+          ],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        }
+      ],
+      "build_dependencies": [],
+      "crate_renames": {
+        "elliptic-curve": [
+          {
+            "version": "0.13.8",
+            "rename": "elliptic_curve"
+          }
+        ]
+      },
+      "build_rust_crate_args": {
+        "crateName": "ecdsa",
+        "version": "0.16.9",
+        "edition": "2021",
+        "features": [
+          "arithmetic",
+          "der",
+          "digest",
+          "hazmat",
+          "rfc6979",
+          "signing",
+          "verifying"
+        ],
+        "crateRenames": {
+          "elliptic-curve": [
+            {
+              "version": "0.13.8",
+              "rename": "elliptic_curve"
+            }
+          ]
+        },
+        "release": true,
+        "preBuild": "export CARGO_CRATE_NAME=ecdsa;"
       }
     },
     "ed25519-2.2.3": {
@@ -8690,6 +9034,185 @@
         "preBuild": "export CARGO_CRATE_NAME=either;"
       }
     },
+    "elliptic-curve-0.13.8": {
+      "name": "elliptic-curve",
+      "version": "0.13.8",
+      "edition": "2021",
+      "source": {
+        "kind": "registry",
+        "url": "https://static.crates.io/crates/elliptic-curve/elliptic-curve-0.13.8.crate",
+        "sha256": "b5e6043086bf7973472e0c7dff2142ea0b680d30e18d9cc40f267efbf222bd47",
+        "name_with_ext": "elliptic-curve-0.13.8.tar.gz"
+      },
+      "features": [
+        "arithmetic",
+        "digest",
+        "ff",
+        "group",
+        "hazmat",
+        "sec1"
+      ],
+      "proc_macro": false,
+      "build_script": null,
+      "links": null,
+      "binaries": [],
+      "lib_target": null,
+      "runtime_dependencies": [
+        {
+          "name": "base16ct",
+          "package_key": "base16ct-0.2.0",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": true,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "crypto_bigint",
+          "package_key": "crypto-bigint-0.5.5",
+          "kind": "normal",
+          "features": [
+            "generic-array",
+            "rand_core",
+            "zeroize"
+          ],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "digest",
+          "package_key": "digest-0.10.7",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": true,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "ff",
+          "package_key": "ff-0.13.1",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "generic_array",
+          "package_key": "generic-array-0.14.7",
+          "kind": "normal",
+          "features": [
+            "zeroize"
+          ],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "group",
+          "package_key": "group-0.13.0",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "rand_core",
+          "package_key": "rand_core-0.6.4",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "sec1",
+          "package_key": "sec1-0.7.3",
+          "kind": "normal",
+          "features": [
+            "subtle",
+            "zeroize"
+          ],
+          "uses_default_features": true,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "subtle",
+          "package_key": "subtle-2.6.1",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "zeroize",
+          "package_key": "zeroize-1.9.2",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        }
+      ],
+      "build_dependencies": [],
+      "crate_renames": {
+        "crypto-bigint": [
+          {
+            "version": "0.5.5",
+            "rename": "crypto_bigint"
+          }
+        ],
+        "generic-array": [
+          {
+            "version": "0.14.7",
+            "rename": "generic_array"
+          }
+        ]
+      },
+      "build_rust_crate_args": {
+        "crateName": "elliptic-curve",
+        "version": "0.13.8",
+        "edition": "2021",
+        "features": [
+          "arithmetic",
+          "digest",
+          "ff",
+          "group",
+          "hazmat",
+          "sec1"
+        ],
+        "crateRenames": {
+          "crypto-bigint": [
+            {
+              "version": "0.5.5",
+              "rename": "crypto_bigint"
+            }
+          ],
+          "generic-array": [
+            {
+              "version": "0.14.7",
+              "rename": "generic_array"
+            }
+          ]
+        },
+        "release": true,
+        "preBuild": "export CARGO_CRATE_NAME=elliptic_curve;"
+      }
+    },
     "env_logger-0.9.3": {
       "name": "env_logger",
       "version": "0.9.3",
@@ -8818,6 +9341,56 @@
         ],
         "release": true,
         "preBuild": "export CARGO_CRATE_NAME=errno;"
+      }
+    },
+    "ff-0.13.1": {
+      "name": "ff",
+      "version": "0.13.1",
+      "edition": "2021",
+      "source": {
+        "kind": "registry",
+        "url": "https://static.crates.io/crates/ff/ff-0.13.1.crate",
+        "sha256": "c0b50bfb653653f9ca9095b427bed08ab8d75a137839d9ad64eb11810d5b6393",
+        "name_with_ext": "ff-0.13.1.tar.gz"
+      },
+      "features": [],
+      "proc_macro": false,
+      "build_script": null,
+      "links": null,
+      "binaries": [],
+      "lib_target": null,
+      "runtime_dependencies": [
+        {
+          "name": "rand_core",
+          "package_key": "rand_core-0.6.4",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "subtle",
+          "package_key": "subtle-2.6.1",
+          "kind": "normal",
+          "features": [
+            "i128"
+          ],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        }
+      ],
+      "build_dependencies": [],
+      "crate_renames": {},
+      "build_rust_crate_args": {
+        "crateName": "ff",
+        "version": "0.13.1",
+        "edition": "2021",
+        "release": true,
+        "preBuild": "export CARGO_CRATE_NAME=ff;"
       }
     },
     "find-msvc-tools-0.1.18": {
@@ -9438,7 +10011,8 @@
         "name_with_ext": "generic-array-0.14.7.tar.gz"
       },
       "features": [
-        "more_lengths"
+        "more_lengths",
+        "zeroize"
       ],
       "proc_macro": false,
       "build_script": "build.rs",
@@ -9453,6 +10027,16 @@
           "features": [],
           "uses_default_features": true,
           "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "zeroize",
+          "package_key": "zeroize-1.9.2",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": true,
           "target": null,
           "tree": "target"
         }
@@ -9475,7 +10059,8 @@
         "version": "0.14.7",
         "edition": "2015",
         "features": [
-          "more_lengths"
+          "more_lengths",
+          "zeroize"
         ],
         "release": true,
         "build": "build.rs",
@@ -9492,7 +10077,9 @@
         "sha256": "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0",
         "name_with_ext": "getrandom-0.2.17.tar.gz"
       },
-      "features": [],
+      "features": [
+        "std"
+      ],
       "proc_macro": false,
       "build_script": null,
       "links": null,
@@ -9533,6 +10120,9 @@
         "crateName": "getrandom",
         "version": "0.2.17",
         "edition": "2018",
+        "features": [
+          "std"
+        ],
         "crateRenames": {
           "cfg-if": [
             {
@@ -9592,6 +10182,64 @@
         ],
         "release": true,
         "preBuild": "export CARGO_CRATE_NAME=gimli;"
+      }
+    },
+    "group-0.13.0": {
+      "name": "group",
+      "version": "0.13.0",
+      "edition": "2021",
+      "source": {
+        "kind": "registry",
+        "url": "https://static.crates.io/crates/group/group-0.13.0.crate",
+        "sha256": "f0f9ef7462f7c099f518d754361858f86d8a07af53ba9af0fe635bbccb151a63",
+        "name_with_ext": "group-0.13.0.tar.gz"
+      },
+      "features": [],
+      "proc_macro": false,
+      "build_script": null,
+      "links": null,
+      "binaries": [],
+      "lib_target": null,
+      "runtime_dependencies": [
+        {
+          "name": "ff",
+          "package_key": "ff-0.13.1",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "rand_core",
+          "package_key": "rand_core-0.6.4",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "subtle",
+          "package_key": "subtle-2.6.1",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        }
+      ],
+      "build_dependencies": [],
+      "crate_renames": {},
+      "build_rust_crate_args": {
+        "crateName": "group",
+        "version": "0.13.0",
+        "edition": "2021",
+        "release": true,
+        "preBuild": "export CARGO_CRATE_NAME=group;"
       }
     },
     "hash32-0.2.1": {
@@ -9888,7 +10536,9 @@
         "sha256": "6c49c37c09c17a53d937dfbb742eb3a961d65a994e6bcdcf37e7399d0cc8ab5e",
         "name_with_ext": "hmac-0.12.1.tar.gz"
       },
-      "features": [],
+      "features": [
+        "reset"
+      ],
       "proc_macro": false,
       "build_script": null,
       "links": null,
@@ -9914,6 +10564,9 @@
         "crateName": "hmac",
         "version": "0.12.1",
         "edition": "2018",
+        "features": [
+          "reset"
+        ],
         "release": true,
         "preBuild": "export CARGO_CRATE_NAME=hmac;"
       }
@@ -11361,6 +12014,121 @@
         "preBuild": "export CARGO_CRATE_NAME=opaque_debug;"
       }
     },
+    "p256-0.13.2": {
+      "name": "p256",
+      "version": "0.13.2",
+      "edition": "2021",
+      "source": {
+        "kind": "registry",
+        "url": "https://static.crates.io/crates/p256/p256-0.13.2.crate",
+        "sha256": "c9863ad85fa8f4460f9c48cb909d38a0d689dba1f6f6988a5e3e0d31071bcd4b",
+        "name_with_ext": "p256-0.13.2.tar.gz"
+      },
+      "features": [
+        "arithmetic",
+        "digest",
+        "ecdsa",
+        "ecdsa-core",
+        "sha2",
+        "sha256"
+      ],
+      "proc_macro": false,
+      "build_script": null,
+      "links": null,
+      "binaries": [],
+      "lib_target": null,
+      "runtime_dependencies": [
+        {
+          "name": "ecdsa_core",
+          "package_key": "ecdsa-0.16.9",
+          "kind": "normal",
+          "features": [
+            "der"
+          ],
+          "uses_default_features": false,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "elliptic_curve",
+          "package_key": "elliptic-curve-0.13.8",
+          "kind": "normal",
+          "features": [
+            "hazmat",
+            "sec1"
+          ],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "primeorder",
+          "package_key": "primeorder-0.13.6",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": true,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "sha2",
+          "package_key": "sha2-0.10.9",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        }
+      ],
+      "build_dependencies": [],
+      "crate_renames": {
+        "ecdsa": [
+          {
+            "version": "0.16.9",
+            "rename": "ecdsa_core"
+          }
+        ],
+        "elliptic-curve": [
+          {
+            "version": "0.13.8",
+            "rename": "elliptic_curve"
+          }
+        ]
+      },
+      "build_rust_crate_args": {
+        "crateName": "p256",
+        "version": "0.13.2",
+        "edition": "2021",
+        "features": [
+          "arithmetic",
+          "digest",
+          "ecdsa",
+          "ecdsa-core",
+          "sha2",
+          "sha256"
+        ],
+        "crateRenames": {
+          "ecdsa": [
+            {
+              "version": "0.16.9",
+              "rename": "ecdsa_core"
+            }
+          ],
+          "elliptic-curve": [
+            {
+              "version": "0.13.8",
+              "rename": "elliptic_curve"
+            }
+          ]
+        },
+        "release": true,
+        "preBuild": "export CARGO_CRATE_NAME=p256;"
+      }
+    },
     "poly1305-0.8.0": {
       "name": "poly1305",
       "version": "0.8.0",
@@ -11505,6 +12273,62 @@
         ],
         "release": true,
         "preBuild": "export CARGO_CRATE_NAME=postcard;"
+      }
+    },
+    "primeorder-0.13.6": {
+      "name": "primeorder",
+      "version": "0.13.6",
+      "edition": "2021",
+      "source": {
+        "kind": "registry",
+        "url": "https://static.crates.io/crates/primeorder/primeorder-0.13.6.crate",
+        "sha256": "353e1ca18966c16d9deb1c69278edbc5f194139612772bd9537af60ac231e1e6",
+        "name_with_ext": "primeorder-0.13.6.tar.gz"
+      },
+      "features": [],
+      "proc_macro": false,
+      "build_script": null,
+      "links": null,
+      "binaries": [],
+      "lib_target": null,
+      "runtime_dependencies": [
+        {
+          "name": "elliptic_curve",
+          "package_key": "elliptic-curve-0.13.8",
+          "kind": "normal",
+          "features": [
+            "arithmetic",
+            "sec1"
+          ],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        }
+      ],
+      "build_dependencies": [],
+      "crate_renames": {
+        "elliptic-curve": [
+          {
+            "version": "0.13.8",
+            "rename": "elliptic_curve"
+          }
+        ]
+      },
+      "build_rust_crate_args": {
+        "crateName": "primeorder",
+        "version": "0.13.6",
+        "edition": "2021",
+        "crateRenames": {
+          "elliptic-curve": [
+            {
+              "version": "0.13.8",
+              "rename": "elliptic_curve"
+            }
+          ]
+        },
+        "release": true,
+        "preBuild": "export CARGO_CRATE_NAME=primeorder;"
       }
     },
     "proc-macro2-1.0.107": {
@@ -11753,19 +12577,39 @@
         "sha256": "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c",
         "name_with_ext": "rand_core-0.6.4.tar.gz"
       },
-      "features": [],
+      "features": [
+        "alloc",
+        "getrandom",
+        "std"
+      ],
       "proc_macro": false,
       "build_script": null,
       "links": null,
       "binaries": [],
       "lib_target": null,
-      "runtime_dependencies": [],
+      "runtime_dependencies": [
+        {
+          "name": "getrandom",
+          "package_key": "getrandom-0.2.17",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": true,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        }
+      ],
       "build_dependencies": [],
       "crate_renames": {},
       "build_rust_crate_args": {
         "crateName": "rand_core",
         "version": "0.6.4",
         "edition": "2018",
+        "features": [
+          "alloc",
+          "getrandom",
+          "std"
+        ],
         "release": true,
         "preBuild": "export CARGO_CRATE_NAME=rand_core;"
       }
@@ -12021,6 +12865,56 @@
         "edition": "2018",
         "release": true,
         "preBuild": "export CARGO_CRATE_NAME=region;"
+      }
+    },
+    "rfc6979-0.4.0": {
+      "name": "rfc6979",
+      "version": "0.4.0",
+      "edition": "2021",
+      "source": {
+        "kind": "registry",
+        "url": "https://static.crates.io/crates/rfc6979/rfc6979-0.4.0.crate",
+        "sha256": "f8dd2a808d456c4a54e300a23e9f5a67e122c3024119acbfd73e3bf664491cb2",
+        "name_with_ext": "rfc6979-0.4.0.tar.gz"
+      },
+      "features": [],
+      "proc_macro": false,
+      "build_script": null,
+      "links": null,
+      "binaries": [],
+      "lib_target": null,
+      "runtime_dependencies": [
+        {
+          "name": "hmac",
+          "package_key": "hmac-0.12.1",
+          "kind": "normal",
+          "features": [
+            "reset"
+          ],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "subtle",
+          "package_key": "subtle-2.6.1",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": false,
+          "target": null,
+          "tree": "target"
+        }
+      ],
+      "build_dependencies": [],
+      "crate_renames": {},
+      "build_rust_crate_args": {
+        "crateName": "rfc6979",
+        "version": "0.4.0",
+        "edition": "2021",
+        "release": true,
+        "preBuild": "export CARGO_CRATE_NAME=rfc6979;"
       }
     },
     "ring-0.17.14": {
@@ -13141,6 +14035,114 @@
         "preBuild": "export CARGO_CRATE_NAME=scopeguard;"
       }
     },
+    "sec1-0.7.3": {
+      "name": "sec1",
+      "version": "0.7.3",
+      "edition": "2021",
+      "source": {
+        "kind": "registry",
+        "url": "https://static.crates.io/crates/sec1/sec1-0.7.3.crate",
+        "sha256": "d3e97a565f76233a6003f9f5c54be1d9c5bdfa3eccfb189469f11ec4901c47dc",
+        "name_with_ext": "sec1-0.7.3.tar.gz"
+      },
+      "features": [
+        "default",
+        "der",
+        "point",
+        "subtle",
+        "zeroize"
+      ],
+      "proc_macro": false,
+      "build_script": null,
+      "links": null,
+      "binaries": [],
+      "lib_target": null,
+      "runtime_dependencies": [
+        {
+          "name": "base16ct",
+          "package_key": "base16ct-0.2.0",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "der",
+          "package_key": "der-0.7.10",
+          "kind": "normal",
+          "features": [
+            "oid"
+          ],
+          "uses_default_features": true,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "generic_array",
+          "package_key": "generic-array-0.14.7",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "subtle",
+          "package_key": "subtle-2.6.1",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "zeroize",
+          "package_key": "zeroize-1.9.2",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        }
+      ],
+      "build_dependencies": [],
+      "crate_renames": {
+        "generic-array": [
+          {
+            "version": "0.14.7",
+            "rename": "generic_array"
+          }
+        ]
+      },
+      "build_rust_crate_args": {
+        "crateName": "sec1",
+        "version": "0.7.3",
+        "edition": "2021",
+        "features": [
+          "default",
+          "der",
+          "point",
+          "subtle",
+          "zeroize"
+        ],
+        "crateRenames": {
+          "generic-array": [
+            {
+              "version": "0.14.7",
+              "rename": "generic_array"
+            }
+          ]
+        },
+        "release": true,
+        "preBuild": "export CARGO_CRATE_NAME=sec1;"
+      }
+    },
     "semver-1.0.28": {
       "name": "semver",
       "version": "1.0.28",
@@ -13771,6 +14773,8 @@
       },
       "features": [
         "alloc",
+        "digest",
+        "rand_core",
         "std"
       ],
       "proc_macro": false,
@@ -13778,7 +14782,28 @@
       "links": null,
       "binaries": [],
       "lib_target": null,
-      "runtime_dependencies": [],
+      "runtime_dependencies": [
+        {
+          "name": "digest",
+          "package_key": "digest-0.10.7",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        },
+        {
+          "name": "rand_core",
+          "package_key": "rand_core-0.6.4",
+          "kind": "normal",
+          "features": [],
+          "uses_default_features": false,
+          "optional": true,
+          "target": null,
+          "tree": "target"
+        }
+      ],
       "build_dependencies": [],
       "crate_renames": {},
       "build_rust_crate_args": {
@@ -13787,6 +14812,8 @@
         "edition": "2021",
         "features": [
           "alloc",
+          "digest",
+          "rand_core",
           "std"
         ],
         "release": true,
@@ -14085,7 +15112,8 @@
         "name_with_ext": "subtle-2.6.1.tar.gz"
       },
       "features": [
-        "const-generics"
+        "const-generics",
+        "i128"
       ],
       "proc_macro": false,
       "build_script": null,
@@ -14100,7 +15128,8 @@
         "version": "2.6.1",
         "edition": "2018",
         "features": [
-          "const-generics"
+          "const-generics",
+          "i128"
         ],
         "release": true,
         "preBuild": "export CARGO_CRATE_NAME=subtle;"
@@ -17884,6 +18913,18 @@
             "tree": "target"
           },
           {
+            "name": "p256",
+            "package_key": "p256-0.13.2",
+            "kind": "normal",
+            "features": [
+              "ecdsa"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
             "name": "quick_xml",
             "package_key": "quick-xml-0.42.0",
             "kind": "normal",
@@ -18529,6 +19570,11 @@
         "build_dependencies": [],
         "features": []
       },
+      "const-oid-0.9.6": {
+        "runtime_dependencies": [],
+        "build_dependencies": [],
+        "features": []
+      },
       "constant_time_eq-0.6.2": {
         "runtime_dependencies": [],
         "build_dependencies": [
@@ -19137,6 +20183,56 @@
         "build_dependencies": [],
         "features": []
       },
+      "crypto-bigint-0.5.5": {
+        "runtime_dependencies": [
+          {
+            "name": "generic_array",
+            "package_key": "generic-array-0.14.7",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "rand_core",
+            "package_key": "rand_core-0.6.4",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "subtle",
+            "package_key": "subtle-2.6.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "zeroize",
+            "package_key": "zeroize-1.9.2",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "generic-array",
+          "rand_core",
+          "zeroize"
+        ]
+      },
       "crypto-common-0.1.7": {
         "runtime_dependencies": [
           {
@@ -19182,6 +20278,35 @@
         ],
         "build_dependencies": [],
         "features": []
+      },
+      "der-0.7.10": {
+        "runtime_dependencies": [
+          {
+            "name": "const_oid",
+            "package_key": "const-oid-0.9.6",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "zeroize",
+            "package_key": "zeroize-1.9.2",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "oid",
+          "zeroize"
+        ]
       },
       "derive-getters-0.5.0": {
         "runtime_dependencies": [
@@ -19236,6 +20361,16 @@
             "tree": "target"
           },
           {
+            "name": "const_oid",
+            "package_key": "const-oid-0.9.6",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
             "name": "crypto_common",
             "package_key": "crypto-common-0.1.7",
             "kind": "normal",
@@ -19260,9 +20395,11 @@
         "features": [
           "alloc",
           "block-buffer",
+          "const-oid",
           "core-api",
           "default",
           "mac",
+          "oid",
           "std",
           "subtle"
         ]
@@ -19312,6 +20449,77 @@
         "build_dependencies": [],
         "features": [
           "default"
+        ]
+      },
+      "ecdsa-0.16.9": {
+        "runtime_dependencies": [
+          {
+            "name": "der",
+            "package_key": "der-0.7.10",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "digest",
+            "package_key": "digest-0.10.7",
+            "kind": "normal",
+            "features": [
+              "oid"
+            ],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "elliptic_curve",
+            "package_key": "elliptic-curve-0.13.8",
+            "kind": "normal",
+            "features": [
+              "digest",
+              "sec1"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "rfc6979",
+            "package_key": "rfc6979-0.4.0",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "signature",
+            "package_key": "signature-2.2.0",
+            "kind": "normal",
+            "features": [
+              "rand_core"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "arithmetic",
+          "der",
+          "digest",
+          "hazmat",
+          "rfc6979",
+          "signing",
+          "verifying"
         ]
       },
       "ed25519-2.2.3": {
@@ -19590,6 +20798,128 @@
         "build_dependencies": [],
         "features": []
       },
+      "elliptic-curve-0.13.8": {
+        "runtime_dependencies": [
+          {
+            "name": "base16ct",
+            "package_key": "base16ct-0.2.0",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "crypto_bigint",
+            "package_key": "crypto-bigint-0.5.5",
+            "kind": "normal",
+            "features": [
+              "generic-array",
+              "rand_core",
+              "zeroize"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "digest",
+            "package_key": "digest-0.10.7",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "ff",
+            "package_key": "ff-0.13.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "generic_array",
+            "package_key": "generic-array-0.14.7",
+            "kind": "normal",
+            "features": [
+              "zeroize"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "group",
+            "package_key": "group-0.13.0",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "rand_core",
+            "package_key": "rand_core-0.6.4",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "sec1",
+            "package_key": "sec1-0.7.3",
+            "kind": "normal",
+            "features": [
+              "subtle",
+              "zeroize"
+            ],
+            "uses_default_features": true,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "subtle",
+            "package_key": "subtle-2.6.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "zeroize",
+            "package_key": "zeroize-1.9.2",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "arithmetic",
+          "digest",
+          "ff",
+          "group",
+          "hazmat",
+          "sec1"
+        ]
+      },
       "env_logger-0.9.3": {
         "runtime_dependencies": [
           {
@@ -19650,6 +20980,34 @@
         "features": [
           "std"
         ]
+      },
+      "ff-0.13.1": {
+        "runtime_dependencies": [
+          {
+            "name": "rand_core",
+            "package_key": "rand_core-0.6.4",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "subtle",
+            "package_key": "subtle-2.6.1",
+            "kind": "normal",
+            "features": [
+              "i128"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
       },
       "find-msvc-tools-0.1.18": {
         "runtime_dependencies": [],
@@ -19985,6 +21343,16 @@
             "optional": false,
             "target": null,
             "tree": "target"
+          },
+          {
+            "name": "zeroize",
+            "package_key": "zeroize-1.9.2",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
           }
         ],
         "build_dependencies": [
@@ -20000,7 +21368,8 @@
           }
         ],
         "features": [
-          "more_lengths"
+          "more_lengths",
+          "zeroize"
         ]
       },
       "getrandom-0.2.17": {
@@ -20027,7 +21396,9 @@
           }
         ],
         "build_dependencies": [],
-        "features": []
+        "features": [
+          "std"
+        ]
       },
       "gimli-0.31.1": {
         "runtime_dependencies": [
@@ -20049,6 +21420,42 @@
           "std",
           "write"
         ]
+      },
+      "group-0.13.0": {
+        "runtime_dependencies": [
+          {
+            "name": "ff",
+            "package_key": "ff-0.13.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "rand_core",
+            "package_key": "rand_core-0.6.4",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "subtle",
+            "package_key": "subtle-2.6.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
       },
       "hash32-0.2.1": {
         "runtime_dependencies": [
@@ -20127,7 +21534,9 @@
           }
         ],
         "build_dependencies": [],
-        "features": []
+        "features": [
+          "reset"
+        ]
       },
       "hybrid-array-0.4.16": {
         "runtime_dependencies": [
@@ -20480,6 +21889,64 @@
         "build_dependencies": [],
         "features": []
       },
+      "p256-0.13.2": {
+        "runtime_dependencies": [
+          {
+            "name": "ecdsa_core",
+            "package_key": "ecdsa-0.16.9",
+            "kind": "normal",
+            "features": [
+              "der"
+            ],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "elliptic_curve",
+            "package_key": "elliptic-curve-0.13.8",
+            "kind": "normal",
+            "features": [
+              "hazmat",
+              "sec1"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "primeorder",
+            "package_key": "primeorder-0.13.6",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "sha2",
+            "package_key": "sha2-0.10.9",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "arithmetic",
+          "digest",
+          "ecdsa",
+          "ecdsa-core",
+          "sha2",
+          "sha256"
+        ]
+      },
       "postcard-1.2.0": {
         "runtime_dependencies": [
           {
@@ -20522,6 +21989,25 @@
           "heapless",
           "heapless-cas"
         ]
+      },
+      "primeorder-0.13.6": {
+        "runtime_dependencies": [
+          {
+            "name": "elliptic_curve",
+            "package_key": "elliptic-curve-0.13.8",
+            "kind": "normal",
+            "features": [
+              "arithmetic",
+              "sec1"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
       },
       "proc-macro2-1.0.107": {
         "runtime_dependencies": [
@@ -20609,9 +22095,24 @@
         "features": []
       },
       "rand_core-0.6.4": {
-        "runtime_dependencies": [],
+        "runtime_dependencies": [
+          {
+            "name": "getrandom",
+            "package_key": "getrandom-0.2.17",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": true,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          }
+        ],
         "build_dependencies": [],
-        "features": []
+        "features": [
+          "alloc",
+          "getrandom",
+          "std"
+        ]
       },
       "rand_core-0.9.5": {
         "runtime_dependencies": [],
@@ -20709,6 +22210,34 @@
           "default",
           "std"
         ]
+      },
+      "rfc6979-0.4.0": {
+        "runtime_dependencies": [
+          {
+            "name": "hmac",
+            "package_key": "hmac-0.12.1",
+            "kind": "normal",
+            "features": [
+              "reset"
+            ],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "subtle",
+            "package_key": "subtle-2.6.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": false,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": []
       },
       "rnix-0.14.0": {
         "runtime_dependencies": [
@@ -21002,6 +22531,70 @@
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
+      },
+      "sec1-0.7.3": {
+        "runtime_dependencies": [
+          {
+            "name": "base16ct",
+            "package_key": "base16ct-0.2.0",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "der",
+            "package_key": "der-0.7.10",
+            "kind": "normal",
+            "features": [
+              "oid"
+            ],
+            "uses_default_features": true,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "generic_array",
+            "package_key": "generic-array-0.14.7",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "subtle",
+            "package_key": "subtle-2.6.1",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "zeroize",
+            "package_key": "zeroize-1.9.2",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          }
+        ],
+        "build_dependencies": [],
+        "features": [
+          "default",
+          "der",
+          "point",
+          "subtle",
+          "zeroize"
+        ]
       },
       "semver-1.0.28": {
         "runtime_dependencies": [],
@@ -21301,10 +22894,33 @@
         ]
       },
       "signature-2.2.0": {
-        "runtime_dependencies": [],
+        "runtime_dependencies": [
+          {
+            "name": "digest",
+            "package_key": "digest-0.10.7",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          },
+          {
+            "name": "rand_core",
+            "package_key": "rand_core-0.6.4",
+            "kind": "normal",
+            "features": [],
+            "uses_default_features": false,
+            "optional": true,
+            "target": null,
+            "tree": "target"
+          }
+        ],
         "build_dependencies": [],
         "features": [
           "alloc",
+          "digest",
+          "rand_core",
           "std"
         ]
       },
@@ -21385,7 +23001,8 @@
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": [
-          "const-generics"
+          "const-generics",
+          "i128"
         ]
       },
       "symbol_table-0.2.0": {
@@ -29056,7 +30673,7 @@
       }
     }
   },
-  "cargo_lock_sha256": "8aa524b75b6df199be5f515c1305390d9123c2c3dc5040e92dec11f49194e937",
+  "cargo_lock_sha256": "dcdd75d62a46da3e2f7fb9f4232a71a0acca19a8319d9e4f3f36871a14fdf8af",
   "manifest_sha256": {
     "Cargo.toml": "1aa3c961ac75ed566e8e27a66f25fc812c3e05a9c7b9363c2bcd0a953400a947",
     "crates/blue-lang-appliance/Cargo.toml": "72da422691d14356450606a218eed12ed6a26ed3a23c64116dc3ef8546937526",
@@ -29079,7 +30696,7 @@
     "crates/blue-lang-mondou/Cargo.toml": "062c1b9d28347c5f36a7e3c93b71f3e25b329773d224803ab52c7ba0f212bf5a",
     "crates/blue-lang-pkg/Cargo.toml": "3d83c634137f1f46025f22327a4026b36b82adc4dcb81d439cd2050c0fab8226",
     "crates/blue-lang-proc/Cargo.toml": "84d0fc0f2223461e180e38eb73bfd8a1e3e474b12d0eb8d9814198520ae9c48b",
-    "crates/blue-lang-runtime/Cargo.toml": "f8db1e8d14935e378d89b106d841d6ed2bcb8d3c4e8caa3c8b797640cd301c4b",
+    "crates/blue-lang-runtime/Cargo.toml": "cd72a57308b5a011940107bef84d704cb457594860122714c7ca17e8ef6f3cf5",
     "crates/blue-lang-saturate/Cargo.toml": "881f2bda6b530c1859af275845cc59d954a81b840a0c7f4240141a5456d00e07",
     "crates/blue-lang-senses/Cargo.toml": "4100b6b837502cc951ae111b16b9f8206550b5dc0769e7ee797053dec8bc2c84",
     "crates/blue-lang-syntax/Cargo.toml": "9d405348af1d3f57fffd0a73ddf0776a933ce98bfbcaa60c53a1db55db4e75cd",

@@ -44,4 +44,5 @@
 # receipt: capability: main's codegen backends of 2026-12-24 (B4 Cranelift, B5 LLVM, zone, plan, the heapless frame, the typed seam catalogue) landed 6033 net lines past the last record with no receipt; that rise is banked here, with the merge's 720 (@proof, owed tests, lists of Floats)
 # receipt: correctness: a supervised child that finished is forgotten when nothing can restart it, and the formatter's tokens and comments are counted as they are read, so a lookup that scans the file is a red test; most of the rise is tests
 # receipt: correctness: every process has one record that owns all its state, so forgetting it frees all of it, and its crash recording is held to 4 MiB; seven of thirteen ways to live and die leaked before
-rust-lines: crates 171352
+# receipt: capability: P-256 ECDSA (p256_keypair, p256_sign, p256_verify), what a passkey signs with; pure Rust beside Ed25519, so no program calls openssl to check one
+rust-lines: crates 171434

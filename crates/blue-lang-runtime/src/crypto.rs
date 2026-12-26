@@ -6,6 +6,9 @@
 //! ed25519_keypair(seed_hex)                      → [secret_hex, public_hex]
 //! ed25519_sign(secret_hex, message)              → 128 hex chars
 //! ed25519_verify(public_hex, message, sig_hex)   → true / false
+//! p256_keypair(seed_hex)                         → [secret_hex, public_hex]
+//! p256_sign(secret_hex, message)                 → DER signature, hex
+//! p256_verify(public_hex, message, sig_hex)      → true / false
 //! ```
 //!
 //! `data` and `message` are a string (its UTF-8 bytes) or a list of byte
@@ -131,6 +134,12 @@ pub enum CryptoError {
     /// A point of small order: every signature under it is meaningless.
     #[error("the public key has small order and cannot vouch for any message")]
     WeakPublicKey,
+    #[error("the public key is not an uncompressed point on the P-256 curve")]
+    NotAP256Point,
+    #[error("the secret key is zero or not below the order of P-256")]
+    NotAP256Scalar,
+    #[error("the signature is not a DER-encoded P-256 signature")]
+    NotADerSignature,
     #[error("the algorithm must be a string or keyword; got {got}")]
     NotAnAlgorithm { got: &'static str },
     #[error("unknown algorithm `{name}`; the built ones are {known}")]
@@ -333,6 +342,39 @@ pub fn ed25519_verify(
     }
     let signature = Signature::from_bytes(signature);
     Ok(key.verify_strict(message, &signature).is_ok())
+}
+
+pub const P256_POINT_BYTES: usize = 65;
+
+fn p256_secret(secret: &[u8; KEY_BYTES]) -> Result<p256::ecdsa::SigningKey, CryptoError> {
+    p256::ecdsa::SigningKey::from_slice(secret).map_err(|_| CryptoError::NotAP256Scalar)
+}
+
+pub fn p256_public(secret: &[u8; KEY_BYTES]) -> Result<Vec<u8>, CryptoError> {
+    Ok(p256_secret(secret)?
+        .verifying_key()
+        .to_encoded_point(false)
+        .as_bytes()
+        .to_vec())
+}
+
+pub fn p256_sign(secret: &[u8; KEY_BYTES], message: &[u8]) -> Result<Vec<u8>, CryptoError> {
+    use p256::ecdsa::signature::Signer as _;
+    let signature: p256::ecdsa::DerSignature = p256_secret(secret)?.sign(message);
+    Ok(signature.as_bytes().to_vec())
+}
+
+pub fn p256_verify(
+    public: &[u8; P256_POINT_BYTES],
+    message: &[u8],
+    signature: &[u8],
+) -> Result<bool, CryptoError> {
+    use p256::ecdsa::signature::Verifier as _;
+    let key = p256::ecdsa::VerifyingKey::from_sec1_bytes(public)
+        .map_err(|_| CryptoError::NotAP256Point)?;
+    let signature =
+        p256::ecdsa::Signature::from_der(signature).map_err(|_| CryptoError::NotADerSignature)?;
+    Ok(key.verify(message, &signature).is_ok())
 }
 
 pub const AEAD_KEY_BYTES: usize = 32;
@@ -584,6 +626,43 @@ pub fn install_crypto_stdlib<H: 'static>(interp: &mut Interpreter<H>) {
                 hex_array(&a[2], "signature").map_err(refuse("ed25519_verify", span))?;
             let verdict = ed25519_verify(&public, &message, &signature)
                 .map_err(refuse("ed25519_verify", span))?;
+            Ok(Value::Bool(verdict))
+        },
+    );
+
+    interp.register_fn(
+        "p256_keypair",
+        Arity::Exact(1),
+        |a: &[Value], _h: &mut H, span| {
+            let seed: [u8; KEY_BYTES] =
+                hex_array(&a[0], "seed").map_err(refuse("p256_keypair", span))?;
+            let public = p256_public(&seed).map_err(refuse("p256_keypair", span))?;
+            Ok(Value::list([hex_value(&seed), hex_value(&public)]))
+        },
+    );
+
+    interp.register_fn(
+        "p256_sign",
+        Arity::Exact(2),
+        |a: &[Value], _h: &mut H, span| {
+            let secret: [u8; KEY_BYTES] =
+                hex_array(&a[0], "secret key").map_err(refuse("p256_sign", span))?;
+            let message = message_bytes(&a[1]).map_err(refuse("p256_sign", span))?;
+            let signature = p256_sign(&secret, &message).map_err(refuse("p256_sign", span))?;
+            Ok(hex_value(&signature))
+        },
+    );
+
+    interp.register_fn(
+        "p256_verify",
+        Arity::Exact(3),
+        |a: &[Value], _h: &mut H, span| {
+            let public: [u8; P256_POINT_BYTES] =
+                hex_array(&a[0], "public key").map_err(refuse("p256_verify", span))?;
+            let message = message_bytes(&a[1]).map_err(refuse("p256_verify", span))?;
+            let signature = hex_vec(&a[2], "signature").map_err(refuse("p256_verify", span))?;
+            let verdict =
+                p256_verify(&public, &message, &signature).map_err(refuse("p256_verify", span))?;
             Ok(Value::Bool(verdict))
         },
     );

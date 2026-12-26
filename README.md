@@ -286,7 +286,7 @@ rendered:
 <details>
 <summary>Every bidama, with the purpose its <code>@moduledoc</code> states</summary>
 
-85 packages, 7853 definitions, 2956 tests.
+85 packages, 7853 definitions, 2973 tests.
 
 - [angou](https://github.com/pleme-io/bidama-angou) (暗号) — number theory and the classical ciphers built on it.
 - [baito](https://github.com/pleme-io/bidama-baito) (バイト) — bytes as data: integers at a declared width and order, and record layouts that say where each field sits.
@@ -365,7 +365,7 @@ rendered:
 - [todokede](bidamas/CATALOG.md#todokede) (届出, filings) — what a person or a company declares as entries.
 - [toride](https://github.com/pleme-io/bidama-toride) (砦) — a fort at the border: split-horizon DNS for a machine that roams between sites.
 - [toriyose](https://github.com/pleme-io/bidama-toriyose) (取り寄せ, fetching on order) — what a frontend asks for and keeps.
-- [touei](https://github.com/pleme-io/bidama-touei): the one-model law packaged (theory/SEIZOUCHI.md § the access law) — a program's state is ONE central structure, and every access surface (CLI, API/REST, MCP, GraphQL, gRPC) is a PROJECTION of it, generated, never hand-built beside it.
+- [touei](https://github.com/pleme-io/bidama-touei): the one-model law packaged — a program's state is ONE central structure, and every access surface (CLI, API/REST, MCP, GraphQL, gRPC) is a PROJECTION of it, generated, never hand-built beside it.
 - [touroku](https://github.com/pleme-io/bidama-touroku) (登録) — registry: a project published to and resolved from registry backends, each a rendering of the Bluefile, never its truth.
 - [ugoki](https://github.com/pleme-io/bidama-ugoki) (動き) — motion: how a value moves over time.
 - [ukai](https://github.com/pleme-io/bidama-ukai) (迂回) — a detour: keep an overlay VPN reaching its control plane and relays while a full-tunnel corporate VPN owns the default route.

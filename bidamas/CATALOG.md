@@ -16,7 +16,7 @@ Computed from each package's files and its `Bluefile.lock`, never claimed; `gen/
 |---|---|---|---|---|---|---|
 | [`heni`](#heni) | 26/31 | 10 | — | — | 3/3 | — |
 | [`todokede`](#todokede) | 99/321 | 82 | — | 24/24 | 3/3 | — |
-| [`zenbu`](#zenbu) | 0/0 | 2 | — | — | 3/3 | — |
+| [`zenbu`](#zenbu) | 0/0 | 2 | — | — | 2/3 | — |
 
 ## heni
 

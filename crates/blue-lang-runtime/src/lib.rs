@@ -64,6 +64,7 @@ pub mod errors;
 pub mod fold;
 pub mod fuse;
 pub mod handles;
+pub mod held;
 pub mod host_surface;
 pub mod hosted;
 pub mod inputs;
@@ -854,8 +855,7 @@ pub fn execution_bounds_under(hold: Option<&Hold>) -> ExecutionBounds {
 
 /// Name the bounds for this process. The CLI calls this once with the resolved
 /// `BlueConfig`, before any interpreter is built; an embedder that never calls
-/// it runs under [`ExecutionBounds::DEFAULT`]. Only the first call counts,
-/// like `sys::set_program_args`.
+/// it runs under [`ExecutionBounds::DEFAULT`]. Only the first call counts.
 pub fn set_execution_bounds(bounds: ExecutionBounds) {
     let _ = EXECUTION_BOUNDS.set(bounds);
 }

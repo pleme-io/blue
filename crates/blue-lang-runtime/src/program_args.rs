@@ -10,18 +10,25 @@ use std::sync::Arc;
 use tatara_lisp_eval::ffi::Arity;
 use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
-static PROGRAM_ARGS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+static PROGRAM_ARGS: std::sync::RwLock<Option<Vec<String>>> = std::sync::RwLock::new(None);
 
-/// Name the running program's arguments for `argv` and `argv_get`. Only the
-/// first call counts.
+/// Name the running program's arguments for `argv` and `argv_get`. The last
+/// call counts, so an embedder that keeps one module and runs a second
+/// program in it hands that program its own arguments.
 pub fn set_program_args(args: Vec<String>) {
-    let _ = PROGRAM_ARGS.set(args);
+    *PROGRAM_ARGS
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(args);
 }
 
 /// The arguments `argv` answers with: those the embedder named, or else, on
 /// a host build, the process's own after argv[0].
 fn program_args() -> Vec<String> {
-    PROGRAM_ARGS.get().cloned().unwrap_or_else(|| {
+    let named = PROGRAM_ARGS
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    named.unwrap_or_else(|| {
         if cfg!(feature = "host") {
             std::env::args().skip(1).collect()
         } else {

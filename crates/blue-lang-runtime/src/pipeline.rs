@@ -656,6 +656,17 @@ pub fn compile(
     })
 }
 
+/// An interpreter bound to `hold`, for forms already compiled. `who` names the
+/// hold in a breach's message.
+#[must_use]
+pub fn runtime_held(hold: &crate::Hold, who: &'static str) -> tatara_lisp_eval::Interpreter<()> {
+    let mut interp = runtime(Inputs::new());
+    let account = crate::Account::default();
+    hold.bind(&mut interp, who, &account.host_io);
+    crate::attach_node_accounted(&mut interp, Some(hold), &account);
+    interp
+}
+
 /// Evaluate compiled forms under `hold`, then call `main` when one is named.
 /// The hold is not optional: a compiled program has no ambient run. `who`
 /// names the hold in a breach's message. Errors carry no position: the
@@ -671,10 +682,7 @@ pub fn run_compiled(
     hold: &crate::Hold,
     who: &'static str,
 ) -> Result<Value, RunError> {
-    let mut interp = runtime(Inputs::new());
-    let account = crate::Account::default();
-    hold.bind(&mut interp, who, &account.host_io);
-    crate::attach_node_accounted(&mut interp, Some(hold), &account);
+    let mut interp = runtime_held(hold, who);
     let fault = |e: tatara_lisp_eval::EvalError| {
         RunError::Eval(Box::new(crate::observe::Fault::unplaced(
             &crate::memory::named(e),

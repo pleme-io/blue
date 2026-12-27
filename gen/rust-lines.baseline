@@ -45,4 +45,5 @@
 # receipt: correctness: a supervised child that finished is forgotten when nothing can restart it, and the formatter's tokens and comments are counted as they are read, so a lookup that scans the file is a red test; most of the rise is tests
 # receipt: correctness: every process has one record that owns all its state, so forgetting it frees all of it, and its crash recording is held to 4 MiB; seven of thirteen ways to live and die leaked before
 # receipt: capability: P-256 ECDSA (p256_keypair, p256_sign, p256_verify), what a passkey signs with; pure Rust beside Ed25519, so no program calls openssl to check one
-rust-lines: crates 171434
+# receipt: capability: the wasm engine keeps a program open and asks it (blue_open, blue_ask), so a page at the network edge checks its program once and not on every request; an engine export is a device call, which blue cannot make for itself; about a quarter of the rise is tests
+rust-lines: crates 171647

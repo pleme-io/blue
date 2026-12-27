@@ -30,6 +30,8 @@
 //! blue_last_error_len() -> usize    length of the pending error, if any
 //! blue_last_error(ptr)              copy the pending error into `ptr`
 //! blue_run(ptr, len) -> usize       run a program request; the answer's length
+//! blue_open(ptr, len) -> usize      keep a program open; the answer's length
+//! blue_ask(ptr, len) -> usize       call the open program's `answer(text)`; as above
 //! blue_last_answer(ptr)             copy the answer into `ptr`
 //! ```
 //!
@@ -50,6 +52,7 @@
 
 use std::cell::RefCell;
 
+pub mod held;
 pub mod page;
 pub mod program;
 
@@ -152,15 +155,7 @@ thread_local! {
 
 #[no_mangle]
 pub unsafe extern "C" fn blue_run_bundle(ptr: *const u8, len: usize) -> usize {
-    let bytes = std::slice::from_raw_parts(ptr, len);
-    let answer = match std::str::from_utf8(bytes) {
-        Ok(text) => page::answer(text),
-        Err(e) => serde_json::json!({ "state": "refused", "error": e.to_string() }),
-    };
-    let text = answer.to_string().into_bytes();
-    let n = text.len();
-    LAST_ANSWER.with(|slot| *slot.borrow_mut() = text);
-    n
+    answered(std::slice::from_raw_parts(ptr, len), page::answer)
 }
 
 #[no_mangle]
@@ -181,10 +176,37 @@ pub unsafe extern "C" fn blue_run(ptr: *const u8, len: usize) -> usize {
         Ok(text) => program::answer(text),
         Err(e) => program::refused(&e.to_string()),
     };
+    placed(&answer)
+}
+
+fn placed(answer: &serde_json::Value) -> usize {
     let text = answer.to_string().into_bytes();
     let n = text.len();
     LAST_ANSWER.with(|slot| *slot.borrow_mut() = text);
     n
+}
+
+fn answered(bytes: &[u8], answer: impl FnOnce(&str) -> serde_json::Value) -> usize {
+    let answer = match std::str::from_utf8(bytes) {
+        Ok(text) => answer(text),
+        Err(e) => serde_json::json!({ "state": "refused", "error": e.to_string() }),
+    };
+    placed(&answer)
+}
+
+/// Keep a program open: `ptr` holds a bundle as [`blue_run_bundle`] takes it,
+/// whose entry defines `answer(text)`. Each [`blue_ask`] then runs that one
+/// function on a fork of the program, so nothing an ask does is seen by the
+/// next, and no ask pays for reading the program again.
+#[no_mangle]
+pub unsafe extern "C" fn blue_open(ptr: *const u8, len: usize) -> usize {
+    answered(std::slice::from_raw_parts(ptr, len), held::open)
+}
+
+/// Ask the open program: `ptr` holds the text its `answer` is called with.
+#[no_mangle]
+pub unsafe extern "C" fn blue_ask(ptr: *const u8, len: usize) -> usize {
+    answered(std::slice::from_raw_parts(ptr, len), held::ask)
 }
 
 /// Decode a `blue_eval` result. Provided so a Rust host — and the tests — do

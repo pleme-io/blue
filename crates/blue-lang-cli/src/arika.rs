@@ -107,6 +107,9 @@ pub enum ArikaCmd {
     },
 }
 
+/// `--root` when none is given (gen/surface.b).
+const DEFAULT_ROOT: &str = "bidamas";
+
 #[derive(Debug, serde::Deserialize)]
 pub struct FactsFrom {
     snapshot: Option<PathBuf>,
@@ -121,10 +124,34 @@ impl FactsFrom {
                 let snap = Snapshot::read(header, facts)?;
                 Ok(json!({"root": snap.root, "rows": snap.rows}))
             }
-            _ => Ok(
-                json!({"root": null, "rows": emit_facts(std::slice::from_ref(&self.root))["rows"]}),
-            ),
+            _ => Ok(json!({"root": null, "rows": emit_facts(&self.roots()?)["rows"]})),
         }
+    }
+
+    /// The bidamas the facts are built from: ROOT, or, when ROOT is the
+    /// default and this directory holds none, the roots a program here loads
+    /// from (`BLUE_PATH`, then the distribution the running blue carries).
+    fn roots(&self) -> Result<Vec<PathBuf>, String> {
+        if self.root.is_dir() {
+            return Ok(vec![self.root.clone()]);
+        }
+        let asked = self.root.display();
+        if self.root != Path::new(DEFAULT_ROOT) {
+            return Err(format!("no bidamas at `{asked}`: it is not a directory"));
+        }
+        let loader = blue_lang_pkg::load_path::LoadPath::for_dir(Path::new("."));
+        let roots: Vec<PathBuf> = loader
+            .roots()
+            .iter()
+            .filter(|r| r.is_dir())
+            .cloned()
+            .collect();
+        if roots.is_empty() {
+            return Err(format!(
+                "no `{asked}` here, and no distribution on BLUE_DIST or BLUE_PATH; name one with `--root`"
+            ));
+        }
+        Ok(roots)
     }
 }
 

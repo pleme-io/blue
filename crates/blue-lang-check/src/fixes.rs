@@ -26,6 +26,31 @@ pub fn apply_machine_fixes(
     )
 }
 
+/// `text` after every one of `fixes`, whatever its applicability: a fix is
+/// shown by what it leaves. An edit two of them share is made once.
+///
+/// # Errors
+///
+/// No edit to make, or one that does not fit the text or overlaps another.
+pub fn apply_each(text: &str, fixes: &[&Fix]) -> Result<String, String> {
+    let mut edits: Vec<&Edit> = fixes.iter().flat_map(|f| &f.edits).collect();
+    if edits.is_empty() {
+        return Err("its fix carries no edit".to_string());
+    }
+    edits.sort_by_key(|e| std::cmp::Reverse(e.span.start));
+    edits.dedup_by(|a, b| a.span == b.span && a.replacement == b.replacement);
+    let mut out = text.to_string();
+    let mut floor = usize::MAX;
+    for e in edits {
+        if e.span.end > floor || out.get(e.span.start..e.span.end) != Some(e.original.as_str()) {
+            return Err(format!("an edit does not apply: {:?}", e.original));
+        }
+        out.replace_range(e.span.start..e.span.end, &e.replacement);
+        floor = e.span.start;
+    }
+    Ok(out)
+}
+
 /// [`apply_machine_fixes`] over any reported fixes, each with the top-level
 /// form it arose in: a registry diagnostic's, or a project rule's finding's.
 #[must_use]

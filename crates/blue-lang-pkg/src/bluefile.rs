@@ -293,6 +293,9 @@ pub struct Rule {
     pub def: String,
     /// `error` (the default) or `warning`.
     pub severity: String,
+    /// A program that breaks it, on which `blue check` proves its fix.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub witness: Option<String>,
 }
 
 /// The severities a `rule` may name, as the Bluefile spells them.
@@ -1105,10 +1108,10 @@ const WORDS: &[Word] = &[
     },
     Word {
         name: "rule",
-        signature: "rule(code, file, def[, severity])",
-        doc: "A project check rule: `blue check` calls the blue definition `def` in `file` on each top-level form of every file under the project, under a pure frame, and reports its findings under `code` (letters then four digits, never B); severity \"error\" (default) or \"warning\".",
+        signature: "rule(code, file, def[, severity[, witness]])",
+        doc: "A project check rule: `blue check` calls the blue definition `def` in `file` on each top-level form of every file under the project, under a pure frame, and reports its findings under `code` (letters then four digits, never B); severity \"error\" (default) or \"warning\". `witness`, a line or a list of lines, is a program that breaks the rule: `blue check` proves the rule finds it and its fix clears it.",
         min: 3,
-        max: 4,
+        max: 5,
         record: |c, into| {
             let code = c.text(0, "code")?;
             blue_lang_check::project::ProjectCode::parse(&code).map_err(|error| {
@@ -1142,6 +1145,13 @@ const WORDS: &[Word] = &[
                 file: c.path(1, "file")?,
                 def,
                 severity,
+                witness: (c.args.len() > 4)
+                    .then(|| match &c.args[4] {
+                        Value::List(_) => c.labels(4, "witness"),
+                        _ => c.text(4, "witness").map(|line| vec![line]),
+                    })
+                    .transpose()?
+                    .map(|lines| lines.join("\n") + "\n"),
             };
             insert_once(&mut into.project.rules, c.word, code, rule)
         },
@@ -2638,9 +2648,19 @@ mod tests {
                 file: "rules/okite.b".into(),
                 def: "nil_predicate".into(),
                 severity: "error".into(),
+                witness: None,
             }
         );
         assert_eq!(p.rules["R0002"].severity, "warning");
+        let p = project_of(
+            "rule(\"R0001\", \"r.b\", \"f\", \"error\", \"loud(1)\")\n\
+             rule(\"R0002\", \"r.b\", \"g\", \"error\", [\"def f(x)\", \"  loud(x)\", \"end\"])",
+        );
+        assert_eq!(p.rules["R0001"].witness.as_deref(), Some("loud(1)\n"));
+        assert_eq!(
+            p.rules["R0002"].witness.as_deref(),
+            Some("def f(x)\n  loud(x)\nend\n")
+        );
     }
 
     /// The code is a project code, the definition a name, the severity one of

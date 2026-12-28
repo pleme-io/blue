@@ -1,6 +1,7 @@
 use blue_lang_check::{Code, FixKind, RULES};
-use blue_lang_runtime::pipeline::{check_entry, form_diagnostics, syntax_diagnostic, Checking};
-use blue_lang_runtime::uses::{Entry, Loader};
+use blue_lang_pkg::witness::{all_diagnostics, codes, repaired, Imports};
+use blue_lang_runtime::pipeline::{check_entry, Checking};
+use blue_lang_runtime::uses::Entry;
 use std::path::Path;
 
 const FIRST_SPELLING_RULE: &str = "B0023";
@@ -18,104 +19,6 @@ const CHECK_FIX_RULES: &[Code] = &[
     Code::B0078,
     Code::B0101,
 ];
-
-struct Imports(
-    &'static [(&'static str, &'static str)],
-    Option<&'static str>,
-    Option<&'static str>,
-    Option<&'static str>,
-);
-
-impl Loader for Imports {
-    fn roles(&self, _entry: &Path) -> Vec<blue_lang_runtime::uses::Role> {
-        blue_lang_runtime::uses::Role::named(self.3.unwrap_or(""), "witness")
-    }
-
-    fn load(&self, name: &str) -> Result<Vec<(String, String)>, String> {
-        self.0
-            .iter()
-            .find(|(n, _)| *n == name)
-            .map(|(n, src)| vec![(format!("{n}.b"), (*src).to_string())])
-            .ok_or_else(|| format!("no bidama named \"{name}\""))
-    }
-
-    fn needs(
-        &self,
-        _package: &str,
-        _entry_dir: Option<&Path>,
-    ) -> Option<std::collections::BTreeSet<String>> {
-        Some(std::collections::BTreeSet::new())
-    }
-
-    fn children(&self, name: &str) -> Vec<String> {
-        let below = format!("{name}/");
-        let levels = self.0.iter().filter(|(n, _)| n.starts_with(&below));
-        levels.map(|(n, _)| (*n).to_string()).collect()
-    }
-
-    fn version(&self, _package: &str, _entry_dir: Option<&Path>) -> Option<String> {
-        Some("0.1.1".to_string())
-    }
-
-    fn entry_package(&self, _path: &Path) -> Option<String> {
-        self.2.map(str::to_string)
-    }
-
-    fn repairs(
-        &self,
-        text: &str,
-        found: &[&blue_lang_check::Diagnostic],
-        package: bool,
-    ) -> Vec<(usize, blue_lang_check::Fix)> {
-        blue_lang_pkg::repairs::repairs(text, found, package, self).expect("repair.b")
-    }
-
-    fn moved(&self, name: &str) -> Option<blue_lang_runtime::uses::PackageMove> {
-        if self.0.iter().any(|(n, _)| *n == name) {
-            return None;
-        }
-        let tail = format!("/{name}");
-        let (new, _) = self.0.iter().find(|(n, _)| n.ends_with(&tail))?;
-        Some(blue_lang_runtime::uses::PackageMove {
-            old: name.to_string(),
-            new: (*new).to_string(),
-            since: "0.1.1".to_string(),
-            version: Some("0.1.1".to_string()),
-        })
-    }
-
-    fn frontend(&self, _entry: &Path) -> Option<blue_lang_runtime::uses::Frontend> {
-        self.1.map(|t| blue_lang_runtime::uses::Frontend {
-            table: Some(("schema.table".to_string(), t.to_string())),
-            view: true,
-        })
-    }
-}
-
-fn codes(src: &str, loader: &Imports) -> Vec<Code> {
-    if let Some(d) = syntax_diagnostic(src) {
-        return vec![d.code];
-    }
-    let Ok(checked) = check_entry(
-        Entry {
-            path: Some(Path::new("witness.b")),
-            text: src,
-        },
-        loader,
-        None,
-        Checking::WithTests,
-    ) else {
-        return Vec::new();
-    };
-    checked
-        .outcome
-        .diagnostics
-        .iter()
-        .chain(&checked.outcome.census)
-        .chain(&form_diagnostics(src))
-        .map(|d| d.code)
-        .collect()
-}
 
 #[test]
 fn every_machine_fixed_spelling_rule_is_fixed_by_fmt_write() {
@@ -241,86 +144,11 @@ fn every_carried_machine_fix_repairs_its_witness() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-fn all_diagnostics(src: &str, loader: &Imports) -> Vec<blue_lang_check::Diagnostic> {
-    if let Some(mut d) = syntax_diagnostic(src) {
-        blue_lang_runtime::uses::repair(loader, src, false, vec![&mut d]);
-        return vec![d];
-    }
-    let Ok(checked) = check_entry(
-        Entry {
-            path: Some(Path::new("witness.b")),
-            text: src,
-        },
-        loader,
-        None,
-        Checking::WithTests,
-    ) else {
-        return Vec::new();
-    };
-    let mut all = checked.outcome.diagnostics;
-    all.extend(checked.outcome.census);
-    all.extend(form_diagnostics(src));
-    all
-}
-
-fn repair(r: &blue_lang_check::Rule) -> Result<String, String> {
-    let loader = Imports(r.imports, r.frontend, r.package, r.role);
-    let mut found: Vec<_> = all_diagnostics(r.witness, &loader)
-        .into_iter()
-        .filter(|d| d.code == r.code)
-        .collect();
-    if let Ok(rewritten) =
-        blue_lang_pkg::canonical::format_with(&loader, Path::new("witness.b"), r.witness)
-    {
-        blue_lang_check::fixes::complete_with_rewrite(&mut found, &|_| true, r.witness, &rewritten);
-    }
-    if found.is_empty() {
-        return Err("does not fire on its witness".to_string());
-    }
-    let best: Vec<_> = found.iter().filter_map(|d| d.fixes.first()).collect();
-    if best.len() < found.len() {
-        return Err("a diagnostic carries no fix".to_string());
-    }
-    let mut edits: Vec<&blue_lang_check::Edit> = best.iter().flat_map(|f| &f.edits).collect();
-    if edits.is_empty() {
-        return Err("its fix carries no edit".to_string());
-    }
-    edits.sort_by_key(|e| std::cmp::Reverse(e.span.start));
-    edits.dedup_by(|a, b| a.span == b.span && a.replacement == b.replacement);
-    let mut text = r.witness.to_string();
-    let mut floor = usize::MAX;
-    for e in edits {
-        if e.span.end > floor || text.get(e.span.start..e.span.end) != Some(e.original.as_str()) {
-            return Err(format!("an edit does not apply: {:?}", e.original));
-        }
-        text.replace_range(e.span.start..e.span.end, &e.replacement);
-        floor = e.span.start;
-    }
-    let after: Vec<Code> = all_diagnostics(&text, &loader)
-        .iter()
-        .map(|d| d.code)
-        .collect();
-    if after.contains(&r.code) {
-        return Err(format!("still fires after its fix:\n{text}"));
-    }
-    let before = codes(r.witness, &loader);
-    let written = blue_lang_pkg::canonical::format_with(&loader, Path::new("witness.b"), &text)
-        .unwrap_or_else(|_| text.clone());
-    let raised: Vec<Code> = codes(&written, &loader)
-        .into_iter()
-        .filter(|c| !before.contains(c))
-        .collect();
-    if !raised.is_empty() {
-        return Err(format!("its fix raises {raised:?}:\n{text}"));
-    }
-    Ok(text)
-}
-
 #[test]
 fn every_rule_outside_the_census_is_repaired_by_its_own_diagnostic() {
     let mut failures = Vec::new();
     for r in RULES {
-        match (repair(r), blue_lang_check::fixes::unrepaired(r.code)) {
+        match (repaired(r), blue_lang_check::fixes::unrepaired(r.code)) {
             (Err(e), false) => failures.push(format!(
                 "{}: its diagnostic is not a complete repair ({e}); give it one that is",
                 r.code

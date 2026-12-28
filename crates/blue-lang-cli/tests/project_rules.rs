@@ -1,9 +1,10 @@
 //! **A project's own check rules, through `blue check`.** The fixtures in
-//! `tests/fixtures/project-rules/` are four small projects, each a Bluefile
+//! `tests/fixtures/project-rules/` are five small projects, each a Bluefile
 //! naming rules written in blue: `ok/` (a finding with a fix, a warning, and
 //! a waived finding), `runaway/` (a rule that never returns, beside one that
-//! does), `reads/` (a rule naming `read_file`) and `unfixed/` (a rule that
-//! offers no repair). Each test copies its
+//! does), `reads/` (a rule naming `read_file`), `unfixed/` (a rule that
+//! offers no repair) and `witnessed/` (rules proved on a program that breaks
+//! them, and two whose program proves nothing). Each test copies its
 //! project into a fresh directory with a `.git` marker, so discovery stops
 //! there and `--fix` never touches the committed fixture.
 
@@ -155,6 +156,37 @@ fn a_rule_with_no_fix_is_a_rule_failure() {
         "{out}"
     );
     assert_eq!(out.matches("error[FX0007]: seen").count(), 2, "{out}");
+
+    let o = check(&dir.join("target.b"), &["--format", "json"]);
+    let failure = text(&o)
+        .lines()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .find(|j| j["slug"] == "rule-failure")
+        .expect("a rule-failure line");
+    assert_eq!(failure["code"], "FX0006");
+    assert_eq!(failure["rule"]["def"], "complain");
+    assert_eq!(failure["rule"]["finding"], "this is wrong");
+    let file = failure["rule"]["file"].as_str().expect("the rule's file");
+    assert!(file.ends_with("rules.b"), "{file}");
+}
+
+#[test]
+fn a_rule_is_proved_on_its_own_witness() {
+    let dir = project("witnessed", "witnessed");
+    let o = check(&dir.join("target.b"), &[]);
+    let out = text(&o);
+    assert_eq!(o.status.code(), Some(1), "{out}");
+    assert!(!out.contains("FX0008"), "{out}");
+    let why = |code: &str| {
+        let head = format!("error[{code}]");
+        let found = out.lines().find(|l| l.contains(&head));
+        found.unwrap_or_default().to_string()
+    };
+    assert!(why("FX0009").contains("still finds \"too loud\""), "{out}");
+    assert!(
+        why("FX0010").contains("the rule finds nothing in it"),
+        "{out}"
+    );
 }
 
 /// A rule that names `read_file` never runs: the frame refuses it, here

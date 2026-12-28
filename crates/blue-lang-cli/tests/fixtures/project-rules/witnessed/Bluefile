@@ -1,0 +1,4 @@
+package("rule-fixture-witnessed", "0.1.0")
+rule("FX0008", "rules.b", "loud_call", "error", "loud(1)")
+rule("FX0009", "rules.b", "still_loud", "error", "loud(1)")
+rule("FX0010", "rules.b", "loud_call", "error", "quiet(1)")

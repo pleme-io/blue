@@ -63,7 +63,7 @@ pub mod waiver;
 pub mod walk_cache;
 
 pub use names::{check_names, Binding, NameTable, Namespace, Scope, ScopeKind};
-pub use rules::{Code, Explain, FixKind, Rule, Severity, RULES};
+pub use rules::{Code, FixKind, Rule, Severity, RULES};
 
 /// A blue type at rung 1.
 ///

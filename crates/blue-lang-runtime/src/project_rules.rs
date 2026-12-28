@@ -94,6 +94,11 @@ pub enum RuleFailure {
     Raised(String),
     /// It returned something that is not a list of findings.
     Shape(String),
+    /// It returned this finding with no `fix`.
+    Unfixed(String),
+    /// Its witness does not prove it: it finds nothing there, or its fix
+    /// does not clear what it finds.
+    Witness(String),
 }
 
 impl fmt::Display for RuleFailure {
@@ -110,6 +115,11 @@ impl fmt::Display for RuleFailure {
             RuleFailure::Exhausted(m) => write!(f, "it ran past its budget: {m}"),
             RuleFailure::Raised(m) => write!(f, "it raised: {m}"),
             RuleFailure::Shape(m) => write!(f, "it returned {m}"),
+            RuleFailure::Unfixed(m) => write!(
+                f,
+                "it returned a finding with no `fix`: \"{m}\"; a rule comes with its repair"
+            ),
+            RuleFailure::Witness(m) => write!(f, "its witness does not prove it: {m}"),
         }
     }
 }
@@ -256,11 +266,7 @@ fn finding_of(v: &Value) -> Result<RawFinding, RuleFailure> {
     };
     let message = text("message", true)?.unwrap_or_default();
     let help = text("help", false)?;
-    let tree = field(m, "fix").ok_or_else(|| {
-        RuleFailure::Shape(format!(
-            "a finding with no `fix`: \"{message}\"; a rule comes with its repair"
-        ))
-    })?;
+    let tree = field(m, "fix").ok_or_else(|| RuleFailure::Unfixed(message.clone()))?;
     let fix = tatara_lisp_eval::code::value_to_spanned(tree, tatara_lisp::Span::synthetic())
         .map_err(|e| RuleFailure::Shape(format!("a `fix` that is not a tree: {e}")))?
         .to_sexp();
@@ -380,7 +386,10 @@ mod tests {
         ] {
             let mut p = load(&format!("def r(form)\n  {body}\nend\n")).expect("loads");
             let err = p.run("r", &form("f(1)\n"), RULE_STEPS).unwrap_err();
-            assert!(matches!(err, RuleFailure::Shape(_)), "{body}: {err:?}");
+            assert!(
+                matches!(err, RuleFailure::Shape(_) | RuleFailure::Unfixed(_)),
+                "{body}: {err:?}"
+            );
         }
     }
 }

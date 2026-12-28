@@ -37,6 +37,7 @@ use blue_lang_runtime::uses::{Entry, Loader, ResolvedProgram};
 use tatara_lisp::{Sexp, Span, Spanned, SpannedForm};
 
 use crate::bluefile::{read_bluefile, BluefileError, MANIFEST_FILE};
+use crate::witness::Repaired;
 
 /// A rule a Bluefile declares, with its file resolved.
 #[derive(Clone, Debug, PartialEq)]
@@ -48,6 +49,8 @@ pub struct Declared {
     pub file: PathBuf,
     /// The Bluefile that declares it.
     pub bluefile: PathBuf,
+    /// A program that breaks it, on which its fix is proved.
+    pub witness: Option<String>,
 }
 
 /// Why the rules for a file could not be found.
@@ -126,6 +129,7 @@ pub fn discover(file: &Path) -> Result<Vec<Declared>, DiscoverError> {
                     },
                     file: d.join(&rule.file),
                     bluefile: bluefile.clone(),
+                    witness: rule.witness,
                 });
             }
         }
@@ -167,6 +171,76 @@ impl Outcome {
             && !self.diagnostics.iter().any(Diagnostic::is_error)
             && self.failures.is_empty()
     }
+}
+
+/// The findings of `rule` on each of `forms`, top-level forms of `text`.
+fn findings_in(
+    program: &mut RuleProgram,
+    rule: &Declared,
+    text: &str,
+    forms: &[Spanned],
+    steps: usize,
+) -> Result<Vec<Finding>, RuleFailure> {
+    let mut out = Vec::new();
+    for (i, form) in forms.iter().enumerate() {
+        for raw in program.run(&rule.def, form, steps)? {
+            out.push(resolve(rule, text, i, i, form, raw)?);
+        }
+    }
+    Ok(out)
+}
+
+/// The witness of `rule` after its own fix, when it declares one: the rule
+/// finds the witness, and nothing once it is repaired, as a row of blue's own
+/// registry is judged.
+///
+/// # Errors
+///
+/// [`RuleFailure::Witness`] naming what the witness does not show.
+pub fn prove(
+    program: &mut RuleProgram,
+    rule: &Declared,
+    steps: usize,
+) -> Result<Option<Repaired>, RuleFailure> {
+    let Some(witness) = &rule.witness else {
+        return Ok(None);
+    };
+    let parsed = |text: &str| {
+        blue_lang_syntax::parse_program_tree(text)
+            .map_err(|e| RuleFailure::Witness(format!("it does not parse: {e}")))
+    };
+    let found = findings_in(program, rule, witness, &parsed(witness)?, steps)?;
+    if found.is_empty() {
+        return Err(RuleFailure::Witness("the rule finds nothing in it".into()));
+    }
+    let fixes: Vec<&Fix> = found.iter().filter_map(|f| f.fixes.first()).collect();
+    let out = Repaired::of(witness, &fixes).map_err(RuleFailure::Witness)?;
+    let left = findings_in(program, rule, &out.after, &parsed(&out.after)?, steps)?;
+    match left.first() {
+        Some(f) => Err(RuleFailure::Witness(format!(
+            "after its fix the rule still finds \"{}\" in:\n{}",
+            f.message, out.after
+        ))),
+        None => Ok(Some(out)),
+    }
+}
+
+/// [`prove`] over the rule's own file.
+///
+/// # Errors
+///
+/// As [`prove`], or why the rule's file does not load.
+pub fn repaired(
+    rule: &Declared,
+    loader: &dyn Loader,
+    steps: usize,
+) -> Result<Option<Repaired>, RuleFailure> {
+    let text = std::fs::read_to_string(&rule.file).map_err(|e| RuleFailure::Load(e.to_string()))?;
+    let entry = Entry {
+        path: Some(&rule.file),
+        text: &text,
+    };
+    prove(&mut RuleProgram::load(entry, loader, steps)?, rule, steps)
 }
 
 /// Run `rules` over the entry file of `program`, each call bounded by
@@ -285,6 +359,17 @@ pub fn check_cached(
         };
         let content = program_of_rules.content();
         for rule in mine {
+            if let Err(failure) = prove(&mut program_of_rules, rule, steps) {
+                failed.insert(rule.code.clone());
+                out.failures.push(Failure {
+                    code: rule.code.clone(),
+                    rule: rule.def.clone(),
+                    source: file.clone(),
+                    top_level: None,
+                    failure,
+                });
+                continue;
+            }
             for (k, (top_level, form)) in forms.iter().enumerate() {
                 let key = cache.and_then(|c| {
                     c.key(rule, content, steps, *top_level, form)

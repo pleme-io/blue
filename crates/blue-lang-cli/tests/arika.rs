@@ -1185,3 +1185,42 @@ fn the_shape_table_is_a_sparse_merkle_root_that_moves_only_with_the_shapes_that_
         "twice's shape moved"
     );
 }
+
+fn find(dir: &Dir, dist: Option<&Path>, args: &[&str]) -> Output {
+    let mut c = Command::new(env!("CARGO_BIN_EXE_blue"));
+    c.current_dir(&dir.0)
+        .args(["arika", "find"])
+        .args(args)
+        .env_remove("BLUE_PATH")
+        .env_remove("BLUE_DIST");
+    if let Some(dist) = dist {
+        c.env("BLUE_DIST", dist);
+    }
+    c.output().expect("spawn")
+}
+
+#[test]
+fn find_with_no_bidamas_here_reads_the_distribution() {
+    let dist = Dir::new("find-dist");
+    std::fs::create_dir_all(dist.0.join("kagi")).expect("mkdir");
+    dist.write("kagi/Bluefile", "package(\"kagi\", \"0.1.0\")\n");
+    dist.write(
+        "kagi/kagi.b",
+        "@moduledoc \"\"\"\nkagi: one key.\n\n    turn_key(1) #=> 2\n\"\"\"\n\n@doc \"\"\"\nturn_key: the next key.\n\n    turn_key(1) #=> 2\n\"\"\"\ndef turn_key(n)\n  n + 1\nend\n",
+    );
+    let away = Dir::new("find-away");
+    let out = find(&away, Some(&dist.0), &["turn_key"]);
+    assert!(text(&out).contains("kagi::turn_key"), "{out:?}");
+}
+
+#[test]
+fn find_names_a_root_that_is_not_there() {
+    let away = Dir::new("find-nowhere");
+    let said = |out: &Output| String::from_utf8_lossy(&out.stderr).into_owned();
+    let out = find(&away, None, &["key", "--root", "elsewhere"]);
+    assert!(!out.status.success(), "{out:?}");
+    assert!(said(&out).contains("`elsewhere`"), "{out:?}");
+    let out = find(&away, None, &["key"]);
+    assert!(!out.status.success(), "{out:?}");
+    assert!(said(&out).contains("BLUE_DIST"), "{out:?}");
+}

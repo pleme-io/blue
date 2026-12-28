@@ -2976,7 +2976,7 @@ pub fn check_entry_cached(
             check_stage_lowered(&program, &builtins, checking == Checking::WithTests, cache)
         });
     if let Some(file) = program.file(crate::uses::ResolvedProgram::ENTRY) {
-        let found = outcome.diagnostics.iter_mut().chain(&mut outcome.census);
+        let found = outcome.diagnostics.iter_mut();
         let entry = found
             .filter(|d| program.owner_of(d.top_level) == Some(crate::uses::ResolvedProgram::ENTRY));
         let package = file.package.is_some();

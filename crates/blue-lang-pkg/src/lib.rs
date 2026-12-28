@@ -62,6 +62,7 @@ pub mod registry;
 pub mod repairs;
 pub mod solve;
 pub mod version;
+pub mod witness;
 
 pub use bluefile::{read_bluefile, Bluefile, BluefileError, Malformed, Project, MANIFEST_FILE};
 pub use solve::{

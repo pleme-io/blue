@@ -48,4 +48,5 @@
 # receipt: capability: the wasm engine keeps a program open and asks it (blue_open, blue_ask), so a page at the network edge checks its program once and not on every request; an engine export is a device call, which blue cannot make for itself; about a quarter of the rise is tests
 # receipt: capability: a registry rule with no fix does not compile: FixKind::Owed is a debt the const list OWED holds exact and closes to every code after B0103, and a printed fix command names only a repair the door makes
 # receipt: capability: the bridge that hands a file's findings to the fixers written in blue (repair.b), and the place of a first use below a file's head
-rust-lines: crates 171928
+# receipt: capability: a rule's witness before and after its own fix, for explain and for a project's rule, and arika's facts from the distribution
+rust-lines: crates 172441

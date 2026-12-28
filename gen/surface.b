@@ -744,10 +744,21 @@ def surface()
             requires: ["memory"],
             takes: "flag",
             value_name: "HINTS"
+          },
+          {
+            help: "Print the rule as one JSON object: `before` is its witness, `after` the same program once the rule's own fix is applied, and `applicability` says whether `blue check --fix` applies it; a rule with no fix yet says `owed`. With `--list`, one object per line",
+            id: "json",
+            long: "json",
+            takes: "flag",
+            value_name: "JSON"
           }
         ],
         groups: [
-          {args: %w[code list memory hints], id: "Explain", multiple: true},
+          {
+            args: %w[code list memory hints json],
+            id: "Explain",
+            multiple: true
+          },
           {args: %w[code list memory], id: "which", required: true}
         ],
         name: "explain"

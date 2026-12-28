@@ -2123,7 +2123,7 @@ counts each finding against the row's ratchet, which may only fall.",
         severity: Error,
         fix: Suggested,
         law: "a form never waives both codes of a ratified exclusive relation: one of the two covers nothing",
-        witness: "@moduledoc \"\"\"\nkagi adds an optional step.\n\n    kagi(1) #=> 1\n\"\"\"\n\n# waive B0095: the witness waives both of an exclusive pair\n# waive B0090: the witness waives both of an exclusive pair\n@doc \"\"\"\nkagi adds b when given.\n\n    kagi(1) #=> 1\n\"\"\"\ndef kagi(a, b?)\n  if b.nil?\n    a\n  else\n    a + b\n  end\nend\n\ntest \"kagi\"\n  assert kagi(1) == 1\nend\n",
+        witness: "@moduledoc \"\"\"\nkagi adds an optional step.\n\n    kagi(1) #=> 1\n\"\"\"\n\n# waive B0095: the witness waives both of an exclusive pair\n# waive B0090: the witness waives both of an exclusive pair\n@doc \"\"\"\nkagi adds b when given.\n\n    kagi(1) #=> 1\n\"\"\"\ndef kagi(a, b?)\n  if b.nil?\n    a\n  else\n    a + b\n  end\nend\n\ntest \"kagi\"\n  assert kagi(1) == 1\n  assert kagi(1, 2) == 3\nend\n",
         package: "kagi",
         explanation: "\
 Two obligations are exclusive when no form can owe both: the corpus never
@@ -2239,27 +2239,6 @@ impl Code {
 impl fmt::Display for Code {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
-    }
-}
-
-/// A rule rendered as `blue explain` prints it.
-pub struct Explain<'a>(pub &'a Rule);
-
-impl fmt::Display for Explain<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let r = self.0;
-        writeln!(f, "{} {} ({})", r.code, r.slug, r.severity)?;
-        writeln!(f)?;
-        writeln!(f, "Law: {}", r.law)?;
-        writeln!(f)?;
-        writeln!(f, "{}", r.explanation)?;
-        writeln!(f)?;
-        writeln!(f, "Example that violates it:")?;
-        writeln!(f)?;
-        for line in r.witness.lines() {
-            writeln!(f, "    {line}")?;
-        }
-        Ok(())
     }
 }
 

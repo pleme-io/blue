@@ -75,6 +75,7 @@ mod diagnostics;
 mod dl;
 mod doc;
 mod door;
+mod explain;
 mod facts;
 mod inputs;
 mod junit;
@@ -421,6 +422,8 @@ enum Cmd {
         /// local it is about: `{"line", "column", "label"}`, one per line, the
         /// form the language server serves as inlay hints.
         hints: bool,
+        /// The rule as one JSON object, its witness before and after its fix.
+        json: bool,
     },
     /// Check the file (as `blue check` does), then run its `test` blocks. A
     /// directory runs every `.b` file under it holding a `test` block, in
@@ -1642,6 +1645,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             list,
             memory,
             hints,
+            json,
         } => {
             if let Some(file) = memory {
                 let mut args = vec![file.display().to_string()];
@@ -1652,6 +1656,10 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             }
             if list {
                 for r in blue_lang_check::RULES {
+                    if json {
+                        println!("{}", explain::rule(r));
+                        continue;
+                    }
                     println!(
                         "{} {:<8} {:<22} {}",
                         r.code,
@@ -1663,8 +1671,15 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
                 return Ok(ExitCode::SUCCESS);
             }
             let code = code.unwrap_or_default();
-            let c = blue_lang_check::Code::parse(&code).ok_or(CliError::UnknownCode(code))?;
-            print!("{}", blue_lang_check::Explain(c.rule()));
+            let shown = match blue_lang_check::Code::parse(&code) {
+                Some(c) => explain::rule(c.rule()),
+                None => explain::project(&code)?.ok_or(CliError::UnknownCode(code))?,
+            };
+            if json {
+                println!("{shown}");
+            } else {
+                print!("{}", explain::text(&shown));
+            }
             Ok(ExitCode::SUCCESS)
         }
 

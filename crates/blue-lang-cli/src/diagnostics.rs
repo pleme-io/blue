@@ -25,6 +25,7 @@ use blue_lang_check::names;
 use blue_lang_check::project::Finding;
 use blue_lang_check::{Diagnostic, Fix, Outcome};
 use blue_lang_pkg::project_rules::{Failure, Outcome as ProjectOutcome};
+use blue_lang_runtime::project_rules::RuleFailure;
 use blue_lang_runtime::uses::{ResolvedProgram, SourceFile};
 use blue_lang_syntax::Span;
 use serde::Serialize;
@@ -124,6 +125,19 @@ pub struct JsonDiagnostic {
     pub witness: Option<String>,
     /// Set when an in-source waiver suppressed this diagnostic.
     pub waiver: Option<JsonWaiver>,
+    /// Set when a project rule failed: which one, and what it reported.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rule: Option<JsonRule>,
+}
+
+/// The project rule behind a `rule-failure`.
+#[derive(Serialize)]
+pub struct JsonRule {
+    pub def: String,
+    pub file: String,
+    /// The message of the finding that came with no `fix`; `null` for any
+    /// other failure.
+    pub finding: Option<String>,
 }
 
 fn file_of(program: &ResolvedProgram, top_level: usize) -> Option<&SourceFile> {
@@ -158,6 +172,7 @@ pub fn to_json(
         law: Some(rule.law.to_string()),
         witness: Some(rule.witness.to_string()),
         waiver,
+        rule: None,
     }
 }
 
@@ -201,6 +216,7 @@ pub fn finding_json(
         law: None,
         witness: None,
         waiver,
+        rule: None,
     }
 }
 
@@ -240,6 +256,14 @@ fn failure_json(program: &ResolvedProgram, f: &Failure) -> JsonDiagnostic {
         law: None,
         witness: None,
         waiver: None,
+        rule: Some(JsonRule {
+            def: f.rule.clone(),
+            file: f.source.display().to_string(),
+            finding: match &f.failure {
+                RuleFailure::Unfixed(message) => Some(message.clone()),
+                _ => None,
+            },
+        }),
     }
 }
 
@@ -361,6 +385,7 @@ pub fn syntax_json(path: &Path, text: &str, d: &Diagnostic) -> serde_json::Resul
         law: Some(rule.law.to_string()),
         witness: Some(rule.witness.to_string()),
         waiver: None,
+        rule: None,
     };
     let mut s = serde_json::to_string(&j)?;
     s.push('\n');

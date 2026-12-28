@@ -422,9 +422,9 @@ The state of each piece and each milestone, measured on 2026-11-09.
 | F9: live data over graphql-ws | ❌ not built | No graphql-ws word exists |
 | F10: PWA | ⏳ in progress | `burauza`'s `install` renders the manifest and the service worker. No offline routes or `persist` policies over IndexedDB |
 | F11: build and dev loop (`frontend` lowering, `blue dev`) | ❌ not built | `nix/project.nix` lowers no wasm bundle for a frontend, and there is no `blue dev` |
-| F12: component library | ❌ not built | No component bidama exists |
+| F12: component library | ⏳ in progress | `yosooi/buhin` holds the parts that need no script; tabs, tooltip, grid and the others that do are in its `owed` |
 | F13: kensa console | ❌ not built | Done when an auditor flow (open, filter, verify, export) runs on the stack |
-| F14: the design language | ❌ not built | Waits on F12 |
+| F14: the design language | ⏳ in progress | `bidama-yosooi`: a language from choices, contrast solved per role, closed style words, compiled CSS, a drift check for every output, a Design Tokens file. Window sizes are style words (`medium`, `expanded`, `large`). No terminal parts, no authored-CSS rule in blue, and the palette is copied from ishou |
 | F15: phone and desktop from the same code | ❌ not built | Done when the kensa console runs as web, desktop and iOS builds from one Bluefile |
 | S1: concurrent requests, keep-alive, HTTP/2, TLS, gRPC | ⏳ in progress | The `tcp_*` words and `net_wait` are built. HTTP/2 P2 to P6 are not (`HTTP2.md`) |
 | S2: a YAML reader | ✅ built | `deeta::parse(text, :yaml)` (`bidamas/deeta/deeta.b`); a second implementation agrees through `crates/blue-lang-yaml-diff/tests/agree.rs` |

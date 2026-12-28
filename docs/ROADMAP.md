@@ -381,8 +381,8 @@ as G1 to G38, ids the spec rows already used; each row took the id 38 above
 | G57 | repo-forge blue-app archetypes | B2 | M — no freeze |
 | G58 | app #2 via the generator | B3 | M — no freeze |
 | G59 | ✅ delivered 2026-11-29: dogu/table/ (data_table, filter_bar), 33/33 | B4 | S — no freeze |
-| G60 | reference-library expansion past wave 4 (counted) | B | L — no freeze |
-| G61 | compile-time CSS resolver + emission | B | L |
+| G60 | ⏳ reference-library expansion past wave 4 (counted): `yosooi/buhin` holds 144 of the 163 rows of Material, Carbon, Primer and the ARIA patterns, 2026-12-28; the rest needs a script and is in its `owed` | B | L — no freeze |
+| G61 | ⏳ compile-time CSS resolver + emission: `yosooi::shitate` compiles the sheet from what a page wears, 2026-12-28; the `frontend` lowering is not built | B | L |
 | G62 | ishou TokenSet ingestion into `language()` | B | S |
 | G63 | web-service app shape (kyuuji) | C1 | M |
 | G64 | wasm + wasi app shapes | C2-3 | M |

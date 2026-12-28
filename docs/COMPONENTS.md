@@ -73,7 +73,7 @@ ship.
 ## 3. Styling — ishou tokens are the only source
 
 - No ad-hoc class strings in library components. A component takes a
-  `gaisou` theme/token set and derives its classes from it; `class: "hero"`
+  `yosooi` language and derives its classes from it; `class: "hero"`
   in a product view is the product's own skin, not the library's.
 - F14 (the design language) derives from the token set, never from
   per-component CSS. One token table, one theme bidama, every component

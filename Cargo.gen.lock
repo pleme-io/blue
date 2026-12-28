@@ -21,7 +21,7 @@
     "crates/blue-lang-kiwari/Cargo.toml": "535137fc8b7c17880f9466de4bf88ebed5340966449df7549464b06527f76c6a",
     "crates/blue-lang-lsp/Cargo.toml": "9bb104765066b9175ffa65cbd59e4a8b932492131d3be0c7ee5366acaef6549a",
     "crates/blue-lang-mondou/Cargo.toml": "062c1b9d28347c5f36a7e3c93b71f3e25b329773d224803ab52c7ba0f212bf5a",
-    "crates/blue-lang-pkg/Cargo.toml": "3d83c634137f1f46025f22327a4026b36b82adc4dcb81d439cd2050c0fab8226",
+    "crates/blue-lang-pkg/Cargo.toml": "8b5f019f8491d91407749cf9d2bca5dd34910619b50706cea3e7d8455f157e0f",
     "crates/blue-lang-proc/Cargo.toml": "84d0fc0f2223461e180e38eb73bfd8a1e3e474b12d0eb8d9814198520ae9c48b",
     "crates/blue-lang-runtime/Cargo.toml": "cd72a57308b5a011940107bef84d704cb457594860122714c7ca17e8ef6f3cf5",
     "crates/blue-lang-saturate/Cargo.toml": "881f2bda6b530c1859af275845cc59d954a81b840a0c7f4240141a5456d00e07",

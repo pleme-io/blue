@@ -383,7 +383,7 @@ as G1 to G38, ids the spec rows already used; each row took the id 38 above
 | G59 | ✅ delivered 2026-11-29: dogu/table/ (data_table, filter_bar), 33/33 | B4 | S — no freeze |
 | G60 | ⏳ reference-library expansion past wave 4 (counted): `yosooi/buhin` holds 144 of the 163 rows of Material, Carbon, Primer and the ARIA patterns, 2026-12-28; the rest needs a script and is in its `owed` | B | L — no freeze |
 | G61 | ⏳ compile-time CSS resolver + emission: `yosooi::shitate` compiles the sheet from what a page wears, 2026-12-28; the `frontend` lowering is not built | B | L |
-| G62 | ishou TokenSet ingestion into `language()` | B | S |
+| G62 | ✅ delivered 2026-12-28: `ishou render --target blue` writes the palette as a blue package, and `yosooi::shitate::house` reads it | B | S |
 | G63 | web-service app shape (kyuuji) | C1 | M |
 | G64 | wasm + wasi app shapes | C2-3 | M |
 | G65 | ios/android non-game shape | C4 | L |

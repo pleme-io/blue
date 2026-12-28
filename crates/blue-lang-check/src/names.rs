@@ -2045,6 +2045,7 @@ impl<'t> Walker<'t> {
                     .table
                     .imports_of(self.top_level)
                     .is_some_and(|i| i.uses.contains(owner));
+                let written = format!("{}::{n}", blue_lang_syntax::spell_level(owner));
                 let mut d = Diagnostic::new(
                     Code::B0012,
                     format!(
@@ -2054,7 +2055,7 @@ impl<'t> Walker<'t> {
                 )
                 .at_top_level(self.top_level)
                 .with_help(format!(
-                    "list it, `use(\"{owner}\", [:{n}])`, or write `{owner}::{n}`{}",
+                    "list it, `use(\"{owner}\", [:{n}])`, or write `{written}`{}",
                     if uses {
                         String::new()
                     } else {
@@ -2063,11 +2064,11 @@ impl<'t> Walker<'t> {
                 ));
                 if uses {
                     d = d.with_fix(Fix {
-                        message: format!("write `{owner}::{n}`"),
+                        message: format!("write `{written}`"),
                         edits: vec![Edit {
                             span: node.span,
                             original: name.to_string(),
-                            replacement: format!("{owner}::{n}"),
+                            replacement: written,
                         }],
                         applicability: Applicability::MachineApplicable,
                     });

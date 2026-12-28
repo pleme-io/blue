@@ -1831,8 +1831,9 @@ fn forwarding_fix(
     let file = program.file(program.owner_of(top_level)?)?;
     let original = file.text.get(span.start..span.end)?.to_string();
     let replacement = if params.is_empty() {
-        word.to_string()
+        blue_lang_syntax::spell_level(word)
     } else {
+        let word = blue_lang_syntax::spell_level(word);
         format!("{word}({})", params.join(", "))
     };
     let mut edits = vec![blue_lang_check::Edit {

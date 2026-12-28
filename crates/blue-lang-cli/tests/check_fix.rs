@@ -75,3 +75,45 @@ fn a_guess_is_shown_and_never_applied() {
     blue(&["check", "--fix", path]);
     assert_eq!(std::fs::read_to_string(&file).expect("the file"), text);
 }
+
+#[test]
+fn a_name_of_a_nested_bidama_is_qualified_by_its_full_path() {
+    let file = loose(
+        "nested",
+        "use(\"aizuchi/repair\")\n\ndef told(x)\n  says(x)\nend\n\ntold(1)\n",
+    );
+    let dist = file.parent().expect("a directory").join("dist");
+    let level = dist.join("aizuchi/repair");
+    std::fs::create_dir_all(&level).expect("the level");
+    std::fs::write(
+        dist.join("aizuchi/Bluefile"),
+        "package(\"aizuchi\", \"0.1.0\")\n",
+    )
+    .expect("the Bluefile");
+    std::fs::write(
+        dist.join("aizuchi/aizuchi.b"),
+        "def nods(x)\n  [x, \"nod\"]\nend\n",
+    )
+    .expect("the bidama");
+    std::fs::write(
+        level.join("repair.b"),
+        "def says(x)\n  [x, \"said\"]\nend\n",
+    )
+    .expect("the level's file");
+    let with_dist = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_blue"))
+            .args(args)
+            .env("BLUE_PATH", &dist)
+            .env_remove("BLUE_DIST")
+            .output()
+            .expect("blue runs")
+    };
+    let path = file.to_str().expect("utf-8");
+    let before = said(&with_dist(&["check", path]));
+    assert!(before.contains("error[B0012]"), "{before}");
+    with_dist(&["check", "--fix", path]);
+    let text = std::fs::read_to_string(&file).expect("the file");
+    assert!(text.contains("\n  aizuchi::repair::says(x)\n"), "{text}");
+    let after = with_dist(&["check", path]);
+    assert!(after.status.success(), "{text}\n{}", said(&after));
+}

@@ -9,5 +9,5 @@ def spin_forever(form)
 end
 
 def every_form(form)
-  [{at: [], message: "seen"}]
+  [{at: [], message: "seen", fix: 1}]
 end

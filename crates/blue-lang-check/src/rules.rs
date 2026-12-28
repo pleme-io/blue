@@ -37,7 +37,8 @@
 //!
 //! Adding a rule is one row in [`rules!`]. The macro generates [`Code`], its
 //! `ALL` list and [`RULES`] from the same row, so a code without an
-//! explanation, a severity or a witness does not compile.
+//! explanation, a severity or a witness does not compile. Neither does one
+//! without a fix: `Owed` is a debt only the codes in [`OWED`] may hold.
 
 use std::fmt;
 
@@ -70,8 +71,8 @@ impl fmt::Display for Severity {
 /// Whether a rule can repair what it reports.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FixKind {
-    /// No fix is offered.
-    None,
+    /// Not written yet: a debt only [`OWED`]'s codes may hold.
+    Owed,
     /// Suggestions only (`maybe-incorrect`); `blue check --fix` leaves them.
     Suggested,
     /// A fix that preserves meaning, which `blue check --fix` applies.
@@ -272,7 +273,7 @@ effects.",
     B0003 {
         slug: "return-type-mismatch",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a typed definition's body produces the type its signature declares",
         witness: "def f(a: Int) -> Str\n  a + 1\nend\n",
         explanation: "\
@@ -293,7 +294,7 @@ the check: untyped code is not analysed at all.",
     B0004 {
         slug: "operand-type-mismatch",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "an operator inside a typed definition receives operands of the type it takes",
         witness: "def f(s: Str) -> Int\n  s + 1\nend\n",
         explanation: "\
@@ -304,7 +305,7 @@ known and different is reported at the operand itself.",
     B0005 {
         slug: "argument-type-mismatch",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a call to a typed definition passes arguments of the declared parameter types",
         witness: "def add(a: Int, b: Int) -> Int\n  a + b\nend\n\ndef g() -> Int\n  add(1, \"two\")\nend\n",
         explanation: "\
@@ -324,7 +325,7 @@ takes a record.",
     B0006 {
         slug: "syntax-error",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a file parses",
         witness: "def f(\n",
         waivable: false,
@@ -337,7 +338,7 @@ blocks (`do |x|`; pass a function, `(x) -> x * 2`) and no keyword arguments
     B0007 {
         slug: "malformed-waiver",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a waiver names a known, waivable code, gives a reason, and holds until a day not yet past: `@waive B0002, \"<reason>\"`",
         witness: "# waive B0001\ndef f()\n  1\nend\n",
         waivable: false,
@@ -361,7 +362,7 @@ for one window (ROADMAP R26).",
     B0008 {
         slug: "unused-waiver",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a waiver suppresses at least one diagnostic",
         witness: "# waive B0001: nothing here is unbound\ndef f()\n  1\nend\n",
         explanation: "\
@@ -372,7 +373,7 @@ it is an error, not a note.",
     B0009 {
         slug: "ambiguous-name",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a name resolves to one definition: no two namespaces in the same resolution tier define it",
         witness: "use(\"kagi_a\", [:kagi])\nuse(\"kagi_b\", [:kagi])\n\nkagi\n",
         imports: [
@@ -474,7 +475,7 @@ once, and proves the program's meaning unchanged.",
     B0013 {
         slug: "prefixed-definition",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a bidama's definition does not spell its bidama: `def parse` in `moji`, never `def moji_parse`",
         witness: "use(\"kagi\")\n\nkagi::kagi_x\n",
         imports: [("kagi", "def kagi_x()\n  1\nend\n")],
@@ -492,7 +493,7 @@ builtin the package itself uses) keeps it under a waiver saying so.",
     B0014 {
         slug: "mangled-namespace",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a bidama does not prefix nine in ten of its definitions with one short `x_`",
         witness: "use(\"mangled\")\n\nmangled::mg_a\n",
         imports: [(
@@ -538,7 +539,7 @@ author.",
     B0016 {
         slug: "unused-import",
         severity: Error,
-        fix: None,
+        fix: Suggested,
         law: "every `use` is reached by something in the file, and every name it lists is read",
         witness: "use(\"kagi_a\")\n\n1\n",
         imports: [("kagi_a", "def kagi()\n  1\nend\n")],
@@ -553,7 +554,7 @@ A facade that exists to depend on other packages says so with a waiver.",
     B0017 {
         slug: "duplicate-definition",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a namespace defines a function or macro once",
         witness: "def f()\n  1\nend\n\ndef f()\n  2\nend\n",
         waivable: false,
@@ -605,7 +606,7 @@ relocks.",
     B0020 {
         slug: "package-as-value",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a bidama's name is written as a qualifier, `retsu::first(xs)`, never as a value",
         witness: "use(\"kagi_a\")\n\nkagi_a::kagi + kagi_a / 2\n",
         imports: [("kagi_a", "def kagi()\n  1\nend\n")],
@@ -649,7 +650,7 @@ file lacks.",
     B0022 {
         slug: "legacy-misuse",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a `legacy_names` declaration is one of each form per bidama, dates from a version the bidama has reached, names no name twice, and moves a name only to a definition a loaded bidama holds",
         witness: "use(\"lg\")\n\nlg::hours\n",
         imports: [("lg", "legacy_names(\"9.0.0\", \"lg\")\n\ndef hours()\n  1\nend\n")],
@@ -931,7 +932,7 @@ runtime once printed, is read as `rescue :type_mismatch`.",
     B0038 {
         slug: "swallowed-error",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a `rescue` that catches every error and does nothing names the error `_`",
         witness: "begin\n  1\nrescue e\n  nil\nend\n",
         waivable: false,
@@ -945,7 +946,7 @@ anyone deciding it.",
     B0039 {
         slug: "duplicate-test-name",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "the tests of a file have distinct names",
         witness: "test \"adds\"\n  assert 1 + 1 == 2\nend\n\ntest \"adds\"\n  assert 2 + 2 == 4\nend\n",
         waivable: false,
@@ -957,7 +958,7 @@ holds.",
     B0040 {
         slug: "identifier-case",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a function, parameter or local is named in lower snake_case (`retry_count`, never `retryCount`); a top-level constant may be UPPER_SNAKE",
         witness: "def addOne(x)\n  x + 1\nend\n",
         waivable: false,
@@ -1131,7 +1132,7 @@ The fix adds the spread to the selection the value comes from.",
     B0050 {
         slug: "field-not-in-schema",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "every fragment's type and field, and every `labels` enum and key, is in the frontend's schema",
         witness: "use(\"danpen\")\n\ncard = danpen::fragment(:user_card, {on: \"User\", fields: %i[id nmae]})\n",
         imports: [("danpen", "def fragment(name, spec)\n  [name, spec]\nend\n")],
@@ -1155,7 +1156,7 @@ change the SDL and regenerate.",
     B0051 {
         slug: "enum-mirror",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a literal list never mirrors an enum of the schema; display text is keyed by the enum with `labels`",
         witness: "TONES = %i[WARM COOL]\n",
         frontend: "{types: {}, enums: {\"Tone\" => [\"WARM\", \"COOL\"]}}\n",
@@ -1174,7 +1175,7 @@ A list that only happens to equal an enum can carry a waiver with the reason.",
     B0052 {
         slug: "query-text",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a view holds no GraphQL operation text; its operation is composed from fragments and sent by hash",
         witness: "me = \"query Me { me { id } }\"\n",
         ratchet: 0,
@@ -1193,7 +1194,7 @@ tests and in fixtures is not a view and is not reported.",
     B0053 {
         slug: "discarded-value",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "the value of a word that only returns a value is read: `assoc`, `append`, `to_s` and their kin are never a statement",
         witness: "def put(m)\n  assoc(m, :a, 1)\n  m\nend\n",
         waivable: true,
@@ -1280,7 +1281,7 @@ assertion of the file's own tests as the example.",
     B0059 {
         slug: "placeholder-doc",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a `@doc` or `@moduledoc` says something: no empty text and no placeholder (`TODO`, `TBD`, `...`)",
         witness: "@moduledoc \"\"\"\nkagi holds one value.\n\n    kagi #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi: TODO\n\n    kagi #=> 1\n\"\"\"\ndef kagi()\n  1\nend\n",
         ratchet: 0,
@@ -1492,7 +1493,7 @@ written order changes nothing a test reports.",
     B0069 {
         slug: "test-declaration",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a test satisfies controls the catalog table names (`:nist_ac_6` is NIST_SP_800_53R5_AC_6), targets a definition of the program and allows only host capabilities blue names",
         witness: "test \"t\", {satisfies: [:nist_zz_1]}\n  assert true\nend\n",
         waivable: false,
@@ -1549,7 +1550,7 @@ table: `blue arika like FILE[:LINE]` names the word a draft already is, and
     B0071 {
         slug: "evaluator-name",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a definition is not named for a word the evaluator answers first: a word syntax lowers to (`list`, `concat`, `apply`, `equal?`, `mod`, `join_lines`, `unlines`, `line_break`) or a special form",
         witness: "def apply()\n  1\nend\n",
         ratchet: 0,
@@ -1575,7 +1576,7 @@ above the definition.",
     B0072 {
         slug: "call-arity",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a call to a definition passes a number of arguments that definition takes",
         witness: "def pair(a, b)\n  [a, b]\nend\n\npair(1)\n",
         ratchet: 0,
@@ -1597,7 +1598,7 @@ reported (`raises?`). `# waive B0072: reason` keeps one line.",
     B0073 {
         slug: "computed-use",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a `use` names its path as a literal, so the loader and the check stage read it before the program runs",
         witness: "path = \"retsu\"\nuse(path)\n",
         explanation: "\
@@ -1707,7 +1708,7 @@ names (`use(\"tree/kid\", [:x])`) does add something, the bare names, and stays.
     B0079 {
         slug: "record-fields",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a call of a record's constructor gives every field and no other, a literal in a typed field has that type, and a typed definition reads only fields its record declares",
         witness: "record point(x, y)\npoint(1)\n",
         waivable: false,
@@ -1736,7 +1737,7 @@ the same finding, and `p.y` has the field's declared type.",
     B0080 {
         slug: "return-position",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a `return` ends a branch of an `if` or `case` that is a statement of a def body, where it is rewritten into if/else",
         witness: "def f(xs)\n  map((x) -> return x, xs)\nend\n",
         waivable: false,
@@ -1762,7 +1763,7 @@ error. docs/GUARD-RETURN.md.",
     B0081 {
         slug: "union-arms",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a `case` whose `when` arms test a union's records names every arm of that union, or has an `else`",
         witness: "union shape = circle(r: Float) | rect(w: Float, h: Float)\n\ncase circle(1.0)\nwhen circle?\n  :round\nend\n",
         waivable: true,
@@ -1785,7 +1786,7 @@ declaring the set. Waive with `# waive B0081: reason`.",
     B0082 {
         slug: "strict-signature",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "in a `blueshift(:strict)` file every top-level function is typed: its signature annotates a parameter or its return",
         witness: "blueshift(:strict)\n\ndef twice(n)\n  n * 2\nend\n",
         waivable: true,
@@ -1811,7 +1812,7 @@ Waive one definition with `# waive B0082: reason`.",
     B0083 {
         slug: "untested-effect-point",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a definition that names a host builtin outside the ambient set (network, process, entropy and the other non-ambient capabilities) is reached by a test of its own file declared `kind: :integration`",
         witness: "@moduledoc \"\"\"\nkagi asks the machine for the date.\n\n    1 + 1 #=> 2\n\"\"\"\n\n@doc \"\"\"\nkagi runs `date` and answers what it printed.\n\n    1 + 1 #=> 2\n\"\"\"\ndef kagi()\n  exec_capture(\"date\")\nend\n",
         package: "kagi",
@@ -1843,7 +1844,7 @@ one are both reviewed edits.",
     B0084 {
         slug: "untested-seam-point",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a definition that calls an imported word whose reach names a non-ambient host builtin is reached by a test of its own file declared `kind: :integration`",
         witness: "@moduledoc \"\"\"\nkagi asks hito for the date.\n\n    1 + 1 #=> 2\n\"\"\"\n\nuse(\"hito\", [:ask])\n\n@doc \"\"\"\nkagi answers what hito asked.\n\n    1 + 1 #=> 2\n\"\"\"\ndef kagi()\n  ask\nend\n",
         imports: [("hito", "def ask()\n  exec_capture(\"date\")\nend\n")],
@@ -1865,7 +1866,7 @@ census` against the row `point/seam`.",
     B0085 {
         slug: "untested-rendering",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "the program of a Bluefile `generate` row holds a test declared `kind: :rendering`",
         witness: "def main()\n  write_file(getenv(\"GEN_OUT\", \"out.txt\"), \"x\")\nend\n",
         role: "generator",
@@ -1886,7 +1887,7 @@ counted by `blue census` against the row `point/rendering`.",
     B0086 {
         slug: "untested-service",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "the program of a Bluefile `service(...)` row holds a test declared `kind: :e2e`",
         witness: "def main()\n  1\nend\n",
         role: "service",
@@ -1899,7 +1900,7 @@ first form, counted against the row `point/service`.",
     B0087 {
         slug: "untested-binding",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a service whose row binds a `cache` or a `schema` holds a test of its program declared `kind: :contract`",
         witness: "def main()\n  1\nend\n\ntest \"serves\", {kind: :e2e}\n  assert main == 1\nend\n",
         role: "binding",
@@ -1913,7 +1914,7 @@ against the one the row declares, and declares `kind: :contract`. Debt is
     B0088 {
         slug: "assertionless-test",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a test of a bidama reaches an assertion: an `assert`, an `assert_panics` or a `tesuto::snapshot`",
         witness: "@moduledoc \"\"\"\nkagi holds one value.\n\n    kagi #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi is one.\n\n    kagi #=> 1\n\"\"\"\ndef kagi()\n  1\nend\n\ntest \"kagi runs\"\n  kagi\nend\n",
         package: "kagi",
@@ -1927,7 +1928,7 @@ above the test, counted against the row `strength/assertion`.",
     B0089 {
         slug: "tautological-assertion",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a test of a bidama asserts something the code could fail: never a bare literal, never one expression compared with itself",
         witness: "@moduledoc \"\"\"\nkagi holds one value.\n\n    kagi #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi is one.\n\n    kagi #=> 1\n\"\"\"\ndef kagi()\n  1\nend\n\ntest \"kagi\"\n  one = kagi\n  assert one == one\nend\n",
         package: "kagi",
@@ -1940,7 +1941,7 @@ not refused: each side runs the code.",
     B0090 {
         slug: "untargeted-definition",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "each definition of a bidama is named by a test of its file: called, referenced, or its `target:`",
         witness: "@moduledoc \"\"\"\nkagi holds one value.\n\n    kagi #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi is one.\n\n    kagi #=> 1\n\"\"\"\ndef kagi()\n  1\nend\n",
         ratchet: 3444,
@@ -1956,7 +1957,7 @@ fall; at zero the rule is an error on every door.",
     B0091 {
         slug: "unexpected-raise",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "each tag a definition of a bidama raises is named by a test of its file, the way a test expects it",
         witness: "@moduledoc \"\"\"\nkagi refuses a negative.\n\n    kagi(1) #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi gives back a count.\n\n    kagi(1) #=> 1\n\"\"\"\ndef kagi(n)\n  if n < 0\n    raise(:negative, \"no\")\n  end\n  n\nend\n\ntest \"kagi\"\n  assert kagi(2) == 2\nend\n",
         ratchet: 187,
@@ -1974,7 +1975,7 @@ is `# waive B0089: reason` above the test, counted against the row
     B0092 {
         slug: "unstaged-check",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "the program of a Bluefile `check` row is gated at a declared stage: its row names `stage:` (`:push`, `:ci`, `:post_merge` or `:release`)",
         witness: "def gate()\n  1\nend\n\ntest \"gate\"\n  assert gate == 1\nend\n",
         role: "gate",
@@ -1997,7 +1998,7 @@ counted by `blue census` against the row `pipeline/stage`.",
     B0093 {
         slug: "unsliced-assertion",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "each assertion of a test of a bidama reads code: its backward slice, through the test's own bindings, reaches a definition or a builtin, not only literals",
         witness: "@moduledoc \"\"\"\nkagi holds one value.\n\n    kagi #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi is one.\n\n    kagi #=> 1\n\"\"\"\ndef kagi()\n  1\nend\n\ntest \"kagi\"\n  assert kagi == 1\n  two = [1, 2]\n  assert two == [1, 2]\nend\n",
         ratchet: 5,
@@ -2016,7 +2017,7 @@ Debt is `# waive B0093: reason` above the test, counted against the row
     B0094 {
         slug: "unbuilt-variant",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "each arm of a union a bidama declares is constructed by a test of its file",
         witness: "@moduledoc \"\"\"\nkagi holds a shape.\n\n    circle(1).r #=> 1\n\"\"\"\n\n@doc \"\"\"\nshape is a circle or a square.\n\n    circle(1).r #=> 1\n\"\"\"\nunion shape = circle(r) | square(s)\n\ntest \"kagi\"\n  assert circle(1).r == 1\nend\n",
         ratchet: 2,
@@ -2032,7 +2033,7 @@ above the union.",
     B0095 {
         slug: "optional-shape-untested",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a definition with optional parameters that the tests of its file call is called with every optional argument given and with one left out",
         witness: "@moduledoc \"\"\"\nkagi adds an optional step.\n\n    kagi(1) #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi adds b when given.\n\n    kagi(1) #=> 1\n\"\"\"\ndef kagi(a, b?)\n  if b.nil?\n    a\n  else\n    a + b\n  end\nend\n\ntest \"kagi\"\n  assert kagi(1) == 1\nend\n",
         ratchet: 48,
@@ -2047,7 +2048,7 @@ is B0090's. Debt is `# waive B0095: reason` above the definition.",
     B0096 {
         slug: "flag-one-state",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a definition that reads an `enable` or `enabled` field is tested with the flag both true and false",
         witness: "@moduledoc \"\"\"\nkagi runs when enabled.\n\n    kagi({enabled: true}) #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi answers 1 when enabled.\n\n    kagi({enabled: true}) #=> 1\n\"\"\"\ndef kagi(cfg)\n  if cfg[:enabled]\n    1\n  else\n    0\n  end\nend\n\ntest \"kagi\"\n  assert kagi({enabled: true}) == 1\nend\n",
         ratchet: 7,
@@ -2062,7 +2063,7 @@ that the file's tests set the flag to `true` and to `false`. Debt is
     B0097 {
         slug: "fake-without-seam",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a test that declares `fakes:` reaches a point a fake stands in for: an effect point, or a seam whose imported word reaches the host",
         witness: "@moduledoc \"\"\"\nkagi holds one value.\n\n    kagi #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi is one.\n\n    kagi #=> 1\n\"\"\"\ndef kagi()\n  1\nend\n\ntest \"kagi\", {fakes: [:valkey]}\n  assert kagi == 1\nend\n",
         package: "kagi",
@@ -2079,7 +2080,7 @@ against the row `point/fake`.",
     B0098 {
         slug: "raw-environment-read",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a bidama reads a setting through its settei core model, never `getenv` or `env_required` of a literal name",
         witness: "@moduledoc \"\"\"\nkagi reads one port.\n\n    kagi #=> \"80\"\n\"\"\"\n\n@doc \"\"\"\nkagi is the port.\n\n    kagi #=> \"80\"\n\"\"\"\ndef kagi()\n  getenv(\"KAGI_PORT\", \"80\")\nend\n\ntest \"kagi\"\n  assert kagi == \"80\"\nend\n",
         ratchet: 35,
@@ -2096,7 +2097,7 @@ finding against the row's ratchet, which may only fall.",
     B0099 {
         slug: "undeclared-access",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "the program of a `service(...)` row runs under the `access` that row declares, never the default",
         witness: "@moduledoc \"\"\"\nkagi answers.\n\n    kagi #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi is one.\n\n    kagi #=> 1\n\"\"\"\ndef kagi()\n  1\nend\n\ntest \"kagi\", {kind: :e2e}\n  assert kagi == 1\nend\n",
         ratchet: 1,
@@ -2113,7 +2114,7 @@ counts each finding against the row's ratchet, which may only fall.",
     B0100 {
         slug: "exclusive-waivers",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a form never waives both codes of a ratified exclusive relation: one of the two covers nothing",
         witness: "@moduledoc \"\"\"\nkagi adds an optional step.\n\n    kagi(1) #=> 1\n\"\"\"\n\n# waive B0095: the witness waives both of an exclusive pair\n# waive B0090: the witness waives both of an exclusive pair\n@doc \"\"\"\nkagi adds b when given.\n\n    kagi(1) #=> 1\n\"\"\"\ndef kagi(a, b?)\n  if b.nil?\n    a\n  else\n    a + b\n  end\nend\n\ntest \"kagi\"\n  assert kagi(1) == 1\n  assert kagi(1, 2) == 3\nend\n",
         package: "kagi",
@@ -2191,7 +2192,7 @@ across a move) takes `# waive B0102: reason` above the definition.",
     B0103 {
         slug: "comment-form",
         severity: Error,
-        fix: None,
+        fix: Owed,
         law: "a note is a `#` comment, never a call to `comment`",
         witness: "comment(\"hello\")\n",
         waivable: true,
@@ -2254,6 +2255,44 @@ impl fmt::Display for Explain<'_> {
         Ok(())
     }
 }
+
+/// The last code that may owe a fix: every rule after it arrives with one.
+pub const LAST_OWED: Code = Code::B0103;
+
+/// The rules whose fix is not written yet. The list is exact when blue
+/// compiles, so it only shrinks.
+#[rustfmt::skip]
+pub const OWED: &[Code] = &[
+    Code::B0003, Code::B0004, Code::B0005, Code::B0006, Code::B0007, Code::B0008, Code::B0009, Code::B0013,
+    Code::B0014, Code::B0017, Code::B0020, Code::B0022, Code::B0038, Code::B0039, Code::B0040, Code::B0050,
+    Code::B0051, Code::B0052, Code::B0053, Code::B0059, Code::B0069, Code::B0071, Code::B0072, Code::B0073,
+    Code::B0079, Code::B0080, Code::B0081, Code::B0082, Code::B0083, Code::B0084, Code::B0085, Code::B0086,
+    Code::B0087, Code::B0088, Code::B0089, Code::B0090, Code::B0091, Code::B0092, Code::B0093, Code::B0094,
+    Code::B0095, Code::B0096, Code::B0097, Code::B0098, Code::B0099, Code::B0100, Code::B0103,
+];
+
+const INEXACT: &str =
+    "OWED is not exactly the rules that say `fix: Owed`: a paid rule leaves it and none joins it";
+
+const _: () = {
+    let (mut r, mut o) = (0, 0);
+    while r < RULES.len() {
+        if matches!(RULES[r].fix, FixKind::Owed) {
+            assert!(
+                RULES[r].code as usize <= LAST_OWED as usize,
+                "a new rule arrives with its fix"
+            );
+            assert!(
+                o < OWED.len() && OWED[o] as usize == RULES[r].code as usize,
+                "{}",
+                INEXACT
+            );
+            o += 1;
+        }
+        r += 1;
+    }
+    assert!(o == OWED.len(), "{}", INEXACT);
+};
 
 #[cfg(test)]
 mod tests {

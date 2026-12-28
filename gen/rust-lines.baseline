@@ -46,4 +46,5 @@
 # receipt: correctness: every process has one record that owns all its state, so forgetting it frees all of it, and its crash recording is held to 4 MiB; seven of thirteen ways to live and die leaked before
 # receipt: capability: P-256 ECDSA (p256_keypair, p256_sign, p256_verify), what a passkey signs with; pure Rust beside Ed25519, so no program calls openssl to check one
 # receipt: capability: the wasm engine keeps a program open and asks it (blue_open, blue_ask), so a page at the network edge checks its program once and not on every request; an engine export is a device call, which blue cannot make for itself; about a quarter of the rise is tests
-rust-lines: crates 171647
+# receipt: capability: a registry rule with no fix does not compile: FixKind::Owed is a debt the const list OWED holds exact and closes to every code after B0103, and a printed fix command names only a repair the door makes
+rust-lines: crates 171667

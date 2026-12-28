@@ -387,9 +387,11 @@ take that edit; it formats the file itself.
 (`crates/blue-lang-pkg/tests/autofix.rs`) checks every rule's witness, applies
 its diagnostics' first fixes, and fails unless the rule stops firing. The
 rules whose diagnostic is not yet a complete repair are the census
-`blue_lang_check::fixes::REPAIR_CENSUS` (35 of 79 rules, 2026-11-11), held
-exact: a rule that gains a repair must leave it, and a new rule must arrive
-with one. `a_diagnostic_s_json_alone_carries_its_law_its_witness_and_a_repair`
+(`blue_lang_check::fixes::unrepaired`): the rules that owe their fix,
+`rules::OWED` (47 of 100, 2026-12-28), and the rules whose fix does not repair
+their own witness, `fixes::PARTIAL` (7). `OWED` is exact when blue compiles: a
+row that says `fix: Owed` and is not in it, a paid rule still in it, and any
+code after B0103 in it each stop the build. `a_diagnostic_s_json_alone_carries_its_law_its_witness_and_a_repair`
 (`crates/blue-lang-cli/tests/check_json.rs`) does the same through `blue check
 --format json` itself.
 
@@ -448,7 +450,7 @@ findings. A finding is a map:
 | `at` | required | the path to the node, one child index per level; `[]` is the form itself |
 | `message` | required | a string |
 | `help` | optional | a string |
-| `fix` | optional | a tree that replaces the node at `at`, usually built with `quote … unquote(x) … end` |
+| `fix` | required | a tree that replaces the node at `at`, usually built with `quote … unquote(x) … end` |
 
 ```
 def nil_predicate(form)

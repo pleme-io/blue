@@ -23,13 +23,22 @@ def loud_call(form)
   end
 end
 
-# A top-level `todo()` call, reported with no fix.
+# A top-level `todo()` call: write `done()`.
 def todo_call(form)
   if list?(form) and
       form != nil and
       symbol?(first(form)) and
       to_s(first(form)) == "todo"
-    [{at: [0], message: "a todo is left", help: "finish it"}]
+    [
+      {
+        at: [0],
+        message: "a todo is left",
+        help: "finish it",
+        fix: quote
+          done
+        end
+      }
+    ]
   else
     []
   end

@@ -843,8 +843,8 @@ once.
   `every_rule_outside_the_census_is_repaired_by_its_own_diagnostic` applies
   each rule's first fixes to its own witness and the rule must stop firing;
   `a_diagnostic_s_json_alone_carries_its_law_its_witness_and_a_repair` does it
-  through the CLI. The census `fixes::REPAIR_CENSUS` is held exact: 35 of 79
-  rules (2026-11-11), mostly the refusals with no single right edit (types,
+  through the CLI. The census (`rules::OWED` and `fixes::PARTIAL`) is held exact,
+  `OWED` by the compiler: 35 of 79 rules (2026-11-11), 54 of 100 (2026-12-28), mostly the refusals with no single right edit (types,
   waivers, duplicates, data laws, `discarded-value`). Red without the rewrite:
   23 rules.
 - **`blue naturalize TARGET DIR`** (`bidamas/zenbu/cli/naturalize.b`):

@@ -375,11 +375,7 @@ fn resolve(
             raw.at
         ))
     })?;
-    let fixes = raw
-        .fix
-        .map(|tree| fix_for(text, entry_index, &raw.at, node.span, &tree))
-        .into_iter()
-        .collect();
+    let fixes = vec![fix_for(text, entry_index, &raw.at, node.span, &raw.fix)];
     Ok(Finding {
         code: rule.code.clone(),
         rule: rule.def.clone(),

@@ -258,14 +258,25 @@ pub fn fix_command(d: &crate::Diagnostic, file: &str) -> Option<String> {
         .fixes
         .iter()
         .any(|f| f.applicability == crate::Applicability::MachineApplicable);
-    match d.code.rule().fix {
-        FixKind::Machine if (Code::B0024..=Code::B0035).contains(&d.code) => {
-            Some(format!("blue fmt --write {file}"))
-        }
-        FixKind::Machine => Some(format!("blue check --fix {file}")),
-        FixKind::Suggested | FixKind::None if carried => Some(format!("blue check --fix {file}")),
-        FixKind::Suggested | FixKind::None => None,
+    if (Code::B0024..=Code::B0035).contains(&d.code) {
+        Some(format!("blue fmt --write {file}"))
+    } else if carried || written_by_the_door(d.code) {
+        Some(format!("blue check --fix {file}"))
+    } else {
+        None
     }
+}
+
+/// Does `blue check --fix` repair `code` with no edit on its diagnostic: the
+/// formatter rewrites it, or the door writes the Bluefile (B0019)?
+#[must_use]
+pub fn written_by_the_door(code: Code) -> bool {
+    code == Code::B0019
+        || (code.rule().fix == FixKind::Machine
+            && code >= Code::B0023
+            && !(Code::B0056..=Code::B0060).contains(&code)
+            && !(Code::B0076..=Code::B0078).contains(&code)
+            && code != Code::B0101)
 }
 
 /// An evolution rule with no fixer yet, and why: the ledger of gaps.
@@ -407,14 +418,16 @@ mod tests {
             fix_command(&at(Code::B0024), "x.b").as_deref(),
             Some("blue fmt --write x.b")
         );
-        for code in [Code::B0012, Code::B0015, Code::B0047, Code::B0021] {
+        for code in [Code::B0019, Code::B0036, Code::B0047, Code::B0068] {
             assert_eq!(
                 fix_command(&at(code), "x.b").as_deref(),
                 Some("blue check --fix x.b"),
                 "{code}"
             );
         }
-        assert_eq!(fix_command(&at(Code::B0011), "x.b"), None);
+        for code in [Code::B0010, Code::B0011, Code::B0012, Code::B0102] {
+            assert_eq!(fix_command(&at(code), "x.b"), None, "{code}");
+        }
         let carried = at(Code::B0011).with_fix(crate::Fix {
             message: String::new(),
             edits: Vec::new(),

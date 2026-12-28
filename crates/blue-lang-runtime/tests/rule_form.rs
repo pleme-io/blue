@@ -3,7 +3,7 @@ use blue_lang_runtime::uses::{Entry, NoLoader};
 
 fn received(src: &str) -> String {
     let mut rule = RuleProgram::load(
-        Entry::anonymous("def r(form)\n  [{at: [], message: to_s(form[2])}]\nend\n"),
+        Entry::anonymous("def r(form)\n  [{at: [], message: to_s(form[2]), fix: 1}]\nend\n"),
         &NoLoader,
         RULE_STEPS,
     )

@@ -76,7 +76,7 @@ pub struct RawFinding {
     pub message: String,
     pub help: Option<String>,
     /// The tree that replaces the node at `at`.
-    pub fix: Option<Sexp>,
+    pub fix: Sexp,
 }
 
 /// Why a rule produced no findings for a form.
@@ -256,14 +256,14 @@ fn finding_of(v: &Value) -> Result<RawFinding, RuleFailure> {
     };
     let message = text("message", true)?.unwrap_or_default();
     let help = text("help", false)?;
-    let fix = match field(m, "fix") {
-        None => None,
-        Some(tree) => Some(
-            tatara_lisp_eval::code::value_to_spanned(tree, tatara_lisp::Span::synthetic())
-                .map_err(|e| RuleFailure::Shape(format!("a `fix` that is not a tree: {e}")))?
-                .to_sexp(),
-        ),
-    };
+    let tree = field(m, "fix").ok_or_else(|| {
+        RuleFailure::Shape(format!(
+            "a finding with no `fix`: \"{message}\"; a rule comes with its repair"
+        ))
+    })?;
+    let fix = tatara_lisp_eval::code::value_to_spanned(tree, tatara_lisp::Span::synthetic())
+        .map_err(|e| RuleFailure::Shape(format!("a `fix` that is not a tree: {e}")))?
+        .to_sexp();
     Ok(RawFinding {
         at,
         message,
@@ -324,16 +324,13 @@ mod tests {
         assert_eq!(got[0].at, vec![2]);
         assert_eq!(got[0].message, "two");
         assert_eq!(got[0].help.as_deref(), Some("h"));
-        assert_eq!(
-            got[0].fix.as_ref().map(ToString::to_string).as_deref(),
-            Some("(b 2)")
-        );
+        assert_eq!(got[0].fix.to_string(), "(b 2)");
     }
 
     #[test]
     fn a_rule_receives_the_form_as_data() {
         let mut p = load(
-            "def r(form)\n  if symbol?(first(form)) && to_s(first(form)) == \"f\"\n    [{at: [], message: \"a call to f\"}]\n  else\n    []\n  end\nend\n",
+            "def r(form)\n  if symbol?(first(form)) && to_s(first(form)) == \"f\"\n    [{at: [], message: \"a call to f\", fix: 1}]\n  else\n    []\n  end\nend\n",
         )
         .expect("loads");
         assert_eq!(p.run("r", &form("f(1)\n"), RULE_STEPS).unwrap().len(), 1);
@@ -374,7 +371,13 @@ mod tests {
 
     #[test]
     fn a_value_that_is_not_findings_is_a_shape_failure() {
-        for body in ["1", "[1]", "[{message: \"m\", at: \"x\"}]", "[{at: []}]"] {
+        for body in [
+            "1",
+            "[1]",
+            "[{message: \"m\", at: \"x\"}]",
+            "[{at: []}]",
+            "[{at: [], message: \"m\"}]",
+        ] {
             let mut p = load(&format!("def r(form)\n  {body}\nend\n")).expect("loads");
             let err = p.run("r", &form("f(1)\n"), RULE_STEPS).unwrap_err();
             assert!(matches!(err, RuleFailure::Shape(_)), "{body}: {err:?}");

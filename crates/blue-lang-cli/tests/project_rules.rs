@@ -1,8 +1,9 @@
 //! **A project's own check rules, through `blue check`.** The fixtures in
-//! `tests/fixtures/project-rules/` are three small projects, each a Bluefile
+//! `tests/fixtures/project-rules/` are four small projects, each a Bluefile
 //! naming rules written in blue: `ok/` (a finding with a fix, a warning, and
 //! a waived finding), `runaway/` (a rule that never returns, beside one that
-//! does) and `reads/` (a rule naming `read_file`). Each test copies its
+//! does), `reads/` (a rule naming `read_file`) and `unfixed/` (a rule that
+//! offers no repair). Each test copies its
 //! project into a fresh directory with a `.git` marker, so discovery stops
 //! there and `--fix` never touches the committed fixture.
 
@@ -134,6 +135,26 @@ fn a_runaway_rule_is_a_rule_failure_not_a_hang() {
     assert!(failures[0].contains("ran past its budget"), "{out}");
     assert!(failures[0].contains("in `spin`"), "{out}");
     assert_eq!(out.matches("error[FX0004]: seen").count(), 2, "{out}");
+}
+
+/// A rule that finds fault and offers no repair is itself what fails, once,
+/// by name; the other rule still reports.
+#[test]
+fn a_rule_with_no_fix_is_a_rule_failure() {
+    let dir = project("unfixed", "unfixed");
+    let o = check(&dir.join("target.b"), &[]);
+    let out = text(&o);
+    assert_eq!(o.status.code(), Some(1), "{out}");
+    let failures: Vec<&str> = out
+        .lines()
+        .filter(|l| l.contains("error[FX0006]"))
+        .collect();
+    assert_eq!(failures.len(), 1, "{out}");
+    assert!(
+        failures[0].contains("a finding with no `fix`: \"this is wrong\""),
+        "{out}"
+    );
+    assert_eq!(out.matches("error[FX0007]: seen").count(), 2, "{out}");
 }
 
 /// A rule that names `read_file` never runs: the frame refuses it, here

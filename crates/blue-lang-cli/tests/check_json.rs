@@ -304,7 +304,7 @@ fn a_diagnostic_s_json_alone_carries_its_law_its_witness_and_a_repair() {
         {
             failures.push(format!("{}: the JSON lacks its law or witness", r.code));
         }
-        if blue_lang_check::fixes::REPAIR_CENSUS.contains(&r.code) {
+        if blue_lang_check::fixes::unrepaired(r.code) {
             continue;
         }
         let Some(fixed) = apply_first_fixes(r.witness, &found) else {

@@ -2,7 +2,7 @@
 //! one file's text. One function, so the CLI's `--fix` and an editor's "fix
 //! all" rewrite a file identically.
 
-use crate::{Applicability, Diagnostic, Edit, Fix};
+use crate::{Applicability, Code, Diagnostic, Edit, Fix};
 use tatara_lisp::Span;
 
 /// Apply every machine-applicable fix of `diagnostics` whose diagnostic
@@ -116,64 +116,33 @@ pub fn complete_with_rewrite(
     }
 }
 
-/// The census of rules (HORIZON H9), whose diagnostic does not yet carry a complete
-/// repair: a fix whose edits, applied to the rule's own witness, clear it. It
-/// only shrinks: a rule that gains a repair must leave this list, and a new
-/// rule must arrive with one (`every_rule_outside_the_census_is_repaired_by_its_own_diagnostic` in
-/// `blue-lang-pkg/tests/autofix.rs` holds the list exact).
-pub const REPAIR_CENSUS: &[crate::Code] = &[
-    crate::Code::B0003,
-    crate::Code::B0004,
-    crate::Code::B0005,
-    crate::Code::B0006,
-    crate::Code::B0007,
-    crate::Code::B0008,
-    crate::Code::B0009,
-    crate::Code::B0010,
-    crate::Code::B0013,
-    crate::Code::B0014,
-    crate::Code::B0017,
-    crate::Code::B0019,
-    crate::Code::B0020,
-    crate::Code::B0022,
-    crate::Code::B0038,
-    crate::Code::B0039,
-    crate::Code::B0040,
-    crate::Code::B0050,
-    crate::Code::B0051,
-    crate::Code::B0052,
-    crate::Code::B0053,
-    crate::Code::B0056,
-    crate::Code::B0057,
-    crate::Code::B0058,
-    crate::Code::B0059,
-    crate::Code::B0061,
-    crate::Code::B0062,
-    crate::Code::B0069,
-    crate::Code::B0071,
-    crate::Code::B0072,
-    crate::Code::B0073,
-    crate::Code::B0079,
-    crate::Code::B0080,
-    crate::Code::B0081,
-    crate::Code::B0082,
-    crate::Code::B0083,
-    crate::Code::B0084,
-    crate::Code::B0085,
-    crate::Code::B0086,
-    crate::Code::B0087,
-    crate::Code::B0088,
-    crate::Code::B0089,
-    crate::Code::B0090,
-    crate::Code::B0091,
-    crate::Code::B0092,
-    crate::Code::B0093,
-    crate::Code::B0094,
-    crate::Code::B0095,
-    crate::Code::B0096,
-    crate::Code::B0097,
-    crate::Code::B0098,
-    crate::Code::B0099,
-    crate::Code::B0100,
-    crate::Code::B0103,
+/// The rules (HORIZON H9) that have a fix which is not yet a complete repair
+/// of their own witness. With the rules that still owe one
+/// ([`crate::rules::OWED`]) they are the repair census: it only shrinks
+/// (`every_rule_outside_the_census_is_repaired_by_its_own_diagnostic`).
+pub const PARTIAL: &[Code] = &[
+    Code::B0010,
+    Code::B0019,
+    Code::B0056,
+    Code::B0057,
+    Code::B0058,
+    Code::B0061,
+    Code::B0062,
 ];
+
+const _: () = {
+    let mut i = 0;
+    while i < PARTIAL.len() {
+        assert!(
+            PARTIAL[i] as usize <= crate::rules::LAST_OWED as usize,
+            "a new rule's fix repairs its witness"
+        );
+        i += 1;
+    }
+};
+
+/// Is `code` in the repair census?
+#[must_use]
+pub fn unrepaired(code: Code) -> bool {
+    code.rule().fix == crate::FixKind::Owed || PARTIAL.contains(&code)
+}

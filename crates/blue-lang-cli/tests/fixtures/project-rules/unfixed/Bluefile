@@ -1,0 +1,3 @@
+package("rule-fixture-unfixed", "0.1.0")
+rule("FX0006", "rules.b", "complain")
+rule("FX0007", "rules.b", "every_form")

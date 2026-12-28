@@ -148,8 +148,8 @@ fn every_machine_fixed_spelling_rule_is_fixed_by_fmt_write() {
 }
 
 #[test]
-fn a_refused_rule_offers_no_rewrite_of_its_witness() {
-    for r in RULES.iter().filter(|r| r.fix == FixKind::None) {
+fn a_rule_that_owes_its_fix_offers_no_rewrite_of_its_witness() {
+    for r in RULES.iter().filter(|r| r.fix == FixKind::Owed) {
         let loader = Imports(r.imports, r.frontend, r.package, r.role);
         let Ok(written) =
             blue_lang_pkg::canonical::format_with(&loader, Path::new("witness.b"), r.witness)
@@ -294,16 +294,42 @@ fn repair(r: &blue_lang_check::Rule) -> Result<String, String> {
 fn every_rule_outside_the_census_is_repaired_by_its_own_diagnostic() {
     let mut failures = Vec::new();
     for r in RULES {
-        match (repair(r), blue_lang_check::fixes::REPAIR_CENSUS.contains(&r.code)) {
+        match (repair(r), blue_lang_check::fixes::unrepaired(r.code)) {
             (Err(e), false) => failures.push(format!(
-                "{}: its diagnostic is not a complete repair ({e}); give it a fix, or name it in REPAIR_CENSUS",
+                "{}: its diagnostic is not a complete repair ({e}); give it one that is",
                 r.code
             )),
             (Ok(_), true) => failures.push(format!(
-                "{}: its diagnostic now repairs its witness; remove it from REPAIR_CENSUS",
+                "{}: its diagnostic now repairs its witness; its row says so, and PARTIAL and OWED leave it out",
                 r.code
             )),
             _ => {}
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn a_printed_fix_command_does_what_it_says() {
+    let mut failures = Vec::new();
+    for r in RULES.iter().filter(|r| r.code != Code::B0019) {
+        let loader = Imports(r.imports, r.frontend, r.package, r.role);
+        let found = all_diagnostics(r.witness, &loader);
+        let printed = found.iter().any(|d| {
+            d.code == r.code && blue_lang_check::evolution::fix_command(d, "witness.b").is_some()
+        });
+        if !printed {
+            continue;
+        }
+        let (fixed, _) = blue_lang_check::fixes::apply_machine_fixes(&found, &|_| true, r.witness);
+        let written =
+            blue_lang_pkg::canonical::format_with(&loader, Path::new("witness.b"), &fixed)
+                .unwrap_or(fixed);
+        if codes(&written, &loader).contains(&r.code) {
+            failures.push(format!(
+                "{}: a command is printed and repairs nothing",
+                r.code
+            ));
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));

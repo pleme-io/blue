@@ -385,50 +385,13 @@ take that edit; it formats the file itself.
 
 `every_rule_outside_the_census_is_repaired_by_its_own_diagnostic`
 (`crates/blue-lang-pkg/tests/autofix.rs`) checks every rule's witness, applies
-its diagnostics' first fixes, and fails unless the rule stops firing and no other
-rule starts. The
+its diagnostics' first fixes, and fails unless the rule stops firing. The
 rules whose diagnostic is not yet a complete repair are the census
-(`blue_lang_check::fixes::unrepaired`): the rules that owe their fix,
-`rules::OWED` (10 of 100, 2026-12-28), and the rules whose fix does not repair
-their own witness, `fixes::PARTIAL` (5). `OWED` is exact when blue compiles: a
-row that says `fix: Owed` and is not in it, a paid rule still in it, and any
-code after B0103 in it each stop the build. `a_diagnostic_s_json_alone_carries_its_law_its_witness_and_a_repair`
+`blue_lang_check::fixes::REPAIR_CENSUS` (35 of 79 rules, 2026-11-11), held
+exact: a rule that gains a repair must leave it, and a new rule must arrive
+with one. `a_diagnostic_s_json_alone_carries_its_law_its_witness_and_a_repair`
 (`crates/blue-lang-cli/tests/check_json.rs`) does the same through `blue check
 --format json` itself.
-
-A rule whose check writes no fix gets it from `bidamas/zenbu/cli/repair.b`, a
-blue program with one fixer per code. The check stage hands it the file's text,
-its trees with their places and the findings that carry no fix
-(`blue_lang_runtime::uses::repair`), so the CLI, the JSON and the editor show
-the same fixes. A fix it calls sure keeps the meaning and is
-`machine-applicable`; every other is `maybe-incorrect`. For a missing test it
-writes a test that is red until a person fills the value in,
-`raise(:unwritten, "…")`; it never writes a waiver or a test that passes while
-it says nothing.
-
-The ten that still owe a fix need what no edit of the file can say: B0013 and
-B0014 rename across files (`blue migrate --strip`), B0022 is at fault in
-another package, B0092 and B0099 are declared in the Bluefile, and B0051,
-B0052, B0059, B0069 and B0098 wait on words or a choice only their author has.
-
-## `blue explain --json CODE`
-
-One JSON object: the rule, the program that breaks it, and that program after
-the rule's own fix, computed by applying the fix. `--list --json` prints one
-object per rule. A project's rule (`R0001`) reads the Bluefiles at and above
-the working directory.
-
-| field | meaning |
-|---|---|
-| `code`, `slug`, `severity` | as in a diagnostic |
-| `law`, `explanation` | the registry's; `null` for a project rule |
-| `file` | a project rule's file; `null` for blue's own |
-| `owed` | `true` when the rule has no fix yet |
-| `before` | the witness; `null` for a project rule that declares none |
-| `after` | the witness once fixed, formatted; `null` when there is no whole repair to show |
-| `applicability` | `machine-applicable` or `maybe-incorrect`; `null` with `after` |
-| `fix` | what the fix says it does; `null` with `after` |
-| `why` | why `after` is `null`, else `null` |
 
 ## `blue run --format json`
 
@@ -464,7 +427,7 @@ rule("R0001", "rules/conventions.b", "nil_predicate")
 rule("R0002", "rules/conventions.b", "loud_call", "warning")
 ```
 
-`rule(code, file, def[, severity[, witness]])` names a definition in a blue file (relative
+`rule(code, file, def[, severity])` names a definition in a blue file (relative
 to the Bluefile). `blue check FILE` gathers the rules of every Bluefile in
 FILE's directory and its ancestors, up to the directory holding `.git`, and
 calls each one on every top-level form of FILE, beside the registry. A code
@@ -485,7 +448,7 @@ findings. A finding is a map:
 | `at` | required | the path to the node, one child index per level; `[]` is the form itself |
 | `message` | required | a string |
 | `help` | optional | a string |
-| `fix` | required | a tree that replaces the node at `at`, usually built with `quote … unquote(x) … end` |
+| `fix` | optional | a tree that replaces the node at `at`, usually built with `quote … unquote(x) … end` |
 
 ```
 def nil_predicate(form)
@@ -515,12 +478,6 @@ and must hold exactly the rule's tree at that path (the rendering is retried in
 parentheses when an operator binds differently in place); otherwise it is
 offered as `maybe-incorrect`.
 
-**The witness.** The fifth argument is a program that breaks the rule
-(`"loud(1)"`, or a list of its lines). `blue check` runs the rule on it: the rule must find it, and
-must find nothing once its own fix is applied, as each of blue's own rows is
-judged. A witness that proves nothing is a failure of the rule. It is
-optional; `blue explain R0001` shows it before and after the fix.
-
 **The frame.** A rule program, imported bidamas included, may name every
 builtin except the host effects (process, filesystem, environment, clock,
 network), printing, and `eval`, `require` and `provide`. A rule that names one
@@ -530,8 +487,7 @@ is refused before it runs. Each call runs under a step budget
 **Failures.** A rule that does not load, reaches outside its frame, raises,
 runs past its budget, or returns anything but a list of findings is reported
 once, as an error under its code with the slug `rule-failure`, and is not run
-on the file's remaining forms. Its JSON carries `rule`: `{"def", "file",
-"finding"}`, `finding` being the message of a finding that came with no `fix`. The other rules still report.
+on the file's remaining forms. The other rules still report.
 
 **Waivers** use the one grammar: `# waive R0001: reason` above the definition.
 The check stage that `blue run`, `blue test` and every build run does not run

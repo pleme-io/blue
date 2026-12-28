@@ -2211,7 +2211,9 @@ fn check(
     // B0006 instead, so a syntax error arrives in the same shape — code,
     // line:col, JSON — as every other finding.
     let raw = read(file)?;
-    if let Some(d) = syntax_diagnostic(&raw) {
+    if let Some(mut d) = syntax_diagnostic(&raw) {
+        let loader = blue_lang_pkg::load_path::LoadPath::for_entry(file);
+        uses::repair(&loader, &raw, false, vec![&mut d]);
         match format {
             Format::Json => print!("{}", diagnostics::syntax_json(file, &raw, &d)?),
             Format::Text => {

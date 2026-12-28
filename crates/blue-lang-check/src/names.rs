@@ -400,6 +400,24 @@ pub struct FileImports {
     pub aliases: BTreeMap<String, String>,
     /// Where the file's first `use` starts: where a fix adds another.
     pub use_at: Option<usize>,
+    /// Where the file's head ends (`doc::head_end`), for a file with no
+    /// `use` yet.
+    pub head_end: Option<usize>,
+}
+
+/// The edit that adds one `use` line to a file.
+#[must_use]
+pub fn use_insertion(imports: Option<&FileImports>, line: &str) -> Edit {
+    let (at, replacement) = match imports.map_or((None, None), |i| (i.use_at, i.head_end)) {
+        (Some(at), _) => (at, format!("{line}\n")),
+        (None, Some(at)) => (at, format!("\n\n{line}")),
+        (None, None) => (0, format!("{line}\n\n")),
+    };
+    Edit {
+        span: Span::new(at, at),
+        original: String::new(),
+        replacement,
+    }
 }
 
 impl FileImports {
@@ -2177,15 +2195,9 @@ impl<'t> Walker<'t> {
         if used {
             return d;
         }
-        let at = imports.and_then(|i| i.use_at);
-        let line = format!("use(\"{home}\")\n{}", if at.is_some() { "" } else { "\n" });
-        let at = at.unwrap_or(0);
+        let edit = use_insertion(imports, &format!("use(\"{home}\")"));
         for fix in &mut d.fixes {
-            fix.edits.push(Edit {
-                span: Span::new(at, at),
-                original: String::new(),
-                replacement: line.clone(),
-            });
+            fix.edits.push(edit.clone());
         }
         d
     }
@@ -2433,16 +2445,7 @@ struct MissingUse {
 
 impl Walker<'_> {
     fn use_insertion(&self, top_level: usize, line: &str) -> Edit {
-        let imports = self.table.imports_of(top_level);
-        let (at, tail) = match imports.and_then(|i| i.use_at) {
-            Some(at) => (at, ""),
-            None => (0, "\n"),
-        };
-        Edit {
-            span: Span::new(at, at),
-            original: String::new(),
-            replacement: format!("{line}\n{tail}"),
-        }
+        use_insertion(self.table.imports_of(top_level), line)
     }
 
     fn attach_missing_uses(&mut self) {

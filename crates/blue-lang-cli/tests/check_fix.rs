@@ -1,0 +1,77 @@
+use std::path::PathBuf;
+use std::process::{Command, Output};
+
+fn blue(args: &[&str]) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_blue"))
+        .args(args)
+        .env_remove("BLUE_PATH")
+        .env_remove("BLUE_DIST")
+        .output()
+        .expect("blue runs")
+}
+
+fn loose(name: &str, text: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("blue-fix-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("a scratch directory");
+    let file = dir.join("loose.b");
+    std::fs::write(&file, text).expect("the file");
+    file
+}
+
+fn said(out: &Output) -> String {
+    format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    )
+}
+
+#[test]
+fn the_command_a_missing_use_prints_repairs_a_loose_file() {
+    let file = loose(
+        "missing-use",
+        "def f(xs)\n  retsu::first(xs)\nend\n\nf([7])\n",
+    );
+    let path = file.to_str().expect("utf-8");
+    let before = said(&blue(&["check", path]));
+    assert!(before.contains("error[B0010]"), "{before}");
+    assert!(
+        before.contains(&format!("fix: blue check --fix {path}")),
+        "{before}"
+    );
+
+    blue(&["check", "--fix", path]);
+    let text = std::fs::read_to_string(&file).expect("the file");
+    assert!(text.starts_with("use(\"retsu\""), "{text}");
+    let after = blue(&["check", path]);
+    assert!(after.status.success(), "{text}\n{}", said(&after));
+}
+
+#[test]
+fn a_use_is_added_below_the_moduledoc() {
+    let doc = "@moduledoc \"\"\"\nloose takes the first of a list.\n\n    f([7]) #=> 7\n\"\"\"\n";
+    let file = loose(
+        "below-doc",
+        &format!("{doc}\ndef f(xs)\n  retsu::first(xs)\nend\n"),
+    );
+    let path = file.to_str().expect("utf-8");
+    blue(&["check", "--fix", path]);
+    let text = std::fs::read_to_string(&file).expect("the file");
+    assert!(text.starts_with(doc), "{text}");
+    assert!(text.contains("use(\"retsu\""), "{text}");
+    let after = blue(&["check", path]);
+    assert!(after.status.success(), "{text}\n{}", said(&after));
+}
+
+#[test]
+fn a_guess_is_shown_and_never_applied() {
+    let text = "def f(a, b)\n  a + b\nend\n\nf(1)\n";
+    let file = loose("guess", text);
+    let path = file.to_str().expect("utf-8");
+    let json = said(&blue(&["check", "--format", "json", path]));
+    assert!(json.contains("maybe-incorrect"), "{json}");
+    assert!(!said(&blue(&["check", path])).contains("fix: blue check --fix"));
+    blue(&["check", "--fix", path]);
+    assert_eq!(std::fs::read_to_string(&file).expect("the file"), text);
+}

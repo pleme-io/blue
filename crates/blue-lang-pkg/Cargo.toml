@@ -47,7 +47,7 @@ blue-lang-proc = { workspace = true }
 blake3 = { version = "1", default-features = false, features = ["std", "pure"] }
 
 [dev-dependencies]
-blue-lang-pkg = { path = ".", features = ["fixture"] }
+blue-lang-pkg = { path = ".", features = ["embedded", "fixture"] }
 # PATH ONLY — a sibling dev-dep never carries a version. See the rule in
 # `blue-lang-runtime`'s dev-dep block and the gate in `blue-lang-cli`'s
 # `tests/registry_graph.rs`. blue-lang-test depends on blue-lang-runtime,

@@ -171,6 +171,20 @@ pub fn moduledoc_text(form: &Spanned) -> Option<&str> {
     }
 }
 
+/// Where a file's head ends, its `@moduledoc` or its `#!` line: a file with
+/// no `use` yet takes its first one below it.
+#[must_use]
+pub fn head_end(text: &str) -> Option<usize> {
+    let documented = text.contains("@moduledoc").then(|| {
+        let forms = crate::parse_program_documented(text).ok()?;
+        module_doc(&forms).map(|(_, span)| span.end)
+    });
+    documented.flatten().or_else(|| {
+        let line = text.starts_with("#!").then(|| text.find('\n'));
+        line.flatten()
+    })
+}
+
 /// The module documentation of a documented parse, with its span.
 #[must_use]
 pub fn module_doc(forms: &[Spanned]) -> Option<(&str, Span)> {

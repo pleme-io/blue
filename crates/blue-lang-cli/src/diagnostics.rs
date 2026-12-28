@@ -357,7 +357,7 @@ pub fn syntax_json(path: &Path, text: &str, d: &Diagnostic) -> serde_json::Resul
         at: Location::of(Some(&file), d.span),
         help: d.help.clone(),
         related: Vec::new(),
-        fixes: Vec::new(),
+        fixes: json_fixes(Some(&file), &d.fixes),
         law: Some(rule.law.to_string()),
         witness: Some(rule.witness.to_string()),
         waiver: None,

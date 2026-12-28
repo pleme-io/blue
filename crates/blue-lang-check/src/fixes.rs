@@ -121,12 +121,10 @@ pub fn complete_with_rewrite(
 /// ([`crate::rules::OWED`]) they are the repair census: it only shrinks
 /// (`every_rule_outside_the_census_is_repaired_by_its_own_diagnostic`).
 pub const PARTIAL: &[Code] = &[
-    Code::B0010,
     Code::B0019,
     Code::B0056,
     Code::B0057,
     Code::B0058,
-    Code::B0061,
     Code::B0062,
 ];
 
@@ -144,5 +142,5 @@ const _: () = {
 /// Is `code` in the repair census?
 #[must_use]
 pub fn unrepaired(code: Code) -> bool {
-    code.rule().fix == crate::FixKind::Owed || PARTIAL.contains(&code)
+    code.rule().owes_its_fix() || PARTIAL.contains(&code)
 }

@@ -1011,6 +1011,15 @@ impl Loader for LoadPath {
     /// A bidama no root holds, which a root's Bluefile declares it moved
     /// into (`legacy_packages`). The first root to declare it answers, in
     /// search order, then the standard distribution.
+    fn repairs(
+        &self,
+        text: &str,
+        found: &[&blue_lang_check::Diagnostic],
+        package: bool,
+    ) -> Vec<(usize, blue_lang_check::Fix)> {
+        crate::repairs::repairs(text, found, package, self).unwrap_or_default()
+    }
+
     fn moved(&self, name: &str) -> Option<blue_lang_runtime::uses::PackageMove> {
         if blue_lang_syntax::is_nested(name) || self.select(name).found.is_some() {
             return None;

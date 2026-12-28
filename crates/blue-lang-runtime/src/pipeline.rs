@@ -1843,12 +1843,10 @@ fn forwarding_fix(
     let (pkg, _) = word.split_once("::")?;
     let imports = names.imports_of(top_level);
     if !imports.is_some_and(|i| i.uses.contains(pkg)) {
-        let at = imports.and_then(|i| i.use_at);
-        edits.push(blue_lang_check::Edit {
-            span: tatara_lisp::Span::new(at.unwrap_or(0), at.unwrap_or(0)),
-            original: String::new(),
-            replacement: format!("use(\"{pkg}\")\n{}", if at.is_some() { "" } else { "\n" }),
-        });
+        edits.push(blue_lang_check::names::use_insertion(
+            imports,
+            &format!("use(\"{pkg}\")"),
+        ));
     }
     Some(blue_lang_check::Fix {
         message: format!("forward to `{word}`"),
@@ -2139,6 +2137,13 @@ pub fn program_names(program: &crate::uses::ResolvedProgram, builtins: &NameTabl
         }
         let at = import.span.start;
         entry.use_at = Some(entry.use_at.map_or(at, |a| a.min(at)));
+    }
+    let entry = crate::uses::ResolvedProgram::ENTRY;
+    if !imports.contains_key(&entry.index()) {
+        let head = program.file(entry);
+        if let Some(at) = head.and_then(|f| blue_lang_syntax::doc::head_end(&f.text)) {
+            imports.entry(entry.index()).or_default().head_end = Some(at);
+        }
     }
     // A moved bidama's old name qualifies what it loaded: `bpf::x` after
     // `use("bpf")` is `kaaneru::bpf::x` while the bridge stands (B0074).
@@ -2966,10 +2971,17 @@ pub fn check_entry_cached(
     let builtins = crate::timings::stage(crate::timings::Stage::Names, || {
         builtin_names_with(&interp, &host)
     });
-    let (outcome, names, cached, lowered) =
+    let (mut outcome, names, cached, lowered) =
         crate::timings::stage(crate::timings::Stage::Check, || {
             check_stage_lowered(&program, &builtins, checking == Checking::WithTests, cache)
         });
+    if let Some(file) = program.file(crate::uses::ResolvedProgram::ENTRY) {
+        let found = outcome.diagnostics.iter_mut().chain(&mut outcome.census);
+        let entry = found
+            .filter(|d| program.owner_of(d.top_level) == Some(crate::uses::ResolvedProgram::ENTRY));
+        let package = file.package.is_some();
+        crate::uses::repair(loader, &file.text, package, entry.collect());
+    }
     Ok(Checked {
         program,
         outcome,

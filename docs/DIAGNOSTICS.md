@@ -385,15 +385,31 @@ take that edit; it formats the file itself.
 
 `every_rule_outside_the_census_is_repaired_by_its_own_diagnostic`
 (`crates/blue-lang-pkg/tests/autofix.rs`) checks every rule's witness, applies
-its diagnostics' first fixes, and fails unless the rule stops firing. The
+its diagnostics' first fixes, and fails unless the rule stops firing and no other
+rule starts. The
 rules whose diagnostic is not yet a complete repair are the census
 (`blue_lang_check::fixes::unrepaired`): the rules that owe their fix,
-`rules::OWED` (47 of 100, 2026-12-28), and the rules whose fix does not repair
-their own witness, `fixes::PARTIAL` (7). `OWED` is exact when blue compiles: a
+`rules::OWED` (10 of 100, 2026-12-28), and the rules whose fix does not repair
+their own witness, `fixes::PARTIAL` (5). `OWED` is exact when blue compiles: a
 row that says `fix: Owed` and is not in it, a paid rule still in it, and any
 code after B0103 in it each stop the build. `a_diagnostic_s_json_alone_carries_its_law_its_witness_and_a_repair`
 (`crates/blue-lang-cli/tests/check_json.rs`) does the same through `blue check
 --format json` itself.
+
+A rule whose check writes no fix gets it from `bidamas/zenbu/cli/repair.b`, a
+blue program with one fixer per code. The check stage hands it the file's text,
+its trees with their places and the findings that carry no fix
+(`blue_lang_runtime::uses::repair`), so the CLI, the JSON and the editor show
+the same fixes. A fix it calls sure keeps the meaning and is
+`machine-applicable`; every other is `maybe-incorrect`. For a missing test it
+writes a test that is red until a person fills the value in,
+`raise(:unwritten, "…")`; it never writes a waiver or a test that passes while
+it says nothing.
+
+The ten that still owe a fix need what no edit of the file can say: B0013 and
+B0014 rename across files (`blue migrate --strip`), B0022 is at fault in
+another package, B0092 and B0099 are declared in the Bluefile, and B0051,
+B0052, B0059, B0069 and B0098 wait on words or a choice only their author has.
 
 ## `blue run --format json`
 

@@ -151,6 +151,41 @@ pub trait Loader {
     fn compiled_in(&self, _name: &str) -> bool {
         false
     }
+
+    /// The fixes for `found`, findings in the entry's `text` that carry none,
+    /// each with the index of the finding it repairs. A loader with no
+    /// distribution writes none, which is this default.
+    fn repairs(
+        &self,
+        _text: &str,
+        _found: &[&blue_lang_check::Diagnostic],
+        _package: bool,
+    ) -> Vec<(usize, blue_lang_check::Fix)> {
+        Vec::new()
+    }
+}
+
+/// Give each of `found` that carries no fix, and whose rule has one, the
+/// fixes `loader` writes for it.
+pub fn repair(
+    loader: &dyn Loader,
+    text: &str,
+    package: bool,
+    found: Vec<&mut blue_lang_check::Diagnostic>,
+) {
+    let mut bare: Vec<_> = found
+        .into_iter()
+        .filter(|d| d.fixes.is_empty() && !d.code.rule().owes_its_fix())
+        .collect();
+    if bare.is_empty() {
+        return;
+    }
+    let seen: Vec<_> = bare.iter().map(|d| &**d).collect();
+    for (n, fix) in loader.repairs(text, &seen, package) {
+        if let Some(d) = bare.get_mut(n) {
+            d.fixes.push(fix);
+        }
+    }
 }
 
 /// A bidama that moved into another bidama's tree, as the root it moved into

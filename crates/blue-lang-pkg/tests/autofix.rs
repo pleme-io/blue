@@ -47,12 +47,27 @@ impl Loader for Imports {
         Some(std::collections::BTreeSet::new())
     }
 
+    fn children(&self, name: &str) -> Vec<String> {
+        let below = format!("{name}/");
+        let levels = self.0.iter().filter(|(n, _)| n.starts_with(&below));
+        levels.map(|(n, _)| (*n).to_string()).collect()
+    }
+
     fn version(&self, _package: &str, _entry_dir: Option<&Path>) -> Option<String> {
         Some("0.1.1".to_string())
     }
 
     fn entry_package(&self, _path: &Path) -> Option<String> {
         self.2.map(str::to_string)
+    }
+
+    fn repairs(
+        &self,
+        text: &str,
+        found: &[&blue_lang_check::Diagnostic],
+        package: bool,
+    ) -> Vec<(usize, blue_lang_check::Fix)> {
+        blue_lang_pkg::repairs::repairs(text, found, package, self).expect("repair.b")
     }
 
     fn moved(&self, name: &str) -> Option<blue_lang_runtime::uses::PackageMove> {
@@ -227,7 +242,8 @@ fn every_carried_machine_fix_repairs_its_witness() {
 }
 
 fn all_diagnostics(src: &str, loader: &Imports) -> Vec<blue_lang_check::Diagnostic> {
-    if let Some(d) = syntax_diagnostic(src) {
+    if let Some(mut d) = syntax_diagnostic(src) {
+        blue_lang_runtime::uses::repair(loader, src, false, vec![&mut d]);
         return vec![d];
     }
     let Ok(checked) = check_entry(
@@ -286,6 +302,16 @@ fn repair(r: &blue_lang_check::Rule) -> Result<String, String> {
         .collect();
     if after.contains(&r.code) {
         return Err(format!("still fires after its fix:\n{text}"));
+    }
+    let before = codes(r.witness, &loader);
+    let written = blue_lang_pkg::canonical::format_with(&loader, Path::new("witness.b"), &text)
+        .unwrap_or_else(|_| text.clone());
+    let raised: Vec<Code> = codes(&written, &loader)
+        .into_iter()
+        .filter(|c| !before.contains(c))
+        .collect();
+    if !raised.is_empty() {
+        return Err(format!("its fix raises {raised:?}:\n{text}"));
     }
     Ok(text)
 }

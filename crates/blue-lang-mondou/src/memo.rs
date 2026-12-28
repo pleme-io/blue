@@ -243,6 +243,15 @@ impl Loader for MemoLoader<'_> {
         self.engine.loader(self.scope).children(name)
     }
 
+    fn repairs(
+        &self,
+        text: &str,
+        found: &[&blue_lang_check::Diagnostic],
+        package: bool,
+    ) -> Vec<(usize, blue_lang_check::Fix)> {
+        self.engine.loader(self.scope).repairs(text, found, package)
+    }
+
     fn moved(&self, name: &str) -> Option<blue_lang_runtime::uses::PackageMove> {
         self.engine.loader(self.scope).moved(name)
     }

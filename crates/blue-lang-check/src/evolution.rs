@@ -300,11 +300,11 @@ pub const GAPS: &[Gap] = &[
     },
     Gap {
         code: Code::B0016,
-        why: "a `use` nothing reaches carries its removal as a fix; a listed name never read carries none yet",
+        why: "a `use` nothing reaches and a listed name nothing reads each carry their removal; the matching `needs` in the Bluefile is taken out by hand",
     },
     Gap {
         code: Code::B0017,
-        why: "two definitions of one name need one to be renamed, which a person chooses",
+        why: "a definition written twice, word for word, loses its copy; two that differ need one renamed, which a person chooses",
     },
     Gap {
         code: Code::B0071,

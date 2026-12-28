@@ -3,5 +3,5 @@ def complain(form)
 end
 
 def every_form(form)
-  [{at: [], message: "seen", fix: 1}]
+  [{at: [], message: "seen", help: "a repair beside it", fix: 1}]
 end

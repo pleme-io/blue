@@ -392,6 +392,8 @@ as G1 to G38, ids the spec rows already used; each row took the id 38 above
 | G68 | `blue release` verb | E/S2 | M |
 | G69 | `blue deploy` verb | E/S3 | M — no freeze |
 | G71 | promotion ladder in the Bluefile | E/S6 | M |
+| G77 | one meaning for `empty?`: the builtin answers `false` to `empty?({})` and `jisho::empty?({})` answers `true`, silently (2026-12-28); one of the two moves, or a rule with a fix names the call | L | S |
+| G78 | `blue lock DIR` writes through a `Bluefile.lock` that is a symlink, so locking a linked copy of a project changes the real one's lock (2026-12-28); write beside it and rename | E | S — no freeze |
 
 **Fleet:**
 

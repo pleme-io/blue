@@ -70,7 +70,7 @@ that hands its calls to the walker agrees with it and proves nothing.
 
 Writing it found two forms that cost a function the heapless zone, where the
 walker then answers and only the receipt says so: `!=`, and a named constant
-(BD.7).
+(BD.7). `!=` is now in the zone.
 
 ## The law: what Blood makes the author write, blue works out
 
@@ -180,7 +180,7 @@ Blue is MIT too: a good idea that travels the other way is a good result.
 | BD.4 | an allocation budget per definition | a definition over its budget is refused by name, and its siblings run |
 | BD.5 | a benchmark verdict that can say `inconclusive` | an A/A run is never reported as a win |
 | BD.6 | the error kinds a definition can raise, its callees' included, worked out | `blue query '(raises timeout)'` names every definition that can |
-| BD.7 | `!=` and a named constant inside the heapless zone; a function that asked for the zone and lost it is told why | `lock.b` written with `!=` and constants is answered by heapless code |
+| BD.7 | a named constant inside the heapless zone, read when the call is made since a program may rebind it; a function that asked for the zone and lost it is told why (`!=` is ✅ built) | `lock.b` written with constants is answered by heapless code |
 
 The prover, a declared effect row, tasks, linearity and interface cutoff keep
 the units they already have (RG.1, RG.2, RG.16, L.AS2, RG.8). RG.38 takes `tansaku` as its

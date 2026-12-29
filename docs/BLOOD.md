@@ -119,8 +119,8 @@ its own, since it stops after n rounds, which is another meaning.
 | a model checker for safety, deadlock and liveness | `tesuto/tansaku` | ✅ | exceeds: `step` has a server's handler shape, so the shipped handler is explored, and a machine that claims nothing is `:unknown` |
 | `conform` and `refine`, which hold real code to its model | not needed when the handler is the model | ➖ | exceeds, for a pure handler |
 | linearizability of a recorded history | `tesuto/tansaku::linearizable` | ✅ | exceeds in form: the search for an order is itself an `explore`, so the seen states are the memo and no second engine exists. `linearizable_by` orders each key alone, as Blood does: 12 overlapping writes over 4 keys take 53 states, not 28,561 |
-| symmetry folding in the explorer | none | ❌ | |
-| `@budget` on allocations, per function | steps, depth and bytes per project or run | ❌ | |
+| symmetry folding in the explorer | none | ➖ not built | a fold is safe only if every state and its mirror take the same steps, and checking that on each member of an orbit is the exact walk again; a fold taken on trust can hide a violation. `linearizable_by` splits by key instead, and that split is sound: 28,561 states became 53 |
+| `@budget` on allocations, per function | steps, depth and bytes per project or run; `blue bounds --budget NAME=BYTES` per definition | ✅ | held on a real run, by name; no word in the source |
 | a prover that removes proved guards, with no `assume` and no SMT | RG.1, RG.2: `zenbu/cli/prover.b` pays goals; nothing is removed from the code | ✅ proves, ➖ removes nothing | measured 2026-12-29 on plo: `bluec` with every overflow check taken out runs fib(38) in 2.8 % and the loop in 1.2 % fewer instructions, and in no less time, so a proof buys certainty here and not speed |
 | `needs {}` in each signature | the capabilities each definition reaches, worked out (`blue query '(reaches clock)'`); a declared row to hold it to is RG.16 | ✅ | exceeds: nobody writes the row, and a refusal names the word that reaches the host |
 | `scope`, `race`, `all`, `with_timeout` | [ASYNC.md](ASYNC.md) A2, unit L.AS2 | ❌ | |
@@ -128,7 +128,7 @@ its own, since it stops after n rounds, which is another meaning.
 | ownership checked with no lifetime syntax | inferred ownership, first slices built ([PURE-BLUE.md](PURE-BLUE.md) §4) | ⏳ | exceeds: no `mut`, no `move`, no `clone` |
 | a value that must be consumed once | RG.8, seam linearity | ❌ | |
 | a body edit that rechecks one file | interface cutoff ([COMPILATION.md](COMPILATION.md) §2) | ❌ | |
-| benchmark rows that say `inconclusive` or `NOISY` | none | ❌ | |
+| benchmark rows that say `inconclusive` or `NOISY` | `suugaku/toukei::run_verdict` | ✅ | exceeds: it answers `:same` too, with the interval, and its false-win rate is measured |
 
 ## The receipt: the handler that ships is the one explored
 
@@ -177,7 +177,7 @@ Blue is MIT too: a good idea that travels the other way is a good result.
 |---|---|---|
 | BD.1 | `shrink`, `counterexample`, `tansaku`, `scc` and `reach` on main and in the distribution | a blue release answers `blue arika word explore` |
 | BD.2 | the machines that ship explored beside their own tests | ✅ done: `tajuu` and the limiter each hold a `prove` test that a planted mutation turns red |
-| BD.3 | symmetry folding (`linearizable` and `linearizable_by` are built) | a folded walk agrees with the exact one, and a form that merges two different states is refused |
+| BD.3 | ➖ symmetry folding is not built (above); `linearizable` and `linearizable_by` are | reopened when a machine needs it and its symmetry can be read from the code, so that no walk has to check it |
 | BD.4 | an allocation budget per definition | `blue bounds FILE --budget NAME=BYTES` holds the mean bytes one call allocates, its callees included; one over is refused by name and its siblings run; one that never ran is refused too; the count is the same on every run |
 | BD.5 | a benchmark verdict that can say it cannot tell | `suugaku/toukei::run_verdict` answers `:faster`, `:slower`, `:same` or `:unknown` with the reason; measured over 1,000 A/A comparisons a side: 0.2 % (6 runs each) and 0.5 % (10 runs each) false wins at a doubt of 1 % |
 | BD.6 | the error kinds a definition can raise, its callees' included, worked out | ✅ `blue explain --raises FILE --kind timeout` names every definition that can (a verb over a blue program, not a clause of the Rust query engine); no kind missed over 10,000 generated definitions |

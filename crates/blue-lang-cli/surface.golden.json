@@ -1815,14 +1815,14 @@
       "explain",
       "s"
     ],
-    "answer": "ok Cli { cmd: Explain { code: Some(\"s\"), list: false, memory: None, hints: false, json: false } }"
+    "answer": "ok Cli { cmd: Explain { code: Some(\"s\"), list: false, memory: None, hints: false, raises: None, kind: None, json: false } }"
   },
   {
     "argv": [
       "explain",
       "--list"
     ],
-    "answer": "ok Cli { cmd: Explain { code: None, list: true, memory: None, hints: false, json: false } }"
+    "answer": "ok Cli { cmd: Explain { code: None, list: true, memory: None, hints: false, raises: None, kind: None, json: false } }"
   },
   {
     "argv": [
@@ -1838,7 +1838,7 @@
       "--memory",
       "x.b"
     ],
-    "answer": "ok Cli { cmd: Explain { code: None, list: false, memory: Some(\"x.b\"), hints: false, json: false } }"
+    "answer": "ok Cli { cmd: Explain { code: None, list: false, memory: Some(\"x.b\"), hints: false, raises: None, kind: None, json: false } }"
   },
   {
     "argv": [
@@ -1855,7 +1855,7 @@
       "explain",
       "--memory=x.b"
     ],
-    "answer": "ok Cli { cmd: Explain { code: None, list: false, memory: Some(\"x.b\"), hints: false, json: false } }"
+    "answer": "ok Cli { cmd: Explain { code: None, list: false, memory: Some(\"x.b\"), hints: false, raises: None, kind: None, json: false } }"
   },
   {
     "argv": [
@@ -1876,6 +1876,56 @@
       "explain",
       "--hints",
       "--hints"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain",
+      "--raises",
+      "x.b"
+    ],
+    "answer": "ok Cli { cmd: Explain { code: None, list: false, memory: None, hints: false, raises: Some(\"x.b\"), kind: None, json: false } }"
+  },
+  {
+    "argv": [
+      "explain",
+      "--raises=x.b"
+    ],
+    "answer": "ok Cli { cmd: Explain { code: None, list: false, memory: None, hints: false, raises: Some(\"x.b\"), kind: None, json: false } }"
+  },
+  {
+    "argv": [
+      "explain",
+      "--raises",
+      "x.b",
+      "--kind",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Explain { code: None, list: false, memory: None, hints: false, raises: Some(\"x.b\"), kind: Some(\"s\"), json: false } }"
+  },
+  {
+    "argv": [
+      "explain",
+      "--raises"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain",
+      "--kind",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain",
+      "--raises",
+      "x.b",
+      "--raises",
+      "x.b"
     ],
     "answer": "refused"
   },

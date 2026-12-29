@@ -268,12 +268,12 @@ pub fn repairs(asked: &Asked<'_>, loader: &dyn Loader) -> Vec<(usize, Fix)> {
             package: asked.package,
             found: part,
         };
-        match written(&one, loader) {
+        let answer = match part {
+            [d] if d.code == Code::B0006 && unread(asked.text) => reread(&one, d, loader),
+            _ => written(&one, loader, false),
+        };
+        match answer {
             Ok(fixes) => {
-                let fixes = match part {
-                    [d] if unread(asked.text) => mended(asked.text, d, fixes),
-                    _ => fixes,
-                };
                 out.extend(fixes.into_iter().map(|(n, f)| (from + n, f)));
                 from += part.len();
             }
@@ -305,11 +305,108 @@ fn unread(text: &str) -> bool {
     blue_lang_syntax::parse_program_tree(text).is_err()
 }
 
-/// The fixes of a file that does not parse, the ones that give a whole file
-/// back first, in the order they were written; with none, the one that lets
-/// the parser read furthest past the fault, so a file with two faults is
-/// repaired one at a time.
-fn mended(text: &str, d: &Diagnostic, fixes: Vec<(usize, Fix)>) -> Vec<(usize, Fix)> {
+/// The fix of a file that does not parse. The first top-level form that does
+/// not is read as a file of its own, so what it left open is closed inside it
+/// and a long file costs what a short one does; the whole file is read only
+/// when that repairs nothing.
+fn reread(
+    asked: &Asked<'_>,
+    d: &Diagnostic,
+    loader: &dyn Loader,
+) -> Result<Vec<(usize, Fix)>, String> {
+    let too_deep = d.message.contains("nests deeper");
+    let form = (!too_deep).then(|| unread_form(asked.text)).flatten();
+    let mut tried = Vec::new();
+    if let Some((from, text)) = form {
+        if let Some(own) = blue_lang_runtime::pipeline::syntax_diagnostic(text) {
+            let one = Asked {
+                entry: asked.entry,
+                text,
+                package: asked.package,
+                found: &[&own],
+            };
+            let (whole, fixes) = mended(text, &own, written(&one, loader, true)?);
+            tried.extend(fixes.into_iter().map(|(n, mut fix)| {
+                for e in fix.edits.iter_mut().filter(|e| e.home == Home::Source) {
+                    e.span = Span::new(e.span.start + from, e.span.end + from);
+                }
+                (n, fix)
+            }));
+            if whole {
+                return Ok(tried);
+            }
+        }
+    }
+    tried.extend(written(asked, loader, false)?);
+    Ok(mended(asked.text, d, tried).1)
+}
+
+/// Words that go on with the form above them at the margin.
+const GOES_ON: [&str; 14] = [
+    "end", "else", "elsif", "when", "rescue", "ensure", "and", "or", ")", "]", "}", ",", ".", "|>",
+];
+
+/// The first top-level form that does not parse alone, with what documents
+/// it, and where it starts. A form starts at the margin; one whose text lost
+/// its quote swallows the forms below, so it ends at the next line that
+/// starts there.
+fn unread_form(text: &str) -> Option<(usize, &str)> {
+    use blue_lang_syntax::TokenKind;
+    let alone = |from: usize, to: usize| {
+        let form = text.get(from..to)?;
+        unread(form).then_some((from, form))
+    };
+    let mut start = 0;
+    let mut attributes = true;
+    let mut margin = true;
+    for t in blue_lang_syntax::lex_lossless(text) {
+        let said = said_at(text, t.span);
+        if runs_on(&t.kind, said) {
+            if let Some(form) = alone(start, margin_below(text, t.span.start)) {
+                return Some(form);
+            }
+        }
+        match t.kind {
+            TokenKind::Newline => margin = true,
+            TokenKind::Comment(_) | TokenKind::Eof => {}
+            TokenKind::Whitespace => margin = false,
+            _ => {
+                if std::mem::take(&mut margin) && !GOES_ON.contains(&said) {
+                    if !attributes {
+                        if let Some(form) = alone(start, t.span.start) {
+                            return Some(form);
+                        }
+                        start = t.span.start;
+                    }
+                    attributes = said.starts_with('@');
+                }
+            }
+        }
+    }
+    alone(start, text.len())
+}
+
+/// Where the next line below a place starts a form at the margin.
+fn margin_below(text: &str, from: usize) -> usize {
+    let starts_one = |line: &str| {
+        let word = line
+            .split(|c: char| !c.is_alphanumeric() && c != '_')
+            .next()
+            .unwrap_or("");
+        line.starts_with(|c: char| c.is_alphabetic() || "@_#\"[{(".contains(c))
+            && !GOES_ON.contains(&word)
+    };
+    text[from..]
+        .match_indices('\n')
+        .map(|(i, _)| from + i + 1)
+        .find(|at| starts_one(&text[*at..]))
+        .unwrap_or(text.len())
+}
+
+/// The fixes that give a whole file back, in the order they were written, and
+/// true; with none, the one that lets the parser read furthest past the
+/// fault, so a form with two faults is repaired one at a time.
+fn mended(text: &str, d: &Diagnostic, fixes: Vec<(usize, Fix)>) -> (bool, Vec<(usize, Fix)>) {
     let reads = |fix: &Fix| -> Option<usize> {
         let mut edits: Vec<&Edit> = fix.edits.iter().collect();
         edits.sort_by_key(|e| std::cmp::Reverse(e.span.start));
@@ -344,9 +441,13 @@ fn mended(text: &str, d: &Diagnostic, fixes: Vec<(usize, Fix)>) -> Vec<(usize, F
         }
     }
     if whole.is_empty() {
-        whole.extend(furthest.map(|(_, f)| f).or(first));
+        (
+            false,
+            furthest.map(|(_, f)| f).or(first).into_iter().collect(),
+        )
+    } else {
+        (true, whole)
     }
-    whole
 }
 
 fn said_at(text: &str, at: Span) -> &str {
@@ -405,7 +506,7 @@ fn words_of(text: &str, at: &Places) -> Vec<Json> {
     out
 }
 
-fn facts_of(asked: &Asked<'_>, files: &Files<'_>, loader: &dyn Loader) -> Json {
+fn facts_of(asked: &Asked<'_>, files: &Files<'_>, loader: &dyn Loader, closing: bool) -> Json {
     let found = asked.found;
     let source = &files.source;
     let read = |t: &Option<Text<'_>>| {
@@ -466,7 +567,7 @@ fn facts_of(asked: &Asked<'_>, files: &Files<'_>, loader: &dyn Loader) -> Json {
         let holds = held["from"].as_u64()? <= from as u64 && to as u64 <= held["to"].as_u64()?;
         holds.then_some(n)
     };
-    let words = unread(asked.text).then(|| words_of(asked.text, &source.at));
+    let words = closing.then(|| words_of(asked.text, &source.at));
     json!({
         "text": asked.text,
         "words": words,
@@ -502,7 +603,11 @@ fn facts_of(asked: &Asked<'_>, files: &Files<'_>, loader: &dyn Loader) -> Json {
     })
 }
 
-fn written(asked: &Asked<'_>, loader: &dyn Loader) -> Result<Vec<(usize, Fix)>, String> {
+fn written(
+    asked: &Asked<'_>,
+    loader: &dyn Loader,
+    closing: bool,
+) -> Result<Vec<(usize, Fix)>, String> {
     thread_local!(static FIXERS: RefCell<Option<Result<Hosted<()>, String>>> = const { RefCell::new(None) });
     let found = asked.found;
     let bluefile = |home: Home, of: &dyn Fn(Code) -> bool| {
@@ -524,7 +629,7 @@ fn written(asked: &Asked<'_>, loader: &dyn Loader) -> Result<Vec<(usize, Fix)>, 
             .then(|| crate::lock::row_of(asked.entry?))
             .flatten(),
     };
-    let facts = facts_of(asked, &files, loader);
+    let facts = facts_of(asked, &files, loader, closing);
     let said = FIXERS.with_borrow_mut(|f| {
         let fixers = f.get_or_insert_with(load).as_mut().map_err(|e| e.clone())?;
         let facts = vec![json_to_maps(&facts)];

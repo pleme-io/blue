@@ -6136,19 +6136,24 @@ def mends(file)
   end
 end
 
+OF_THE_FILE = [
+  "nests deeper",
+  "is the first form of a file",
+  "never inside a form",
+  "declaration of the top level"
+]
+
 @doc """
-unparsed: every fix of a file that does not parse: the ways to close what it leaves open, then what its message asks for.
+unparsed: every fix of text that does not parse: the ways to close what a form leaves open, when its words are given, then what its message asks for.
 """
 def unparsed(file, d)
-  closed = if contains?(d["message"], "nests deeper")
+  of_file = any?((s) -> contains?(d["message"], s), OF_THE_FILE)
+  if file["words"].nil?
+    syntax(file, d)
+  elsif of_file
     []
   else
-    mends(file)
-  end
-  if empty?(closed)
-    syntax(file, d)
-  else
-    append(closed, or_nothing(file, d))
+    append(mends(file), or_nothing(file, d))
   end
 end
 

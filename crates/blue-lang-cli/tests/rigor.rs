@@ -193,6 +193,45 @@ fn the_same_program_and_posture_give_the_same_verdict() {
     ));
 }
 
+/// A goal the function's own test answers is proved, so a strict project
+/// takes the def as it is; without the test the same def is refused, and a
+/// test of the wrong value pays nothing.
+#[test]
+fn a_def_whose_own_test_answers_its_goal_is_not_refused() {
+    let share = |guard: &str| {
+        format!("@doc \"\"\"\nshare: a over b, or nil when there is no share.\n\n    share(6, 3) #=> 2\n\"\"\"\ndef share(a, b)\n  if {guard}\n    a / b\n  end\nend\n")
+    };
+    let f = project(
+        "proved",
+        Some(&bluefile("strict")),
+        &file(&[&share("b != 0")]),
+    );
+    let o = run("check", &f);
+    assert!(o.status.success(), "{}{}", out(&o), err(&o));
+    assert!(
+        proof_lines(&o).contains(
+            &"proof: 1 def(s) judged, 0 refused, 0 goal(s), 1 proved, 0 unlowered (debt)"
+                .to_string()
+        ),
+        "{:?}",
+        proof_lines(&o)
+    );
+    let f = project(
+        "unproved",
+        Some(&bluefile("strict")),
+        &file(&[&share("a != 0")]),
+    );
+    let o = run("check", &f);
+    assert!(!o.status.success(), "{}{}", out(&o), err(&o));
+    assert!(
+        proof_lines(&o)
+            .iter()
+            .any(|l| l.contains("share refused: goal nonzero")),
+        "{:?}",
+        proof_lines(&o)
+    );
+}
+
 /// A def the IR cannot lower is counted as debt under a strict project,
 /// never refused.
 #[test]

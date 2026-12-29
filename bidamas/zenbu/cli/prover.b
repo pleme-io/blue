@@ -476,7 +476,9 @@ def denials(f, goal)
   ints = taken_for_ints(made, goal)
   kind = goal["kind"]
   x = form(f, made, ints, goal["value"])
-  if kind == "nonzero"
+  if kind == "unreached"
+    [[]]
+  elsif kind == "nonzero"
     [[at_least(x, constant(0)), at_least(constant(0), x)]]
   elsif kind == "at_least"
     [[at_least(constant(goal["items"] - 1), value("len#{goal["value"]}"))]]
@@ -1070,4 +1072,40 @@ test "a block two branches reach takes nothing from either"
     "block" => 2
   }
   assert certificate(f, never_positive).nil?
+end
+
+test "a raise behind tests that cannot both hold is unreached, and one behind a test that can is not"
+  f = {
+    "types" => {"0" => "Int"},
+    "blocks" => [
+      {
+        "insts" => [
+          assoc(const_of(0), "to", 1),
+          {"to" => 2, "op" => ">", "args" => [0, 1]}
+        ],
+        "term" => {
+          "kind" => "branch",
+          "test" => 2,
+          "then" => 1,
+          "otherwise" => 3
+        },
+        "catch" => nil
+      },
+      {
+        "insts" => [{"to" => 3, "op" => "<", "args" => [0, 1]}],
+        "term" => {
+          "kind" => "branch",
+          "test" => 3,
+          "then" => 2,
+          "otherwise" => 3
+        },
+        "catch" => nil
+      },
+      {"insts" => [], "term" => {"kind" => "leaves"}, "catch" => nil},
+      {"insts" => [], "term" => {"kind" => "leaves"}, "catch" => nil}
+    ]
+  }
+  raised = (block) -> {"kind" => "unreached", "value" => nil, "block" => block}
+  assert certificate(f, raised(2)) != nil
+  assert certificate(f, raised(1)).nil?
 end

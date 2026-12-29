@@ -132,6 +132,8 @@ pub struct Goal {
     pub op: &'static str,
     pub word: String,
     pub function: String,
+    /// The block of the function it stands in.
+    pub block: usize,
     pub claim: Claim,
 }
 
@@ -147,14 +149,15 @@ pub fn goals(modules: &[Module]) -> Vec<Goal> {
 }
 
 fn goals_of(function: &Function) -> Vec<Goal> {
-    let goal = |op, word: &str, claim| Goal {
-        op,
-        word: word.to_string(),
-        function: function.name.clone(),
-        claim,
-    };
     let mut out = Vec::new();
     for (at, block) in function.blocks.iter().enumerate() {
+        let goal = |op, word: &str, claim| Goal {
+            op,
+            word: word.to_string(),
+            function: function.name.clone(),
+            block: at,
+            claim,
+        };
         for inst in &block.insts {
             match inst {
                 Inst::Call {

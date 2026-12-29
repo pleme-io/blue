@@ -98,6 +98,15 @@ def declared?(facts)
 end
 
 @doc """
+paid?: Whether the prover discharged a goal.
+
+    paid?({"op" => "overflow"}) #=> false
+"""
+def paid?(g)
+  g["paid"] == true
+end
+
+@doc """
 judged: One def's judgment under the file's facts: its posture, the goals it
 holds, whether the IR left it unlowered, and the refusal, if any.
 
@@ -121,7 +130,7 @@ def judged(d, facts, implicit)
     )
   end
   goals = filter((g) -> owner(g["function"]) == d["name"], facts["goals"])
-  unpaid = filter((g) -> g["op"] != "raise_reached", goals)
+  unpaid = filter((g) -> g["op"] != "raise_reached" and not paid?(g), goals)
   gap = find(facts["unlowered"], (u) -> u["name"] == d["name"])
   refusal = if bad != nil
     bad
@@ -165,7 +174,17 @@ def lines_of(file, j)
   mode = j["posture"]["mode"]
   head = ["#{at}#{mode} (#{j["posture"]["at"]}): #{name}"]
   goals = if mode == "audit"
-    map((g) -> "#{at}audit: #{name} goal #{g["op"]}: #{g["claim"]}", j["goals"])
+    map(
+      fn(g)
+        said = "#{at}audit: #{name} goal #{g["op"]}: #{g["claim"]}"
+        if paid?(g)
+          "#{said} (proved)"
+        else
+          said
+        end
+      end,
+      j["goals"]
+    )
   else
     []
   end
@@ -194,8 +213,15 @@ def verdict(facts, implicit)
   else
     refused = filter((j) -> j["refusal"] != nil, js)
     gaps = filter((j) -> j["gap"] != nil, live)
-    held = reduce((n, j) -> n + length(j["goals"]), 0, live)
-    tally = "proof: #{length(live)} def(s) judged, #{length(refused)} refused, #{held} goal(s), #{length(gaps)} unlowered (debt)"
+    all = flat_map(live, (j) -> j["goals"])
+    paid = length(filter(paid?, all))
+    held = length(all) - paid
+    shown = if paid > 0
+      ", #{paid} proved"
+    else
+      ""
+    end
+    tally = "proof: #{length(live)} def(s) judged, #{length(refused)} refused, #{held} goal(s)#{shown}, #{length(gaps)} unlowered (debt)"
     {
       "lines" => append(
         flat_map(js, (j) -> lines_of(facts["file"], j)),
@@ -438,4 +464,20 @@ test "a raise the author wrote is listed under audit and does not refuse a stric
     "f.b:1: proof audit: add goal raise_reached: no run reaches this raise",
     asked("audit", [raising])["lines"]
   )
+end
+
+test "a goal the prover paid refuses nothing, and is shown as proved"
+  paid = assoc(overflow_in("add"), "paid", true)
+  asked = fn(mode, gs)
+    verdict(facts_of(mode, nil, [def_of("add", 1, nil)], gs, []), "off")
+  end
+  assert refused_names(asked("strict", [paid])) == []
+  assert refused_names(asked("strict", [paid, overflow_in("add")])) == ["add"]
+  shown = asked("audit", [paid])["lines"]
+  assert member?(
+    "f.b:1: proof audit: add goal overflow: the result fits the number range (proved)",
+    shown
+  )
+  assert last(shown) ==
+    "proof: 1 def(s) judged, 0 refused, 0 goal(s), 1 proved, 0 unlowered (debt)"
 end

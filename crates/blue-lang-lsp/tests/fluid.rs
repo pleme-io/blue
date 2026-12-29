@@ -1,4 +1,5 @@
 use blue_lang_lsp::{Response, Server};
+use blue_lang_runtime::uses::Loader;
 use serde_json::{json, Value};
 
 const URI: &str = "file:///fluid.b";
@@ -241,4 +242,53 @@ fn a_selection_grows_from_the_name_to_the_call_to_the_definition() {
     for step in &steps {
         assert!(left.any(|s| s == step), "{step} is not in {seen:?}");
     }
+}
+
+struct Shelf;
+
+impl Loader for Shelf {
+    fn load(&self, name: &str) -> Result<Vec<(String, String)>, String> {
+        match name {
+            "junjo" => Ok(vec![(
+                "junjo.b".to_string(),
+                "def sorted(xs)\n  xs\nend\n".to_string(),
+            )]),
+            other => Err(format!("no bidama {other}")),
+        }
+    }
+
+    fn available(&self) -> Vec<String> {
+        vec!["junjo".to_string()]
+    }
+}
+
+#[test]
+fn the_first_menu_of_a_session_reads_no_package_the_reader_waits_for() {
+    let mut server = Server::with_loader(Box::new(Shelf));
+    let text = "def f(xs)\n  sorte\nend\n";
+    server.handle_value(&json!({
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": { "textDocument": { "uri": URI, "text": text } },
+    }));
+    server.handle_value(&json!({
+        "jsonrpc": "2.0", "method": "initialized", "params": {},
+    }));
+    let before = server.engine().stats().package_loads;
+    assert!(before.contains_key("junjo"), "{before:?}");
+    let offered = server.handle_value(&json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "textDocument/completion",
+        "params": {
+            "textDocument": { "uri": URI },
+            "position": { "line": 1, "character": 7 },
+        },
+    }));
+    let Response::Reply(offered) = offered else {
+        panic!("no reply: {offered:?}");
+    };
+    let rows = offered["result"]["items"].as_array().cloned();
+    assert_eq!(row(&rows.unwrap_or_default(), "sorted")["label"], "sorted");
+    assert_eq!(server.engine().stats().package_loads, before);
 }

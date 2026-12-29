@@ -540,7 +540,7 @@ fn a_builtin_word_taken_as_a_value_reads_the_global() {
 
 #[test]
 fn a_module_constant_reads_the_global() {
-    let module = one("LIMIT = 5\n\ndef over(n)\n  n > LIMIT\nend\n");
+    let module = one("LIMIT = length([1, 2, 3, 4, 5])\n\ndef over(n)\n  n > LIMIT\nend\n");
     let over = fn_named(&module, "%root/over");
     assert!(
         insts_of(over).iter().any(|i| matches!(i, Inst::Global { name, kind: GlobalKind::Constant, .. } if name == "%root/LIMIT")),

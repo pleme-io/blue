@@ -299,7 +299,7 @@ impl Door for ZoneDoor {
             .ready()
             .map(|j| j.zone().members.iter().cloned().collect())
             .unwrap_or_default();
-        receipt(
+        let mut out = receipt(
             "heapless",
             "the heapless zone",
             "Cranelift-compiled heapless code",
@@ -307,7 +307,17 @@ impl Door for ZoneDoor {
             members,
             self.answered.load(Ordering::Relaxed),
             self.declined.load(Ordering::Relaxed),
-        )
+        );
+        let outside: std::collections::BTreeMap<&String, Vec<String>> = self
+            .jit
+            .ready()
+            .map(|j| &j.zone().refused)
+            .into_iter()
+            .flatten()
+            .map(|(name, why)| (name, why.iter().map(ToString::to_string).collect()))
+            .collect();
+        out["outside"] = serde_json::json!(outside);
+        out
     }
 }
 

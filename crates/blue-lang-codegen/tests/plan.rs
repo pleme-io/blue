@@ -125,7 +125,9 @@ fn a_rest_parameter_and_a_closure_are_declined_with_their_reason() {
 
 #[test]
 fn a_builtin_passed_as_a_value_and_a_module_constant_plan_as_word_reads() {
-    let modules = modules_of("LIMIT = 5\n\ndef strs(xs)\n  map(to_s, take(LIMIT, xs))\nend\n");
+    let modules = modules_of(
+        "LIMIT = length([1, 2, 3, 4, 5])\n\ndef strs(xs)\n  map(to_s, take(LIMIT, xs))\nend\n",
+    );
     let plan = Plan::of(&modules, "%root/strs").expect("strs plans");
     let read: Vec<&str> = plan
         .blocks

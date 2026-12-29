@@ -95,3 +95,18 @@ fn a_string_crosses_the_door_and_is_read_natively_through_its_characters() {
     assert_eq!(native.receipt["answered"], 4, "{}", native.receipt);
     assert_eq!(native.receipt["declined"], 0, "{}", native.receipt);
 }
+
+#[test]
+fn the_receipt_says_why_a_function_is_outside_the_zone() {
+    let src = "LIMIT = 5\n\ndef over(n)\n  n > LIMIT\nend\n\ndef shown(n)\n  \"#{n}!\"\nend\n\ndef main()\n  write_stdout(to_s([over(9), shown(1)]))\nend\n";
+    let native = run("outside", src, "heapless");
+    let outside = &native.receipt["outside"];
+    assert!(outside.get("%root/over").is_none(), "{}", native.receipt);
+    assert!(
+        outside["%root/shown"][0]
+            .as_str()
+            .is_some_and(|why| why.contains("%root/shown")),
+        "{}",
+        native.receipt
+    );
+}

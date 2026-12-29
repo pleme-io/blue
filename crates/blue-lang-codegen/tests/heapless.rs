@@ -548,3 +548,10 @@ fn a_string_kept_returned_or_read_as_a_list_is_refused() {
         j.zone()
     );
 }
+
+#[test]
+fn a_named_constant_answers_natively_as_the_vm_does() {
+    let src = "LIMIT = 5\nSTEP = 2\n\ndef next(n)\n  if n > LIMIT\n    n - STEP\n  else\n    n + LIMIT * STEP\n  end\nend\n";
+    assert_eq!(agrees(src, "next", &[Word::Int(9)]), Word::Int(7));
+    assert_eq!(agrees(src, "next", &[Word::Int(5)]), Word::Int(15));
+}

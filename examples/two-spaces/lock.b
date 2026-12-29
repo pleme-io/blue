@@ -15,21 +15,13 @@ use("kaaneru/bpf", %i[compile packet_int packet_len xdp_aborted])
 use("retsu")
 use("tesuto/tansaku", [:prove])
 
-def idle()
-  0
-end
+IDLE = 0
 
-def asks()
-  1
-end
+ASKS = 1
 
-def waits()
-  2
-end
+WAITS = 2
 
-def holds()
-  3
-end
+HOLDS = 3
 
 @doc """
 next_phase: the phase side `me` moves to from `mine`, given the other side's phase and whose turn it is to go first; the same phase when it must wait.
@@ -38,13 +30,13 @@ next_phase: the phase side `me` moves to from `mine`, given the other side's pha
     next_phase(2, 2, 1, 0) #=> 2
 """
 def next_phase(mine, other, turn, me)
-  if mine == holds
-    idle
-  elsif mine == waits
-    if other == idle or turn == me
-      holds
+  if mine == HOLDS
+    IDLE
+  elsif mine == WAITS
+    if other == IDLE or turn == me
+      HOLDS
     else
-      waits
+      WAITS
     end
   else
     mine + 1
@@ -67,7 +59,7 @@ def step(me, s)
       else
         [other, next]
       end,
-      turn: if mine == asks
+      turn: if mine == ASKS
         1 - me
       else
         s[:turn]
@@ -84,13 +76,13 @@ machine: the lock as tansaku explores it, over the step it is given.
     prove(machine(step), {deadlock: :refused})[:verdict] #=> :proved
 """
 def machine(step)
-  held = (side) -> (s) -> s[:phases][side] == holds
-  asked = (side) -> (s) -> s[:phases][side] == asks
+  held = (side) -> (s) -> s[:phases][side] == HOLDS
+  asked = (side) -> (s) -> s[:phases][side] == ASKS
   {
     start: [START],
     moves: (_s) -> [0, 1],
     step:,
-    always: [["one holder", (s) -> s[:phases] != [holds, holds]]],
+    always: [["one holder", (s) -> s[:phases] != [HOLDS, HOLDS]]],
     sometimes: [["zero holds", held(0)], ["one holds", held(1)]],
     eventually: [
       ["zero is served", asked(0), held(0)],

@@ -179,9 +179,9 @@ Blue is MIT too: a good idea that travels the other way is a good result.
 | BD.2 | the machines that ship explored beside their own tests | ✅ done: `tajuu` and the limiter each hold a `prove` test that a planted mutation turns red |
 | BD.3 | symmetry folding (`linearizable` and `linearizable_by` are built) | a folded walk agrees with the exact one, and a form that merges two different states is refused |
 | BD.4 | an allocation budget per definition | a definition over its budget is refused by name, and its siblings run |
-| BD.5 | a benchmark verdict that can say `inconclusive` | an A/A run is never reported as a win |
+| BD.5 | a benchmark verdict that can say it cannot tell | `suugaku/toukei::run_verdict` answers `:faster`, `:slower`, `:same` or `:unknown` with the reason; measured over 1,000 A/A comparisons a side: 0.2 % (6 runs each) and 0.5 % (10 runs each) false wins at a doubt of 1 % |
 | BD.6 | the error kinds a definition can raise, its callees' included, worked out | ✅ `blue explain --raises FILE --kind timeout` names every definition that can (a verb over a blue program, not a clause of the Rust query engine); no kind missed over 10,000 generated definitions |
-| BD.7 | a named constant inside the heapless zone, read when the call is made since a program may rebind it; a function that asked for the zone and lost it is told why (`!=` is ✅ built) | `lock.b` written with constants is answered by heapless code |
+| BD.7 | a named constant inside the heapless zone; a function that stayed out is told why | `lock.b` written with constants is answered by heapless code; a constant bound twice, set by `set!`, computed, or read before it is bound stays a read of the global; `--door-receipt` lists each function outside under `outside`, with its reasons |
 
 The prover, a declared effect row, tasks, linearity and interface cutoff keep
 the units they already have (RG.1, RG.2, RG.16, L.AS2, RG.8). RG.38 takes `tansaku` as its

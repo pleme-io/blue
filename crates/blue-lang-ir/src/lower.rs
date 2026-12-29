@@ -114,6 +114,79 @@ struct Survey<'a> {
     fns: BTreeMap<String, FnInfo>,
     /// runtime keys of module constants ("%root/LIMIT").
     constants: BTreeSet<String>,
+    /// The constants that hold one literal for the whole run (see
+    /// [`fixed_constants`]), read as that literal.
+    fixed: BTreeMap<String, (Const, Ty)>,
+}
+
+fn literal(atom: &Atom) -> Option<(Const, Ty)> {
+    Some(match atom {
+        Atom::Int(i) => (Const::Int(*i), Ty::Int),
+        Atom::Float(x) => (Const::Float(*x), Ty::Float),
+        Atom::Str(s) => (Const::Str(s.to_string()), Ty::Str),
+        Atom::Bool(b) => (Const::Bool(*b), Ty::Bool),
+        Atom::Keyword(k) => (Const::Keyword(k.to_string()), Ty::Sym),
+        Atom::Symbol(_) => return None,
+    })
+}
+
+/// Counts what `form` binds by `define` or `set!` at any depth, and says
+/// whether it names a definition, so running it may run one.
+fn walk(form: &Spanned, bound: &mut BTreeMap<String, usize>) -> bool {
+    if let Some(name) = form.as_symbol() {
+        return name.len() > 1 && name.contains('/');
+    }
+    let items = match &form.form {
+        SpannedForm::Quote(inner)
+        | SpannedForm::Quasiquote(inner)
+        | SpannedForm::Unquote(inner)
+        | SpannedForm::UnquoteSplice(inner) => return walk(inner, bound),
+        _ => form.as_list().unwrap_or_default(),
+    };
+    if let (Some("define" | "define-typed" | "set!"), Some(name)) = (
+        items.first().and_then(Spanned::as_symbol),
+        items.get(1).and_then(Spanned::as_symbol),
+    ) {
+        *bound.entry(name.to_string()).or_default() += 1;
+    }
+    items
+        .iter()
+        .fold(false, |named, item| walk(item, bound) || named)
+}
+
+/// The constants whose every read sees one literal: bound once in the whole
+/// program, to an int or a boolean, before any statement of their module
+/// that names a definition. One rebound, set, or read by a call that runs
+/// before it is bound stays a read of the global.
+fn fixed_constants(checked: &Checked, forms: &[Spanned]) -> BTreeMap<String, (Const, Ty)> {
+    let mut bound = BTreeMap::new();
+    let mut ran = BTreeSet::new();
+    let mut fixed = BTreeMap::new();
+    for (top, form) in forms.iter().enumerate() {
+        let names_a_definition = walk(form, &mut bound);
+        let items = form.as_list().unwrap_or_default();
+        let defines = matches!(
+            items.first().and_then(Spanned::as_symbol),
+            Some("define" | "define-typed")
+        );
+        let constant = items.get(1).and_then(Spanned::as_symbol);
+        match (defines, constant, items.last().map(|v| &v.form)) {
+            (true, Some(name), Some(SpannedForm::Atom(atom)))
+                if !ran.contains(&module_key(checked, top)) =>
+            {
+                if let Some(value @ (Const::Int(_) | Const::Bool(_), _)) = literal(atom) {
+                    fixed.insert(name.to_string(), value);
+                }
+            }
+            (true, None, _) => {}
+            _ if names_a_definition => {
+                ran.insert(module_key(checked, top));
+            }
+            _ => {}
+        }
+    }
+    fixed.retain(|name, _| bound.get(name) == Some(&1));
+    fixed
 }
 
 fn module_key(checked: &Checked, top: usize) -> String {
@@ -233,6 +306,7 @@ impl<'a> Survey<'a> {
             union_at: BTreeMap::new(),
             fns: BTreeMap::new(),
             constants: BTreeSet::new(),
+            fixed: fixed_constants(checked, &forms),
         };
 
         // Records first: unions name their arms by predicate.
@@ -965,13 +1039,11 @@ impl<'a> FnBuilder<'a> {
     }
 
     fn atom(&mut self, atom: &Atom, at: &Spanned) -> Result<ValueId, Refusal> {
-        let (value, ty) = match atom {
-            Atom::Int(i) => (Const::Int(*i), Ty::Int),
-            Atom::Float(x) => (Const::Float(*x), Ty::Float),
-            Atom::Str(s) => (Const::Str(s.to_string()), Ty::Str),
-            Atom::Bool(b) => (Const::Bool(*b), Ty::Bool),
-            Atom::Keyword(k) => (Const::Keyword(k.to_string()), Ty::Sym),
-            Atom::Symbol(name) => return self.name(name, at),
+        if let Atom::Symbol(name) = atom {
+            return self.name(name, at);
+        }
+        let Some((value, ty)) = literal(atom) else {
+            return Err(self.refuse("an atom", at));
         };
         let id = self.fresh();
         self.push(Inst::Const { to: id, value, ty });
@@ -1026,6 +1098,11 @@ impl<'a> FnBuilder<'a> {
                 ),
             });
             return Ok(id);
+        }
+        if let Some((value, ty)) = self.ctx.survey.fixed.get(name).cloned() {
+            let to = self.fresh();
+            self.push(Inst::Const { to, value, ty });
+            return Ok(to);
         }
         if let Some(kind) = self.global_kind(name) {
             let id = self.fresh();

@@ -252,9 +252,45 @@ fn a_refusal_is_scoped_to_the_function_not_the_file() {
 
 #[test]
 fn a_global_read_as_a_value_is_refused_by_the_zone() {
-    let v = refused("LIMIT = 5\n\ndef over(n)\n  n > LIMIT\nend\n", "%root/over");
+    let v = refused(
+        "LIMIT = length([1, 2, 3, 4, 5])\n\ndef over(n)\n  n > LIMIT\nend\n",
+        "%root/over",
+    );
     assert!(
         v.iter().any(|v| matches!(v, Violation::Unmodeled { what, .. } if what.contains("the constant `%root/LIMIT`"))),
         "{v:?}"
     );
+}
+
+#[test]
+fn a_constant_bound_once_to_a_literal_is_read_as_it_in_the_zone() {
+    let z = zone_of(
+        "LIMIT = 5\nON = true\n\ndef over(n)\n  if ON\n    n > LIMIT\n  else\n    false\n  end\nend\n",
+    );
+    assert!(z.admits("%root/over"), "{z:?}");
+}
+
+#[test]
+fn a_constant_that_may_hold_another_value_when_read_stays_a_global() {
+    let over = "def over(n)\n  n > LIMIT\nend\n";
+    for (why, src) in [
+        ("bound twice", format!("LIMIT = 5\n\n{over}\nLIMIT = 6\n")),
+        (
+            "set by a function",
+            format!("LIMIT = 5\n\n{over}\ndef raise_it()\n  set!(LIMIT, 6)\nend\n"),
+        ),
+        (
+            "read before it is bound",
+            format!("{over}\nEARLY = over(1)\nLIMIT = 5\n"),
+        ),
+        ("computed", format!("LIMIT = length([1, 2])\n\n{over}")),
+    ] {
+        let v = refused(&src, "%root/over");
+        assert!(
+            v.iter().any(
+                |v| matches!(v, Violation::Unmodeled { what, .. } if what.contains("%root/LIMIT"))
+            ),
+            "{why}: {v:?}"
+        );
+    }
 }

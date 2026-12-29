@@ -5,6 +5,8 @@ summary: the goose absorption record — a peer engine, not a peer language; the
 
 # Goose — absorbed, not absorbed by (2026-12-13)
 
+Across: [BLOOD.md](BLOOD.md), a peer language read with this law.
+
 [Goose](https://aardappel.github.io/goose) (Wouter van Oortmerssen, Apache-2.0,
 compiler implemented with AI assistance) is a memory-safe systems language
 with no heap allocator, no GC and no lifetime annotations: every dynamic

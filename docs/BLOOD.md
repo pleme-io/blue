@@ -1,0 +1,128 @@
+---
+kind: explanation
+summary: the blood absorption record — the first peer LANGUAGE; what it teaches lands as rows, its one global memory model lands as a blueshift position, and each row says where blue exceeds it
+---
+
+# Blood — a peer language, absorbed by row (2026-12-29)
+
+Up: [ROADMAP.md](ROADMAP.md) · Across: [GOOSE.md](GOOSE.md) (a peer engine),
+[RATTLE.md](RATTLE.md) (a peer verifier),
+[OBLIGATION-ENGINES.md](OBLIGATION-ENGINES.md),
+[PURE-BLUE.md](PURE-BLUE.md) §4 (inferred ownership),
+[BLUE-SEAM.md](BLUE-SEAM.md) §7 (memory regimes)
+
+```mermaid
+flowchart LR
+  B[Blood<br/>one global position] --> F[ideas about programs<br/>tests, models, effects, tasks]
+  B --> K[ideas about machines<br/>ownership, prover, native code]
+  F -->|frontend space| W[a word in a bidama]
+  K -->|backend space| Z[a position on the blueshift,<br/>one per zone]
+  W --> S[one blue program]
+  Z --> S
+```
+
+[Blood](https://github.com/anomalyco/blood) is a general-purpose language from
+Anomaly, the team behind OpenCode. Its compiler is written in Blood, it targets
+native code and WebAssembly, and its licence is MIT. Read at `63957438`, by its
+documents and its `verify` source. It was not run here.
+
+## TL;DR
+
+| | |
+|---|---|
+| The verdict | the first peer LANGUAGE: it has the whole stack, where goose was an engine and rattle a verifier |
+| Why blue can absorb it | Blood holds one position for every program; blue declares a position per zone, so Blood's position is one of blue's |
+| Written from it, landing under BD.1 | `tesuto::smallest`, `tesuto::counterexample`, `tesuto/tansaku`, `gurafu::components` |
+| Where blue exceeds it | the explored machine is the shipped handler, not a second model |
+| Where Blood leads | native speed over the whole language, and check time on very large trees |
+
+## The two spaces
+
+Goose's law ([GOOSE.md](GOOSE.md), "The two-spaces law") holds for a whole
+language too. An idea about programs becomes a word. An idea about machines
+becomes a position. Neither one forks the language.
+
+| Blood fixes for every program | Blue's position | Who chooses |
+|---|---|---|
+| ownership written as `mut` and `move` in each signature | inferred ownership; a zone may demand it be proved | the compiler, then the zone |
+| every value fully typed | `dynamic`, `annotated`, `checked`, `restricted` | each definition |
+| one heap discipline with one owner | counted, arena or static | each zone |
+| native code through LLVM | walker, VM, WASM, Cranelift, LLVM, eBPF | each placement |
+
+## The map
+
+✅ built · ⏳ in progress · ❌ not built
+
+| Blood has | Blue has | State | Where blue exceeds, or only matches |
+|---|---|---|---|
+| tests skipped when nothing they reach changed | tests kept by `def_hash` ([TESTING.md](TESTING.md)) | ✅ | matches |
+| a service replaced in a test | `virtualize` ([SAFETY.md](SAFETY.md)) | ✅ | exceeds: the lock records the provider, and no signature changes |
+| a dependency that gets no access until the root grants its chain | the ceiling lattice ([SAFETY.md](SAFETY.md)), which names the chain it refuses | ✅ | matches |
+| a failing input shrunk | `tesuto::smallest` | ⏳ | exceeds: any value shrinks as data, so a hand-written value does too. It trails in one way: Blood shrinks the generator's draws, so a small value is always one the generator could make; blue needs `valid` for that |
+| a model checker for safety, deadlock and liveness | `tesuto/tansaku` | ⏳ | exceeds: `step` has a server's handler shape, so the shipped handler is explored, and a machine that claims nothing is `:unknown` |
+| `conform` and `refine`, which hold real code to its model | not needed when the handler is the model | ➖ | exceeds, for a pure handler |
+| linearizability of a recorded history | `tesuto/tansaku::linearizable` | ⏳ | exceeds in form: the search for an order is itself an `explore`, so the seen states are the memo and no second engine exists. Blood's sets of keys checked apart are not here |
+| symmetry folding in the explorer | none | ❌ | |
+| `@budget` on allocations, per function | steps, depth and bytes per project or run | ❌ | |
+| a prover that removes proved guards, with no `assume` and no SMT | RG.1, RG.2 | ❌ | the plan exceeds: engines emit certificates one small kernel checks |
+| `needs {}` in each signature | capabilities held per program and per bidama; per definition is RG.16 | ❌ | the plan exceeds: inferred, so nobody writes the row |
+| `scope`, `race`, `all`, `with_timeout` | [ASYNC.md](ASYNC.md) A2, unit L.AS2 | ❌ | |
+| virtual time for tasks in a test | the virtual clock ([ASYNC.md](ASYNC.md)) | ✅ | matches |
+| ownership checked with no lifetime syntax | inferred ownership, first slices built ([PURE-BLUE.md](PURE-BLUE.md) §4) | ⏳ | exceeds: no `mut`, no `move`, no `clone` |
+| a value that must be consumed once | RG.8, seam linearity | ❌ | |
+| a body edit that rechecks one file | interface cutoff ([COMPILATION.md](COMPILATION.md) §2) | ❌ | |
+| benchmark rows that say `inconclusive` or `NOISY` | none | ❌ | |
+
+## The receipt: the handler that ships is the one explored
+
+Two bidamas that ship were explored with `tansaku`, with no change to either
+(2026-12-29).
+
+| Machine | Claim | Walk | Verdict |
+|---|---|---|---|
+| HTTP/2 stream states, `eigyou/tajuu::step`, two peers | a peer that sends only what `step` allows never causes a fault | 453 states, 1,486 edges, 128 ms | ✅ proved, for at most 2 frames in flight each way |
+| rate limiter, `kyoujin::admit` | never three admitted in one window of two | 1,145 states, 1,734 edges, 112 ms | ✅ proved, for 8 ticks of one key |
+| the HTTP/2 machine with `:closed_after_reset` made `:closed` | the first claim | 132 states, 12 ms | ❌ refuted in 5 steps |
+
+The refutation is the race the state exists for: one peer resets the stream
+while a frame of the other is still in flight. A proof here covers the machine
+explored, bounds included. It does not cover the socket code around it.
+
+## What is refused
+
+| Blood's choice | Why blue does not take it |
+|---|---|
+| ownership words in everyday code | the compiler can infer them; a zone that wants proof asks for it |
+| old paths deleted with no bridge | behaviour is configured off, and a retired word ships its fixer |
+| contracts that only trap at run time | blue names that tier `guarded` and counts it as debt |
+| its toolchain as a dependency | absorption is by row, never wholesale |
+
+## What Blood does better today
+
+- **Native speed.** Every Blood program is native code. Blue's native backends
+  take the definitions its IR can lower, and the rest runs on the VM or the walker.
+- **Scale of check.** Blood reports about 0.2 s to check a one-line change in
+  3.6 million lines. Blue has no measurement at that size.
+- **Breadth in one place.** Blood ships a native UI, a SQLite and a TLS stack of
+  its own. Its security page calls the TLS and the cryptography unaudited.
+
+## Honesty note
+
+Blood is pre-alpha. Its security page says its ownership checker still accepts
+some unsafe programs. Its benchmark page marks 1 of 6 measured suites
+`qualified`, on a shared machine. Treat each of its numbers as its own claim.
+Blue is MIT too: a good idea that travels the other way is a good result.
+
+## The open rows
+
+| Unit | Work | Done when |
+|---|---|---|
+| BD.1 | `smallest`, `counterexample`, `tansaku` and `components` on main and in the distribution | a blue release answers `blue arika word explore` |
+| BD.2 | the machines that ship explored beside their own tests | `tajuu` and `kyoujin` each hold a `prove` test that a planted mutation turns red |
+| BD.3 | symmetry folding, and histories split by key (`linearizable` is written) | a folded walk agrees with the exact one, and a form that merges two different states is refused |
+| BD.4 | an allocation budget per definition | a definition over its budget is refused by name, and its siblings run |
+| BD.5 | a benchmark verdict that can say `inconclusive` | an A/A run is never reported as a win |
+
+The prover, per-definition effects, tasks, linearity and interface cutoff keep
+the units they already have (RG.1, RG.2, RG.16, L.AS2, RG.8). RG.38 takes `tansaku` as its
+bounded engine, over a node's schedules.

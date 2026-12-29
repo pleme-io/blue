@@ -5,6 +5,9 @@ summary: what blue takes from competing languages on packaging and the standard 
 
 # Competing languages — what blue takes, and what it refuses
 
+Peers read in depth: [GOOSE.md](GOOSE.md) (an engine), [RATTLE.md](RATTLE.md)
+(a verifier), [BLOOD.md](BLOOD.md) (a language).
+
 **Scope and honesty note.** This reviews the languages blue is actually
 competing with *on packaging and standard library*, because that is the axis
 this document was commissioned on. It is written from published, checkable

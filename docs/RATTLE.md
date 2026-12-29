@@ -5,6 +5,8 @@ summary: the rattle absorption record — a peer VERIFIER, not a peer language; 
 
 # Rattle — the proof goes all the way down (2026-12-18)
 
+Across: [BLOOD.md](BLOOD.md), a peer language whose prover joins these rungs.
+
 [anthropics/rattle](https://github.com/anthropics/rattle) (published
 2026-12-17, "research preview, not maintained") is a Rust-shaped dependently
 typed language whose proofs bottom out at x86/Linux bytes: `requires`/`ensures`

@@ -209,7 +209,7 @@ tests and its acceptance check; edit the ledger, never this table.
 | L.E6 | per-completion telemetry: tier, latency, accept, cache layer, edit distance | deferred | L.E4, H.U6, H.U7 |
 | L.M0 | `blue migrate --corpus`: enumerate every repo with a Bluefile (tend's workspace), apply the change's fixer, prove each definition equivalent, write one receipt per repo, open the commits | planned | L.P4 |
 | L.P1 | canonical grammar export: `kiwari::canonical` drops every spelling a B-code refuses and renders `blue.lark` and `blue.gbnf`; today kiwari's tree-sitter `grammar.js` still accepts synonyms (`\|\|`, `∨`, `≡`) | done | — |
-| L.P2 | repair-census ratchet (the open item of HORIZON H9, which owns the census; this row is its ratchet, not a second owner): `rules::OWED` and `fixes::PARTIAL` in `blue-lang-check` list the rules without a full repair (15 on 2026-12-28); `OWED` is exact at compile time and closed to every new code, so the count may only fall | done | — |
+| L.P2 | repair-census ratchet (the open item of HORIZON H9, which owns the census; this row is its ratchet, not a second owner): `REPAIR_CENSUS` in `blue-lang-check` `fixes.rs` (checked: present) lists rules without a full repair (53, per the review); the count may only fall | planned | — |
 | L.P3 | J11, the surface-mechanics share: the measurable form of "the vocabulary carries the meaning" | planned | — |
 | L.P4 | `def_hash` golden corpus across releases (extends HORIZON H3, code as content), and a domain-bump rule (the v1 domain string at `def_hash.rs:540` has no golden test) | done | — |
 | L.P5 | receipts from local `blue check` and `blue test`: codes, counts, durations, version, no source text | planned | — |
@@ -279,20 +279,25 @@ tests and its acceptance check; edit the ledger, never this table.
 | L.CFG2 | pinned and invalid settings: `pin(...)` for settings a contract depends on, and the contradiction table refused per zone with its typed reason | deferred | L.CFG1 |
 | L.CFG3 | the equivalence property test: a program runs under every allowed combination of variant settings and must give equal results | deferred | L.CFG1 |
 | L.CFG4 | the selector: picks variant values from pinned profile data and checker facts, deterministically, and records each choice with its inputs | deferred | L.CFG3, L.CFG7 |
-| L.CFG5 | layout settings: boxed or unboxed, struct-of-arrays or array-of-structs, packed records, frozen or owned, with ABI-pinned layouts | deferred | L.CFG2 |
-| L.CFG6 | named profiles: each architecture in the catalogue as a bundle of settings named by what it guarantees; `blue shift --profile` | deferred | L.CFG1 |
-| L.CFG7 | the profile file: versioned profile data in git that the selector reads, with its schema | deferred | L.CFG1 |
+| L.CFG5 | layout settings: boxed or unboxed, struct-of-arrays or array-of-structs, packed records, frozen or owned, with ABI-pinned layouts | superseded | L.CFG2 |
+| L.CFG6 | named profiles: each architecture in the catalogue as a bundle of settings named by what it guarantees; `blue shift --profile` | superseded | L.CFG1 |
+| L.CFG7 | the profile file: versioned profile data in git that the selector reads, with its schema | superseded | L.CFG1 |
 | L.CFG8 | the profile gate: new profile data lands only when the benchmark shows quality held and cost not worse, and a stale profile file is red | deferred | L.CFG7, L.RT1 |
 | RG.0 | the wire: the proof posture is read; `blue check` and `blue test` resolve it per def (def @proof, file @proof, Bluefile proof(), else the implicit default), `audit` lists goals, `strict` refuses a def with an undischarged goal by name and lets its siblings run, an unlowered def is counted as debt; the implicit default stays off until RG.9 | planned | — |
 | RG.1 | the goal set: every partial op lifts a typed goal (division and remainder by zero, index bounds, nil from absence, missing map key, failed conversion, raise reached, integer overflow at the declared width), claims as typed terms, not strings | planned | RG.0 |
 | RG.2 | the auto prover: goals discharged without a proof value by constant folding, interval analysis over the IR, linear integer arithmetic (omega class), congruence closure and the type facts the check stage holds; pure Rust in blue-lang-ir, each discharge a checkable certificate | planned | RG.1, RG.43 |
-| RG.3 | contracts at the def: `@spec requires: / ensures:` as keiyaku terms over mathematical views; a callee's requires becomes the caller's goal, its ensures the caller's fact; `.old/.new` at seam mutation | planned | RG.2, RG.3a |
-| RG.4 | the ladder: bare (no undefined behaviour), `never_panics` (no raise reachable), `total` (terminates: structural recursion recognised, else a `decreases` measure), `unconfined`; a def's rung is declared or inferred and shown by the LSP | planned | RG.3 |
+| RG.3 | contracts at the def: `@spec requires: / ensures:` as keiyaku terms over mathematical views; a callee's requires becomes the caller's goal, its ensures the caller's fact; `.old/.new` at seam mutation; implicit source (OBLIGATION-ENGINES § 6): builtin signatures and check-stage types are every call's implicit requires | planned | RG.2, RG.3a |
+| RG.4 | the ladder: bare (no undefined behaviour), `never_panics` (no raise reachable), `total` (terminates: structural recursion recognised, else a `decreases` measure), `unconfined`; a def's rung is declared or inferred and shown by the LSP; implicit source (OBLIGATION-ENGINES § 6): bounds(steps:) is the termination fallback at the guarded tier, counted | planned | RG.3 |
 | RG.5 | the agent loop: `?` holes that print their goal, the goal at FILE:L:C, `blue prove --json`, exit codes 0 accepted / 1 refused / 2 bad call / 3 could not tell (rattle's contract), and refusal text that says what to write | planned | RG.2 |
 | RG.6 | the axiom ledger: every host word and seam call is an axiom with a contract; axioms are listed in the Bluefile, printed by verify, and an unlisted one refuses | planned | RG.3 |
 | RG.7 | the IR's reach: lower the constructs the corpus needs (append, string?, compare, map, try, captured mutation, wide records) until every file of the cabine corpus lowers; the unlowered count is a ratchet that only shrinks | planned | RG.0 |
 | RG.8 | seam linearity: a seam resource (file handle, socket, lock, transaction) is consumed exactly once; a dropped or doubled one is a goal | planned | RG.1 |
 | RG.9 | the debt reaches zero: the implicit default is strict since RG.0f; blue's std and each repo pay their proof-debt list down to empty, and a repo that keeps debt is listed with its count, which only shrinks | planned | RG.2, RG.3, RG.4, RG.5, RG.6, RG.7, RG.0f |
+| BD.1 | blood absorbed, the words: tesuto's smallest and counterexample (a failing value shrunk as data), tesuto/tansaku (every reachable state of a handler explored: safety, deadlock, promises under fairness, claims that must be met) and gurafu's components, on main and in the distribution | in-flight | — |
+| BD.2 | the machines that ship are explored beside their own tests: eigyou/tajuu's stream states between two peers, and kyoujin's limiter over a window | planned | BD.1 |
+| BD.3 | tansaku's two missing judges: linearizability of a recorded history (Wing-Gong with Lowe's memo), and symmetry folding that is certified against the exact walk | planned | BD.1 |
+| BD.4 | an allocation budget per definition: a definition states the most live bytes or allocations one call may cost, judged by blue test and refused for that definition alone | planned | — |
+| BD.5 | a benchmark verdict that can say inconclusive: paired runs with a confidence interval, an A/A control, and the machine's load in the receipt | planned | — |
 <!-- kouteihyou:end -->
 
 **Next action:** the first `planned` step in the table whose dependencies are all `done`.

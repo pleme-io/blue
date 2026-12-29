@@ -4,7 +4,6 @@ editor: what the language server answers about a page while a person writes it, 
     stepped(["def f(x)", "  x", "  end"], 2) #=> 0
 """
 
-use("junjo", [:sort_by])
 use("retsu", %i[drop_while enumerate first last rest])
 
 CLOSING = ["end", ")", "]", "}"]
@@ -44,12 +43,15 @@ depth: how many blanks a line starts with.
     depth("  x") #=> 2
 """
 def depth(line)
-  cs = chars(line)
-  said = first(filter((i) -> cs[i] != " ", range(count(cs))))
-  if said.nil?
-    count(cs)
+  if starts_with?(line, " ")
+    said = trim(line)
+    if said == ""
+      count(chars(line))
+    else
+      text_index(line, first(split(said, " ")), 0)
+    end
   else
-    said
+    0
   end
 end
 
@@ -61,15 +63,13 @@ leads?: whether a line starts with one of these words, as a word of its own.
 """
 def leads?(line, words)
   said = trim(line)
-  any?(
-    fn(w)
-      cs = chars(said)
-      size = count(chars(w))
-      starts_with?(said, w) and
-        (not word_part?(w) or size == count(cs) or not word_part?(cs[size]))
-    end,
-    words
-  )
+  any?((w) -> starts_with?(said, w) and stands_alone?(said, w), words)
+end
+
+def stands_alone?(said, word)
+  size = count(chars(word))
+  cs = take(size + 1, chars(said))
+  not word_part?(word) or size == count(cs) or not word_part?(cs[size])
 end
 
 @doc """
@@ -154,7 +154,7 @@ def carries?(line)
 end
 
 @doc """
-folds: the runs of lines a reader can close: a document text, and every form and list that ends on a line of its own.
+folds: the runs of lines a reader can close: a document text, and every form and list that ends on a line of its own. The one that ends last comes first.
 
     folds(["def f(x)", "  x", "end"]) #=> [{"from" => 0, "kind" => "code", "to" => 2}]
 """
@@ -164,7 +164,77 @@ def folds(lines)
     {doc: nil, open: [], found: []},
     enumerate(lines)
   )
-  sort_by((f) -> f["from"], done[:found])
+  done[:found]
+end
+
+@doc """
+refolded: the folds of a page after one change, read again only in the forms the change touches. `was` is the folds before it, `lines` the page after it, `from` the first line that differs, and `gone` and `came` how many lines left and how many stand there now.
+
+    refolded([{"from" => 0, "kind" => "code", "to" => 1}], ["", "f(", ")"], 0, 0, 1) #=> [{"from" => 1, "kind" => "code", "to" => 2}]
+"""
+def refolded(was, lines, from, gone, came)
+  moved = came - gone
+  start = quiet_above(was, lines, from - 1)
+  stop = quiet_below(was, lines, from + came, moved)
+  part = take(stop - start, drop(start, lines))
+  if count(filter(odd_quotes?, part)) % 2 == 1
+    folds(lines)
+  else
+    append(
+      shifted(filter((f) -> f["from"] + moved >= stop, was), moved),
+      shifted(folds(part), start),
+      filter((f) -> f["to"] < start, was)
+    )
+  end
+end
+
+@doc """
+shifted: folds that stand further down by a number of lines.
+
+    shifted([{"from" => 0, "kind" => "code", "to" => 1}], 2) #=> [{"from" => 2, "kind" => "code", "to" => 3}]
+"""
+def shifted(found, by)
+  map((f) -> {**f, "from" => f["from"] + by, "to" => f["to"] + by}, found)
+end
+
+@doc """
+starts?: whether a new form starts on a line, so that nothing above it is still open.
+
+    starts?("def f(x)") #=> true
+    starts?("end") #=> false
+"""
+def starts?(line)
+  trim(line) != "" and
+    depth(line) == 0 and
+    not leads?(line, append(CLOSING, MIDDLE))
+end
+
+def quiet_above(was, lines, at)
+  if at <= 0
+    0
+  elsif starts?(lines[at]) and not in_doc?(was, at)
+    at
+  else
+    quiet_above(was, lines, at - 1)
+  end
+end
+
+def quiet_below(was, lines, at, moved)
+  if at >= count(lines)
+    count(lines)
+  elsif starts?(lines[at]) and not in_doc?(was, at - moved)
+    at
+  else
+    quiet_below(was, lines, at + 1, moved)
+  end
+end
+
+def in_doc?(was, at)
+  any?((f) -> f["kind"] == "doc" and f["from"] < at and at <= f["to"], was)
+end
+
+def odd_quotes?(line)
+  count(split(line, "\"\"\"")) % 2 == 0
 end
 
 def folded(at, n, line)
@@ -175,8 +245,10 @@ def folded(at, n, line)
     else
       at
     end
-  elsif quotes and count(split(line, "\"\"\"")) == 2
-    assoc(at, :doc, n)
+  elsif odd_quotes?(line)
+    here = depth(line)
+    open = drop_while((o) -> o[:depth] >= here, at[:open])
+    {**at, doc: n, open:}
   elsif trim(line) == "" or leads?(line, MIDDLE)
     at
   else
@@ -315,17 +387,59 @@ end
 test "a head written over many lines folds with its form"
   page = ["def f(x)", "  if g(", "    x", "  )", "    1", "  end", "end"]
   assert map((f) -> [f["from"], f["to"]], folds(page)) ==
-    [[0, 6], [1, 3], [1, 5]]
+    [[0, 6], [1, 5], [1, 3]]
 end
 
 test "a document folds, a list folds, and the middle of a form does not end it"
   doc = ["@doc \"\"\"", "Twice.", "  end", "\"\"\"", "def f(x)", "  x", "end"]
   assert map((f) -> [f["from"], f["to"], f["kind"]], folds(doc)) ==
-    [[0, 3, "doc"], [4, 6, "code"]]
+    [[4, 6, "code"], [0, 3, "doc"]]
   page = ["f = if x", "  1", "else", "  g(", "    2", "  )", "end"]
   assert map((f) -> [f["from"], f["to"]], folds(page)) == [[0, 6], [3, 5]]
   assert folds(["a = 1", "b = 2", "", "endless = 3"]) == []
   assert folds(["say(\"\"\"a\"\"\")"]) == []
+end
+
+test "a document ends the form above it, so a stray end below folds with nothing"
+  page = ["def f(x)", "  x", "@doc \"\"\"", "Two.", "\"\"\"", "  y", "end"]
+  assert map((f) -> [f["from"], f["to"]], folds(page)) == [[2, 4]]
+end
+
+test "a change is read again in its own form, and gives what the whole page would"
+  page = [
+    "@doc \"\"\"",
+    "One.",
+    "def in_a_text",
+    "\"\"\"",
+    "def a(x)",
+    "  x",
+    "end",
+    "",
+    "def b(x)",
+    "  g(",
+    "    x",
+    "  )",
+    "end",
+    "c = 1"
+  ]
+  changed = fn(from, gone, new)
+    after = append(take(from, page), new, drop(from + gone, page))
+    got = refolded(folds(page), after, from, gone, count(new))
+    assert got == folds(after)
+    got
+  end
+  map(
+    fn(at)
+      changed(at, 0, ["  y"])
+      changed(at, 0, ["def new(x)", "  x", "end"])
+      changed(at, 0, ["\"\"\""])
+      changed(at, 0, ["end"])
+      changed(at, 1, [])
+      changed(at, 1, ["  g(", "  )"])
+    end,
+    range(count(page))
+  )
+  assert changed(0, count(page), []) == []
 end
 
 test "a selection grows once for each larger thing, and is empty between forms"

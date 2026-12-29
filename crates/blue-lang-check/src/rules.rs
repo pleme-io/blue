@@ -37,8 +37,8 @@
 //!
 //! Adding a rule is one row in [`rules!`]. The macro generates [`Code`], its
 //! `ALL` list and [`RULES`] from the same row, so a code without an
-//! explanation, a severity or a witness does not compile. Neither does one
-//! without a fix: `Owed` is a debt only the codes in [`OWED`] may hold.
+//! explanation, a severity, a witness or a fix does not compile: [`FixKind`]
+//! has no word for a rule that cannot repair what it reports.
 
 use std::fmt;
 
@@ -71,8 +71,6 @@ impl fmt::Display for Severity {
 /// Whether a rule can repair what it reports.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FixKind {
-    /// Not written yet: a debt only [`OWED`]'s codes may hold.
-    Owed,
     /// Suggestions only (`maybe-incorrect`); `blue check --fix` leaves them.
     Suggested,
     /// A fix that preserves meaning, which `blue check --fix` applies.
@@ -112,12 +110,6 @@ pub struct Rule {
 }
 
 impl Rule {
-    /// Is the rule's fix still to be written?
-    #[must_use]
-    pub const fn owes_its_fix(&self) -> bool {
-        matches!(self.fix, FixKind::Owed)
-    }
-
     /// Is the rule enforced — reported by the check stage, so a violation
     /// cannot run or build? Always, once its census has reached zero.
     #[must_use]
@@ -497,11 +489,11 @@ once, and proves the program's meaning unchanged.",
     B0013 {
         slug: "prefixed-definition",
         severity: Error,
-        fix: Owed,
+        fix: Suggested,
         law: "a bidama's definition does not spell its bidama: `def parse` in `moji`, never `def moji_parse`",
         witness: "@moduledoc \"\"\"\nkagi holds one value.\n\n    kagi_x #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi_x is one.\n\n    kagi_x #=> 1\n\"\"\"\ndef kagi_x()\n  1\nend\n\ntest \"kagi_x\"\n  assert kagi_x == 1\nend\n",
-        package: "kagi",
         ratchet: 0,
+        package: "kagi",
         explanation: "\
 The bidama is the namespace: callers write `moji::parse`, so `moji_parse`
 says the package twice. The prefix was how blue's single namespace kept two
@@ -515,7 +507,7 @@ builtin the package itself uses) keeps it under a waiver saying so.",
     B0014 {
         slug: "mangled-namespace",
         severity: Error,
-        fix: Owed,
+        fix: Suggested,
         law: "a bidama does not prefix nine in ten of its definitions with one short `x_`",
         witness: "use(\"mangled\")\n\nmangled::mg_a\n",
         imports: [(
@@ -672,7 +664,7 @@ file lacks.",
     B0022 {
         slug: "legacy-misuse",
         severity: Error,
-        fix: Owed,
+        fix: Suggested,
         law: "a `legacy_names` declaration is one of each form per bidama, dates from a version the bidama has reached, names no name twice, and moves a name only to a definition a loaded bidama holds",
         witness: "use(\"lg\")\n\nlg::hours\n",
         imports: [("lg", "legacy_names(\"9.0.0\", \"lg\")\n\ndef hours()\n  1\nend\n")],
@@ -1178,7 +1170,7 @@ change the SDL and regenerate.",
     B0051 {
         slug: "enum-mirror",
         severity: Error,
-        fix: Owed,
+        fix: Suggested,
         law: "a literal list never mirrors an enum of the schema; display text is keyed by the enum with `labels`",
         witness: "TONES = %i[WARM COOL]\n",
         imports: [("gamen", "def labels(set, entries)\n  {labels: set, entries:}\nend\n")],
@@ -1198,7 +1190,7 @@ A list that only happens to equal an enum can carry a waiver with the reason.",
     B0052 {
         slug: "query-text",
         severity: Error,
-        fix: Owed,
+        fix: Suggested,
         law: "a view holds no GraphQL operation text; its operation is composed from fragments and sent by hash",
         witness: "me = \"query Me { me { id } }\"\n",
         imports: [("toriyose/danpen", "def fragment(name, spec)\n  {name:, spec:}\nend\n\ndef compose(whole, parts)\n  {whole:, parts:}\nend\n")],
@@ -1305,7 +1297,7 @@ assertion of the file's own tests as the example.",
     B0059 {
         slug: "placeholder-doc",
         severity: Error,
-        fix: Owed,
+        fix: Suggested,
         law: "a `@doc` or `@moduledoc` says something: no empty text and no placeholder (`TODO`, `TBD`, `...`)",
         witness: "@moduledoc \"\"\"\nkagi holds one value.\n\n    kagi #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi: TODO\n\n    kagi #=> 1\n\"\"\"\ndef kagi()\n  1\nend\n",
         ratchet: 0,
@@ -1315,7 +1307,9 @@ A placeholder passes a presence check and tells the reader nothing, so it is
 refused: an empty text, an intent that is only a placeholder word, or one
 holding `TODO`, `FIXME`, `TBD` or `XXX`. A fake doc cannot pass.
 
-There is no fix: the intent is the one thing no source holds.",
+The fix writes what the source holds, the definition's shape and its callers,
+and leaves a line the test reads as not written until a person says the
+intent, the one thing no source holds.",
     }
     B0060 {
         slug: "restated-doc",
@@ -1517,7 +1511,7 @@ written order changes nothing a test reports.",
     B0069 {
         slug: "test-declaration",
         severity: Error,
-        fix: Owed,
+        fix: Suggested,
         law: "a test satisfies controls the catalog table names (`:nist_ac_6` is NIST_SP_800_53R5_AC_6), targets a definition of the program and allows only host capabilities blue names",
         witness: "test \"t\", {satisfies: [:nist_zz_1]}\n  assert true\nend\n",
         waivable: false,
@@ -1999,10 +1993,10 @@ is `# waive B0089: reason` above the test, counted against the row
     B0092 {
         slug: "unstaged-check",
         severity: Error,
-        fix: Owed,
+        fix: Machine,
         law: "the program of a Bluefile `check` row is gated at a declared stage: its row names `stage:` (`:push`, `:ci`, `:post_merge` or `:release`)",
         witness: "def gate()\n  1\nend\n\ntest \"gate\"\n  assert gate == 1\nend\n",
-        role: "gate",
+        bluefile: "check(\"kagi\", \"witness.b\", [\"witness.b\"])\n",
         explanation: "\
 The pipeline is the Bluefile (docs/TESTING.md section 9): a gate is a `check`
 row, and its stage says where it gates first. Every row is a nix check. A
@@ -2104,7 +2098,7 @@ against the row `point/fake`.",
     B0098 {
         slug: "raw-environment-read",
         severity: Error,
-        fix: Owed,
+        fix: Suggested,
         law: "a bidama reads a setting through its settei core model, never `getenv` or `env_required` of a literal name",
         witness: "@moduledoc \"\"\"\nkagi reads one port.\n\n    kagi #=> \"80\"\n\"\"\"\n\n@doc \"\"\"\nkagi is the port.\n\n    kagi #=> \"80\"\n\"\"\"\ndef kagi()\n  getenv(\"KAGI_PORT\", \"80\")\nend\n\ntest \"kagi\"\n  assert kagi == \"80\"\nend\n",
         ratchet: 35,
@@ -2121,12 +2115,12 @@ finding against the row's ratchet, which may only fall.",
     B0099 {
         slug: "undeclared-access",
         severity: Error,
-        fix: Owed,
+        fix: Suggested,
         law: "the program of a `service(...)` row runs under the `access` that row declares, never the default",
         witness: "@moduledoc \"\"\"\nkagi answers.\n\n    kagi #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi is one.\n\n    kagi #=> 1\n\"\"\"\ndef kagi()\n  1\nend\n\ntest \"kagi\", {kind: :e2e}\n  assert kagi == 1\nend\n",
         ratchet: 1,
         package: "kagi",
-        role: "service-without-access",
+        bluefile: "bidama(\"kagi\", \"0.1.1\")\n\nservice(\"kagi\", \"witness.b\", {port: 8080})\n",
         explanation: "\
 A service with no `access` runs with the default effects (network, clock,
 entropy, environment) and listens on its port: nothing it reaches is a
@@ -2258,40 +2252,6 @@ impl fmt::Display for Code {
         f.write_str(self.as_str())
     }
 }
-
-/// The last code that may owe a fix: every rule after it arrives with one.
-pub const LAST_OWED: Code = Code::B0103;
-
-/// The rules whose fix is not written yet. The list is exact when blue
-/// compiles, so it only shrinks.
-#[rustfmt::skip]
-pub const OWED: &[Code] = &[
-    Code::B0013, Code::B0014, Code::B0022, Code::B0051, Code::B0052, Code::B0059, Code::B0069, Code::B0092,
-    Code::B0098, Code::B0099,
-];
-
-const INEXACT: &str =
-    "OWED is not exactly the rules that say `fix: Owed`: a paid rule leaves it and none joins it";
-
-const _: () = {
-    let (mut r, mut o) = (0, 0);
-    while r < RULES.len() {
-        if matches!(RULES[r].fix, FixKind::Owed) {
-            assert!(
-                RULES[r].code as usize <= LAST_OWED as usize,
-                "a new rule arrives with its fix"
-            );
-            assert!(
-                o < OWED.len() && OWED[o] as usize == RULES[r].code as usize,
-                "{}",
-                INEXACT
-            );
-            o += 1;
-        }
-        r += 1;
-    }
-    assert!(o == OWED.len(), "{}", INEXACT);
-};
 
 #[cfg(test)]
 mod tests {

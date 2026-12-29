@@ -2,7 +2,7 @@
 //! one file's text. One function, so the CLI's `--fix` and an editor's "fix
 //! all" rewrite a file identically.
 
-use crate::{Applicability, Code, Diagnostic, Edit, Fix, Home};
+use crate::{Applicability, Diagnostic, Edit, Fix, Home};
 use tatara_lisp::Span;
 
 /// Apply every machine-applicable fix of `diagnostics` whose diagnostic
@@ -164,33 +164,4 @@ pub fn complete_with_rewrite(
             applicability: Applicability::MachineApplicable,
         });
     }
-}
-
-/// The rules (HORIZON H9) that have a fix which is not yet a complete repair
-/// of their own witness. With the rules that still owe one
-/// ([`crate::rules::OWED`]) they are the repair census: it only shrinks
-/// (`every_rule_outside_the_census_is_repaired_by_its_own_diagnostic`).
-pub const PARTIAL: &[Code] = &[
-    Code::B0019,
-    Code::B0056,
-    Code::B0057,
-    Code::B0058,
-    Code::B0062,
-];
-
-const _: () = {
-    let mut i = 0;
-    while i < PARTIAL.len() {
-        assert!(
-            PARTIAL[i] as usize <= crate::rules::LAST_OWED as usize,
-            "a new rule's fix repairs its witness"
-        );
-        i += 1;
-    }
-};
-
-/// Is `code` in the repair census?
-#[must_use]
-pub fn unrepaired(code: Code) -> bool {
-    code.rule().owes_its_fix() || PARTIAL.contains(&code)
 }

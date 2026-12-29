@@ -1848,6 +1848,7 @@ fn collect_symbols(form: &Spanned, out: &mut BTreeSet<String>) {
 
 fn write_fix(span: Span, original: String, replacement: String) -> Fix {
     Fix {
+        relock: false,
         message: format!("write `{replacement}`"),
         edits: vec![Edit {
             home: crate::Home::Source,

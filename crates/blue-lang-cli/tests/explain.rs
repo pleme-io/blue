@@ -43,14 +43,6 @@ fn a_rule_is_shown_before_and_after_its_own_fix() {
 }
 
 #[test]
-fn an_owed_rule_says_it_has_no_fix_yet() {
-    let owed = shown(here(), "B0059");
-    assert_eq!(owed["owed"], true);
-    assert_eq!(owed["after"], Json::Null);
-    assert_eq!(owed["why"], "this rule has no fix yet");
-}
-
-#[test]
 fn every_rule_lists_as_one_object_of_one_shape() {
     let out = explain(here(), &["--list", "--json"]);
     let rows: Vec<Json> = String::from_utf8_lossy(&out.stdout)
@@ -60,9 +52,8 @@ fn every_rule_lists_as_one_object_of_one_shape() {
     assert_eq!(rows.len(), blue_lang_check::RULES.len());
     for (row, rule) in rows.iter().zip(blue_lang_check::RULES) {
         assert_eq!(row["code"], rule.code.as_str());
-        let unrepaired = blue_lang_check::fixes::unrepaired(rule.code);
-        assert_eq!(row["after"].is_null(), unrepaired, "{row}");
-        assert_eq!(row["applicability"].is_null(), unrepaired, "{row}");
+        assert!(row["after"].is_string(), "{row}");
+        assert!(row["applicability"].is_string(), "{row}");
     }
 }
 

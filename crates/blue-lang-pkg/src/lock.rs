@@ -41,7 +41,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::bluefile::{read_bluefile, when_label, Bluefile, BluefileError, Project};
 use crate::needs::NeedsError;

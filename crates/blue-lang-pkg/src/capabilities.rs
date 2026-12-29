@@ -535,7 +535,7 @@ fn closure(dir: &Path, root: &Bluefile, loader: &LoadPath, unit: FloorUnit) -> V
                     .into_iter()
                     .collect();
                 Member {
-                    bluefile: crate::embedded::Standard.bluefile(&name),
+                    bluefile: crate::embedded::Standard.manifest(&name),
                     name,
                     needs,
                     dir: None,

@@ -68,23 +68,6 @@ fn every_machine_fixed_spelling_rule_is_fixed_by_fmt_write() {
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
-#[test]
-fn a_rule_that_owes_its_fix_offers_no_rewrite_of_its_witness() {
-    for r in RULES.iter().filter(|r| r.fix == FixKind::Owed) {
-        let loader = World::of(r);
-        let Ok(written) =
-            blue_lang_pkg::canonical::format_with(&loader, Path::new("witness.b"), r.witness)
-        else {
-            continue;
-        };
-        assert!(
-            codes(&written, &loader).contains(&r.code),
-            "{}: a rule with no fix stopped firing after fmt --write",
-            r.code
-        );
-    }
-}
-
 fn diagnostics(src: &str, loader: &World) -> Vec<blue_lang_check::Diagnostic> {
     check_entry(
         Entry {
@@ -148,22 +131,17 @@ fn every_carried_machine_fix_repairs_its_witness() {
 }
 
 #[test]
-fn every_rule_outside_the_census_is_repaired_by_its_own_diagnostic() {
-    let mut failures = Vec::new();
-    for r in RULES {
-        match (repaired(r), blue_lang_check::fixes::unrepaired(r.code)) {
-            (Err(e), false) => failures.push(format!(
-                "{}: its diagnostic is not a complete repair ({e}); give it one that is",
-                r.code
-            )),
-            (Ok(_), true) => failures.push(format!(
-                "{}: its diagnostic now repairs its witness; its row says so, and PARTIAL and OWED leave it out",
-                r.code
-            )),
-            _ => {}
-        }
-    }
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
+fn every_rule_is_repaired_by_its_own_diagnostic() {
+    let failures: Vec<String> = RULES
+        .iter()
+        .filter_map(|r| Some(format!("{}: {}", r.code, repaired(r).err()?)))
+        .collect();
+    assert!(
+        failures.is_empty(),
+        "a rule's own diagnostic is a complete repair of its witness; {} are not:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 
 #[test]

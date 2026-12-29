@@ -199,7 +199,7 @@ pub fn repair(
 ) {
     let mut bare: Vec<_> = found
         .into_iter()
-        .filter(|d| d.fixes.is_empty() && !d.code.rule().owes_its_fix())
+        .filter(|d| d.fixes.is_empty())
         .collect();
     if bare.is_empty() {
         return;

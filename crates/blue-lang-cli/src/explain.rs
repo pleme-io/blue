@@ -27,7 +27,6 @@ fn with_repair(mut shown: Json, repaired: Result<Repaired, String>) -> Json {
 
 /// A row of blue's registry.
 pub fn rule(r: &blue_lang_check::Rule) -> Json {
-    let owed = r.owes_its_fix();
     let shown = json!({
         "code": r.code.as_str(),
         "slug": r.slug,
@@ -35,15 +34,10 @@ pub fn rule(r: &blue_lang_check::Rule) -> Json {
         "law": r.law,
         "explanation": r.explanation,
         "file": null,
-        "owed": owed,
         "before": blue_lang_pkg::witness::shown(r),
     });
-    let repaired = if owed {
-        Err("this rule has no fix yet".to_string())
-    } else {
-        blue_lang_pkg::witness::repaired(r)
-            .map_err(|_| "its fix does not repair this witness by itself".to_string())
-    };
+    let repaired = blue_lang_pkg::witness::repaired(r)
+        .map_err(|_| "its fix does not repair this witness by itself".to_string());
     with_repair(shown, repaired)
 }
 
@@ -62,7 +56,6 @@ pub fn project(code: &str) -> Result<Option<Json>, CliError> {
         "law": null,
         "explanation": null,
         "file": r.file.display().to_string(),
-        "owed": false,
         "before": r.witness,
     });
     let loader = blue_lang_pkg::load_path::LoadPath::for_entry(&r.file);

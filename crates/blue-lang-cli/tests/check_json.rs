@@ -287,7 +287,7 @@ fn a_diagnostic_s_json_alone_carries_its_law_its_witness_and_a_repair() {
     let mut repaired = 0;
     for r in blue_lang_check::RULES
         .iter()
-        .filter(|r| r.imports.is_empty() && r.frontend.is_none() && r.package.is_none())
+        .filter(|r| r.imports.is_empty() && r.frontend.is_none() && r.package.is_none() && r.bluefile.is_none())
     {
         let p = fixture(&format!("repair-{}", r.code.as_str()), r.witness);
         let lines = json_of(&p);
@@ -303,9 +303,6 @@ fn a_diagnostic_s_json_alone_carries_its_law_its_witness_and_a_repair() {
             .any(|d| d["law"] != r.law || d["witness"] != r.witness)
         {
             failures.push(format!("{}: the JSON lacks its law or witness", r.code));
-        }
-        if blue_lang_check::fixes::unrepaired(r.code) {
-            continue;
         }
         let Some(fixed) = apply_first_fixes(r.witness, &found) else {
             failures.push(format!("{}: no applicable fix in its JSON", r.code));

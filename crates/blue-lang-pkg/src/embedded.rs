@@ -153,7 +153,7 @@ impl Standard {
         PACKAGES.iter().any(|(n, _, _)| *n == name)
     }
 
-    pub(crate) fn bluefile(self, name: &str) -> Option<crate::Bluefile> {
+    pub(crate) fn manifest(self, name: &str) -> Option<crate::Bluefile> {
         let (_, text, _) = PACKAGES.iter().find(|(n, _, _)| *n == name)?;
         crate::read_bluefile(text).ok()
     }
@@ -197,7 +197,7 @@ impl Loader for Standard {
     }
 
     fn version(&self, package: &str, _entry_dir: Option<&Path>) -> Option<String> {
-        Some(self.bluefile(package)?.version.to_string())
+        Some(self.manifest(package)?.version.to_string())
     }
 
     fn moved(&self, name: &str) -> Option<blue_lang_runtime::uses::PackageMove> {
@@ -206,7 +206,7 @@ impl Loader for Standard {
         }
         self.names()
             .into_iter()
-            .filter_map(|root| self.bluefile(root))
+            .filter_map(|root| self.manifest(root))
             .find_map(|bf| crate::load_path::package_move(name, &bf))
     }
 }
@@ -228,7 +228,7 @@ mod tests {
             assert!(!names.is_empty(), "{root} holds no package");
             for name in names {
                 assert!(Standard.has(&name), "{name} from {root} is not served");
-                assert!(Standard.bluefile(&name).is_some(), "{name} has no Bluefile");
+                assert!(Standard.manifest(&name).is_some(), "{name} has no Bluefile");
             }
         }
     }
@@ -269,7 +269,7 @@ mod tests {
         assert!(retsu.is_ok_and(|files| files
             .iter()
             .all(|(l, t)| l.starts_with("retsu/") && !t.is_empty())));
-        assert!(Standard.bluefile("retsu").is_some());
+        assert!(Standard.manifest("retsu").is_some());
     }
 
     #[test]

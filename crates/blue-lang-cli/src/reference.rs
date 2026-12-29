@@ -231,7 +231,6 @@ pub fn reference() -> Reference {
                 fix: match r.fix {
                     blue_lang_check::FixKind::Machine => "autofix",
                     blue_lang_check::FixKind::Suggested => "suggested",
-                    blue_lang_check::FixKind::Owed => "owed",
                 },
                 law: r.law,
             })

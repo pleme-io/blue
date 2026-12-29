@@ -73,7 +73,7 @@ fn gather(facts: &mut Json, checked: &Checked) {
         .collect();
     facts["goals"] = blue_lang_ir::goals(&modules)
         .iter()
-        .map(|g| json!({"function": g.function, "op": g.op, "claim": g.claim}))
+        .map(|g| json!({"function": g.function, "op": g.op, "claim": g.claim.to_string()}))
         .collect();
 }
 

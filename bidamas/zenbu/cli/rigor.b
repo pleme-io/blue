@@ -6,7 +6,8 @@ them, the goals the IR lifts and the defs it cannot lower. The nearest
 declaration wins: def, file, project, then IMPLICIT. :off says nothing,
 :audit lists every goal, :strict refuses a def that holds a goal no proof
 fills, by name, and its siblings still run. A def the IR cannot lower is
-blue's gap: counted as debt, never refused. A declaration weaker than the
+blue's gap: counted as debt, never refused. A raise the author wrote is listed
+and never refused: only a def that promises it never raises owes that (RG.4). A declaration weaker than the
 posture around it says why, or that def is refused.
 
     resolved(nil, nil, "strict", "off") #=> {"at" => "project", "mode" => "strict", "why" => nil}
@@ -120,16 +121,17 @@ def judged(d, facts, implicit)
     )
   end
   goals = filter((g) -> owner(g["function"]) == d["name"], facts["goals"])
+  unpaid = filter((g) -> g["op"] != "raise_reached", goals)
   gap = find(facts["unlowered"], (u) -> u["name"] == d["name"])
   refusal = if bad != nil
     bad
   elsif file_bad != nil and d["proof"].nil?
     "the file's #{file_bad}"
-  elsif mode == "strict" and gap.nil? and goals != []
+  elsif mode == "strict" and gap.nil? and unpaid != []
     join(
       map(
         (g) -> "goal #{g["op"]} (#{g["claim"]}) has no proof that fills it",
-        goals
+        unpaid
       ),
       "; "
     )
@@ -418,4 +420,22 @@ test "nothing declared under an off default says nothing and lowers nothing"
   }
   assert verdict(f, "off") == {"lines" => [], "lower" => false, "refused" => []}
   assert verdict(f, "strict")["lower"] == true
+end
+
+test "a raise the author wrote is listed under audit and does not refuse a strict def"
+  raising = {
+    "function" => "%root/add",
+    "op" => "raise_reached",
+    "claim" => "no run reaches this raise"
+  }
+  asked = fn(mode, gs)
+    verdict(facts_of(mode, nil, [def_of("add", 1, nil)], gs, []), "off")
+  end
+  assert refused_names(asked("strict", [raising])) == []
+  assert refused_names(asked("strict", [raising, overflow_in("add")])) ==
+    ["add"]
+  assert member?(
+    "f.b:1: proof audit: add goal raise_reached: no run reaches this raise",
+    asked("audit", [raising])["lines"]
+  )
 end

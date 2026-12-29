@@ -38,7 +38,7 @@ mod print;
 pub mod seam;
 pub mod verify;
 
-pub use goals::{goals, Goal};
+pub use goals::{goals, Claim, Goal, Owes, PARTIAL};
 pub use lower::{lower, lower_each, Refusal};
 pub use module::{
     Block, Callee, Const, FieldDef, Function, GlobalKind, Inst, Module, Param, RecordDef, SeamKind,

@@ -1,0 +1,345 @@
+@moduledoc """
+editor: what the language server answers about a page while a person writes it, decided in blue. The server hands over the lines or the trees with their places, and turns the answer into the editor's own terms. A page here may be half written, so nothing in it has to parse unless a word says so. Lines and places count from 0.
+
+    stepped(["def f(x)", "  x", "  end"], 2) #=> 0
+"""
+
+use("junjo", [:sort_by])
+use("retsu", %i[drop_while enumerate first last rest])
+
+CLOSING = ["end", ")", "]", "}"]
+
+CARRIES = %w[and or not + - * / == != < > <= >= = |> rescue]
+
+MIDDLE = %w[else elsif when rescue ensure]
+
+FORMS = [
+  {
+    "label" => "def",
+    "says" => "a function",
+    "text" => join_lines(["def ${1:name}(${2:x})", "  $0", "end"])
+  },
+  {
+    "label" => "record",
+    "says" => "a shape with named fields",
+    "text" => "record ${1:name}(${2:field}: ${3:Str})$0"
+  },
+  {
+    "label" => "test",
+    "says" => "a promise that is checked",
+    "text" => join_lines(
+      ["test \"${1:what it promises}\"", "  assert ${2:TESTED} == $0", "end"]
+    )
+  },
+  {
+    "label" => "use",
+    "says" => "words from a bidama",
+    "text" => "use(\"${1:bidama}\", [:${2:word}])$0"
+  }
+]
+
+@doc """
+depth: how many blanks a line starts with.
+
+    depth("  x") #=> 2
+"""
+def depth(line)
+  cs = chars(line)
+  said = first(filter((i) -> cs[i] != " ", range(count(cs))))
+  if said.nil?
+    count(cs)
+  else
+    said
+  end
+end
+
+@doc """
+leads?: whether a line starts with one of these words, as a word of its own.
+
+    leads?("  end)", ["end"]) #=> true
+    leads?("ending", ["end"]) #=> false
+"""
+def leads?(line, words)
+  said = trim(line)
+  any?(
+    fn(w)
+      cs = chars(said)
+      size = count(chars(w))
+      starts_with?(said, w) and
+        (not word_part?(w) or size == count(cs) or not word_part?(cs[size]))
+    end,
+    words
+  )
+end
+
+@doc """
+word_part?: whether a text ends in what a name is made of.
+
+    word_part?("end") #=> true
+    word_part?(")") #=> false
+"""
+def word_part?(text)
+  contains?(
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_?!",
+    last(chars(text))
+  )
+end
+
+@doc """
+stepped: how far in the `end` on a line belongs, or nil when it is right already or the lines above do not say.
+
+    stepped(["def f(x)", "  if x", "    1", "    end"], 3) #=> 2
+    stepped(["def f(x)", "  x", "end"], 2) #=> nil
+"""
+def stepped(lines, at)
+  above = filter((l) -> trim(l) != "", form_above(lines, at - 1, []))
+  if trim(lines[at]) == "end" and not empty?(above)
+    here = depth(lines[at])
+    before = depth(last(above))
+    wanted = if here > before
+      before
+    else
+      opener(above)
+    end
+    if wanted != here
+      wanted
+    end
+  end
+end
+
+@doc """
+opener: how far in the line stands that the last of these lines is the body of, or nil.
+
+    opener(["def f(x)", "  y = x", "  y or", "    x"]) #=> 0
+    opener(["def f(x)"]) #=> nil
+"""
+def opener(lines)
+  level = depth(last(lines))
+  outer = filter((i) -> depth(lines[i]) < level, range(count(lines)))
+  if not empty?(outer)
+    at = last(outer)
+    line = lines[at]
+    if carries?(line) and depth(lines[at + 1]) == level
+      opener(take(at + 1, lines))
+    else
+      depth(line)
+    end
+  end
+end
+
+@doc """
+form_above: the lines from the start of the form a line is in, down to that line.
+
+    form_above(["a = 1", "def f(x)", "  x"], 2, []) #=> ["def f(x)", "  x"]
+"""
+def form_above(lines, at, below)
+  if at < 0
+    below
+  elsif trim(lines[at]) != "" and depth(lines[at]) == 0
+    cons(lines[at], below)
+  else
+    form_above(lines, at - 1, cons(lines[at], below))
+  end
+end
+
+@doc """
+carries?: whether a line goes on in the next one, so that what is below it is not its body.
+
+    carries?("  a and") #=> true
+    carries?("  if a") #=> false
+"""
+def carries?(line)
+  words = split(trim(line), " ")
+  count(words) > 1 and member?(last(words), CARRIES)
+end
+
+@doc """
+folds: the runs of lines a reader can close: a document text, and every form and list that ends on a line of its own.
+
+    folds(["def f(x)", "  x", "end"]) #=> [{"from" => 0, "kind" => "code", "to" => 2}]
+"""
+def folds(lines)
+  done = reduce(
+    (at, e) -> folded(at, first(e), e[1]),
+    {doc: nil, open: [], found: []},
+    enumerate(lines)
+  )
+  sort_by((f) -> f["from"], done[:found])
+end
+
+def folded(at, n, line)
+  quotes = contains?(line, "\"\"\"")
+  if at[:doc] != nil
+    if quotes
+      found(assoc(at, :doc, nil), at[:doc], n, "doc")
+    else
+      at
+    end
+  elsif quotes and count(split(line, "\"\"\"")) == 2
+    assoc(at, :doc, n)
+  elsif trim(line) == "" or leads?(line, MIDDLE)
+    at
+  else
+    here = depth(line)
+    open = drop_while((o) -> o[:depth] > here, at[:open])
+    top = first(open)
+    level = top != nil and top[:depth] == here
+    if level and leads?(line, CLOSING)
+      kept = if leads?(line, ["end"])
+        rest(open)
+      else
+        open
+      end
+      found(assoc(at, :open, kept), top[:line], n, "code")
+    else
+      under = if level
+        rest(open)
+      else
+        open
+      end
+      assoc(at, :open, cons({depth: here, line: n}, under))
+    end
+  end
+end
+
+def found(at, from, to, kind)
+  assoc(
+    at,
+    :found,
+    cons({"from" => from, "kind" => kind, "to" => to}, at[:found])
+  )
+end
+
+@doc """
+grown: the places around a cursor, from the smallest to the whole form, each larger than the one before.
+
+    grown([{"from" => 0, "of" => [{"from" => 2, "to" => 4}], "to" => 9}], 3) #=> [[2, 4], [0, 9]]
+"""
+def grown(forms, at)
+  around = first(filter((f) -> f["from"] <= at and at <= f["to"], forms))
+  if around.nil?
+    []
+  else
+    here = [around["from"], around["to"]]
+    inside = grown(around["of"] or [], at)
+    if last(inside) == here
+      inside
+    else
+      append(inside, [here])
+    end
+  end
+end
+
+@doc """
+offered: the forms that can be started where a line begins, each to be filled in step by step. A test asks about the function above it. Nothing is offered inside a form.
+
+    map((f) -> f["label"], offered(["rec"], 0)) #=> ["record"]
+    offered(["def f(x)", "  tes"], 1) #=> []
+"""
+def offered(lines, at)
+  line = lines[at]
+  if depth(line) == 0 or line == ""
+    map(
+      (f) -> assoc(f, "text", replace(f["text"], "TESTED", tested(lines, at))),
+      filter((f) -> starts_with?(f["label"], line), FORMS)
+    )
+  else
+    []
+  end
+end
+
+@doc """
+tested: the call a new test starts from: the nearest function above a line, or a name to fill in.
+
+    tested(["def twice(n: Int) -> Int", "  n * 2", "end", ""], 3) #=> "twice(n)"
+"""
+def tested(lines, at)
+  above = filter((l) -> starts_with?(l, "def "), take(at, lines))
+  if empty?(above)
+    "name(x)"
+  else
+    parts = split(replace(last(above), "def ", ""), "(")
+    names = map(
+      (p) -> trim(first(split(p, ":"))),
+      split(first(split(join(rest(parts), "("), ")")), ",")
+    )
+    "#{trim(first(parts))}(#{join(names, ", ")})"
+  end
+end
+
+@doc """
+filled: a call with each argument a step to fill in. An argument that can be left out is left out.
+
+    filled("split", ["s", "sep"]) #=> "split(${1:s}, ${2:sep})"
+    filled("say", ["text", "level?"]) #=> "say(${1:text})"
+    filled("now", []) #=> "now()$0"
+"""
+def filled(name, parameters)
+  asked = filter(
+    (p) -> not (contains?(p, "?") or contains?(p, "=") or starts_with?(p, "*")),
+    parameters
+  )
+  if empty?(asked)
+    "#{name}()$0"
+  else
+    steps = map(
+      (i) -> "${#{i + 1}:#{trim(first(split(asked[i], ":")))}}",
+      range(count(asked))
+    )
+    "#{name}(#{join(steps, ", ")})"
+  end
+end
+
+test "an end steps back over what is already closed, and stays where nothing says better"
+  page = ["def f(x)", "  if x", "    1", "  end", "  end"]
+  assert stepped(page, 4) == 0
+  assert stepped(["def f(x)", "  end"], 1) == 0
+  assert stepped(["  append"], 0).nil?
+  assert stepped(["end"], 0).nil?
+  assert stepped(["def f(x)", "  append"], 1).nil?
+end
+
+test "a line that carries on to the next one opens nothing"
+  page = ["def f(x)", "  x > 1 and", "    x < 5", "end"]
+  assert stepped(page, 3).nil?
+  assert stepped(["def f(x)", "  x > 1 and", "    x < 5", "    end"], 3) == 0
+  assert stepped(["def f()", "  g() ==", "    []", "end"], 3).nil?
+  after = ["def f(x)", "  y = x", "  y > 1 or", "    y < 5", "end"]
+  assert stepped(after, 4).nil?
+  head = ["def f(x)", "  if x > 1 and", "      x < 5", "    x", "  end"]
+  assert stepped(head, 4).nil?
+  saved = ["def f(x)", "  g(", "    x", "  ) rescue", "    nil", "end"]
+  assert stepped(saved, 5).nil?
+end
+
+test "a head written over many lines folds with its form"
+  page = ["def f(x)", "  if g(", "    x", "  )", "    1", "  end", "end"]
+  assert map((f) -> [f["from"], f["to"]], folds(page)) ==
+    [[0, 6], [1, 3], [1, 5]]
+end
+
+test "a document folds, a list folds, and the middle of a form does not end it"
+  doc = ["@doc \"\"\"", "Twice.", "  end", "\"\"\"", "def f(x)", "  x", "end"]
+  assert map((f) -> [f["from"], f["to"], f["kind"]], folds(doc)) ==
+    [[0, 3, "doc"], [4, 6, "code"]]
+  page = ["f = if x", "  1", "else", "  g(", "    2", "  )", "end"]
+  assert map((f) -> [f["from"], f["to"]], folds(page)) == [[0, 6], [3, 5]]
+  assert folds(["a = 1", "b = 2", "", "endless = 3"]) == []
+  assert folds(["say(\"\"\"a\"\"\")"]) == []
+end
+
+test "a selection grows once for each larger thing, and is empty between forms"
+  same = {"from" => 2, "to" => 4}
+  forms = [{"from" => 0, "of" => [{**same, "of" => [same]}], "to" => 9}]
+  assert grown(forms, 3) == [[2, 4], [0, 9]]
+  assert grown(forms, 7) == [[0, 9]]
+  assert grown(forms, 12) == []
+end
+
+test "a test starts from the function above it, and from a name where there is none"
+  page = ["def twice(n)", "  n * 2", "end", "", "tes"]
+  assert contains?(offered(page, 4)[0]["text"], "assert ${2:twice(n)} == $0")
+  assert count(offered([""], 0)) == count(FORMS)
+  assert tested([""], 0) == "name(x)"
+  assert tested(["def now"], 1) == "now()"
+end

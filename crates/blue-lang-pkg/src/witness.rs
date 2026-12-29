@@ -2,7 +2,7 @@
 //! program after the rule's own fix, computed by applying the fix. The judge
 //! of every row (`tests/autofix.rs`) and `blue explain` read this one answer.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use blue_lang_check::fixes::apply_in;
@@ -20,6 +20,8 @@ pub struct World {
     pub role: Option<&'static str>,
     pub bluefile: Option<String>,
     pub locked: BTreeSet<String>,
+    /// What a fix left of each import it edited.
+    pub edited: BTreeMap<String, String>,
 }
 
 const WITNESS: &str = "witness.b";
@@ -34,6 +36,7 @@ impl World {
             role: r.role,
             bluefile: r.bluefile.map(str::to_string),
             locked: BTreeSet::new(),
+            edited: BTreeMap::new(),
         }
         .as_locked(r.bluefile.is_none())
     }
@@ -92,7 +95,10 @@ impl Loader for World {
         self.imports
             .iter()
             .find(|(n, _)| *n == name)
-            .map(|(n, src)| vec![(format!("{n}.b"), (*src).to_string())])
+            .map(|(n, src)| {
+                let text = self.edited.get(*n).map_or(*src, String::as_str);
+                vec![(format!("{n}.b"), text.to_string())]
+            })
             .ok_or_else(|| format!("no bidama named \"{name}\""))
     }
 
@@ -256,6 +262,43 @@ pub fn shown(r: &Rule) -> String {
     World::of(r).shown(r.witness)
 }
 
+/// Each import `fixes` edit, with the text they leave it.
+fn imports_edited(
+    world: &World,
+    witness: &str,
+    fixes: &[&Fix],
+) -> Result<BTreeMap<String, String>, String> {
+    let homes: BTreeSet<usize> = fixes
+        .iter()
+        .flat_map(|f| &f.edits)
+        .filter_map(|e| match e.home {
+            Home::Form(i) => Some(i),
+            _ => None,
+        })
+        .collect();
+    let mut out = BTreeMap::new();
+    if homes.is_empty() {
+        return Ok(out);
+    }
+    let checked = check_entry(entry(witness), world, None, Checking::WithTests)
+        .map_err(|e| e.to_string())?;
+    let program = &checked.program;
+    for i in homes {
+        let at = program
+            .owner_of(i)
+            .and_then(|id| program.file(id))
+            .and_then(|f| f.path.as_deref());
+        let (name, src) = world
+            .imports
+            .iter()
+            .find(|(n, _)| at == Some(Path::new(&format!("{n}.b"))))
+            .ok_or("its fix edits a file no import is")?;
+        let text = out.remove(*name).unwrap_or_else(|| (*src).to_string());
+        out.insert((*name).to_string(), apply_in(Home::Form(i), &text, fixes)?);
+    }
+    Ok(out)
+}
+
 /// [`repaired`] of any program `code` fires on in `world`.
 ///
 /// # Errors
@@ -277,7 +320,8 @@ pub fn repaired_in(code: Code, mut world: World, witness: &str) -> Result<Repair
     }
     let before = codes(witness, &world);
     let relock = best.iter().any(|f| f.relock);
-    let mut out = if best.iter().all(|f| f.edits.is_empty()) && relock {
+    let elsewhere = |f: &&Fix| f.edits.iter().all(|e| e.home != Home::Source);
+    let mut out = if best.iter().all(elsewhere) {
         Repaired::told(&best, witness.to_string())
     } else {
         Repaired::told(&best, apply_in(Home::Source, witness, &best)?)
@@ -286,6 +330,7 @@ pub fn repaired_in(code: Code, mut world: World, witness: &str) -> Result<Repair
         let packaged = apply_in(Home::Package, bluefile, &best)?;
         world.bluefile = Some(apply_in(Home::Project, &packaged, &best)?);
     }
+    world.edited = imports_edited(&world, witness, &best)?;
     if relock {
         world.relocked(&out.after);
     }

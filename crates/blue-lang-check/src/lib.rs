@@ -357,6 +357,9 @@ pub enum Home {
     /// The Bluefile whose row names the file: a project's, which may stand
     /// above the package's.
     Project,
+    /// The file the program's top-level form at this index is from: another
+    /// file of the program, such as the one that declares a fragment.
+    Form(usize),
 }
 
 /// Replace the bytes at `span` with `replacement`.
@@ -1102,6 +1105,17 @@ fn literal_key(s: &Spanned) -> Option<&str> {
     s.as_keyword().or_else(|| s.as_string())
 }
 
+/// Where an edit of the fragment `sel` is part of goes: this file, or the one
+/// that declares it.
+fn fragment_home(sel: &data_laws::Selection, cx: &Cx<'_>) -> Option<Home> {
+    let owner = cx.decls.frags.get(&sel.fragment)?.top_level;
+    Some(if (cx.same_file)(owner, cx.top) {
+        Home::Source
+    } else {
+        Home::Form(owner)
+    })
+}
+
 fn read_field(
     sel: &data_laws::Selection,
     key: &str,
@@ -1118,8 +1132,6 @@ fn read_field(
     if key == "__typename" {
         return Ty::Dyn;
     }
-    let owner = cx.decls.frags.get(&sel.fragment).map(|f| f.top_level);
-    let editable = owner.is_some_and(|o| (cx.same_file)(o, cx.top));
     let d = match cx.decls.frags.declaring(sel, key) {
         Some(child) => Diagnostic::new(
             Code::B0048,
@@ -1133,22 +1145,22 @@ fn read_field(
             "pass the value to the component whose parameter is `{}`, or declare `{key}` here as well",
             data_laws::type_name(&child)
         )),
-        None => {
-            let d = Diagnostic::new(
-                Code::B0048,
-                format!("`{key}` is not declared by {}", sel.place()),
-                at,
-            )
-            .with_help(format!("declare `{key}` in the fragment's fields, or stop reading it"));
-            match sel.add_field(key).filter(|_| editable) {
-                Some(edit) => d.with_fix(Fix { relock: false,
-                    message: format!("declare `{key}` in {}", sel.place()),
-                    edits: vec![edit],
-                    applicability: Applicability::MaybeIncorrect,
-                }),
-                None => d,
-            }
-        }
+        None => Diagnostic::new(
+            Code::B0048,
+            format!("`{key}` is not declared by {}", sel.place()),
+            at,
+        )
+        .with_help(format!("declare `{key}` in the fragment's fields, or stop reading it")),
+    };
+    let edit = fragment_home(sel, cx).and_then(|home| sel.add_field(home, key));
+    let d = match edit {
+        Some(edit) => d.with_fix(Fix {
+            relock: false,
+            message: format!("declare `{key}` in {}", sel.place()),
+            edits: vec![edit],
+            applicability: Applicability::MaybeIncorrect,
+        }),
+        None => d,
     };
     out.diagnostics.push(d);
     Ty::Dyn
@@ -1184,8 +1196,6 @@ fn composed(
     if (got.fragment == want.fragment && got.path == want.path) || got.spreads(&want.fragment) {
         return;
     }
-    let owner = cx.decls.frags.get(&got.fragment).map(|f| f.top_level);
-    let editable = owner.is_some_and(|o| (cx.same_file)(o, cx.top));
     let d = Diagnostic::new(
         Code::B0049,
         format!(
@@ -1198,12 +1208,17 @@ fn composed(
         at,
     )
     .with_help(format!("spread `...{}` where the value is selected", want.fragment));
-    let d = match got.add_spread(&want.fragment).filter(|_| editable) {
-        Some(edit) => d.with_fix(Fix {
+    let home = fragment_home(got, cx);
+    let d = match home.and_then(|home| got.add_spread(home, &want.fragment)) {
+        Some(edits) => d.with_fix(Fix {
             relock: false,
             message: format!("spread `...{}` in {}", want.fragment, got.place()),
-            edits: vec![edit],
-            applicability: Applicability::MachineApplicable,
+            edits,
+            applicability: if home == Some(Home::Source) {
+                Applicability::MachineApplicable
+            } else {
+                Applicability::MaybeIncorrect
+            },
         }),
         None => d,
     };

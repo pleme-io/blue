@@ -174,7 +174,7 @@ pub fn to_json(
                 message: r.message.clone(),
             })
             .collect(),
-        fixes: json_fixes(file, &d.fixes),
+        fixes: json_fixes(Some(program), file, &d.fixes),
         law: Some(rule.law.to_string()),
         witness: Some(rule.witness.to_string()),
         waiver,
@@ -182,7 +182,11 @@ pub fn to_json(
     }
 }
 
-fn json_fixes(file: Option<&SourceFile>, fixes: &[Fix]) -> Vec<JsonFix> {
+fn json_fixes(
+    program: Option<&ResolvedProgram>,
+    file: Option<&SourceFile>,
+    fixes: &[Fix],
+) -> Vec<JsonFix> {
     let bluefile = |home: Home| {
         let path = blue_lang_pkg::load_path::bluefile_of(file?.path.as_deref()?, home)?;
         let text = std::fs::read_to_string(&path).ok()?;
@@ -190,6 +194,7 @@ fn json_fixes(file: Option<&SourceFile>, fixes: &[Fix]) -> Vec<JsonFix> {
     };
     let at = |e: &blue_lang_check::Edit| match e.home {
         Home::Source => Location::of(file, e.span),
+        Home::Form(i) => Location::of(program.and_then(|p| file_of(p, i)), e.span),
         home => bluefile(home).map_or_else(
             || Location::of(None, e.span),
             |(path, text)| Location::in_text(Some(path.display().to_string()), Some(&text), e.span),
@@ -231,7 +236,7 @@ pub fn finding_json(
         at: Location::of(file, f.span),
         help: f.help.clone(),
         related: Vec::new(),
-        fixes: json_fixes(file, &f.fixes),
+        fixes: json_fixes(Some(program), file, &f.fixes),
         law: None,
         witness: None,
         waiver,
@@ -400,7 +405,7 @@ pub fn syntax_json(path: &Path, text: &str, d: &Diagnostic) -> serde_json::Resul
         at: Location::of(Some(&file), d.span),
         help: d.help.clone(),
         related: Vec::new(),
-        fixes: json_fixes(Some(&file), &d.fixes),
+        fixes: json_fixes(None, Some(&file), &d.fixes),
         law: Some(rule.law.to_string()),
         witness: Some(rule.witness.to_string()),
         waiver: None,

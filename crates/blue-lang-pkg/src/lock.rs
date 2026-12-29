@@ -525,6 +525,26 @@ pub fn named_by(entry: &Path) -> Option<(PathBuf, Vec<blue_lang_runtime::uses::R
     None
 }
 
+/// The path the lock above `entry` names it by, and the image repository of
+/// the service row that does, empty for a `check` row's program.
+#[must_use]
+pub fn row_of(entry: &Path) -> Option<(String, String)> {
+    let (dir, _) = named_by(entry)?;
+    let entry = std::fs::canonicalize(entry).ok()?;
+    let text = std::fs::read_to_string(dir.join(LOCK_FILE)).ok()?;
+    let project = serde_json::from_str::<Lock>(&text).ok()?.manifest.project;
+    let is_entry = |p: &str| std::fs::canonicalize(dir.join(p)).is_ok_and(|p| p == entry);
+    let service = project
+        .services
+        .values()
+        .find(|s| is_entry(&s.program))
+        .map(|s| (s.program.clone(), s.repository.clone()));
+    service.or_else(|| {
+        let row = project.checks.values().find(|c| is_entry(&c.file))?;
+        Some((row.file.clone(), String::new()))
+    })
+}
+
 fn read_text(path: &Path) -> Result<Option<String>, LockError> {
     match std::fs::read_to_string(path) {
         Ok(t) => Ok(Some(t)),

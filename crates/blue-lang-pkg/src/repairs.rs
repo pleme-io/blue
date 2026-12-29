@@ -176,6 +176,9 @@ struct Files<'a> {
     source: Text<'a>,
     package: Option<Text<'a>>,
     project: Option<Text<'a>>,
+    /// The entry as the project's lock names it, and the image repository of
+    /// the service it is.
+    row: Option<(String, String)>,
 }
 
 fn edit_of(e: &Json, files: &Files<'_>) -> Option<Edit> {
@@ -264,14 +267,27 @@ fn facts_of(asked: &Asked<'_>, files: &Files<'_>, loader: &dyn Loader) -> Json {
     });
     let (kept, builtins) = if found
         .iter()
-        .any(|d| matches!(d.code, Code::B0013 | Code::B0014))
+        .any(|d| matches!(d.code, Code::B0013 | Code::B0014 | Code::B0043))
     {
         stripped_words(asked.text)
     } else {
         (Vec::new(), Vec::new())
     };
+    let schema = asked
+        .entry
+        .filter(|_| {
+            found
+                .iter()
+                .any(|d| matches!(d.code, Code::B0049 | Code::B0050))
+        })
+        .and_then(|e| loader.frontend(e)?.table)
+        .and_then(|(_, table)| blue_lang_check::data_laws::Schema::read(&table).ok())
+        .map(|s| json!({"types": s.types, "enums": s.enums}));
     json!({
         "text": asked.text,
+        "schema": schema,
+        "program": files.row.as_ref().map(|(program, _)| program),
+        "repository": files.row.as_ref().map(|(_, repository)| repository),
         "kept": kept,
         "builtins": builtins,
         "package": asked.package,
@@ -300,18 +316,21 @@ fn written(asked: &Asked<'_>, loader: &dyn Loader) -> Result<Vec<(usize, Fix)>, 
     thread_local!(static FIXERS: RefCell<Option<Result<Hosted<()>, String>>> = const { RefCell::new(None) });
     let found = asked.found;
     let bluefile = |home: Home, of: &dyn Fn(Code) -> bool| {
-        let (_, text) = asked
+        asked
             .entry
             .filter(|_| found.iter().any(|d| of(d.code)))
-            .and_then(|e| loader.bluefile(e, home))?;
-        Some(text)
+            .and_then(|e| loader.bluefile(e, home))
     };
     let package = bluefile(Home::Package, &|c| matches!(c, Code::B0019 | Code::B0022));
     let project = bluefile(Home::Project, &|c| matches!(c, Code::B0092 | Code::B0099));
     let files = Files {
         source: Text::of(asked.text),
-        package: package.as_deref().map(Text::of),
-        project: project.as_deref().map(Text::of),
+        package: package.as_ref().map(|(_, t)| Text::of(t)),
+        project: project.as_ref().map(|(_, t)| Text::of(t)),
+        row: project
+            .is_some()
+            .then(|| crate::lock::row_of(asked.entry?))
+            .flatten(),
     };
     let facts = facts_of(asked, &files, loader);
     let said = FIXERS.with_borrow_mut(|f| {

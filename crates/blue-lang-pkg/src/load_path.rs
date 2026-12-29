@@ -149,7 +149,7 @@ fn manifest_dir(entry: &Path) -> PathBuf {
 pub fn bluefile_of(entry: &Path, home: blue_lang_check::Home) -> Option<PathBuf> {
     use blue_lang_check::Home;
     let dir = match home {
-        Home::Source => return None,
+        Home::Source | Home::Form(_) => return None,
         Home::Package => manifest_dir(entry),
         Home::Project => crate::lock::named_by(entry)?.0,
     };

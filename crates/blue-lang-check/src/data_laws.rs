@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use tatara_lisp::{Span, Spanned, SpannedForm};
 
-use crate::{Code, Diagnostic, Edit};
+use crate::{Code, Diagnostic, Edit, Home};
 
 pub const CODES: &[Code] = &[
     Code::B0048,
@@ -61,28 +61,64 @@ impl Selection {
         }
     }
 
-    fn insertion(&self, text: &str) -> Option<Edit> {
+    /// Is the list written `%i[a b]`, each field a bare word?
+    fn words(&self) -> bool {
+        self.spreads.is_empty()
+            && !self.fields.is_empty()
+            && self
+                .fields
+                .iter()
+                .all(|f| f.sub.is_none() && f.span.end - f.span.start == f.name.len())
+    }
+
+    fn insertion(&self, home: Home, text: &str) -> Option<Edit> {
         if self.list.start == usize::MAX || self.list.end <= self.list.start {
             return None;
         }
         let empty = self.fields.is_empty() && self.spreads.is_empty();
         let sep = if empty { "" } else { ", " };
         Some(Edit {
-            home: crate::Home::Source,
+            home,
             span: Span::new(self.list.end - 1, self.list.end),
             original: "]".to_string(),
             replacement: format!("{sep}{text}]"),
         })
     }
 
+    /// The edits that spread `fragment` here. A string has no place in a
+    /// `%i[…]` list, so one of those is written `[:a, :b]` first.
     #[must_use]
-    pub fn add_spread(&self, fragment: &str) -> Option<Edit> {
-        self.insertion(&format!("\"...{fragment}\""))
+    pub fn add_spread(&self, home: Home, fragment: &str) -> Option<Vec<Edit>> {
+        let last = self.insertion(home, &format!("\"...{fragment}\""))?;
+        let mut edits = Vec::new();
+        if self.words() {
+            let mut from = self.list.start;
+            for (i, f) in self.fields.iter().enumerate() {
+                let (original, replacement) = if i == 0 {
+                    ("%i[", "[:")
+                } else {
+                    (" ", ", :")
+                };
+                edits.push(Edit {
+                    home,
+                    span: Span::new(from, f.span.start),
+                    original: original.to_string(),
+                    replacement: replacement.to_string(),
+                });
+                from = f.span.end;
+            }
+        }
+        edits.push(last);
+        Some(edits)
     }
 
     #[must_use]
-    pub fn add_field(&self, field: &str) -> Option<Edit> {
-        self.insertion(&format!(":{field}"))
+    pub fn add_field(&self, home: Home, field: &str) -> Option<Edit> {
+        let mut edit = self.insertion(home, &format!(":{field}"))?;
+        if self.words() {
+            edit.replacement = format!(" {field}]");
+        }
+        Some(edit)
     }
 }
 

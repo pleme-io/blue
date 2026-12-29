@@ -204,10 +204,16 @@ impl Engine {
         l
     }
 
-    /// The Bluefile a fix of the document `id` may edit, and its text.
+    /// The other file a fix of the document `id` may edit, and its text.
     #[must_use]
     pub fn bluefile(&self, id: &str, home: blue_lang_check::Home) -> Option<(PathBuf, String)> {
         let a = self.analysis(id)?;
+        if let blue_lang_check::Home::Form(i) = home {
+            let program = &a.checked.as_ref()?.as_ref().ok()?.program;
+            let path = program.file(program.owner_of(i)?)?.path.clone()?;
+            let text = std::fs::read_to_string(&path).ok()?;
+            return Some((path, text));
+        }
         self.loader(&a.scope).bluefile(a.path.as_deref()?, home)
     }
 

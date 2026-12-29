@@ -333,8 +333,13 @@ def return_type(file, d)
   declared = between(d["message"], "returns ", ",")
   found = last(split(d["message"], "produces "))
   at = text_last_index(file["text"], "-> #{declared}", d["from"])
-  if at < 0 or starts_with?(found, "a")
-    []
+  if at < 0
+    [
+      suggest(
+        "answer #{declared}",
+        [edit(d["from"], d["to"], converted(declared, found, said(file, d)))]
+      )
+    ]
   else
     from = at + 3
     [
@@ -373,18 +378,6 @@ def operand_type(file, d)
   end
 end
 
-CONVERSIONS = {"Str" => "to_s", "Int" => "to_int!"}
-
-def argument_type(file, d)
-  word = get(CONVERSIONS, between(d["message"], "expects ", ",") or "")
-  if word.nil?
-    []
-  else
-    new = "#{word}(#{said(file, d)})"
-    [suggest("write `#{new}`", [edit(d["from"], d["to"], new)])]
-  end
-end
-
 OPENERS = %w[def fn if unless case begin test quote]
 
 CLOSERS = {"(" => ")", "[" => "]", "{" => "}"}
@@ -417,36 +410,6 @@ def opened(text)
     [],
     words
   )
-end
-
-def closed(file, d)
-  plain = not (contains?(file["text"], "\"") or contains?(file["text"], "#"))
-  if ends_with?(d["message"], "found the end of the file") and plain
-    missing = opened(file["text"])
-    at = end_of_text(file)
-    last_line = trim(last(split(trim(file["text"]), line_break)))
-    empty = member?(first(split(replace(last_line, "(", " "), " ")), OPENERS)
-    new = reduce(
-      fn(done, w)
-        if w != "end"
-          "#{done}#{w}"
-        elsif empty and not contains?(done, "end")
-          join_lines([done, "  nil", "end"])
-        else
-          join_lines([done, "end"])
-        end
-      end,
-      "",
-      missing
-    )
-    if empty?(missing)
-      []
-    else
-      [suggest("close what is open", [edit(at, at, new)])]
-    end
-  else
-    []
-  end
 end
 
 def ambiguous(file, d)
@@ -646,23 +609,6 @@ def likeness(a, b)
   end
 end
 
-def unknown_option(file, d)
-  written = said(file, d)
-  old = replace(written, ":", "")
-  known = rest(quoted(d["help"]))
-  nearest = last(sort_keyed((o) -> likeness(o, old), known))
-  if nearest.nil? or likeness(nearest, old) < 2
-    []
-  else
-    [
-      suggest(
-        "write `#{nearest}`",
-        [edit(d["from"], d["to"], replace(written, old, nearest))]
-      )
-    ]
-  end
-end
-
 def evaluator_name(file, d)
   name = said(file, d)
   new = "own_#{name}"
@@ -676,40 +622,6 @@ end
 
 def number_in(text)
   to_int(trim(text or ""))
-end
-
-def arity(file, d)
-  call = node_at(file, d)
-  wanted = number_in(
-    between(d["message"], "takes ", " argument") or
-      between(d["message"], "takes ", " field")
-  )
-  written = said(file, d)
-  if call.nil? or call["of"].nil? or wanted.nil? or not ends_with?(written, ")")
-    []
-  else
-    args = rest(call["of"])
-    given = count(args)
-    if given > wanted and wanted > 0
-      from = args[wanted - 1]["to"]
-      [suggest("pass the first #{wanted}", [edit(from, d["to"] - 1, "")])]
-    elsif given < wanted and not starts_with?(written, "(")
-      more = join(repeatedly(() -> "nil", wanted - given), ", ")
-      new = if given == 0
-        more
-      else
-        ", #{more}"
-      end
-      [
-        suggest(
-          "pass `nil` for what is missing, then say what it is",
-          [edit(d["to"] - 1, d["to"] - 1, new)]
-        )
-      ]
-    else
-      []
-    end
-  end
 end
 
 def literal_use(file, d)
@@ -734,15 +646,6 @@ def literal_use(file, d)
   else
     path = "\"#{bound["of"][2]["v"]}\""
     [suggest("write `use(#{path})`", [edit(arg["from"], arg["to"], path)])]
-  end
-end
-
-def early_return(file, d)
-  after = cut(file["cs"], d["to"], d["to"] + 1)
-  if contains?(d["message"], "inside a function value") and after == " "
-    [suggest("leave `return` out", [edit(d["from"], d["to"] + 1, "")])]
-  else
-    []
   end
 end
 
@@ -1234,9 +1137,12 @@ def unstaged(file, d)
   [
     settle(
       "write `stage: :ci` on its row, the gate it already runs at",
-      map(
-        (r) -> in_file("project", option(manifest, r, "stage: :ci")),
-        rows(manifest, "check", name)
+      row_or_new(
+        manifest,
+        "check",
+        name,
+        "stage: :ci",
+        "check(\"#{name}\", \"#{file["program"]}\", {stage: :ci})"
       )
     )
   ]
@@ -1250,17 +1156,16 @@ def undeclared(file, d)
     raise(:unmeasured, "what service(\"#{name}\", …) reaches is not known")
   end
   effects = cons("network", filter((e) -> e != "network", reached))
+  access = "access: {effects: #{keywords(effects)}}"
   [
     suggest(
       "declare the effects it reaches; add each peer it calls as `egress:`",
-      map(
-        fn(r)
-          in_file(
-            "project",
-            option(manifest, r, "access: {effects: #{keywords(effects)}}")
-          )
-        end,
-        rows(manifest, "service", name)
+      row_or_new(
+        manifest,
+        "service",
+        name,
+        access,
+        "service(\"#{name}\", {program: \"#{file["program"]}\", repository: \"#{file["repository"]}\", #{access}})"
       )
     )
   ]
@@ -2422,6 +2327,2905 @@ def model_edits(file, app, reads)
   end
 end
 
+@doc """
+converted: a value written as the type a place wants, or left red with what to pass when no one word converts it.
+
+    converted("Str", "Int", "n") #=> "to_s(n)"
+    converted("u8", "Str", "n") #=> "raise(:unwritten, \"pass u8\")"
+"""
+def converted(wants, got, text)
+  want = split(wants, " or ")
+  if member?("Str", want)
+    "to_s(#{text})"
+  elsif member?("Int", want) and member?(got, %w[Str Float])
+    "to_int!(#{text})"
+  elsif member?("Float", want) and member?(got, %w[Str Int])
+    "to_float(#{text})"
+  else
+    unwritten("pass #{join(want, " or ")}")
+  end
+end
+
+def in_place(_file, d, new)
+  suggest("write `#{new}`", [edit(d["from"], d["to"], new)])
+end
+
+@doc """
+retyped: each parameter of a form declared one type and declared another instead.
+"""
+def retyped(form, old, new)
+  typed = filter(
+    fn(n)
+      count(n["of"] or []) == 2 and
+        n["of"][1]["v"] == old and
+        n["of"][0]["k"] == "sym"
+    end,
+    nodes(form)
+  )
+  map((n) -> edit(n["of"][1]["from"], n["of"][1]["to"], new), typed)
+end
+
+def operand_width(file, d)
+  message = d["message"]
+  if contains?(message, " mixes ")
+    new = "to_int(#{said(file, d)})"
+    [suggest("work in Int: `#{new}`", [edit(d["from"], d["to"], new)])]
+  else
+    width = first(split(last(split(message, "does not fit ")), " "))
+    [in_place(file, d, unwritten("a #{width} the operand fits"))]
+  end
+end
+
+def operand(file, d)
+  if not contains?(d["message"], " expects ")
+    operand_width(file, d)
+  else
+    typed = operand_type(file, d)
+    if empty?(typed)
+      wants = between(d["message"], "expects ", ", got ")
+      got = last(split(d["message"], ", got "))
+      [in_place(file, d, converted(wants, got, said(file, d)))]
+    else
+      typed
+    end
+  end
+end
+
+def argument(file, d)
+  if contains?(d["message"], "does not fit ")
+    fits = last(split(d["message"], "does not fit "))
+    [in_place(file, d, unwritten("pass #{fits}"))]
+  else
+    wants = between(d["message"], "expects ", ", got ")
+    got = last(split(d["message"], ", got "))
+    [in_place(file, d, converted(wants, got, said(file, d)))]
+  end
+end
+
+def returned(file, d)
+  if contains?(d["message"], "does not fit ")
+    width = first(split(last(split(d["message"], "does not fit ")), " "))
+    at = text_last_index(file["text"], "-> #{width}", d["from"])
+    if at < 0
+      [in_place(file, d, unwritten("answer a value that fits #{width}"))]
+    else
+      [
+        suggest(
+          "declare that it returns Int, which holds it",
+          [edit(at + 3, at + 3 + count(chars(width)), "Int")]
+        )
+      ]
+    end
+  else
+    return_type(file, d)
+  end
+end
+
+@doc """
+call_of: the call whose word stands where a finding does, or nil.
+"""
+def call_of(file, d)
+  first(
+    filter(
+      fn(n)
+        count(n["of"] or []) > 0 and
+          n["of"][0]["from"] == d["from"] and
+          n["of"][0]["to"] == d["to"]
+      end,
+      every_node(file)
+    )
+  )
+end
+
+@doc """
+missing: the lines that define a name a program uses and nothing defines: a value when it is written as a constant, a definition of as many parameters as its call passes otherwise.
+
+    missing("LIMIT", 0, false) #=> ["LIMIT = raise(:unwritten, \"say what LIMIT is\")", "", ""]
+"""
+def missing(name, given, documented)
+  if upcase(first(chars(name))) == first(chars(name)) and downcase(name) != name
+    ["#{name} = #{unwritten("say what #{name} is")}", "", ""]
+  else
+    params = map((i) -> "a#{i + 1}", range(given))
+    call = if given == 0
+      name
+    else
+      "#{name}(#{join(repeatedly(() -> "nil", given), ", ")})"
+    end
+    doc = if documented
+      [
+        scaffold_doc(
+          "@doc",
+          name,
+          "    #{call} #=> #{unwritten("say what this answers")}"
+        )
+      ]
+    else
+      []
+    end
+    [
+      "#{join(doc, "")}def #{name}(#{join(params, ", ")})",
+      "  #{unwritten("say what #{name} answers")}",
+      "end",
+      "",
+      ""
+    ]
+  end
+end
+
+@doc """
+defined_here: the fix that writes a missing definition above the form that uses it.
+"""
+def defined_here(file, d, name, edits)
+  if member?(name, top_names(file))
+    suggest("use the `#{name}` of this file", edits)
+  else
+    form = form_of(file, d)
+    at = if form.nil?
+      0
+    else
+      line_start(file, form["from"])
+    end
+    call = call_of(file, d)
+    given = if call.nil?
+      0
+    else
+      count(call["of"]) - 1
+    end
+    lines = missing(
+      name,
+      given,
+      file["package"] != nil and file["package"] != false
+    )
+    suggest(
+      "define `#{name}`, red until you write it",
+      append(edits, [edit(at, at, join_lines(lines))])
+    )
+  end
+end
+
+def unbound(file, d)
+  name = quoted(d["message"])[0]
+  [defined_here(file, d, name, [])]
+end
+
+def unlisted_name(file, d, name)
+  own = replace(name, "/", "_")
+  tree = first(filter((u) -> holds?(u, d), uses(file)))
+  if tree.nil?
+    defined_here(file, d, own, [edit(d["from"], d["to"], own)])
+  else
+    suggest("leave `#{name}` out of the list", [unlist(file, tree, name)])
+  end
+end
+
+def not_a_definition(file, d)
+  message = d["message"]
+  names = quoted(message)
+  if contains?(message, "names no builtin")
+    [unlisted_name(file, d, last(split(names[0], "::")))]
+  elsif contains?(message, "is a level, not a definition")
+    inside = filter((n) -> n != "" and not contains?(n, " "), quoted(d["help"]))
+    if empty?(inside)
+      [unlisted_name(file, d, last(split(names[0], "::")))]
+    else
+      map(
+        fn(n)
+          path = if starts_with?(n, names[0])
+            n
+          else
+            "#{names[0]}::#{n}"
+          end
+          in_place(file, d, path)
+        end,
+        take(3, inside)
+      )
+    end
+  else
+    level = last(split(names[0], "::"))
+    listed_in = first(filter((u) -> holds?(u, d), uses(file)))
+    if listed_in.nil?
+      own = fresh("#{level}_#{names[1]}", top_names(file), "_")
+      [defined_here(file, d, own, [edit(d["from"], d["to"], own)])]
+    else
+      [unlisted_name(file, d, names[1])]
+    end
+  end
+end
+
+def imported(file, d)
+  done = not_imported(file, d)
+  parts = split(said(file, d), "::")
+  level = join(butlast(parts), "/")
+  known = get(file["levels"], level) or []
+  if not empty?(done)
+    done
+  elsif empty?(known)
+    own = join(parts, "_")
+    [defined_here(file, d, own, [edit(d["from"], d["to"], own)])]
+  else
+    meant = nearest(last(parts), known)
+    new = "#{join(butlast(parts), "::")}::#{meant}"
+    [
+      suggest(
+        "write `#{new}` and add `use(\"#{level}\")`",
+        [edit(d["from"], d["to"], new), add_use(file, level)]
+      )
+    ]
+  end
+end
+
+def level_as_value(file, d)
+  done = as_value(file, d)
+  if empty?(done)
+    [in_place(file, d, unwritten("name the value meant here"))]
+  else
+    done
+  end
+end
+
+def respelled(file, d)
+  done = renamed(file, d)
+  old = said(file, d)
+  meant = first(quoted(d["help"]))
+  if not empty?(done) or meant.nil?
+    done
+  else
+    every = filter((n) -> n["v"] != nil, every_node(file))
+    new = fresh(meant, map((n) -> n["v"], every), "_")
+    [
+      suggest(
+        "rename it `#{new}` here and at every use, as `#{meant}` is taken",
+        rename_everywhere(file, old, new)
+      )
+    ]
+  end
+end
+
+def main_guard(file, d)
+  guard = form_of(file, d)
+  body = guard["of"][2]
+  run = source(file, body)
+  inside = (e) -> e["from"] >= guard["from"] and e["to"] <= guard["to"]
+  moved = if member?("main", top_names(file))
+    filter(
+      (e) -> not inside(e),
+      rename_everywhere(file, "main", fresh("own_main", top_names(file), "_"))
+    )
+  else
+    []
+  end
+  new = join_lines(["def main()", "  #{run}", "end"])
+  [
+    suggest(
+      "name what the guard runs `main`; the `main` it had, if any, is `own_main`",
+      cons(edit(guard["from"], guard["to"], new), moved)
+    )
+  ]
+end
+
+def script_prefix(file, d)
+  prefix = first(quoted(d["message"]))
+  held = filter((n) -> starts_with?(n, prefix) and n != prefix, top_names(file))
+  given = reduce(
+    fn(done, old)
+      bare = replace(old, prefix, "")
+      taken = append(top_names(file), map(last, done))
+      new = if free?(file, old, bare) and not member?(bare, taken)
+        bare
+      else
+        fresh("own_#{bare}", taken, "_")
+      end
+      append(done, [[old, new]])
+    end,
+    [],
+    held
+  )
+  [
+    suggest(
+      "strip `#{prefix}`; a name that is taken becomes `own_…`",
+      append(*cons([], map((g) -> rename_everywhere(file, g[0], g[1]), given)))
+    )
+  ]
+end
+
+@doc """
+fragment_word: the word this file writes a fragment with, or its full path.
+"""
+def fragment_word(file)
+  seen = filter(
+    (n) -> head(n) != nil and ends_with?(to_s(head(n)), "fragment"),
+    every_node(file)
+  )
+  if empty?(seen)
+    "danpen::fragment"
+  else
+    source(file, first(seen)["of"][0])
+  end
+end
+
+def titled(word)
+  letters = chars(word)
+  "#{upcase(first(letters))}#{join(rest(letters), "")}"
+end
+
+@doc """
+unread: a read of a field no edit can declare, left red until its fragment declares it.
+"""
+def unread(file, d)
+  around = filter(
+    (n) -> n["of"] != nil and holds?(n, d) and n["to"] > n["from"],
+    every_node(file)
+  )
+  read = last(sort_keyed((n) -> n["from"] - n["to"], around)) or d
+  name = first(quoted(d["message"]))
+  [
+    in_place(
+      file,
+      read,
+      unwritten("declare #{name} in its fragment, then read it")
+    )
+  ]
+end
+
+def unspread(file, d)
+  if contains?(d["message"], "no fragment")
+    spread_of_none(file, d)
+  else
+    [
+      in_place(
+        file,
+        d,
+        unwritten("pass a value whose fragment spreads what the component reads")
+      )
+    ]
+  end
+end
+
+def spread_of_none(file, d)
+  name = replace(last(quoted(d["message"])), "...", "")
+  types = map(first, map_entries((file["schema"] or {})["types"] or {}))
+  meant = titled(first(split(name, "_")))
+  on = if empty?(types)
+    meant
+  else
+    nearest(meant, types)
+  end
+  form = form_of(file, d)
+  at = line_start(file, form["from"])
+  at_end = end_of_text(file)
+  own = fresh("#{name}_fragment", top_names(file), "_")
+  title = fresh("#{name} selects what its component reads", titles(file), " ")
+  [
+    suggest(
+      "declare the fragment `#{name}`, with a test red until you say its fields",
+      [
+        edit(
+          at,
+          at,
+          join_lines(
+            [
+              "#{own} = #{fragment_word(file)}(:#{name}, {on: \"#{on}\", fields: [:id]})",
+              "",
+              ""
+            ]
+          )
+        ),
+        edit(
+          at_end,
+          at_end,
+          join_lines(
+            [
+              "",
+              "",
+              "test \"#{title}\"",
+              "  assert #{unwritten("say the type and the fields of #{name}")} == #{own}",
+              "end"
+            ]
+          )
+        )
+      ]
+    )
+  ]
+end
+
+@doc """
+entry_at: the map or list a key stands in and the key's place in it, or nil.
+"""
+def entry_at(file, d)
+  first(
+    filter(
+      (p) -> p != nil,
+      map(
+        fn(n)
+          at = first(
+            filter(
+              fn(i)
+                n["of"][i]["from"] == d["from"] and n["of"][i]["to"] == d["to"]
+              end,
+              range(1, count(n["of"] or []))
+            )
+          )
+          if at != nil
+            [n, at]
+          end
+        end,
+        filter((n) -> count(n["of"] or []) > 1, every_node(file))
+      )
+    )
+  )
+end
+
+@doc """
+drop_entry: the edit that takes one key and its value out of a map, with the comma beside them.
+"""
+def drop_entry(tree, at)
+  kids = tree["of"]
+  if at + 2 < count(kids)
+    edit(kids[at]["from"], kids[at + 2]["from"], "")
+  elsif at > 2
+    edit(kids[at - 1]["to"], kids[at + 1]["to"], "")
+  else
+    edit(kids[at]["from"], kids[at + 1]["to"], "")
+  end
+end
+
+def keys_in(tree)
+  kids = tree["of"]
+  map((i) -> kids[i]["v"], filter((i) -> i % 2 == 1, range(count(kids))))
+end
+
+@doc """
+key_meant: a key no one takes becomes the nearest one still free, or goes when none is.
+"""
+def key_meant(file, d, old, known)
+  held = entry_at(file, d)
+  given = if held.nil?
+    []
+  else
+    keys_in(held[0])
+  end
+  open = filter((k) -> not member?(k, given), known)
+  if not empty?(open)
+    new = nearest(old, open)
+    [
+      suggest(
+        "write `#{new}`",
+        [edit(d["from"], d["to"], replace(said(file, d), old, new))]
+      )
+    ]
+  elsif held.nil?
+    [in_place(file, d, unwritten("name what is read here"))]
+  else
+    [suggest("leave `#{old}` out", [drop_entry(held[0], held[1])])]
+  end
+end
+
+def in_schema(file, d)
+  message = d["message"]
+  schema = file["schema"] or {}
+  types = schema["types"] or {}
+  old = first(quoted(message))
+  if contains?(message, "is not a field of")
+    held = get(types, between(message, "is not a field of `", "`") or "") or {}
+    known = map(first, map_entries(held))
+    if empty?(known)
+      near_field(file, d)
+    else
+      key_near(file, d, old, known)
+    end
+  elsif contains?(message, "is not a value of enum")
+    known = split(last(split(d["help"], " has: ")), ", ")
+    key_meant(file, d, old, known)
+  elsif contains?(message, "is not an enum of the schema")
+    key_near(file, d, old, map(first, map_entries(schema["enums"] or {})))
+  elsif contains?(message, "which the schema does not define")
+    key_near(file, d, quoted(message)[1], map(first, map_entries(types)))
+  else
+    []
+  end
+end
+
+def key_near(file, d, old, known)
+  if empty?(known)
+    raise(:no_schema, "the schema table defines nothing to choose from")
+  end
+  new = nearest(old, known)
+  [
+    suggest(
+      "write `#{new}`",
+      [edit(d["from"], d["to"], replace(said(file, d), old, new))]
+    )
+  ]
+end
+
+def kept_value(file, d)
+  done = discarded(file, d)
+  if empty?(done)
+    held = map((n) -> n["v"], every_node(file))
+    name = fresh("kept", held, "_")
+    [
+      suggest(
+        "keep it: `#{name} = …`, then use it or delete the call",
+        [edit(d["from"], d["from"], "#{name} = ")]
+      )
+    ]
+  else
+    done
+  end
+end
+
+def option_read(file, d)
+  message = d["message"]
+  if contains?(message, "does not declare")
+    key = quoted(message)[1]
+    form = form_of(file, d)
+    lists = map(
+      (n) -> last(n["of"]),
+      filter(
+        fn(n)
+          ends_with?(to_s(head(n) or ""), "checked") and count(n["of"]) > 2
+        end,
+        nodes(form)
+      )
+    )
+    [
+      suggest(
+        "declare `:#{key}` in the list",
+        map((l) -> longer_list(file, l, key), take(1, lists))
+      )
+    ]
+  else
+    known = rest(quoted(d["help"]))
+    old = quoted(message)[1]
+    key_meant(file, d, old, known)
+  end
+end
+
+@doc """
+longer_list: one more keyword in a list, in the shape the list is written in.
+"""
+def longer_list(file, tree, key)
+  written = source(file, tree)
+  at = tree["to"] - 1
+  inside = trim(between(written, "[", "]") or "")
+  new = if starts_with?(written, "%")
+    " #{key}"
+  elsif inside == ""
+    ":#{key}"
+  else
+    ", :#{key}"
+  end
+  edit(at, at, new)
+end
+
+@doc """
+wanted_counts: the fewest and the most arguments a message says a definition takes.
+
+    wanted_counts("2 to 3") #=> [2, 3]
+    wanted_counts("at least 1") #=> [1, nil]
+"""
+def wanted_counts(text)
+  numbers = filter((n) -> n != nil, map(to_int, split(text, " ")))
+  if contains?(text, "at least")
+    [first(numbers), nil]
+  else
+    [first(numbers), last(numbers)]
+  end
+end
+
+def argument_count(file, d)
+  call = node_at(file, d)
+  takes = between(d["message"], "takes ", " argument") or
+    between(d["message"], "takes ", " field")
+  wanted = wanted_counts(takes)
+  written = said(file, d)
+  args = if call.nil? or call["of"].nil?
+    []
+  else
+    rest(call["of"])
+  end
+  given = count(args)
+  if wanted[1] != nil and given > wanted[1]
+    from = if wanted[1] == 0
+      args[0]["from"]
+    else
+      args[wanted[1] - 1]["to"]
+    end
+    to = if ends_with?(written, ")")
+      d["to"] - 1
+    else
+      last(args)["to"]
+    end
+    [suggest("pass the first #{wanted[1]}", [edit(from, to, "")])]
+  else
+    more = join(repeatedly(() -> "nil", wanted[0] - given), ", ")
+    new = if given == 0
+      more
+    else
+      ", #{more}"
+    end
+    [
+      suggest(
+        "pass `nil` for what is missing, then say what it is",
+        [
+          if ends_with?(written, ")")
+            edit(d["to"] - 1, d["to"] - 1, new)
+          else
+            edit(d["to"], d["to"], "(#{new})")
+          end
+        ]
+      )
+    ]
+  end
+end
+
+def fields_given(file, d)
+  message = d["message"]
+  if contains?(message, " has no field ")
+    known = quoted(d["help"])
+    key_meant(file, d, quoted(message)[1], known)
+  elsif contains?(message, ", and it is given ")
+    wants = between(message, "` is ", ", and it is given ")
+    got = last(split(message, ", and it is given "))
+    [in_place(file, d, converted(wants, got, said(file, d)))]
+  elsif contains?(message, " is missing ")
+    call = node_at(file, d)
+    lacking = rest(quoted(message))
+    [
+      suggest(
+        "give each missing field, red until you say what it holds",
+        [
+          option(
+            file,
+            call,
+            join(
+              map((f) -> "#{f}: #{unwritten("say what #{f} is")}", lacking),
+              ", "
+            )
+          )
+        ]
+      )
+    ]
+  else
+    argument_count(file, d)
+  end
+end
+
+def path_in_code(file, d)
+  done = literal_use(file, d)
+  if empty?(done)
+    call = call_of(file, d) or node_at(file, d)
+    [
+      suggest(
+        "name the bidama in a `use` at the top of the file; this call is red until you do",
+        [
+          edit(
+            call["from"],
+            call["to"],
+            unwritten("write a use of a literal path at the top of the file")
+          )
+        ]
+      )
+    ]
+  else
+    done
+  end
+end
+
+def stray_return(file, d)
+  after = cut(file["cs"], d["to"], d["to"] + 1)
+  [
+    if after == " "
+      suggest(
+        "leave `return` out: the value stands where it is, and what follows still runs",
+        [edit(d["from"], d["to"] + 1, "")]
+      )
+    else
+      suggest(
+        "write `nil`, the value it answers",
+        [edit(d["from"], d["to"], "nil")]
+      )
+    end
+  ]
+end
+
+@doc """
+last_line: a line written as the last of a test.
+"""
+def last_line(file, d, line)
+  at = form_of(file, d)["to"] - 3
+  edit(at, at, unlines(["  #{line}"]))
+end
+
+def asserted(file, d)
+  done = asserts_nothing(file, d)
+  if empty?(done) or done[0]["edits"][0]["from"] == done[0]["edits"][0]["to"]
+    [
+      suggest(
+        "assert what the code answers, red until you write it",
+        [last_line(file, d, "assert #{unwritten("say what the code answers")}")]
+      )
+    ]
+  else
+    done
+  end
+end
+
+def always_true(file, d)
+  done = tautology(file, d)
+  checks = filter(
+    (n) -> head(n) == "blue-assert",
+    append(*cons([], map(nodes, test_body(file, d))))
+  )
+  if not empty?(done)
+    done
+  elsif empty?(checks)
+    asserted(file, assoc(d, "code", "B0088"))
+  else
+    e = last(first(checks)["of"])
+    [
+      suggest(
+        "assert what the code answers, red until you write it",
+        [
+          edit(
+            e["from"],
+            e["to"],
+            unwritten("call the code and say what it answers")
+          )
+        ]
+      )
+    ]
+  end
+end
+
+def both_states(file, d)
+  params = params_of(file, d)
+  if count(params) == 1
+    one_state(file, d)
+  else
+    name = said(file, d)
+    form = form_of(file, d)
+    flags = filter((n) -> member?(n["v"], %w[enabled enable]), nodes(form))
+    flag = if empty?(flags)
+      "enabled"
+    else
+      first(flags)["v"]
+    end
+    names = map((p) -> p["v"] or head(p), params)
+    readers = filter(
+      fn(n)
+        count(n["of"] or []) > 2 and
+          member?(n["of"][1]["v"], names) and
+          n["of"][2]["v"] == flag
+      end,
+      nodes(form)
+    )
+    holder = if empty?(readers)
+      last(names)
+    else
+      first(readers)["of"][1]["v"]
+    end
+    call = fn(state)
+      given = map(
+        fn(n)
+          if n == holder
+            "{#{flag}: #{state}}"
+          else
+            "nil"
+          end
+        end,
+        names
+      )
+      if empty?(names)
+        name
+      else
+        "#{name}(#{join(given, ", ")})"
+      end
+    end
+    [
+      scaffold(
+        file,
+        "#{name} on and off",
+        "",
+        map(
+          (state) -> answers("#{name} #{flag}: #{state}", call(state)),
+          %w[true false]
+        )
+      )
+    ]
+  end
+end
+
+@doc """
+binds?: whether a tree is a function or a definition that takes a name as its own.
+"""
+def binds?(tree, name)
+  signature = if member?(head(tree), %w[lambda define define-typed]) and
+      count(tree["of"]) > 2
+    tree["of"][1]["of"]
+  end
+  any?((p) -> p["v"] == name or head(p) == name, signature or [])
+end
+
+@doc """
+reaching: a tree and every tree inside it where a name still means what it did outside.
+"""
+def reaching(tree, name)
+  if tree["of"].nil?
+    [tree]
+  elsif binds?(tree, name)
+    []
+  else
+    cons(tree, append(*cons([], map((t) -> reaching(t, name), tree["of"]))))
+  end
+end
+
+def in_a_cell(file, d)
+  name = first(quoted(d["message"]))
+  form = form_of(file, d)
+  frame = last(
+    filter(
+      fn(n)
+        member?(head(n), %w[define define-typed lambda deftest]) and
+          count(n["of"]) > 2 and
+          n["of"][1]["v"] != name and
+          holds?(n, d)
+      end,
+      nodes(form)
+    )
+  )
+  body = last(frame["of"])
+  steps = if head(body) == "begin"
+    rest(body["of"])
+  else
+    [body]
+  end
+  start = first(steps)["from"]
+  inside = append(*cons([], map((s) -> reaching(s, name), steps)))
+  puts = filter(
+    fn(n)
+      member?(head(n), %w[define set!]) and
+        count(n["of"]) == 3 and
+        n["of"][1]["v"] == name
+    end,
+    inside
+  )
+  targets = map((n) -> n["of"][1]["from"], puts)
+  gets = filter(
+    fn(n)
+      n["k"] == "sym" and
+        n["v"] == name and
+        source(file, n) == name and
+        not member?(n["from"], targets)
+    end,
+    inside
+  )
+  held = if binds?(frame, name)
+    name
+  else
+    "nil"
+  end
+  writes = append(
+    *cons(
+      [],
+      map(
+        fn(n)
+          value = n["of"][2]
+          [
+            edit(n["from"], value["from"], "cell_put(#{name}, "),
+            edit(value["to"], value["to"], ")")
+          ]
+        end,
+        puts
+      )
+    )
+  )
+  opening = edit(
+    start,
+    start,
+    join_lines(["#{name} = cell(#{held})", indent(file, start)])
+  )
+  reads = map(
+    (n) -> edit(n["from"], n["to"], "cell_get(#{name})"),
+    distinct(gets)
+  )
+  [
+    suggest(
+      "hold `#{name}` in a cell: read with `cell_get`, change with `cell_put`",
+      cons(opening, append(writes, reads))
+    )
+  ]
+end
+
+def note(file, d)
+  done = comment_form(file, d)
+  call = node_at(file, d)
+  if not empty?(done)
+    done
+  else
+    args = rest(call["of"] or [])
+    text = if count(args) == 1 and args[0]["k"] == "str"
+      args[0]["v"]
+    elsif empty?(args)
+      ""
+    else
+      cut(file["cs"], first(args)["from"], last(args)["to"])
+    end
+    pad = indent(file, d["from"])
+    lines = map((l) -> trim("# #{trim(l)}"), split(text, line_break))
+    at = line_start(file, d["from"])
+    alone = trim(cut(file["cs"], at, d["from"])) == "" and
+      trim(cut(file["cs"], d["to"], line_end(file, d["to"]))) == ""
+    top = any?(
+      (f) -> f["from"] == d["from"] and f["to"] == d["to"],
+      file["forms"]
+    )
+    if alone and top
+      [
+        suggest(
+          "write it as a comment",
+          [edit(d["from"], d["to"], join_lines(lines))]
+        )
+      ]
+    else
+      above = join(map((l) -> unlines(["#{pad}#{l}"]), lines), "")
+      [
+        suggest(
+          "write it as a comment above, and `nil` for its value",
+          [edit(at, at, above), edit(d["from"], d["to"], "nil")]
+        )
+      ]
+    end
+  end
+end
+
+@doc """
+row_or_new: the edits that put one more option on a Bluefile's row, or write the row when only the lock still holds it.
+"""
+def row_or_new(manifest, word, name, written, call)
+  held = rows(manifest, word, name)
+  if empty?(held) and contains?(call, "\"\"")
+    raise(
+      :no_row,
+      "neither the Bluefile nor its lock says what this program is"
+    )
+  elsif empty?(held)
+    at = end_of_text(manifest)
+    [in_file("project", edit(at, at, join_lines(["", "", call])))]
+  else
+    map((r) -> in_file("project", option(manifest, r, written)), held)
+  end
+end
+
+@doc """
+next_at: where a mark next stands in a file's text, or nil.
+
+    next_at({"text" => "a.b"}, ".", 0) #=> 1
+"""
+def next_at(file, mark, at)
+  i = text_index(file["text"], mark, at)
+  if i >= 0
+    i
+  end
+end
+
+def last_at(file, mark, at)
+  i = text_last_index(file["text"], mark, at)
+  if i >= 0
+    i
+  end
+end
+
+@doc """
+later: the greater of two places.
+
+    later(1, 2) #=> 2
+"""
+def later(a, b)
+  if a > b
+    a
+  else
+    b
+  end
+end
+
+@doc """
+sooner: the lesser of two places.
+
+    sooner(1, 2) #=> 1
+"""
+def sooner(a, b)
+  if a > b
+    b
+  else
+    a
+  end
+end
+
+@doc """
+line_stop: where the last thing a line says ends.
+
+    line_stop({"text" => "a  ", "cs" => ["a", " ", " "]}, 0) #=> 1
+"""
+def line_stop(file, at)
+  from = line_start(file, at)
+  line = cut(file["cs"], from, line_end(file, at))
+  said_at = filter((i) -> trim(chars(line)[i]) != "", range(count(chars(line))))
+  if empty?(said_at)
+    from
+  else
+    from + last(said_at) + 1
+  end
+end
+
+def line_text(file, at)
+  trim(cut(file["cs"], line_start(file, at), line_stop(file, at)))
+end
+
+def quiet(text)
+  replace(replace(text, "\\", " "), "\"", "'")
+end
+
+@doc """
+bare: a text with every string and comment blanked, each character in its place, so what is left is code.
+
+    bare("f(\"(\") # (") #=> "f(   )    "
+"""
+def bare(text)
+  done = reduce(
+    fn(acc, c)
+      mode = acc[1]
+      if mode == "string"
+        if acc[2] or c != "\"" and c != "\\"
+          [cons(blank(c), acc[0]), mode, false]
+        elsif c == "\\"
+          [cons(" ", acc[0]), mode, true]
+        else
+          [cons(" ", acc[0]), "code", false]
+        end
+      elsif mode == "note" and c != line_break
+        [cons(" ", acc[0]), mode, false]
+      elsif c == "\""
+        [cons(" ", acc[0]), "string", false]
+      elsif c == "#"
+        [cons(" ", acc[0]), "note", false]
+      else
+        [cons(c, acc[0]), "code", false]
+      end
+    end,
+    [[], "code", false],
+    chars(text)
+  )
+  join(reverse(done[0]), "")
+end
+
+def blank(c)
+  if c == line_break
+    c
+  else
+    " "
+  end
+end
+
+def name_or_mark?(c)
+  name_char?(c) or member?(c, %w[: . $ %])
+end
+
+@doc """
+chunk: the run of name characters, dots and colons a place is in, as its start and end.
+"""
+def chunk(file, at)
+  cs = file["cs"]
+  before = filter((i) -> not name_or_mark?(cs[i]), range(at))
+  after = filter((i) -> not name_or_mark?(cs[i]), range(at, count(cs)))
+  from = if empty?(before)
+    0
+  else
+    last(before) + 1
+  end
+  to = if empty?(after)
+    count(cs)
+  else
+    first(after)
+  end
+  [from, to]
+end
+
+@doc """
+partner: where the bracket that closes the one at a place stands, or nil.
+
+    partner({"text" => "f(a(1), b)"}, 1) #=> 9
+"""
+def partner(file, at)
+  cs = chars(bare(file["text"]))
+  done = reduce(
+    fn(acc, i)
+      if acc[1] != nil
+        acc
+      elsif member?(cs[i], ["(", "[", "{"])
+        [acc[0] + 1, nil]
+      elsif member?(cs[i], [")", "]", "}"])
+        if acc[0] == 1
+          [0, i]
+        else
+          [acc[0] - 1, nil]
+        end
+      else
+        acc
+      end
+    end,
+    [0, nil],
+    range(at, count(cs))
+  )
+  done[1]
+end
+
+@doc """
+holder: where the bracket a place is directly inside opens, or nil.
+
+    holder({"text" => "f(a(1), b)"}, 8) #=> 1
+"""
+def holder(file, at)
+  cs = chars(bare(file["text"]))
+  done = reduce(
+    fn(acc, i)
+      if acc[1] != nil
+        acc
+      elsif member?(cs[i], [")", "]", "}"])
+        [acc[0] + 1, nil]
+      elsif member?(cs[i], ["(", "[", "{"])
+        if acc[0] == 0
+          [0, i]
+        else
+          [acc[0] - 1, nil]
+        end
+      else
+        acc
+      end
+    end,
+    [0, nil],
+    reverse(range(at))
+  )
+  done[1]
+end
+
+@doc """
+piece: the comma-separated part a place is in, inside its bracket, as its start and end.
+
+    piece({"text" => "f(a, b, c)"}, 5) #=> [4, 6]
+"""
+def piece(file, at)
+  open = holder(file, at)
+  close = partner(file, open)
+  cs = chars(bare(file["text"]))
+  commas = filter(
+    (i) -> cs[i] == "," and holder(file, i) == open,
+    range(open, close)
+  )
+  before = filter((i) -> i < at, commas)
+  after = filter((i) -> i >= at, commas)
+  from = if empty?(before)
+    open + 1
+  else
+    last(before) + 1
+  end
+  to = if empty?(after)
+    close
+  else
+    first(after)
+  end
+  [from, to]
+end
+
+@doc """
+drop_piece: the edit that takes one part out of its bracket, with the comma beside it, or the bracket and the comma before it when nothing else is inside.
+"""
+def drop_piece(file, at)
+  open = holder(file, at)
+  close = partner(file, open)
+  part = piece(file, at)
+  if part[0] > open + 1
+    edit(part[0] - 1, part[1], "")
+  elsif part[1] < close
+    edit(part[0], part[1] + 1 + blanks_at(file, part[1] + 1), "")
+  else
+    drop_option(file, open, close)
+  end
+end
+
+def drop_option(file, open, close)
+  comma = last_at(file, ",", open)
+  if comma != nil and trim(cut(file["cs"], comma + 1, open)) == ""
+    edit(comma, close + 1, "")
+  else
+    edit(open + 1, close, "")
+  end
+end
+
+def blanks_at(file, at)
+  count(spaces(cut(file["cs"], at, line_end(file, at))))
+end
+
+@doc """
+block_stop: where the line that ends the block a place's line opens starts, or nil: the next line as deep as it that begins with one of the words.
+"""
+def block_stop(file, at, words)
+  pad = indent(
+    file,
+    line_start(file, at) + blanks_at(file, line_start(file, at))
+  )
+  starts = filter(
+    fn(i)
+      i > line_start(file, at) and (i == 0 or file["cs"][i - 1] == line_break)
+    end,
+    range(count(file["cs"]))
+  )
+  first(
+    filter(
+      fn(i)
+        any?(
+          fn(w)
+            line = cut(file["cs"], i, line_end(file, i))
+            starts_with?(line, "#{pad}#{w}") and
+              not name_char?(
+                first(
+                  chars(
+                    cut(
+                      chars(line),
+                      count(chars("#{pad}#{w}")),
+                      count(chars(line))
+                    )
+                  )
+                ) or " "
+              )
+          end,
+          words
+        )
+      end,
+      starts
+    )
+  )
+end
+
+@doc """
+top_line: where the line of the top-level form a place is in starts.
+"""
+def top_line(file, at)
+  cs = file["cs"]
+  starts = filter(
+    fn(i)
+      (i == 0 or cs[i - 1] == line_break) and
+        not member?(cs[i], [" ", line_break, ")", "]", "}"]) and
+        not member?(
+          first(split(line_text(file, i), " ")),
+          %w[end else elsif when rescue ensure]
+        )
+    end,
+    range(sooner(at + 1, count(cs)))
+  )
+  last(starts) or 0
+end
+
+@doc """
+red_line: a line no one word puts right becomes a value that stops, saying what was written, with the name it was bound to kept.
+"""
+def red_line(file, d)
+  from = line_start(file, d["from"]) +
+    count(spaces(cut(file["cs"], line_start(file, d["from"]), d["from"])))
+  to = line_stop(file, d["from"])
+  line = cut(file["cs"], from, to)
+  if not empty?(opened(bare(line))) or
+      member?(first(split(line, " ")), OPENERS) or
+      line == "end"
+    raise(
+      :open_block,
+      "this line opens a block, and what it means is not known"
+    )
+  end
+  bound = text_index(line, " = ", 0)
+  start = if bound > 0
+    from + bound + 3
+  else
+    from
+  end
+  written = quiet(cut(file["cs"], start, to))
+  [
+    suggest(
+      "say what the line means in blue; it stops until you do",
+      [edit(start, to, unwritten("write in blue: #{written}"))]
+    )
+  ]
+end
+
+def ended(file, d)
+  text = bare(file["text"])
+  missing = opened(text)
+  at = end_of_text(file)
+  last_line = trim(last(split(trim(text), line_break)))
+  words = split(replace(last_line, "(", " "), " ")
+  empty = member?(first(words), OPENERS)
+  wants_value = contains?(d["message"], "expected an expression")
+  value = if wants_value
+    " #{unwritten("write the value")}"
+  else
+    ""
+  end
+  if contains?(file["text"], "else if ")
+    [
+      suggest(
+        "write `elsif`: `else if` opens a second block",
+        map(
+          (i) -> edit(i, i + 7, "elsif"),
+          filter(
+            (i) -> cut(file["cs"], i, i + 8) == "else if ",
+            range(count(file["cs"]))
+          )
+        )
+      )
+    ]
+  elsif empty?(missing) and not wants_value
+    raise(:closed, "nothing is open, so what is missing is not known")
+  else
+    new = reduce(
+      fn(done, w)
+        if w != "end"
+          "#{done}#{w}"
+        elsif empty and not contains?(done, "end") and not wants_value
+          join_lines([done, "  nil", "end"])
+        else
+          join_lines([done, "end"])
+        end
+      end,
+      value,
+      missing
+    )
+    [suggest("close what is open", [edit(at, at, new)])]
+  end
+end
+
+def not_a_character(file, d)
+  line_to = line_stop(file, d["from"])
+  c = said(file, d)
+  shut = text_index(file["text"], c, d["to"])
+  if contains?(d["message"], "is not legal in blue source")
+    [suggest("delete the character", [edit(d["from"], d["to"], "")])]
+  elsif c == "'" and shut >= 0 and shut < line_to
+    [
+      suggest(
+        "write the text between `\"`",
+        [edit(d["from"], d["to"], "\""), edit(shut, shut + 1, "\"")]
+      )
+    ]
+  elsif cut(file["cs"], d["to"], d["to"] + 1) == " "
+    red_line(file, d)
+  else
+    [suggest("leave `#{c}` out", [edit(d["from"], d["to"], "")])]
+  end
+end
+
+def on_its_own_line(file, d)
+  pad = indent(file, d["from"])
+  back = count(
+    filter(
+      (i) -> trim(cut(file["cs"], i, d["from"])) == "",
+      range(line_start(file, d["from"]), d["from"])
+    )
+  )
+  after = blanks_at(file, d["to"])
+  semi = said(file, d) == ";"
+  to = if semi
+    d["to"] + after
+  else
+    d["from"]
+  end
+  [
+    suggest(
+      "put it on a line of its own",
+      [edit(d["from"] - back, to, join_lines(["", pad]))]
+    )
+  ]
+end
+
+def text_unclosed(file, d)
+  message = d["message"]
+  stop = line_stop(file, d["from"])
+  line_quote = last_at(file, "\"", stop)
+  if contains?(message, "interpolation")
+    at = if line_quote != nil and line_quote > d["from"]
+      line_quote
+    else
+      stop
+    end
+    [suggest("close it: `}`", [edit(at, at, "}")])]
+  elsif contains?(message, "escape")
+    [
+      suggest(
+        "write the backslash itself, and close the text",
+        [edit(stop, stop, "\\\"")]
+      )
+    ]
+  else
+    [suggest("close the text at the end of its line", [edit(stop, stop, "\"")])]
+  end
+end
+
+@doc """
+hex_stop: where the run of hexadecimal digits at a place ends.
+
+    hex_stop({"cs" => ["4", "1", "z"]}, 0) #=> 2
+"""
+def hex_stop(file, at)
+  cs = file["cs"]
+  over = filter(
+    (i) -> not contains?("0123456789abcdefABCDEF", cs[i]),
+    range(at, count(cs))
+  )
+  if empty?(over)
+    count(cs)
+  else
+    first(over)
+  end
+end
+
+def code_point(file, d)
+  at = text_index(file["text"], "\\u", d["from"]) + 2
+  braced = cut(file["cs"], at, at + 1) == "{"
+  if not braced
+    to = hex_stop(file, at)
+    digits = if to == at
+      "fffd"
+    else
+      cut(file["cs"], at, to)
+    end
+    [suggest("write `\\u{#{digits}}`", [edit(at, to, "{#{digits}}")])]
+  elsif contains?(d["message"], "unterminated")
+    to = hex_stop(file, at + 1)
+    [suggest("close it: `}`", [edit(to, to, "}")])]
+  else
+    to = text_index(file["text"], "}", at)
+    [
+      suggest(
+        "write `\\u{fffd}`, the mark of an unknown character, until you say which it is",
+        [edit(at + 1, to, "fffd")]
+      )
+    ]
+  end
+end
+
+def unknown_escape(file, d)
+  mark = last(split(d["message"], " "))
+  at = text_index(file["text"], mark, d["from"])
+  [suggest("write the backslash itself", [edit(at, at, "\\")])]
+end
+
+def unknown_mark(file, d)
+  name = replace(first(quoted(d["message"])), "@", "")
+  if starts_with?(
+    trim(cut(file["cs"], d["to"], line_stop(file, d["from"]))),
+    "="
+  )
+    [
+      suggest(
+        "write `#{name}`: blue has no `@` variables",
+        [edit(d["from"], d["to"], name)]
+      )
+    ]
+  else
+    new = "@#{nearest(name, %w[doc moduledoc proof waive])}"
+    [suggest("write `#{new}`", [edit(d["from"], d["to"], new)])]
+  end
+end
+
+def block_text(file, d)
+  word = first(quoted(d["message"]))
+  from = d["from"] + count(chars(word))
+  to = line_stop(file, d["from"])
+  text = trim(replace(cut(file["cs"], from, to), "\"", ""))
+  [
+    suggest(
+      "write the text on lines of its own",
+      [edit(from, to, join_lines([" \"\"\"", text, "\"\"\""]))]
+    )
+  ]
+end
+
+def block_text_open(file, d)
+  starts = filter(
+    fn(i)
+      i > d["from"] and
+        file["cs"][i - 1] == line_break and
+        any?(
+          (w) -> starts_with?(line_text(file, i), w),
+          ["def ", "defmacro ", "record ", "union ", "test ", "@"]
+        )
+    end,
+    range(count(file["cs"]))
+  )
+  if empty?(starts)
+    at = end_of_text(file)
+    [suggest("close the text", [edit(at, at, join_lines(["", "\"\"\""]))])]
+  else
+    at = first(starts)
+    [
+      suggest(
+        "close the text above the definition",
+        [edit(at, at, unlines(["\"\"\""]))]
+      )
+    ]
+  end
+end
+
+def block_text_indent(file, d)
+  opening = text_index(file["text"], "\"\"\"", d["from"])
+  closing = text_index(file["text"], "\"\"\"", opening + 3)
+  pad = indent(file, closing)
+  starts = filter(
+    (i) -> file["cs"][i - 1] == line_break and line_text(file, i) != "",
+    range(opening, closing)
+  )
+  short = filter(
+    fn(i)
+      blanks_at(file, i) < count(chars(pad)) and i < line_start(file, closing)
+    end,
+    starts
+  )
+  [
+    suggest(
+      "indent the text as its closing mark is",
+      map((i) -> edit(i, i + blanks_at(file, i), pad), short)
+    )
+  ]
+end
+
+def block_text_marks(file, d)
+  at = first(
+    filter(
+      fn(i)
+        cut(file["cs"], i, i + 3) == "\"\"\"" and
+          trim(cut(file["cs"], line_start(file, i), i)) != "" and
+          not starts_with?(line_text(file, i), "@")
+      end,
+      range(d["from"], count(file["cs"]))
+    )
+  )
+  [suggest("write `'''` in the text", [edit(at, at + 3, "'''")])]
+end
+
+def words_unclosed(file, d)
+  at = line_stop(file, d["from"])
+  [suggest("close the list: `]`", [edit(at, at, "]")])]
+end
+
+def words_commas(file, d)
+  close = text_index(file["text"], "]", d["from"])
+  commas = filter((i) -> file["cs"][i] == ",", range(d["from"], close))
+  [settle("leave the commas out", map((i) -> edit(i, i + 1, ""), commas))]
+end
+
+def number_too_big(_file, d)
+  [
+    suggest(
+      "write it as a Float, which holds it to about 16 digits",
+      [edit(d["to"], d["to"], ".0")]
+    )
+  ]
+end
+
+@doc """
+after_mark: where what a `@` word says ends: its block of text, or its line.
+"""
+def after_mark(file, d)
+  opening = next_at(file, "\"\"\"", d["from"])
+  if opening != nil and opening < line_stop(file, d["from"])
+    text_index(file["text"], "\"\"\"", opening + 3) + 3
+  else
+    line_stop(file, d["from"])
+  end
+end
+
+def nothing_below(file, d)
+  at = after_mark(file, d)
+  [
+    suggest(
+      "write the definition it is for, red until you do",
+      [
+        edit(
+          at,
+          at,
+          join_lines(
+            [
+              "",
+              "def unnamed()",
+              "  #{unwritten("name this definition and write it")}",
+              "end",
+              ""
+            ]
+          )
+        )
+      ]
+    )
+  ]
+end
+
+def bad_posture(file, d)
+  message = d["message"]
+  line = line_start(file, d["from"])
+  at = text_index(file["text"], "@", line)
+  stop = line_stop(file, d["from"])
+  if contains?(message, "a proof posture")
+    [
+      suggest(
+        "write a posture, `:tested`, and what you wrote as its reason",
+        [
+          edit(
+            at,
+            stop,
+            "@proof :tested, \"#{trim(quiet(replace(replace(cut(file["cs"], at, stop), "@proof", ""), "\"", "")))}\""
+          )
+        ]
+      )
+    ]
+  else
+    _code = quoted(message)
+    [
+      suggest(
+        "write why, in words",
+        [edit(at, stop, waiver_line(cut(file["cs"], at, stop)))]
+      )
+    ]
+  end
+end
+
+@doc """
+waiver_line: a `@waive` line in its one shape, its code and its reason kept.
+
+    waiver_line("@waive B0001 \"x\"") #=> "@waive B0001, \"x\""
+"""
+def waiver_line(written)
+  words = filter(
+    (w) -> w != "",
+    split(replace(replace(written, "\"", " "), ",", " "), " ")
+  )
+  codes = filter(
+    (w) -> starts_with?(w, "B") or starts_with?(w, "K"),
+    rest(words)
+  )
+  code = first(codes) or "B0001"
+  why = join(filter((w) -> w != code, rest(words)), " ")
+  said_why = if why == ""
+    "say why"
+  else
+    why
+  end
+  "@waive #{code}, \"#{said_why}\""
+end
+
+def moved_first(file, d)
+  to = line_end(file, after_mark(file, d) - 1)
+  text = cut(file["cs"], line_start(file, d["from"]), to)
+  [
+    settle(
+      "move it to the top of the file",
+      [
+        edit(0, 0, unlines([trim(text), ""])),
+        edit(line_start(file, d["from"]), to, "")
+      ]
+    )
+  ]
+end
+
+def moved_above(file, d)
+  to = line_end(file, after_mark(file, d) - 1)
+  text = trim(cut(file["cs"], line_start(file, d["from"]), to))
+  at = top_line(file, d["from"])
+  [
+    suggest(
+      "move it above the definition",
+      [edit(at, at, unlines([text])), edit(line_start(file, d["from"]), to, "")]
+    )
+  ]
+end
+
+LOOPS = {"for" => "map", "foreach" => "map"}
+
+def called(file, d)
+  word = chunk(file, line_stop_before(file, d["from"]) - 1)
+  callee = cut(file["cs"], word[0], word[1])
+  stop = line_stop(file, d["from"])
+  given = cut(file["cs"], d["from"], stop)
+  if callee == "elif" or callee == "elseif"
+    [settle("write `elsif`", [edit(word[0], word[1], "elsif")])]
+  elsif member?(callee, %w[import require include])
+    path = replace(replace(given, "\"", ""), ".", "/")
+    [
+      suggest(
+        "write `use(\"#{path}\")`",
+        [edit(word[0], stop, "use(\"#{path}\")")]
+      )
+    ]
+  elsif member?(callee, %w[func function fun])
+    [settle("write `def`", [edit(word[0], word[1], "def")])]
+  elsif get(LOOPS, callee) != nil and contains?(given, " in ")
+    parts = split(given, " in ")
+    close = block_stop(file, d["from"], ["end"])
+    ending = if close.nil?
+      []
+    else
+      [edit(close + blanks_at(file, close), line_stop(file, close), "end)")]
+    end
+    [
+      suggest(
+        "map over it: `map(fn(#{parts[0]}) … end, #{parts[1]})`",
+        if empty?(ending)
+          [
+            edit(
+              word[0],
+              stop,
+              "map((#{parts[0]}) -> #{parts[0]}, #{parts[1]})"
+            )
+          ]
+        else
+          [
+            edit(word[0], stop, "map(fn(#{parts[0]})"),
+            edit(ending[0]["from"], ending[0]["to"], "end, #{parts[1]})")
+          ]
+        end
+      )
+    ]
+  elsif member?(callee, %w[while until])
+    again(file, d, callee, given)
+  else
+    new = "#{callee}(#{given})"
+    [suggest("write `#{quiet(new)}`", [edit(word[1], stop, "(#{given})")])]
+  end
+end
+
+@doc """
+line_stop_before: where the last thing said before a place ends.
+
+    line_stop_before({"cs" => ["f", " ", "x"]}, 2) #=> 1
+"""
+def line_stop_before(file, at)
+  said_at = filter((i) -> trim(file["cs"][i]) != "", range(at))
+  if empty?(said_at)
+    0
+  else
+    last(said_at) + 1
+  end
+end
+
+@doc """
+again: a loop written as a function that calls itself while its test holds.
+"""
+def again(file, d, word, held)
+  start = line_start(file, d["from"])
+  pad = indent(file, d["from"])
+  close = block_stop(file, d["from"], ["end"])
+  if close.nil?
+    raise(:open_block, "no `end` closes this loop")
+  end
+  asked = if word == "until"
+    "not (#{held})"
+  else
+    held
+  end
+  body = map(
+    fn(l)
+      if trim(l) == ""
+        l
+      else
+        "  #{l}"
+      end
+    end,
+    split(cut(file["cs"], line_end(file, d["from"]), close - 1), line_break)
+  )
+  [
+    suggest(
+      "write it as a function that calls itself; pass it what changes",
+      [
+        edit(
+          start,
+          line_stop(file, close),
+          join_lines(
+            append(
+              ["#{pad}def again()", "#{pad}  if #{asked}"],
+              body,
+              ["#{pad}    again", "#{pad}  end", "#{pad}end", "", "#{pad}again"]
+            )
+          )
+        )
+      ]
+    )
+  ]
+end
+
+def branch_words(file, d)
+  pad = indent(file, d["from"])
+  at = last_at(file, " then", d["from"])
+  stop = line_stop(file, d["from"])
+  tail = cut(file["cs"], d["from"], stop)
+  body = reduce(
+    (t, w) -> replace(t, " #{w} ", join_lines(["", "#{pad}#{w}", "#{pad}  "])),
+    tail,
+    ["else"]
+  )
+  closed_body = if ends_with?(body, " end")
+    join_lines([cut(chars(body), 0, count(chars(body)) - 4), "#{pad}end"])
+  else
+    body
+  end
+  [
+    settle(
+      "put the branch on the next line",
+      [edit(at, stop, join_lines(["", "#{pad}  #{closed_body}"]))]
+    )
+  ]
+end
+
+@doc """
+block_params: the names a `|a, b|` at the start of a text gives, and the text after them.
+
+    block_params("|x| x + 1") #=> ["x", "x + 1"]
+    block_params("x") #=> ["", "x"]
+"""
+def block_params(text)
+  if starts_with?(text, "|")
+    parts = split(text, "|")
+    [trim(parts[1]), trim(join(drop(2, parts), "|"))]
+  else
+    ["", trim(text)]
+  end
+end
+
+FUNCTION_FIRST = %w[map filter flat_map reduce sort_keyed]
+
+@doc """
+first_when_asked: a call's text with the function it was given moved before its list, for the words of blue that take it first.
+
+    first_when_asked("map", "xs", "f") #=> "map(f, xs)"
+    first_when_asked("each", "xs", "f") #=> "each(xs, f)"
+"""
+def first_when_asked(callee, given, written)
+  if given == ""
+    "#{callee}(#{written})"
+  elsif member?(callee, FUNCTION_FIRST)
+    "#{callee}(#{written}, #{given})"
+  else
+    "#{callee}(#{given}, #{written})"
+  end
+end
+
+def as_argument(file, d)
+  before = line_stop_before(file, d["from"])
+  open = if cut(file["cs"], before - 1, before) == ")"
+    holder(file, before - 1)
+  else
+    before
+  end
+  word = chunk(file, open - 1)
+  callee = cut(file["cs"], word[0], open)
+  given = if open == before
+    ""
+  else
+    trim(cut(file["cs"], open + 1, before - 1))
+  end
+  stop = line_stop(file, d["from"])
+  brace = said(file, d) == "{"
+  inside = if brace
+    block_params(trim(cut(file["cs"], d["to"], partner(file, d["from"]))))
+  else
+    block_params(trim(cut(file["cs"], d["to"], stop)))
+  end
+  one_line = brace or ends_with?(inside[1], "end")
+  if one_line
+    body = if brace
+      inside[1]
+    else
+      trim(cut(chars(inside[1]), 0, count(chars(inside[1])) - 3))
+    end
+    to = if brace
+      partner(file, d["from"]) + 1
+    else
+      stop
+    end
+    new = first_when_asked(callee, given, "(#{inside[0]}) -> #{body}")
+    [suggest("pass a function", [edit(word[0], to, new)])]
+  else
+    close = block_stop(file, d["from"], ["end"])
+    if close.nil?
+      raise(:open_block, "no `end` closes this block")
+    end
+    ends = line_stop(file, close)
+    shape = first_when_asked(callee, given, "%")
+    parts = split(shape, "%")
+    [
+      suggest(
+        "pass a function",
+        [
+          edit(word[0], stop, "#{parts[0]}fn(#{inside[0]})"),
+          edit(ends, ends, parts[1])
+        ]
+      )
+    ]
+  end
+end
+
+def touching_index(file, d)
+  before = line_stop_before(file, d["from"])
+  [settle("write the index touching its list", [edit(before, d["from"], "")])]
+end
+
+ASSIGNERS = %w[+= -= *= /=]
+
+def next_statement(file, d)
+  found = said(file, d)
+  stop = line_stop(file, d["from"])
+  start = line_start(file, d["from"]) +
+    blanks_at(file, line_start(file, d["from"]))
+  before = trim(cut(file["cs"], start, d["from"]))
+  after = trim(cut(file["cs"], d["to"], stop))
+  if member?(found, ASSIGNERS)
+    op = replace(found, "=", "")
+    [
+      settle(
+        "write `#{before} = #{before} #{op} …`",
+        [edit(d["from"], d["to"], "= #{before} #{op}")]
+      )
+    ]
+  elsif found == "?" and contains?(after, " : ")
+    bound = split(before, " = ")
+    test_part = last(bound)
+    lead = if count(bound) > 1
+      "#{first(bound)} = "
+    else
+      ""
+    end
+    arms = split(after, " : ")
+    pad = indent(file, d["from"])
+    [
+      settle(
+        "write the choice as an `if`",
+        [
+          edit(
+            start,
+            stop,
+            join_lines(
+              [
+                "#{lead}if #{test_part}",
+                "#{pad}  #{arms[0]}",
+                "#{pad}else",
+                "#{pad}  #{join(rest(arms), " : ")}",
+                "#{pad}end"
+              ]
+            )
+          )
+        ]
+      )
+    ]
+  elsif found == "=" and all_name?(before)
+    [
+      suggest(
+        "name it `own_#{before}`: `#{before}` is a word of blue",
+        [edit(start, start, "own_")]
+      )
+    ]
+  elsif found == "=" and all_name?(after)
+    [
+      suggest(
+        "the name comes first: `#{after} = #{quiet(before)}`",
+        [edit(start, stop, "#{after} = #{before}")]
+      )
+    ]
+  elsif found == "//" and to_int(first(split(after, " "))).nil?
+    [settle("write the comment with `#`", [edit(d["from"], d["to"], "#")])]
+  elsif not any?((c) -> name_or_mark?(c) or c == "\"" or c == "[", chars(found))
+    red_line(file, d)
+  else
+    on_its_own_line(file, d)
+  end
+end
+
+@doc """
+all_name?: whether a text is one name.
+
+    map(all_name?, ["a_b", "a b", "1", ""]) #=> [true, false, false, false]
+"""
+def all_name?(text)
+  cs = chars(text)
+  not empty?(cs) and
+    empty?(filter((c) -> not name_char?(c), cs)) and
+    to_int(first(cs)).nil?
+end
+
+def too_deep(file, d)
+  c = cut(file["cs"], d["from"], d["to"])
+  top = top_line(file, d["from"])
+  inner = if member?(c, ["(", "[", "{"])
+    [d["from"], partner(file, d["from"]) + 1]
+  else
+    start = line_start(file, d["from"])
+    from = start + blanks_at(file, start)
+    [from, block_from(file, from)]
+  end
+  name = "inner_part"
+  [
+    suggest(
+      "give the inner part a name of its own; pass it the locals it reads",
+      [
+        edit(
+          top,
+          top,
+          unlines(
+            ["def #{name}()", cut(file["cs"], inner[0], inner[1]), "end", ""]
+          )
+        ),
+        edit(inner[0], inner[1], name)
+      ]
+    )
+  ]
+end
+
+@doc """
+block_from: where the block a word at a place opens ends, its `end` included.
+
+    block_from({"text" => "if a if b end end x"}, 0) #=> 17
+"""
+def block_from(file, at)
+  cs = append(chars(bare(file["text"])), [" "])
+  words = reduce(
+    fn(acc, i)
+      c = cs[i]
+      if name_char?(c)
+        [acc[0], "#{acc[1]}#{c}"]
+      elsif acc[1] != ""
+        [append(acc[0], [[acc[1], i]]), ""]
+      else
+        acc
+      end
+    end,
+    [[], ""],
+    range(at, count(cs))
+  )
+  done = reduce(
+    fn(acc, w)
+      if acc[1] != nil
+        acc
+      elsif member?(w[0], OPENERS)
+        [acc[0] + 1, nil]
+      elsif w[0] == "end" and acc[0] == 1
+        [0, w[1]]
+      elsif w[0] == "end"
+        [acc[0] - 1, nil]
+      else
+        acc
+      end
+    end,
+    [0, nil],
+    words[0]
+  )
+  done[1]
+end
+
+def as_record(file, d)
+  stop = line_stop(file, d["from"])
+  words = split(cut(file["cs"], d["to"] + 1, stop), " ")
+  name = snake(first(split(first(words), "(")))
+  close = block_stop(file, d["from"], ["end"])
+  body = if close.nil?
+    []
+  else
+    filter(
+      (l) -> trim(l) != "",
+      split(cut(file["cs"], stop, close), line_break)
+    )
+  end
+  fields = filter(
+    all_name?,
+    map(
+      (l) -> replace(replace(first(split(trim(l), " ")), ":", ""), ",", ""),
+      body
+    )
+  )
+  held = if empty?(fields)
+    ["value"]
+  else
+    distinct(fields)
+  end
+  to = if close.nil?
+    stop
+  else
+    line_stop(file, close)
+  end
+  new = "record #{name}(#{join(held, ", ")})"
+  [suggest("write `#{new}`", [edit(line_start(file, d["from"]), to, new)])]
+end
+
+def declared_above(file, d)
+  from = line_start(file, d["from"])
+  to = line_end(file, d["from"])
+  at = top_line(file, d["from"])
+  [
+    settle(
+      "declare it at the top level",
+      [
+        edit(at, at, unlines([line_text(file, d["from"]), ""])),
+        edit(from, to, "")
+      ]
+    )
+  ]
+end
+
+def unmarked(file, d)
+  name = said(file, d)
+  new = replace(replace(name, "?", ""), "!", "")
+  [suggest("write `#{new}`", [edit(d["from"], d["to"], new)])]
+end
+
+def arm_expected(file, d)
+  to = chunk(file, d["from"])[1]
+  [
+    suggest(
+      "name the arm and its field",
+      [edit(d["from"], later(to, d["to"]), "unnamed_arm(value: dyn)")]
+    )
+  ]
+end
+
+def second_name(file, d)
+  old = said(file, d)
+  words = split(
+    reduce(
+      (s, c) -> replace(s, c, " "),
+      bare(file["text"]),
+      ["(", ")", "[", "]", "{", "}", ",", ":", line_break]
+    ),
+    " "
+  )
+  new = fresh(old, words, "_")
+  [suggest("name it `#{new}`", [edit(d["from"], d["to"], new)])]
+end
+
+def no_field(file, d)
+  after = cut(file["cs"], d["to"], d["to"] + 2)
+  to = if after == "()"
+    d["to"] + 2
+  else
+    d["to"]
+  end
+  [suggest("give it a field", [edit(d["to"], to, "(value)")])]
+end
+
+def name_here(name)
+  fn(file, d)
+    whole = chunk(file, d["from"])
+    to = later(whole[1], d["to"])
+    [suggest("write `#{name}`", [edit(d["from"], to, name)])]
+  end
+end
+
+@doc """
+in_text: the fix of what an interpolation holds: its text goes, and what stands there stops until it is written.
+"""
+def in_text(file, d)
+  raw = between(d["message"], "`", "`: ")
+  at = text_index(file["text"], raw, d["from"])
+  [
+    suggest(
+      "write the value; it stops until you do",
+      [
+        edit(
+          at + 2,
+          at + count(chars(raw)) - 1,
+          unwritten(
+            "write in blue: #{quiet(cut(chars(raw), 2, count(chars(raw)) - 1))}"
+          )
+        )
+      ]
+    )
+  ]
+end
+
+def as_fn(_file, d)
+  [settle("write `fn`", [edit(d["from"], d["to"], "fn")])]
+end
+
+def joins_nothing(file, d)
+  word = first(quoted(d["message"]))
+  to = d["to"] + blanks_at(file, d["to"])
+  [suggest("leave `#{word}` out", [edit(d["from"], to, "")])]
+end
+
+def no_package(_file, d)
+  [suggest("leave `::` out", [edit(d["from"], d["to"], "")])]
+end
+
+def protected(file, d)
+  start = line_start(file, d["from"])
+  at = start + blanks_at(file, start)
+  if at != d["from"]
+    [
+      suggest(
+        "say the value; it stops until you do",
+        [
+          edit(
+            d["from"],
+            line_stop(file, d["from"]),
+            unwritten("write the value")
+          )
+        ]
+      )
+    ]
+  else
+    pad = indent(file, at)
+    close = block_stop(file, d["from"], ["end"])
+    opening = edit(
+      start,
+      start,
+      unlines(
+        ["#{pad}begin", "#{pad}  #{unwritten("write what this protects")}"]
+      )
+    )
+    stop = line_stop(file, d["from"])
+    [
+      suggest(
+        "write the block it protects, red until you do",
+        if close.nil?
+          [
+            opening,
+            edit(stop, stop, join_lines(["", "#{pad}  nil", "#{pad}end"]))
+          ]
+        else
+          [opening]
+        end
+      )
+    ]
+  end
+end
+
+def loose_do(file, d)
+  close = block_stop(file, d["from"], ["end"])
+  if line_text(file, d["from"]) == "do"
+    [
+      suggest(
+        "leave the block out; its lines stand by themselves",
+        append(
+          [drop_lines(file, d)],
+          if close.nil?
+            []
+          else
+            [edit(close, line_end(file, close), "")]
+          end
+        )
+      )
+    ]
+  else
+    red_line(file, d)
+  end
+end
+
+def loose_end(file, d)
+  if line_text(file, d["from"]) == "end"
+    [suggest("delete it", [drop_lines(file, d)])]
+  else
+    [suggest("delete it", [edit(d["from"], d["to"], "")])]
+  end
+end
+
+def value_expected(file, d)
+  c = said(file, d)
+  before = line_stop_before(file, d["from"])
+  if member?(c, [")", "]", "}"])
+    if holder(file, d["from"]).nil?
+      [
+        suggest(
+          "say the value; it stops until you do",
+          [edit(d["from"], d["to"], unwritten("write the value"))]
+        )
+      ]
+    elsif cut(file["cs"], before - 1, before) == ","
+      [settle("leave the last comma out", [edit(before - 1, before, "")])]
+    else
+      [
+        suggest(
+          "say the value; it stops until you do",
+          [edit(d["from"], d["from"], unwritten("write the value"))]
+        )
+      ]
+    end
+  elsif c == line_break or contains?(d["message"], "the end of the line")
+    [
+      suggest(
+        "say the value; it stops until you do",
+        [edit(before, before, " #{unwritten("write the value")}")]
+      )
+    ]
+  else
+    red_line(file, d)
+  end
+end
+
+def red_name(file, d)
+  whole = chunk(file, d["from"])
+  written = cut(file["cs"], whole[0], whole[1])
+  [
+    suggest(
+      "say which name is meant; it stops until you do",
+      [
+        edit(
+          whole[0],
+          whole[1],
+          unwritten("name what is meant by #{quiet(written)}")
+        )
+      ]
+    )
+  ]
+end
+
+def reserved_key(file, d)
+  word = first(quoted(d["message"]))
+  dot = text_last_index(file["text"], ".#{word}", d["from"])
+  [
+    suggest(
+      "read the key: `[:#{word}]`",
+      [edit(dot, dot + 1 + count(chars(word)), "[:#{word}]")]
+    )
+  ]
+end
+
+def number_key(file, d)
+  whole = chunk(file, d["from"])
+  digits = cut(file["cs"], d["from"], whole[1])
+  if to_int(digits).nil? or
+      to_int(cut(file["cs"], d["from"] - 2, d["from"] - 1)) != nil
+    red_name(file, d)
+  else
+    [
+      suggest(
+        "read the item: `[#{digits}]`",
+        [edit(d["from"] - 1, whole[1], "[#{digits}]")]
+      )
+    ]
+  end
+end
+
+def splat_last(file, d)
+  open = holder(file, d["from"])
+  close = partner(file, open)
+  at = text_last_index(file["text"], "*", d["from"])
+  part = piece(file, at + 1)
+  after = trim(cut(file["cs"], part[1] + 1, close))
+  name = trim(cut(file["cs"], at + 1, part[1]))
+  [
+    settle(
+      "join what follows onto the list",
+      [edit(at + 1, close, "append(#{name}, [#{after}])")]
+    )
+  ]
+end
+
+def as_map(file, d)
+  close = partner(file, holder(file, d["from"]))
+  [
+    settle(
+      "pass a map",
+      [edit(d["from"], d["from"], "{"), edit(close, close, "}")]
+    )
+  ]
+end
+
+def stray_in_case(file, d)
+  line = line_text(file, d["from"])
+  start = line_start(file, d["from"])
+  pad = indent(file, d["from"])
+  top_pad = indent(file, text_last_index(file["text"], "case ", d["from"]))
+  [
+    suggest(
+      "make it an arm, red until you say what it answers",
+      [
+        edit(
+          start,
+          line_stop(file, d["from"]),
+          join_lines(
+            [
+              "#{top_pad}when #{line}",
+              "#{pad}  #{unwritten("say what this arm answers")}"
+            ]
+          )
+        )
+      ]
+    )
+  ]
+end
+
+def no_arm(file, d)
+  at = text_last_index(file["text"], "end", d["to"])
+  pad = indent(file, at)
+  [
+    suggest(
+      "write what it answers, red until you do",
+      [
+        edit(
+          at,
+          at,
+          join_lines(
+            ["else", "#{pad}  #{unwritten("write the arms of this case")}", pad]
+          )
+        )
+      ]
+    )
+  ]
+end
+
+def made_optional(file, d)
+  name = quoted(d["message"])[0]
+  at = text_last_index(file["text"], name, d["to"])
+  to = at + count(chars(name))
+  [suggest("make `#{name}` optional too", [edit(to, to, "?")])]
+end
+
+def rest_last(file, d)
+  star = text_last_index(file["text"], "*", d["from"])
+  close = partner(file, holder(file, star))
+  part = piece(file, star)
+  taken = trim(cut(file["cs"], part[0], part[1]))
+  after = trim(cut(file["cs"], part[1] + 1, close))
+  from = part[0] + blanks_at(file, part[0])
+  [suggest("put `#{taken}` last", [edit(from, close, "#{after}, #{taken}")])]
+end
+
+def none_optional(file, d)
+  open = holder(file, d["from"])
+  marks = filter((i) -> file["cs"][i] == "?", range(open, d["from"]))
+  [
+    suggest(
+      "make each parameter before the rest required",
+      map((i) -> edit(i, i + 1, ""), marks)
+    )
+  ]
+end
+
+def test_named(file, d)
+  word = said(file, d)
+  new = if all_name?(word)
+    "\"#{word}\""
+  else
+    "\"unnamed\""
+  end
+  [suggest("name the test #{new}", [edit(d["from"], d["to"], new)])]
+end
+
+def no_declaration(file, d)
+  comma = last_at(file, ",", d["from"])
+  to = if said(file, d) == "{}"
+    d["to"]
+  else
+    line_stop(file, d["from"])
+  end
+  [settle("leave the declaration out", [edit(comma, to, "")])]
+end
+
+def drop_key(file, d)
+  [suggest("leave it out", [drop_piece(file, d["from"])])]
+end
+
+def as_target(file, d)
+  name = replace(said(file, d), "\"", "")
+  if all_name?(name)
+    [suggest("write `#{name}`", [edit(d["from"], d["to"], name)])]
+  else
+    drop_key(file, d)
+  end
+end
+
+def kind_meant(file, d)
+  known = map(
+    (w) -> replace(trim(w), ":", ""),
+    split(last(split(d["message"], " one of ")), ",")
+  )
+  new = ":#{nearest(replace(said(file, d), ":", ""), known)}"
+  [suggest("write `#{new}`", [edit(d["from"], d["to"], new)])]
+end
+
+def as_text(file, d)
+  new = "\"#{replace(replace(said(file, d), ":", ""), "\"", "")}\""
+  [suggest("write `#{new}`", [edit(d["from"], d["to"], new)])]
+end
+
+def key_known(file, d)
+  known = map(
+    (w) -> replace(w, ":", ""),
+    filter((w) -> ends_with?(w, ":"), quoted(d["message"]))
+  )
+  old = replace(said(file, d), ":", "")
+  meant = nearest(old, butlast(known))
+  if likeness(meant, old) < 2
+    drop_key(file, d)
+  else
+    [
+      suggest(
+        "write `#{meant}:`",
+        [edit(d["from"], d["to"], replace(said(file, d), old, meant))]
+      )
+    ]
+  end
+end
+
+def as_list(file, d)
+  written = said(file, d)
+  if starts_with?(written, ":")
+    [settle("write `[#{written}]`", [edit(d["from"], d["to"], "[#{written}]")])]
+  else
+    drop_key(file, d)
+  end
+end
+
+def as_keyword(file, d)
+  word = replace(said(file, d), "\"", "")
+  if all_name?(word)
+    [suggest("write `:#{word}`", [edit(d["from"], d["to"], ":#{word}")])]
+  else
+    [suggest("leave it out", [drop_piece(file, d["from"])])]
+  end
+end
+
+def listed_once(file, d)
+  word = said(file, d)
+  bare_word = replace(word, ":", "")
+  whole = if starts_with?(
+    trim(cut(file["cs"], holder(file, d["from"]) - 2, d["from"])),
+    "%i"
+  )
+    d["from"]
+  end
+  if whole.nil?
+    [settle("say it once", [drop_piece(file, d["from"])])]
+  else
+    before = line_stop_before(file, d["from"])
+    _to = d["from"] + count(chars(bare_word))
+    from = if cut(file["cs"], before - 1, before) == "["
+      d["from"]
+    else
+      before
+    end
+    [settle("say `#{bare_word}` once", [edit(from, d["to"], "")])]
+  end
+end
+
+def words_twice(file, d)
+  written = said(file, d)
+  if starts_with?(written, "%i[")
+    names = filter((w) -> w != "", split(between(written, "[", "]"), " "))
+    [
+      settle(
+        "say each once",
+        [edit(d["from"], d["to"], keywords(distinct(names)))]
+      )
+    ]
+  else
+    listed_once(file, d)
+  end
+end
+
+def untyped_macro(file, d)
+  part = piece(file, d["from"])
+  colon = text_index(file["text"], ":", part[0])
+  [settle("leave the type out", [edit(colon, part[1], "")])]
+end
+
+def no_return_type(file, d)
+  [
+    settle(
+      "leave the type out",
+      [edit(line_stop_before(file, d["from"]), line_stop(file, d["from"]), "")]
+    )
+  ]
+end
+
+def protects_nothing(file, d)
+  at = text_last_index(file["text"], "end", d["to"])
+  pad = indent(file, at)
+  if line_text(file, at) == "end"
+    [
+      settle(
+        "say that nothing runs after it: an empty `ensure`",
+        [edit(at, at, join_lines(["ensure", "#{pad}  nil", pad]))]
+      )
+    ]
+  else
+    raise(:one_line, "a block on one line is written on several first")
+  end
+end
+
+def clause_before(file, d, word)
+  from = line_start(file, d["from"])
+  to = block_stop(file, d["from"], %w[rescue ensure end])
+  pad = indent(file, d["from"])
+  held = filter(
+    fn(i)
+      i < from and
+        (i == 0 or file["cs"][i - 1] == line_break) and
+        indent(file, i + blanks_at(file, i)) == pad and
+        starts_with?(line_text(file, i), word)
+    end,
+    range(from)
+  )
+  at = last(held)
+  [
+    suggest(
+      "put it above the `#{word}` it follows",
+      [edit(at, at, cut(file["cs"], from, to)), edit(from, to, "")]
+    )
+  ]
+end
+
+def catches(_file, d)
+  [
+    settle(
+      "write `rescue _`, which catches every error",
+      [edit(d["to"], d["to"], " _")]
+    )
+  ]
+end
+
+def own_name(_file, d)
+  word = first(quoted(d["message"]))
+  [suggest("name it `own_#{word}`", [edit(d["from"], d["to"], "own_#{word}")])]
+end
+
+def one_item(file, d)
+  star = text_index(file["text"], "*", d["from"])
+  [suggest("match one item there", [edit(star, star + 1, "")])]
+end
+
+def bound_by_pattern(file, d)
+  start = line_start(file, d["from"]) +
+    blanks_at(file, line_start(file, d["from"]))
+  eq = text_index(file["text"], " = ", start)
+  if eq < 0
+    red_line(file, d)
+  else
+    name = "bound"
+    [suggest("bind it to one name, then compare", [edit(start, eq, name)])]
+  end
+end
+
+def joined_list(file, d)
+  open = holder(file, d["from"])
+  close = partner(file, open)
+  part = piece(file, d["from"])
+  name = trim(replace(cut(file["cs"], part[0], part[1]), "*", ""))
+  before = trim(cut(file["cs"], open + 1, later(open + 1, part[0] - 1)))
+  after = trim(cut(file["cs"], sooner(close, part[1] + 1), close))
+  parts = filter((p) -> p != "[]", ["[#{before}]", name, "[#{after}]"])
+  new = if count(parts) == 1
+    name
+  else
+    "append(#{join(parts, ", ")})"
+  end
+  [settle("write `#{quiet(new)}`", [edit(open, close + 1, new)])]
+end
+
+def no_refusal(_file, d)
+  at = d["to"] - 1
+  [
+    suggest(
+      "leave `?` out: the refusal is then the value, for the call around it to read",
+      [edit(at, at + 1, "")]
+    )
+  ]
+end
+
+def runs_after(file, d)
+  at = text_last_index(file["text"], "return", d["from"])
+  [
+    suggest(
+      "leave the `return` out, so what follows runs",
+      [edit(at, at + 6 + blanks_at(file, at + 6), "")]
+    )
+  ]
+end
+
+def pattern_equals(file, d)
+  before = line_stop_before(file, d["from"])
+  eq = text_index(file["text"], "=", before)
+  if eq < 0
+    red_line(file, d)
+  else
+    [suggest("write `=` after the pattern", [edit(before, eq, " ")])]
+  end
+end
+
+@doc """
+expected_mark: the fix of a mark the parser wanted: a comma between two parts, a key's mark, or the bracket that closes.
+"""
+def expected_mark(file, d)
+  wanted = between(d["message"], "expected ", ", found ")
+  before = line_stop_before(file, d["from"])
+  found = said(file, d)
+  if contains?(wanted, "in a map literal")
+    if found == ":"
+      [settle("write `=>`", [edit(before, d["to"], " =>")])]
+    elsif found == "="
+      [settle("write `=>`", [edit(d["from"], d["to"], "=>")])]
+    else
+      [suggest("name the key", [edit(before, before, ":")])]
+    end
+  elsif contains?(wanted, "`,` or")
+    if ends_with?(d["message"], "found `=`")
+      [settle("write `:`", [edit(before, d["to"], ":")])]
+    elsif member?(found, [")", "]", "}"])
+      open = holder(file, d["from"])
+      right = get(CLOSERS, file["cs"][open])
+      [suggest("close it with `#{right}`", [edit(d["from"], d["to"], right)])]
+    else
+      [suggest("write a comma between them", [edit(before, before, ",")])]
+    end
+  elsif contains?(wanted, "after the rest parameter")
+    rest_last(file, d)
+  elsif contains?(wanted, "the fields after")
+    [suggest("give it a field", [edit(before, before, "(value)")])]
+  elsif wanted == "`(`" or contains?(wanted, "`(` after")
+    stop = line_stop(file, d["from"])
+    [
+      suggest(
+        "write its parentheses",
+        [edit(before, stop, "(#{cut(file["cs"], d["from"], stop)})")]
+      )
+    ]
+  elsif contains?(wanted, "`end`")
+    on_its_own_line(file, d)
+  else
+    mark = first(quoted(wanted))
+    [suggest("write `#{mark}`", [edit(before, before, mark)])]
+  end
+end
+
+SYNTAX = [
+  ["end of the file", ended],
+  ["is not legal in blue source", not_a_character],
+  ["unexpected `;`", on_its_own_line],
+  ["unexpected character", not_a_character],
+  ["interpolation", text_unclosed],
+  ["unterminated string", text_unclosed],
+  ["unterminated escape", text_unclosed],
+  ["after \\u", code_point],
+  ["unterminated \\u", code_point],
+  ["is not hexadecimal", code_point],
+  ["Unicode scalar", code_point],
+  ["unknown escape", unknown_escape],
+  ["unexpected `@", unknown_mark],
+  ["takes a heredoc", block_text],
+  ["line closes it", block_text_open],
+  ["is indented less", block_text_indent],
+  ["text cannot hold", block_text_marks],
+  ["word list", words_unclosed],
+  ["not commas", words_commas],
+  ["literal out of range", number_too_big],
+  ["invalid float", red_line],
+  ["waives the form below it", nothing_below],
+  ["and none follows", nothing_below],
+  ["documents the definition below it", nothing_below],
+  ["`@proof` holds a definition", nothing_below],
+  ["a proof posture is", bad_posture],
+  ["a waiver is `@waive", bad_posture],
+  ["is the first form of a file", moved_first],
+  ["never inside a form", moved_above],
+  ["has no `then`", branch_words],
+  [
+    "blue has no `do` blocks: pass a function as an argument, `f(xs, fn(x) … end)`",
+    as_argument
+  ],
+  ["no brace blocks", as_argument],
+  ["an index touches", touching_index],
+  ["a call needs parentheses", called],
+  ["put each statement on its own line", next_statement],
+  ["nests deeper", too_deep],
+  ["after the pattern of a destructuring", pattern_equals],
+  ["a destructuring binding takes", bound_by_pattern],
+  ["a named structure is", as_record],
+  ["declaration of the top level", declared_above],
+  ["name ends in neither", unmarked],
+  ["expected an arm", arm_expected],
+  ["has its union's name", second_name],
+  ["is named twice", second_name],
+  ["names no field", no_field],
+  ["expected a field name", name_here("field")],
+  ["in interpolation", in_text],
+  ["never `lambda(", as_fn],
+  ["joins two expressions", joins_nothing],
+  ["with the package written before", no_package],
+  ["belongs to a `begin", protected],
+  ["unexpected `end`", loose_end],
+  ["expected an expression", value_expected],
+  ["cannot name a package", red_name],
+  ["cannot name a level", red_name],
+  ["cannot be a method name", reserved_key],
+  ["expected a method name", number_key],
+  ["expected a name after `*`", name_here("rest")],
+  ["expected a name after `defmacro`", name_here("unnamed")],
+  ["expected a name after `def`", name_here("unnamed")],
+  ["expected a name after", red_name],
+  ["passes a list as the LAST", splat_last],
+  ["needs a `**` spread", as_map],
+  ["or `end` in a case", stray_in_case],
+  ["a case needs at least one", no_arm],
+  ["expected a parameter name", name_here("a1")],
+  ["cannot follow an optional one", made_optional],
+  ["comes last", rest_last],
+  ["expected a string name", test_named],
+  ["an empty declaration", no_declaration],
+  ["a test's declaration is a map", no_declaration],
+  ["is written twice", drop_key],
+  ["names the definition the test verifies", as_target],
+  ["`kind:` is one of", kind_meant],
+  ["`owes:` names", as_text],
+  ["is not one", key_known],
+  ["takes a list of", as_list],
+  ["leave the key out", drop_key],
+  ["is a keyword such as", as_keyword],
+  ["is listed twice", words_twice],
+  ["cannot be typed", untyped_macro],
+  ["a macro has no return type", no_return_type],
+  ["a `begin` block protects", protects_nothing],
+  ["so it is the last `rescue`", (file, d) -> clause_before(file, d, "rescue")],
+  ["`ensure` comes after every", (file, d) -> clause_before(file, d, "ensure")],
+  ["expected an error kind", name_here(":error_kind")],
+  ["expected the name the error is bound to", name_here("e")],
+  ["names what it catches", catches],
+  ["is a reserved word and cannot be", own_name],
+  ["expected a type name", name_here("dyn")],
+  ["what is left of the list", one_item],
+  ["this pattern binds", second_name],
+  ["a list only in a pattern", joined_list],
+  ["returns a refusal from", no_refusal],
+  ["follows a `return`", runs_after],
+  ["expected ", expected_mark]
+]
+
+@doc """
+syntax: the fix of a file that does not parse, read from the text and the place alone: the first shape of message that holds answers.
+"""
+def syntax(file, d)
+  message = d["message"]
+  known = if starts_with?(message, "in interpolation")
+    [["", in_text]]
+  elsif contains?(message, "a rest parameter cannot follow an optional one")
+    [["", none_optional]]
+  elsif message ==
+      "blue has no `do` blocks: pass a function as an argument, `f(xs, fn(x) … end)`"
+    [["", loose_do]]
+  else
+    filter((s) -> contains?(message, s[0]), SYNTAX)
+  end
+  if empty?(known)
+    red_line(file, d)
+  else
+    fixer = known[0][1]
+    fixer(file, d)
+  end
+end
+
 FIXERS = {
   "B0013" => unprefixed,
   "B0014" => unprefixed,
@@ -2433,33 +5237,39 @@ FIXERS = {
   "B0058" => undocumented_bidama,
   "B0059" => placeholder,
   "B0098" => modelled,
-  "B0003" => return_type,
-  "B0004" => operand_type,
-  "B0005" => argument_type,
-  "B0006" => closed,
+  "B0001" => unbound,
+  "B0003" => returned,
+  "B0004" => operand,
+  "B0005" => argument,
+  "B0006" => syntax,
   "B0007" => fn(file, d)
     [suggest("delete it; it waives nothing", [drop_lines(file, d)])]
   end,
   "B0008" => (file, d) -> [settle("delete it", [drop_lines(file, d)])],
   "B0009" => ambiguous,
-  "B0010" => not_imported,
+  "B0010" => imported,
+  "B0011" => not_a_definition,
   "B0016" => never_read,
   "B0017" => twice,
   "B0019" => relocked,
-  "B0020" => as_value,
+  "B0020" => level_as_value,
   "B0038" => swallowed,
   "B0039" => same_title,
-  "B0040" => renamed,
-  "B0050" => near_field,
-  "B0053" => discarded,
-  "B0061" => unknown_option,
+  "B0040" => respelled,
+  "B0041" => main_guard,
+  "B0043" => script_prefix,
+  "B0048" => unread,
+  "B0049" => unspread,
+  "B0050" => in_schema,
+  "B0053" => kept_value,
+  "B0061" => option_read,
   "B0062" => argument_kind,
   "B0069" => test_declaration,
   "B0071" => evaluator_name,
-  "B0072" => arity,
-  "B0073" => literal_use,
-  "B0079" => arity,
-  "B0080" => early_return,
+  "B0072" => argument_count,
+  "B0073" => path_in_code,
+  "B0079" => fields_given,
+  "B0080" => stray_return,
   "B0081" => missing_arms,
   "B0082" => untyped,
   "B0083" => untested_point,
@@ -2467,21 +5277,22 @@ FIXERS = {
   "B0085" => untested_program,
   "B0086" => untested_program,
   "B0087" => untested_program,
-  "B0088" => asserts_nothing,
-  "B0089" => tautology,
+  "B0088" => asserted,
+  "B0089" => always_true,
   "B0090" => untargeted,
   "B0091" => unexpected,
   "B0092" => unstaged,
   "B0093" => reads_no_code,
   "B0094" => unbuilt,
   "B0095" => optional_shapes,
-  "B0096" => one_state,
+  "B0096" => both_states,
   "B0097" => fake_unmet,
   "B0099" => undeclared,
   "B0100" => fn(file, d)
     [suggest("delete this waiver", [drop_lines(file, d)])]
   end,
-  "B0103" => comment_form
+  "B0102" => in_a_cell,
+  "B0103" => note
 }
 
 @doc """
@@ -2570,7 +5381,7 @@ end
 @doc """
 repairs: the fixes of each finding, each naming the finding it answers by its place in the list.
 
-    repairs({"text" => "a", "forms" => [], "found" => [{"code" => "B0001"}], "levels" => {}, "package" => false}) #=> []
+    repairs({"text" => "a", "forms" => [], "found" => [{"code" => "B9999"}], "levels" => {}, "package" => false}) #=> []
 """
 def repairs(facts)
   file = assoc(facts, "cs", chars(facts["text"]))
@@ -2598,7 +5409,7 @@ end
 
 test "a finding with no fixer is answered with no fix"
   found = [
-    {"code" => "B0001", "message" => "", "help" => nil, "from" => 0, "to" => 1}
+    {"code" => "B9999", "message" => "", "help" => nil, "from" => 0, "to" => 1}
   ]
   assert repairs(
     {

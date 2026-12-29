@@ -280,8 +280,8 @@ fn imports_edited(
     if homes.is_empty() {
         return Ok(out);
     }
-    let checked = check_entry(entry(witness), world, None, Checking::WithTests)
-        .map_err(|e| e.to_string())?;
+    let checked =
+        check_entry(entry(witness), world, None, Checking::WithTests).map_err(|e| e.to_string())?;
     let program = &checked.program;
     for i in homes {
         let at = program
@@ -349,9 +349,9 @@ pub fn repaired_in(code: Code, mut world: World, witness: &str) -> Result<Repair
     if !raised.is_empty() {
         let next = all_diagnostics(&out.after, &world);
         if next.iter().any(|d| {
-            d.fixes
-                .iter()
-                .any(|f| f.then == Then::Relock && f.applicability == Applicability::MachineApplicable)
+            d.fixes.iter().any(|f| {
+                f.then == Then::Relock && f.applicability == Applicability::MachineApplicable
+            })
         }) {
             world.relocked(&out.after);
         }

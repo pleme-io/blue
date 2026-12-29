@@ -17,8 +17,17 @@ use blue_lang_syntax::doc;
 use serde_json::{json, Value as Json};
 use tatara_lisp::{Atom, Span, Spanned, SpannedForm};
 
-/// Enough for a finding in a long file; a fixer past it is stopped and said.
-const REPAIR_STEPS: usize = 100_000_000;
+/// Enough for a finding in a long file; a call past it is stopped, and its
+/// findings are asked for again a smaller share at a time.
+const REPAIR_STEPS: usize = 30_000_000;
+
+/// How many findings one call of the fixers takes: the first share, and the
+/// next when a share is past its steps.
+const SHARES: [usize; 4] = [256, 32, 4, 1];
+
+/// How many calls one check makes, so a file with thousands of findings is
+/// answered in the time of a few.
+const CALLS: usize = 8;
 
 fn budget() -> tatara_lisp_eval::vm::Budget {
     tatara_lisp_eval::vm::Budget {
@@ -240,31 +249,48 @@ fn say_once(why: &str) {
 }
 
 /// The fixes for the findings `asked` holds, each with the index of the
-/// finding it repairs. A program that does not load, and a rule's fixer that
-/// raises, is said on stderr.
+/// finding it repairs. A program that does not load, a rule's fixer that
+/// raises, and the findings past the calls of one check are said on stderr.
 #[must_use]
 pub fn repairs(asked: &Asked<'_>, loader: &dyn Loader) -> Vec<(usize, Fix)> {
-    match written(asked, loader) {
-        Ok(fixes) => fixes,
-        Err(_) if asked.found.len() > 1 => asked
-            .found
-            .iter()
-            .enumerate()
-            .flat_map(|(n, d)| {
-                let one = Asked {
-                    entry: asked.entry,
-                    text: asked.text,
-                    package: asked.package,
-                    found: &[*d],
-                };
-                repairs(&one, loader).into_iter().map(move |(_, f)| (n, f))
-            })
-            .collect(),
-        Err(why) => {
-            say_once(&format!("no rule's fix can be written: {why}"));
-            Vec::new()
+    let mut out = Vec::new();
+    let mut from = 0;
+    let mut share = 0;
+    for _ in 0..CALLS {
+        let rest = &asked.found[from..];
+        if rest.is_empty() {
+            return out;
+        }
+        let part = &rest[..rest.len().min(SHARES[share])];
+        let one = Asked {
+            entry: asked.entry,
+            text: asked.text,
+            package: asked.package,
+            found: part,
+        };
+        match written(&one, loader) {
+            Ok(fixes) => {
+                out.extend(fixes.into_iter().map(|(n, f)| (from + n, f)));
+                from += part.len();
+            }
+            Err(why) => {
+                let smaller = (share + 1..SHARES.len()).find(|s| SHARES[*s] < part.len());
+                if let Some(s) = smaller {
+                    share = s;
+                } else {
+                    say_once(&format!("no rule's fix can be written: {why}"));
+                    from += part.len();
+                }
+            }
         }
     }
+    let left = asked.found.len() - from;
+    if left > 0 {
+        say_once(&format!(
+            "{left} more finding(s) in this file have a fix not written yet: repair these and check again"
+        ));
+    }
+    out
 }
 
 fn facts_of(asked: &Asked<'_>, files: &Files<'_>, loader: &dyn Loader) -> Json {
@@ -305,8 +331,32 @@ fn facts_of(asked: &Asked<'_>, files: &Files<'_>, loader: &dyn Loader) -> Json {
         .and_then(|e| loader.frontend(e)?.table)
         .and_then(|(_, table)| blue_lang_check::data_laws::Schema::read(&table).ok())
         .map(|s| json!({"types": s.types, "enums": s.enums}));
+    let moved: serde_json::Map<String, Json> = found
+        .iter()
+        .filter(|d| matches!(d.code, Code::B0019 | Code::B0074))
+        .flat_map(|d| d.message.split('`').skip(1).step_by(2))
+        .filter_map(|old| {
+            let now = crate::needs::named_now(old, loader);
+            let range = loader
+                .version(&now, None)
+                .and_then(|v| crate::Version::parse(&v).ok())
+                .map_or_else(
+                    || "*".to_string(),
+                    |v| crate::needs::compatible(v).to_string(),
+                );
+            (now != old).then(|| (old.to_string(), json!({"now": now, "range": range})))
+        })
+        .collect();
+    let forms = source.trees();
+    let form_of = |from: usize, to: usize| {
+        let n = forms.partition_point(|f| f["to"].as_u64().is_some_and(|e| e < to as u64));
+        let held = forms.get(n)?;
+        let holds = held["from"].as_u64()? <= from as u64 && to as u64 <= held["to"].as_u64()?;
+        holds.then_some(n)
+    };
     json!({
         "text": asked.text,
+        "moved": moved,
         "schema": schema,
         "program": files.row.as_ref().map(|(program, _)| program),
         "repository": files.row.as_ref().map(|(_, repository)| repository),
@@ -321,16 +371,20 @@ fn facts_of(asked: &Asked<'_>, files: &Files<'_>, loader: &dyn Loader) -> Json {
             .collect::<serde_json::Map<String, Json>>(),
         "head": doc::head_end(asked.text).map(|b| source.at.index(b)),
         "levels": levels,
-        "forms": source.trees(),
         "bluefile": read(&files.package),
         "project": read(&files.project),
-        "found": found.iter().map(|d| json!({
-            "code": d.code.as_str(),
-            "message": d.message,
-            "help": d.help,
-            "from": source.at.index(d.span.start),
-            "to": source.at.index(d.span.end),
-        })).collect::<Vec<_>>(),
+        "found": found.iter().map(|d| {
+            let (from, to) = (source.at.index(d.span.start), source.at.index(d.span.end));
+            json!({
+                "code": d.code.as_str(),
+                "message": d.message,
+                "help": d.help,
+                "from": from,
+                "to": to,
+                "in": form_of(from, to),
+            })
+        }).collect::<Vec<_>>(),
+        "forms": forms,
     })
 }
 
@@ -343,7 +397,9 @@ fn written(asked: &Asked<'_>, loader: &dyn Loader) -> Result<Vec<(usize, Fix)>, 
             .filter(|_| found.iter().any(|d| of(d.code)))
             .and_then(|e| loader.bluefile(e, home))
     };
-    let package = bluefile(Home::Package, &|c| matches!(c, Code::B0019 | Code::B0022 | Code::B0074));
+    let package = bluefile(Home::Package, &|c| {
+        matches!(c, Code::B0019 | Code::B0022 | Code::B0074)
+    });
     let project = bluefile(Home::Project, &|c| matches!(c, Code::B0092 | Code::B0099));
     let files = Files {
         source: Text::of(asked.text),

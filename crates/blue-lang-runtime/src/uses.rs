@@ -197,10 +197,7 @@ pub fn repair(
     package: Option<&str>,
     found: Vec<&mut blue_lang_check::Diagnostic>,
 ) {
-    let mut bare: Vec<_> = found
-        .into_iter()
-        .filter(|d| d.fixes.is_empty())
-        .collect();
+    let mut bare: Vec<_> = found.into_iter().filter(|d| d.fixes.is_empty()).collect();
     if bare.is_empty() {
         return;
     }

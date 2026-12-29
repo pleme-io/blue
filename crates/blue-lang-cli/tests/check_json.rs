@@ -285,10 +285,9 @@ fn apply_first_fixes(text: &str, found: &[&serde_json::Value]) -> Option<String>
 fn a_diagnostic_s_json_alone_carries_its_law_its_witness_and_a_repair() {
     let mut failures = Vec::new();
     let mut repaired = 0;
-    for r in blue_lang_check::RULES
-        .iter()
-        .filter(|r| r.imports.is_empty() && r.frontend.is_none() && r.package.is_none() && r.bluefile.is_none())
-    {
+    for r in blue_lang_check::RULES.iter().filter(|r| {
+        r.imports.is_empty() && r.frontend.is_none() && r.package.is_none() && r.bluefile.is_none()
+    }) {
         let p = fixture(&format!("repair-{}", r.code.as_str()), r.witness);
         let lines = json_of(&p);
         let found: Vec<&serde_json::Value> = lines

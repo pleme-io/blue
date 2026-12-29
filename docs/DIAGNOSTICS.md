@@ -397,8 +397,12 @@ A rule's row cannot say it has no fix. Where only the author knows the answer
 (a missing definition, a waiver's reason, what a test must say), the fix is
 `maybe-incorrect`: it writes the code, leaves an example, a test or a
 `raise(:unwritten, …)` red until a person fills it in, and `--fix` never
-applies it. The one message with no fix is a generated schema table that does
-not read: `nix run .#regen` writes the table again. `a_diagnostic_s_json_alone_carries_its_law_its_witness_and_a_repair`
+applies it. A generated schema table that does not read has no edit to make: its fix
+carries `run`, the command that writes the table again. One check
+asks the fixers written in blue at most 8 times, 256 findings at a time, so a
+file with thousands of findings stays quick: the findings past 2,048 carry no
+fix yet, and the check says on stderr how many are left. Repair the first ones
+and check again. `a_diagnostic_s_json_alone_carries_its_law_its_witness_and_a_repair`
 (`crates/blue-lang-cli/tests/check_json.rs`) does the same through `blue check
 --format json` itself.
 

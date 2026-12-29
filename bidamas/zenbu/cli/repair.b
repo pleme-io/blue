@@ -97,7 +97,7 @@ def head(tree)
 end
 
 def every_node(file)
-  append(*cons([], map(nodes, file["forms"])))
+  file["nodes"] or append(*cons([], map(nodes, file["forms"])))
 end
 
 def holds?(tree, d)
@@ -110,7 +110,25 @@ form_of: the top-level form a finding is in, or nil.
     form_of({"forms" => []}, {"from" => 0, "to" => 1}) #=> nil
 """
 def form_of(file, d)
-  first(filter((f) -> holds?(f, d), file["forms"]))
+  if d["in"].nil?
+    first(filter((f) -> holds?(f, d), file["forms"]))
+  else
+    file["forms"][d["in"]]
+  end
+end
+
+@doc """
+near: every tree of the top-level form a finding is in.
+
+    near({"forms" => []}, {"from" => 0, "to" => 1}) #=> []
+"""
+def near(file, d)
+  form = form_of(file, d)
+  if form.nil?
+    []
+  else
+    nodes(form)
+  end
 end
 
 @doc """
@@ -120,10 +138,7 @@ node_at: the outermost tree that stands exactly where a finding does, or nil.
 """
 def node_at(file, d)
   first(
-    filter(
-      (n) -> n["from"] == d["from"] and n["to"] == d["to"],
-      every_node(file)
-    )
+    filter((n) -> n["from"] == d["from"] and n["to"] == d["to"], near(file, d))
   )
 end
 
@@ -277,7 +292,8 @@ def listed(tree)
 end
 
 def uses(file)
-  filter((f) -> head(f) == "use" and count(f["of"]) > 1, file["forms"])
+  file["uses"] or
+    filter((f) -> head(f) == "use" and count(f["of"]) > 1, file["forms"])
 end
 
 @doc """
@@ -1197,6 +1213,46 @@ def rows(manifest, word, name)
 end
 
 @doc """
+need_now: the edits that write a Bluefile's `needs` row of a bidama that moved for the bidama it is in now, or drop the row when that one has its own or the bidama did not move.
+"""
+def need_now(file, old)
+  manifest = manifest_of(file, "bluefile")
+  needed = filter((f) -> head(f) == "needs", manifest["forms"])
+  moved = get(file["moved"] or {}, old)
+  held = moved.nil? or any?((f) -> f["of"][1]["v"] == moved["now"], needed)
+  map(
+    fn(f)
+      in_file(
+        "package",
+        if held
+          drop_lines(manifest, f)
+        else
+          edit(
+            f["of"][1]["from"],
+            last(f["of"])["to"],
+            "\"#{moved["now"]}\", \"#{moved["range"]}\""
+          )
+        end
+      )
+    end,
+    filter((f) -> f["of"][1]["v"] == old, needed)
+  )
+end
+
+@doc """
+moved_need: the Bluefile's `needs` row of a bidama that moved, written for the bidama it is in now.
+"""
+def moved_need(file, d)
+  if contains?(d["message"], "'s Bluefile needs `")
+    names = quoted(d["message"])
+    said = settle("need `#{names[2]}`, and lock it", need_now(file, names[1]))
+    [assoc(said, "relock", true)]
+  else
+    []
+  end
+end
+
+@doc """
 option: the edit that writes one more option on a row, in the map it ends with or in a new one.
 """
 def option(manifest, row, written)
@@ -1281,52 +1337,12 @@ def relocked(file, d)
     [assoc(settle("record `#{names[1]}` in Bluefile.lock", []), "relock", true)]
   else
     unused = between(d["message"], "Bluefile.lock needs `", "`")
-    manifest = manifest_of(file, "bluefile")
-    dropped = filter(
-      (f) -> head(f) == "needs" and f["of"][1]["v"] == unused,
-      manifest["forms"]
-    )
-    [
-      assoc(
-        settle(
-          "drop `#{unused}` from the Bluefile and its lock",
-          map((f) -> in_file("package", drop_lines(manifest, f)), dropped)
-        ),
-        "relock",
-        true
-      )
-    ]
-  end
-end
-
-@doc """
-moved_need: the Bluefile's `needs` row of a bidama that moved, written for the bidama it is in now.
-"""
-def moved_need(file, d)
-  if contains?(d["message"], "'s Bluefile needs `")
-    parts = quoted(d["message"])
-    old = parts[1]
-    new = parts[2]
-    manifest = manifest_of(file, "bluefile")
-    needed = filter((f) -> head(f) == "needs", manifest["forms"])
-    held = any?((f) -> f["of"][1]["v"] == new, needed)
-    edits = map(
-      fn(f)
-        name = f["of"][1]
-        in_file(
-          "package",
-          if held
-            drop_lines(manifest, f)
-          else
-            edit(name["from"], name["to"], "\"#{new}\"")
-          end
-        )
-      end,
-      filter((f) -> f["of"][1]["v"] == old, needed)
-    )
-    [assoc(settle("need `#{new}`, and lock it", edits), "relock", true)]
-  else
-    []
+    said = if get(file["moved"] or {}, unused)
+      "need the bidama `#{unused}` moved into, and lock it"
+    else
+      "drop `#{unused}` from the Bluefile and its lock"
+    end
+    [assoc(settle(said, need_now(file, unused)), "relock", true)]
   end
 end
 
@@ -1396,7 +1412,8 @@ def quoted_span(file, at)
 end
 
 def top_names(file)
-  distinct(filter((n) -> n != nil, map(defined_by, file["forms"])))
+  file["tops"] or
+    distinct(filter((n) -> n != nil, map(defined_by, file["forms"])))
 end
 
 @doc """
@@ -2567,7 +2584,7 @@ def call_of(file, d)
           n["of"][0]["from"] == d["from"] and
           n["of"][0]["to"] == d["to"]
       end,
-      every_node(file)
+      near(file, d)
     )
   )
 end
@@ -5675,8 +5692,14 @@ repairs: the fixes of each finding, each naming the finding it answers by its pl
     repairs({"text" => "a", "forms" => [], "found" => [{"code" => "B9999"}], "levels" => {}, "package" => false}) #=> []
 """
 def repairs(facts)
-  file = assoc(facts, "cs", chars(facts["text"]))
+  read = assoc(facts, "cs", chars(facts["text"]))
   found = facts["found"]
+  named = {**read, "uses" => uses(read), "tops" => top_names(read)}
+  file = if count(found) > 1
+    assoc(named, "nodes", every_node(read))
+  else
+    named
+  end
   append(
     *cons(
       [],
@@ -6558,6 +6581,28 @@ test "a lock that lags is relocked, and a need nothing uses leaves the Bluefile"
   e = unused["edits"][0]
   assert unused["relock"] and e["in"] == "package" and e["new"] == ""
   assert trim(cut(chars(manifest), e["from"], e["to"])) == row_text
+end
+
+test "a need of a bidama that moved takes the name and the range of the one it is in now"
+  row_text = "needs(\"kb\", \"^0.1\")"
+  manifest = program(
+    row_text,
+    [list_at(row_text, [sym_at("needs"), str_at("kb"), str_at("^0.1")])]
+  )
+  moved = read_as(
+    "x",
+    "B0074",
+    "bidama `user`'s Bluefile needs `kb`, which moved into bidama `kroot` as `kroot::kb` in 0.2.0",
+    nil,
+    [0, 1],
+    {
+      "bluefile" => manifest,
+      "moved" => {"kb" => {"now" => "kroot", "range" => "^0.2.0"}}
+    }
+  )
+  e = moved["edits"][0]
+  assert moved["relock"] and e["in"] == "package"
+  assert e["new"] == "\"kroot\", \"^0.2.0\""
 end
 
 test "a service with no access declares the network and what its code reaches"

@@ -71,11 +71,7 @@ const SOURCES: &[(&str, &[&str], Reads)] = &[
         &["ParseError::new(", "self.err(", "self.error("],
         Reads::First,
     ),
-    (
-        "blue-lang-syntax/src/parse.rs",
-        &["fail("],
-        Reads::First,
-    ),
+    ("blue-lang-syntax/src/parse.rs", &["fail("], Reads::First),
     (
         "blue-lang-check/src/names.rs",
         &["bad(", "refuse(", "return Err(", "ok_or_else("],
@@ -141,12 +137,30 @@ const PASSED_ON: &[(&str, &str)] = &[
 
 /// The messages no witness here can raise, and why.
 const UNREACHED: &[(&str, &str)] = &[
-    ("invalid UTF-8 in source", "the lexer is given a `&str`, which is UTF-8"),
-    ("invalid float literal {text:?}", "the text is digits, one `.` and an exponent, which Rust always reads"),
-    ("expected `=` after the pattern of a destructuring binding", "the look-ahead has already found the `=` after the bracket that closes the pattern"),
-    ("{}is not where its text is", "an example's lines are lines of the file they are read from"),
-    ("no project rule has the code {}", "it is a message of a project, judged on disk: `blue-lang-cli/tests/project_rules.rs`"),
-    ("expected exactly one expression, found {n}", "`parse_expr` is asked for one expression by a session or a test, never for a file"),
+    (
+        "invalid UTF-8 in source",
+        "the lexer is given a `&str`, which is UTF-8",
+    ),
+    (
+        "invalid float literal {text:?}",
+        "the text is digits, one `.` and an exponent, which Rust always reads",
+    ),
+    (
+        "expected `=` after the pattern of a destructuring binding",
+        "the look-ahead has already found the `=` after the bracket that closes the pattern",
+    ),
+    (
+        "{}is not where its text is",
+        "an example's lines are lines of the file they are read from",
+    ),
+    (
+        "no project rule has the code {}",
+        "it is a message of a project, judged on disk: `blue-lang-cli/tests/project_rules.rs`",
+    ),
+    (
+        "expected exactly one expression, found {n}",
+        "`parse_expr` is asked for one expression by a session or a test, never for a file",
+    ),
 ];
 
 const ROWS: &[Row] = &[
@@ -491,7 +505,10 @@ fn every_witness_is_repaired_by_its_own_finding() {
     let bare = World::of(Code::B0006.rule());
     for src in too_deep() {
         if let Err(why) = parsed(&bare, &src) {
-            failures.push(format!("B0006 nested: {}", why.chars().take(200).collect::<String>()));
+            failures.push(format!(
+                "B0006 nested: {}",
+                why.chars().take(200).collect::<String>()
+            ));
         }
     }
     assert!(
@@ -521,6 +538,21 @@ fn a_generated_table_that_does_not_read_carries_its_command() {
     let fix = d.fixes.first().expect("a fix");
     assert_eq!(fix.then, Then::Run("nix run .#regen".to_string()));
     assert!(fix.edits.is_empty());
+}
+
+/// A file with thousands of findings costs a few calls of the fixers, never
+/// one for each finding.
+#[test]
+fn a_file_of_many_findings_is_answered_in_a_few_calls() {
+    let src: String = (0..3000)
+        .map(|i| format!("v{i} = nosuch{i}(1)\n"))
+        .collect();
+    let started = std::time::Instant::now();
+    let found = all_diagnostics(&src, &World::of(Code::B0006.rule()));
+    let fixed = found.iter().filter(|d| !d.fixes.is_empty()).count();
+    assert!(found.len() >= 3000, "{}", found.len());
+    assert!(fixed >= 256, "{fixed} of {} have a fix", found.len());
+    assert!(started.elapsed().as_secs() < 60, "{:?}", started.elapsed());
 }
 
 struct Place {
@@ -580,33 +612,41 @@ fn places_in(path: &Path, makers: &[&str], reads: Reads, out: &mut Vec<Place>) {
         }
         return;
     }
-    let text =
-        std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    let code = text
-        .split("#[cfg(test)]\nmod ")
-        .next()
-        .unwrap_or_default();
+    let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let code = text.split("#[cfg(test)]\nmod ").next().unwrap_or_default();
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     for maker in makers {
         for (i, _) in code.match_indices(maker) {
             let before = code[..i].chars().next_back().unwrap_or(' ');
             let line = code[..i].lines().last().unwrap_or("").trim_start();
-            if before.is_alphanumeric() || before == '_' || line.starts_with("//") || line.ends_with("fn ") {
+            if before.is_alphanumeric()
+                || before == '_'
+                || line.starts_with("//")
+                || line.ends_with("fn ")
+            {
                 continue;
             }
             let from = &code[i + maker.find('(').unwrap_or(maker.len())..];
             let place = |said: Option<String>| Place {
                 at: format!("{name}:{}", code[..i].matches('\n').count() + 1),
                 said,
-                shown: from.chars().take(80).collect::<String>().split_whitespace().collect::<Vec<_>>().join(" "),
+                shown: from
+                    .chars()
+                    .take(80)
+                    .collect::<String>()
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" "),
             };
             let said = literals(from).into_iter();
             match reads {
                 Reads::First => out.push(place(said.into_iter().next())),
-                Reads::Within => out.push(place(said.into_iter().next().map(|s| format!("{{}}{s}")))),
-                Reads::Every => out.extend(
-                    said.filter(|s| s.contains(' ')).map(|s| place(Some(s))),
-                ),
+                Reads::Within => {
+                    out.push(place(said.into_iter().next().map(|s| format!("{{}}{s}"))))
+                }
+                Reads::Every => {
+                    out.extend(said.filter(|s| s.contains(' ')).map(|s| place(Some(s))))
+                }
             }
         }
     }
@@ -676,8 +716,7 @@ fn every_message_blue_makes_has_a_witness() {
         .iter()
         .filter(|p| match &p.said {
             Some(said) => {
-                !UNREACHED.iter().any(|(m, _)| m == said)
-                    && !raised.iter().any(|m| makes(said, m))
+                !UNREACHED.iter().any(|(m, _)| m == said) && !raised.iter().any(|m| makes(said, m))
             }
             None => !PASSED_ON
                 .iter()

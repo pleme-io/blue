@@ -94,11 +94,7 @@ impl Selection {
         if self.words() {
             let mut from = self.list.start;
             for (i, f) in self.fields.iter().enumerate() {
-                let (original, replacement) = if i == 0 {
-                    ("%i[", "[:")
-                } else {
-                    (" ", ", :")
-                };
+                let (original, replacement) = if i == 0 { ("%i[", "[:") } else { (" ", ", :") };
                 edits.push(Edit {
                     home,
                     span: Span::new(from, f.span.start),
@@ -682,8 +678,7 @@ mod tests {
             ("[:id]", "[:id, \"...card\"]", "[:id, :name]"),
             ("%i[id age]", "[:id, :age, \"...card\"]", "%i[id age name]"),
         ] {
-            let src =
-                format!("x = fragment(:p, {{on: \"Query\", fields: [{{user: {list}}}]}})\n");
+            let src = format!("x = fragment(:p, {{on: \"Query\", fields: [{{user: {list}}}]}})\n");
             let out = edited(&src, spread);
             assert!(out.contains(spread_in), "{out}");
             let out = edited(&src, field);

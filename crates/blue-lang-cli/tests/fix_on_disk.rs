@@ -23,7 +23,10 @@ const DANPEN: (&str, &str) = (
     "bidamas/danpen/danpen.b",
     "@moduledoc \"\"\"\ndanpen holds a fragment.\n\n    fragment(:a, {}) #=> [:a, {}]\n\"\"\"\n\n@doc \"\"\"\nfragment is a name and its fields.\n\n    fragment(:a, {}) #=> [:a, {}]\n\"\"\"\ndef fragment(name, spec)\n  [name, spec]\nend\n",
 );
-const DANPEN_ROW: (&str, &str) = ("bidamas/danpen/Bluefile", "package(\"danpen\", \"0.1.1\")\n");
+const DANPEN_ROW: (&str, &str) = (
+    "bidamas/danpen/Bluefile",
+    "package(\"danpen\", \"0.1.1\")\n",
+);
 const CARDS_ROW: (&str, &str) = (
     "bidamas/cards/Bluefile",
     "package(\"cards\", \"0.1.1\")\n\nneeds(\"danpen\", \"^0.1\")\n",
@@ -32,7 +35,10 @@ const CARDS: (&str, &str) = (
     "bidamas/cards/cards.b",
     "use(\"danpen\")\n\nCARD = danpen::fragment(:user_card, {on: \"User\", fields: %i[id age]})\n\nPAGE = danpen::fragment(:profile, {on: \"Query\", fields: [{user: %i[id age]}]})\n",
 );
-const ROOT: (&str, &str) = ("Bluefile", "package(\"app\", \"0.1.0\")\n\npackages(\"bidamas\")\n");
+const ROOT: (&str, &str) = (
+    "Bluefile",
+    "package(\"app\", \"0.1.0\")\n\npackages(\"bidamas\")\n",
+);
 
 const CASES: &[Case] = &[
     Case {
@@ -138,7 +144,11 @@ fn blue(dir: &Path, args: &[&str]) -> (bool, String, String) {
 }
 
 fn written(case: &Case) -> (PathBuf, &'static str) {
-    let dir = std::env::temp_dir().join(format!("blue-fix-on-disk-{}-{}", std::process::id(), case.name));
+    let dir = std::env::temp_dir().join(format!(
+        "blue-fix-on-disk-{}-{}",
+        std::process::id(),
+        case.name
+    ));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(dir.join(".git")).expect("mkdir");
     for (path, text) in case.files {

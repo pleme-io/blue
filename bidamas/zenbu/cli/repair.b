@@ -4361,13 +4361,17 @@ end
 def too_deep(file, d)
   blocks = blocks_around(file, d["from"])
   top = top_line(file, last(blocks) or d["from"])
-  bracket = holder(file, d["from"]) or -1
-  block = first(blocks) or -1
-  from = later(bracket, block)
-  to = if bracket > block
-    partner(file, bracket) + 1
+  brackets = brackets_around(file, d["from"])
+  around = if count(brackets) > count(blocks)
+    brackets
   else
-    block_from(file, block)
+    blocks
+  end
+  from = around[floor(count(around) / 2)]
+  to = if get(CLOSERS, file["cs"][from]).nil?
+    block_from(file, from)
+  else
+    partner(file, from) + 1
   end
   held = map(first, words_from(file, 0, count(file["cs"])))
   name = fresh("inner_part", held, "_")
@@ -4434,6 +4438,28 @@ def block_from(file, at)
     words_from(file, at, count(file["cs"]))
   )
   done[1]
+end
+
+@doc """
+brackets_around: where each bracket a place is inside opens, the nearest first.
+
+    brackets_around({"text" => "f(a(1), [b"}, 10) #=> [8, 1]
+"""
+def brackets_around(file, at)
+  cs = chars(bare(file["text"]))
+  reduce(
+    fn(acc, i)
+      if member?(cs[i], ["(", "[", "{"])
+        cons(i, acc)
+      elsif member?(cs[i], [")", "]", "}"])
+        drop(1, acc)
+      else
+        acc
+      end
+    end,
+    [],
+    range(at)
+  )
 end
 
 @doc """

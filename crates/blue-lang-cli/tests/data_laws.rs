@@ -132,7 +132,12 @@ fn a_parent_reading_a_childs_field_is_told_whose_field_it_is() {
         "{}",
         d.message
     );
-    assert!(d.fixes.is_empty(), "moving a read is not mechanical");
+    assert!(
+        d.fixes
+            .iter()
+            .all(|f| f.applicability == blue_lang_check::Applicability::MaybeIncorrect),
+        "whose field it is stays the author's to say"
+    );
 }
 
 #[test]

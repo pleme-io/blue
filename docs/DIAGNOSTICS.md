@@ -370,6 +370,8 @@ Each entry of `fixes`:
 | `message` | what the fix does, `replace with \`length\` (builtin)` |
 | `applicability` | `machine-applicable` (preserves meaning; `--fix` applies it) or `maybe-incorrect` (a guess; never applied automatically) |
 | `edits` | byte-range replacements applied together: the location fields, `original` (what the range must still contain, or the edit is refused) and `replacement` |
+| `relock` | true when `Bluefile.lock` follows the fix: run `blue lock` after it; absent otherwise |
+| `run` | the command a person runs in place of an edit, when the fault is in a generated file; absent otherwise |
 
 A location is `null` throughout when it cannot be placed honestly (for
 example, a span that is not a range in the named file).

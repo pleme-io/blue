@@ -22,7 +22,8 @@
 //! it), `definition` (into bidamas), `references`, `rename` with
 //! `prepareRename` (refused when the new name would change what any
 //! reference means), `documentSymbol`, `workspace/symbol`, `signatureHelp`,
-//! `codeAction` (each diagnostic's fixes, `source.fixAll`, which is
+//! `codeAction` (the fixes `blue check` prints, at the finding and on each
+//! line they edit; `source.fixAll`, which is
 //! `blue check --fix`, and `blueshift: lock invariants`, which types a loose
 //! `def` from what its calls showed, [`lock`]), `semanticTokens/full`,
 //! `inlayHint` (each top-level

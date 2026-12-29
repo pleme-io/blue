@@ -333,7 +333,8 @@ fn reread(
                 package: asked.package,
                 found: &[&own],
             };
-            let (whole, fixes) = mended(text, &own, written(&one, loader, true)?);
+            let open = blue_lang_syntax::parse_program_documented(text).is_err();
+            let (whole, fixes) = mended(text, &own, written(&one, loader, open)?);
             tried.extend(fixes.into_iter().map(|(n, mut fix)| {
                 for e in fix.edits.iter_mut().filter(|e| e.home == Home::Source) {
                     e.span = Span::new(e.span.start + from, e.span.end + from);

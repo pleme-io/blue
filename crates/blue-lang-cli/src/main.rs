@@ -2203,7 +2203,7 @@ fn check(
     no_cache: bool,
 ) -> Result<ExitCode, CliError> {
     use blue_lang_runtime::check_cache;
-    use pipeline::{check_entry_cached, render, syntax_diagnostic, Checking};
+    use pipeline::{check_entry_cached, render, Checking};
     let cache = check_cache::installed().filter(|_| !no_cache);
     let check_entry = |entry: uses::Entry<'_>,
                        loader: &dyn uses::Loader,
@@ -2226,13 +2226,12 @@ fn check(
     // B0006 instead, so a syntax error arrives in the same shape — code,
     // line:col, JSON — as every other finding.
     let raw = read(file)?;
-    if let Some(mut d) = syntax_diagnostic(&raw) {
-        let loader = blue_lang_pkg::load_path::LoadPath::for_entry(file);
-        let at = uses::Entry {
-            path: Some(file),
-            text: &raw,
-        };
-        uses::repair(&loader, at, None, vec![&mut d]);
+    let at = uses::Entry {
+        path: Some(file),
+        text: &raw,
+    };
+    let loader = blue_lang_pkg::load_path::LoadPath::for_entry(file);
+    if let Some(d) = pipeline::syntax_finding(at, &loader) {
         match format {
             Format::Json => print!("{}", diagnostics::syntax_json(file, &raw, &d)?),
             Format::Text => {
@@ -2253,7 +2252,6 @@ fn check(
         }
         return Ok(ExitCode::FAILURE);
     }
-    let loader = blue_lang_pkg::load_path::LoadPath::for_entry(file);
     let mut src = if fix && only.is_empty() {
         blue_lang_pkg::canonical::read_layout(file)?
     } else {
@@ -2403,24 +2401,10 @@ fn check(
         }
     }
     let mut with_form = checked.outcome.clone();
-    let entry_form = (0..checked.program.forms().len())
-        .find(|i| checked.program.owner_of(*i) == Some(uses::ResolvedProgram::ENTRY))
-        .unwrap_or(0);
-    with_form.diagnostics.extend(
-        pipeline::form_diagnostics(&src)
-            .into_iter()
-            .map(|d| d.at_top_level(entry_form)),
-    );
+    with_form.diagnostics = pipeline::reported(&checked, &src);
     if matches!(format, Format::Json) {
         if let Ok(rewritten) = blue_lang_pkg::canonical::format_resolved(file, &src) {
-            let owner =
-                |i: usize| checked.program.owner_of(i) == Some(uses::ResolvedProgram::ENTRY);
-            blue_lang_check::fixes::complete_with_rewrite(
-                &mut with_form.diagnostics,
-                &owner,
-                &src,
-                &rewritten,
-            );
+            pipeline::rewritten(&checked, &mut with_form.diagnostics, &src, &rewritten);
         }
     }
     let outcome = &with_form;

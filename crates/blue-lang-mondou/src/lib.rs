@@ -210,11 +210,89 @@ impl Engine {
         let a = self.analysis(id)?;
         if let blue_lang_check::Home::Form(i) = home {
             let program = &a.checked.as_ref()?.as_ref().ok()?.program;
-            let path = program.file(program.owner_of(i)?)?.path.clone()?;
-            let text = std::fs::read_to_string(&path).ok()?;
-            return Some((path, text));
+            let file = program.file(program.owner_of(i)?)?;
+            let path = file.path.clone()?;
+            let there = path.is_file() || self.document_at(&path).is_some();
+            return there.then(|| (path, file.text.to_string()));
         }
-        self.loader(&a.scope).bluefile(a.path.as_deref()?, home)
+        let (path, text) = self.loader(&a.scope).bluefile(a.path.as_deref()?, home)?;
+        let open = self
+            .document_at(&path)
+            .and_then(|id| self.document_text(&id));
+        open.is_none_or(|t| *t == *text).then_some((path, text))
+    }
+
+    /// What `blue check` reports of document `id`, the fixes a request asks
+    /// for not written yet: a syntax error alone, or the findings of its
+    /// check. A document whose imports do not load has those of the rules
+    /// that need nothing imported.
+    #[must_use]
+    pub fn reported(&self, id: &str) -> Vec<blue_lang_check::Diagnostic> {
+        use blue_lang_runtime::pipeline;
+        let Some(a) = self.analysis(id) else {
+            return Vec::new();
+        };
+        let unread = a.parsed.as_ref().as_ref().err().cloned();
+        if let Some(d) = pipeline::syntax_diagnostic_of(&a.text, unread) {
+            return vec![d];
+        }
+        match (&a.checked, a.parsed.as_ref()) {
+            (Some(Ok(c)), _) => {
+                let mut found = pipeline::reported(c, &a.text);
+                found.retain(|d| pipeline::in_entry(c, d.top_level));
+                found
+            }
+            (Some(Err(_)), Ok(forms)) => blue_lang_check::check_program(forms).diagnostics,
+            _ => Vec::new(),
+        }
+    }
+
+    /// Every finding of document `id` with its fixes, the counted ones too,
+    /// as `blue check --format json` writes them: computed when it is first
+    /// asked for, then kept until the document changes.
+    #[must_use]
+    pub fn findings(&self, id: &str) -> Rc<Vec<blue_lang_check::Diagnostic>> {
+        let Some(a) = self.analysis(id) else {
+            return Rc::default();
+        };
+        a.findings
+            .get_or_init(|| {
+                let loader = memo::MemoLoader {
+                    engine: self,
+                    entry: &a.text,
+                    scope: &a.scope,
+                };
+                Rc::new(self.repaired(id, &a, &loader))
+            })
+            .clone()
+    }
+
+    fn repaired(
+        &self,
+        id: &str,
+        a: &Analysis,
+        loader: &dyn Loader,
+    ) -> Vec<blue_lang_check::Diagnostic> {
+        use blue_lang_runtime::{pipeline, uses};
+        let entry = Entry {
+            path: a.path.as_deref(),
+            text: &a.text,
+        };
+        if let Some(d) = pipeline::syntax_finding(entry, loader) {
+            return vec![d];
+        }
+        let mut found = self.reported(id);
+        let package = a.checked().and_then(|c| {
+            let census = c.outcome.census.iter();
+            let own = census.filter(|d| pipeline::in_entry(c, d.top_level));
+            found.extend(own.cloned());
+            c.program.file(ResolvedProgram::ENTRY)?.package.as_deref()
+        });
+        uses::repair(loader, entry, package, found.iter_mut().collect());
+        if let (Some(c), Some(text)) = (a.checked(), self.formatted(id)) {
+            pipeline::rewritten(c, &mut found, &a.text, &text);
+        }
+        found
     }
 
     /// Forget every loaded bidama holding the file at `path`: it changed on
@@ -366,6 +444,7 @@ impl Engine {
             reach: OnceCell::new(),
             erased: OnceCell::new(),
             defaults: OnceCell::new(),
+            findings: OnceCell::new(),
         }
     }
 
@@ -480,6 +559,7 @@ pub struct Analysis {
     reach: OnceCell<Option<Vec<Reach>>>,
     erased: OnceCell<Option<Vec<Spanned>>>,
     defaults: OnceCell<Option<Vec<blue_lang_runtime::defaults::Atom>>>,
+    findings: OnceCell<Rc<Vec<blue_lang_check::Diagnostic>>>,
 }
 
 impl Analysis {

@@ -62,6 +62,8 @@ pub struct Diagnostic {
 pub struct QuickFix {
     pub title: String,
     pub edits: Vec<TextEdit>,
+    /// What a person does, when no edit of a file this server reads does it.
+    pub told: Option<String>,
     /// A machine-applicable fix: the editor may apply it on "fix all".
     pub preferred: bool,
 }
@@ -297,66 +299,83 @@ pub fn analyse_with(src: &str, loader: Box<dyn blue_lang_runtime::uses::Loader>)
 /// Only diagnostics in THIS buffer are shown; an imported bidama's own
 /// findings are its file's, not this one's.
 pub fn diagnostics(engine: &Engine, id: &str) -> Vec<Diagnostic> {
-    use blue_lang_runtime::uses::ResolvedProgram;
-    let Some(a) = engine.analysis(id) else {
-        return Vec::new();
-    };
-    let index = LineIndex::new(&a.text);
-    let bluefile = |home| engine.bluefile(id, home);
-    let forms = match a.parsed.as_ref() {
-        Ok(forms) => forms,
-        Err(e) => {
-            return vec![Diagnostic {
-                range: index.range(e.span),
-                severity: Severity::Error,
-                message: e.message.clone(),
-                source: "parse",
-                code: Some(
-                    e.code
-                        .and_then(blue_lang_check::Code::parse)
-                        .unwrap_or(blue_lang_check::Code::B0006)
-                        .as_str(),
-                ),
-                help: None,
-                fixes: Vec::new(),
-            }]
-        }
-    };
-    let form: Vec<Diagnostic> = blue_lang_fmt::format_tree_lossless(&a.text, forms)
-        .ok()
-        .map(|f| blue_lang_runtime::pipeline::form_diagnostics_against(&a.text, &f))
-        .unwrap_or_default()
-        .iter()
-        .map(|d| lsp_diagnostic(d, &index, &bluefile))
-        .collect();
-    match &a.checked {
-        Some(Ok(checked)) => checked
-            .outcome
-            .diagnostics
-            .iter()
-            .filter(|d| checked.program.owner_of(d.top_level) == Some(ResolvedProgram::ENTRY))
-            .map(|d| lsp_diagnostic(d, &index, &bluefile))
-            .chain(form)
-            .collect(),
+    let found = engine.reported(id);
+    let unloaded = engine.analysis(id).and_then(|a| match &a.checked {
         // Imports that do not load leave no program to resolve names in: say
-        // so once, and still run the typing rules on this buffer alone, which
-        // need nothing imported.
-        Some(Err(e)) => {
-            let mut out = vec![Diagnostic {
-                range: index.whole_document(),
-                severity: Severity::Error,
-                message: e.clone(),
-                source: "import",
-                code: None,
-                help: None,
-                fixes: Vec::new(),
-            }];
-            for d in blue_lang_check::check_program(forms).diagnostics {
-                out.push(lsp_diagnostic(&d, &index, &bluefile));
-            }
-            out
-        }
-        None => Vec::new(),
+        // so once, beside the rules that need nothing imported.
+        Some(Err(e)) if !found.iter().any(unread) => Some(Diagnostic {
+            range: LineIndex::new(&a.text).whole_document(),
+            severity: Severity::Error,
+            message: e.clone(),
+            source: "import",
+            code: None,
+            help: None,
+            fixes: Vec::new(),
+        }),
+        _ => None,
+    });
+    unloaded
+        .into_iter()
+        .chain(shown(engine, id, &found))
+        .collect()
+}
+
+/// Whether `d` says the text does not parse.
+fn unread(d: &blue_lang_check::Diagnostic) -> bool {
+    d.code == blue_lang_check::Code::B0006
+}
+
+fn shown(engine: &Engine, id: &str, found: &[blue_lang_check::Diagnostic]) -> Vec<Diagnostic> {
+    let text = engine.document_text(id).unwrap_or_default();
+    let index = LineIndex::new(&text);
+    let bluefile = |home| engine.bluefile(id, home);
+    let shown = found.iter().map(|d| lsp_diagnostic(d, &index, &bluefile));
+    shown.collect()
+}
+
+/// Every finding of document `id` with its fixes, for a request that wants
+/// them: the counted ones too, which are not shown as diagnostics.
+pub fn repaired(engine: &Engine, id: &str) -> Vec<Diagnostic> {
+    shown(engine, id, &engine.findings(id))
+}
+
+/// A fix in editor coordinates. One with no edit, or whose other file is not
+/// here to edit, tells what to do.
+fn quick_fix(
+    f: &blue_lang_check::Fix,
+    index: &LineIndex,
+    bluefile: &dyn Fn(blue_lang_check::Home) -> Option<(std::path::PathBuf, String)>,
+) -> QuickFix {
+    use blue_lang_check::{Applicability, Then};
+    let edit = |e: &blue_lang_check::Edit| {
+        let (file, range) = if e.home == blue_lang_check::Home::Source {
+            (None, index.range(e.span))
+        } else {
+            let (path, text) = bluefile(e.home)?;
+            (Some(path), LineIndex::new(&text).range(e.span))
+        };
+        Some(TextEdit {
+            file,
+            range,
+            new_text: e.replacement.clone(),
+        })
+    };
+    let edits: Vec<TextEdit> = f
+        .edits
+        .iter()
+        .map(edit)
+        .collect::<Option<_>>()
+        .unwrap_or_default();
+    let title = match &f.then {
+        Then::Nothing => f.message.clone(),
+        Then::Relock => format!("{}, then run `blue lock`", f.message),
+        Then::Run(what) => format!("{}, then run `{what}`", f.message),
+    };
+    QuickFix {
+        told: edits.is_empty().then(|| title.clone()),
+        title,
+        edits,
+        preferred: f.applicability == Applicability::MachineApplicable,
     }
 }
 
@@ -366,8 +385,9 @@ fn lsp_diagnostic(
     index: &LineIndex,
     bluefile: &dyn Fn(blue_lang_check::Home) -> Option<(std::path::PathBuf, String)>,
 ) -> Diagnostic {
-    use blue_lang_check::{Applicability, Code};
+    use blue_lang_check::Code;
     let source = match d.code {
+        Code::B0006 => "parse",
         Code::B0003 | Code::B0004 | Code::B0005 | Code::B0082 => "types",
         Code::B0007 | Code::B0008 => "waivers",
         Code::B0048 | Code::B0049 | Code::B0050 | Code::B0051 | Code::B0052 => "data",
@@ -381,6 +401,13 @@ fn lsp_diagnostic(
         }
         _ => "names",
     };
+    let fixes: Vec<QuickFix> = d
+        .fixes
+        .iter()
+        .map(|f| quick_fix(f, index, bluefile))
+        .collect();
+    let told = fixes.iter().find_map(|f| f.told.as_deref());
+    let help: Vec<&str> = d.help.as_deref().into_iter().chain(told).collect();
     Diagnostic {
         range: index.range(d.span),
         severity: if d.is_error() {
@@ -391,36 +418,8 @@ fn lsp_diagnostic(
         message: d.message.clone(),
         source,
         code: Some(d.code.as_str()),
-        help: d.help.clone(),
-        fixes: d
-            .fixes
-            .iter()
-            .filter_map(|f| {
-                let edit = |e: &blue_lang_check::Edit| {
-                    let (file, range) = if e.home == blue_lang_check::Home::Source {
-                        (None, index.range(e.span))
-                    } else {
-                        let (path, text) = bluefile(e.home)?;
-                        (Some(path), LineIndex::new(&text).range(e.span))
-                    };
-                    Some(TextEdit {
-                        file,
-                        range,
-                        new_text: e.replacement.clone(),
-                    })
-                };
-                let edits: Vec<TextEdit> = f.edits.iter().map(edit).collect::<Option<_>>()?;
-                (!edits.is_empty()).then(|| QuickFix {
-                    title: if f.then == blue_lang_check::Then::Relock {
-                        format!("{}, then run `blue lock`", f.message)
-                    } else {
-                        f.message.clone()
-                    },
-                    edits,
-                    preferred: f.applicability == Applicability::MachineApplicable,
-                })
-            })
-            .collect(),
+        help: (!help.is_empty()).then(|| help.join("\n")),
+        fixes,
     }
 }
 

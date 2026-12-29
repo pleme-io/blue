@@ -64,8 +64,8 @@ impl Memo {
         self.both(text, durable).0
     }
 
-    /// The parse of `text` with its `@doc` and `@moduledoc` nodes: the same
-    /// parse as [`Self::parse`], before they are stripped.
+    /// The parse of `text` with its `@doc` and `@moduledoc` nodes, before the
+    /// lowering [`Self::parse`] gives.
     pub(crate) fn documented(&self, text: &str, durable: bool) -> Rc<Parsed> {
         self.both(text, durable).1
     }
@@ -82,12 +82,7 @@ impl Memo {
         }
         self.stats.borrow_mut().parses += 1;
         let documented = Rc::new(blue_lang_syntax::parse_program_documented(text));
-        let parsed = Rc::new(
-            documented
-                .as_ref()
-                .clone()
-                .map(blue_lang_syntax::doc::strip),
-        );
+        let parsed = Rc::new(blue_lang_syntax::parse_program_tree(text));
         let owned: Rc<str> = Rc::from(text);
         self.parses.borrow_mut().entry(k).or_default().push((
             owned.clone(),

@@ -50,7 +50,7 @@ use blue_lang_mondou::{DefHash, Engine, FileRef, Located};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::analysis::{diagnostics, hover_of, LineIndex, Position};
+use crate::analysis::{diagnostics, hover_of, repaired, LineIndex, Position};
 use crate::frame::{read_message, write_message};
 use crate::{live, lock, tokens};
 
@@ -152,6 +152,10 @@ enum Event {
 const LIVE_STACK: usize = 64 << 20;
 
 const UNTITLED: &str = "untitled.b";
+
+/// The command of a fix no edit makes: it shows what to run, and runs
+/// nothing.
+const SHOW: &str = "blue.show";
 
 impl Default for Server {
     fn default() -> Self {
@@ -443,6 +447,25 @@ impl Server {
                         Response::None
                     }
                     _ => reply(&id, self.code_actions(&uri, &asked)),
+                }
+            }
+
+            "workspace/executeCommand" => {
+                let told = req
+                    .params
+                    .pointer("/arguments/0")
+                    .and_then(Value::as_str)
+                    .filter(|_| str_at(&req.params, &["command"]).as_deref() == Some(SHOW));
+                match told {
+                    Some(told) => with_messages(
+                        reply(&id, Value::Null),
+                        vec![json!({
+                            "jsonrpc": "2.0",
+                            "method": "window/showMessage",
+                            "params": { "type": 3, "message": told },
+                        })],
+                    ),
+                    None => failed(&id, "no command has that name"),
                 }
             }
 
@@ -779,11 +802,29 @@ impl Server {
         };
         let mut actions = Vec::new();
         if wants("quickfix") {
-            for d in diagnostics(&self.engine, uri) {
-                if d.range.end < start || end < d.range.start {
-                    continue;
-                }
+            let text = self.engine.document_text(uri).unwrap_or_default();
+            let whole = LineIndex::new(&text).whole_document();
+            let edited = |e: &crate::analysis::TextEdit| {
+                e.file.is_none()
+                    && e.range != whole
+                    && e.range.start.line <= end.line
+                    && start.line <= e.range.end.line
+            };
+            for d in repaired(&self.engine, uri) {
+                let there = d.range.start <= end && start <= d.range.end;
                 for fix in &d.fixes {
+                    if !there && !fix.edits.iter().any(edited) {
+                        continue;
+                    }
+                    if let Some(told) = &fix.told {
+                        actions.push(json!({
+                            "title": fix.title,
+                            "kind": "quickfix",
+                            "diagnostics": [diagnostic_json(&d)],
+                            "command": { "title": fix.title, "command": SHOW, "arguments": [told] },
+                        }));
+                        continue;
+                    }
                     let mut changes: BTreeMap<String, Vec<Value>> = BTreeMap::new();
                     for e in &fix.edits {
                         let file = e.file.as_deref().map_or_else(|| uri.to_string(), uri_of);
@@ -1001,6 +1042,7 @@ fn capabilities(live: bool) -> Value {
             "textDocumentSync": 1,
             "documentFormattingProvider": true,
             "hoverProvider": true,
+            "executeCommandProvider": { "commands": [SHOW] },
             "codeActionProvider": { "codeActionKinds": ["quickfix", "source.fixAll", lock::KIND] },
             // `:` completes after a qualifier (`kueri::`); a send's method
             // name is any function in scope anyway, so `.` is not one.
@@ -1388,6 +1430,7 @@ mod tests {
         ("signatureHelpProvider", "textDocument/signatureHelp"),
         ("semanticTokensProvider", "textDocument/semanticTokens/full"),
         ("inlayHintProvider", "textDocument/inlayHint"),
+        ("executeCommandProvider", "workspace/executeCommand"),
     ];
 
     /// Requests a client may send that this server does not answer, so it
@@ -1547,6 +1590,24 @@ mod tests {
         assert_eq!(edit["newText"], json!("length"));
         assert_eq!(edit["range"]["start"], json!({ "line": 1, "character": 2 }));
         assert_eq!(edit["range"]["end"], json!({ "line": 1, "character": 8 }));
+    }
+
+    #[test]
+    fn a_fix_no_edit_makes_is_shown_and_runs_nothing() {
+        let mut s = Server::new();
+        let ask = |command: &str| json!({ "command": command, "arguments": ["then run `nix run .#regen`"] });
+        let said = s.handle_value(&req(1, "workspace/executeCommand", ask("blue.show")));
+        let Response::Messages(said) = said else {
+            panic!("expected a reply and a message: {said:?}");
+        };
+        assert_eq!(said[0]["result"], Value::Null);
+        assert_eq!(said[1]["method"], json!("window/showMessage"));
+        assert_eq!(
+            said[1]["params"]["message"],
+            json!("then run `nix run .#regen`")
+        );
+        let refused = s.handle_value(&req(2, "workspace/executeCommand", ask("sh")));
+        assert!(matches!(refused, Response::Reply(r) if r["error"].is_object()));
     }
 
     /// **Completion is the check stage's name table**, prefix-filtered, each

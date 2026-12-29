@@ -362,6 +362,12 @@ token out of real programs and asks for the same program back. Where two
 places give a program (`f(g(x, y)` is `f(g(x), y)` or `f(g(x, y))`) blue
 offers up to three, the likeliest first.
 
+**The editor offers the same fixes.** The language server takes its findings
+and their fixes from the functions `blue check` prints from. It offers a fix
+at the finding and on each line the fix edits, so a syntax error reported a
+line below the missing mark is repaired from either line. A fix that is a
+command, such as `nix run .#regen`, is shown and never run.
+
 **A line half written is finished, and no other line is touched.** Cut a line
 after any of its words and the lines below still close what they closed
 before. The fix writes on the cut line the difference: the marks it opened and
@@ -428,6 +434,7 @@ take that edit; it formats the file itself.
 | a line half written, the lines below kept, is finished on that line alone | `slips.rs`: `the_first_fix_of_a_line_half_written_finishes_that_line` |
 | an `end` written twice is deleted | `slips.rs`: `an_end_written_twice_is_deleted` |
 | an `end` is not deleted while a bracket is open | `slips.rs`: `an_end_is_never_deleted_while_a_bracket_is_open` |
+| the editor shows the findings `blue check` reports, and offers each of their fixes as an action that writes the same text | `blue-lang-lsp/tests/editor.rs`: `every_message_with_a_fix_offers_it_in_the_editor`, `a_broken_program_offers_its_fix_in_the_editor` |
 | a message made anywhere in the source without a witness is refused | `messages.rs`: `every_message_blue_makes_has_a_witness` |
 
 A rule's row cannot say it has no fix. Where only the author knows the answer

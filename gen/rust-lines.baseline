@@ -57,4 +57,5 @@
 # receipt: correctness: the first form that does not parse is repaired as a file of its own, so a long file costs what a short one does
 # receipt: correctness: each edit of a syntax fix is offered once
 # receipt: correctness: each edit of a syntax fix is offered once, and a guess is offered only when the whole file parses
-rust-lines: crates 173624
+# receipt: correctness: the editor offers the fixes blue check prints, from the same functions
+rust-lines: crates 173792

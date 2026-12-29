@@ -3138,10 +3138,16 @@ fn literal_diagnostics(text: &str) -> Vec<blue_lang_check::Diagnostic> {
 /// parse is B0006 too. `None` when `text` parses.
 #[must_use]
 pub fn syntax_diagnostic(text: &str) -> Option<blue_lang_check::Diagnostic> {
-    let e = blue_lang_syntax::parse_program_tree(text)
-        .map(|_| ())
-        .and_then(|()| blue_lang_syntax::doc::doctests(text).map(|_| ()))
-        .err()?;
+    syntax_diagnostic_of(text, blue_lang_syntax::parse_program_tree(text).err())
+}
+
+/// [`syntax_diagnostic`] of a text already parsed, whose error was `unread`.
+#[must_use]
+pub fn syntax_diagnostic_of(
+    text: &str,
+    unread: Option<blue_lang_syntax::ParseError>,
+) -> Option<blue_lang_check::Diagnostic> {
+    let e = unread.or_else(|| blue_lang_syntax::doc::doctests(text).err())?;
     Some(
         blue_lang_check::Diagnostic::new(
             e.code
@@ -3152,6 +3158,50 @@ pub fn syntax_diagnostic(text: &str) -> Option<blue_lang_check::Diagnostic> {
         )
         .at_top_level(0),
     )
+}
+
+/// What `blue check` reports of a checked program whose entry is `text`: the
+/// check stage's findings and the formatter's. The editor shows the same.
+#[must_use]
+pub fn reported(checked: &Checked, text: &str) -> Vec<blue_lang_check::Diagnostic> {
+    let entry = (0..checked.program.forms().len())
+        .find(|i| in_entry(checked, *i))
+        .unwrap_or(0);
+    let form = form_diagnostics(text);
+    let form = form.into_iter().map(|d| d.at_top_level(entry));
+    let mut out = checked.outcome.diagnostics.clone();
+    out.extend(form);
+    out
+}
+
+/// Give each of `found` that the formatter repairs its fix: the entry as
+/// `rewritten`, which is what `blue fmt --write` writes.
+pub fn rewritten(
+    checked: &Checked,
+    found: &mut [blue_lang_check::Diagnostic],
+    text: &str,
+    rewritten: &str,
+) {
+    let entry = |i: usize| in_entry(checked, i);
+    blue_lang_check::fixes::complete_with_rewrite(found, &entry, text, rewritten);
+}
+
+/// Whether top-level form `i` of the program is the entry file's.
+#[must_use]
+pub fn in_entry(checked: &Checked, i: usize) -> bool {
+    checked.program.owner_of(i) == Some(crate::uses::ResolvedProgram::ENTRY)
+}
+
+/// The syntax error of `entry` with the fixes `loader` writes for it: the one
+/// door `blue check` and the editor report it through.
+#[must_use]
+pub fn syntax_finding(
+    entry: crate::uses::Entry<'_>,
+    loader: &dyn crate::uses::Loader,
+) -> Option<blue_lang_check::Diagnostic> {
+    let mut d = syntax_diagnostic_of(entry.text, loader.parse(entry.text).err())?;
+    crate::uses::repair(loader, entry, None, vec![&mut d]);
+    Some(d)
 }
 
 /// A runtime message as the author wrote the names in it: a definition runs

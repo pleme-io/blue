@@ -565,60 +565,47 @@ impl Analysis {
             None => FileRef::Path(self.path.clone().unwrap_or_default()),
         };
         let mut hits = Vec::new();
-        for (i, form) in self.entry_forms() {
+        let mut forms = self.entry_forms();
+        forms.sort_by_key(|(_, form)| form.span.start);
+        for (i, form) in forms {
             let namespace = blue_lang_runtime::pipeline::namespace_of(&c.program, i);
-            let (written, resolved) = if blue_lang_syntax::union::union_parts(form).is_some() {
-                (
-                    blue_lang_syntax::union::lower(vec![form.clone()]),
-                    blue_lang_syntax::union::lower(vec![tree[i].clone()]),
-                )
-            } else {
-                (Vec::new(), Vec::new())
+            let resolved = &tree[i];
+            let Some(defined) = blue_lang_syntax::scope::definition(form) else {
+                continue;
             };
-            let mut pairs: Vec<(&Spanned, &Spanned)> = if written.is_empty() {
-                vec![(form, &tree[i])]
-            } else {
-                written.iter().zip(&resolved).collect()
+            let d = Def {
+                kind: defined.kind,
+                annotated: defined.declared == Declared::Typed,
+                namespace: namespace.clone(),
+                resolved,
+                forms: count_forms(form),
+                references: references.get(&i).unwrap_or(&none),
+                reach: self.host_reach_at(i).unwrap_or(&none_reach),
             };
-            pairs.sort_by_key(|(written, _)| written.span.start);
-            for (form, resolved) in pairs {
-                let Some(defined) = blue_lang_syntax::scope::definition(form) else {
-                    continue;
-                };
-                let d = Def {
+            let Some(mut sites) = query.holds(&query.clause, &d)? else {
+                continue;
+            };
+            if sites.is_empty() {
+                sites.push(Site {
+                    span: form.span,
+                    bindings: Vec::new(),
+                });
+            }
+            sites.dedup();
+            for s in sites {
+                let (line, column) = Span::line_col(&self.text, s.span.start);
+                hits.push(Hit {
+                    file: file.clone(),
+                    span: s.span,
+                    line,
+                    column,
+                    definition: defined.name().to_string(),
+                    key: key(&namespace, defined.key()),
                     kind: defined.kind,
-                    annotated: defined.declared == Declared::Typed,
-                    namespace: namespace.clone(),
-                    resolved,
-                    forms: count_forms(form),
-                    references: references.get(&i).unwrap_or(&none),
-                    reach: self.host_reach_at(i).unwrap_or(&none_reach),
-                };
-                let Some(mut sites) = query.holds(&query.clause, &d)? else {
-                    continue;
-                };
-                if sites.is_empty() {
-                    sites.push(Site {
-                        span: form.span,
-                        bindings: Vec::new(),
-                    });
-                }
-                sites.dedup();
-                for s in sites {
-                    let (line, column) = Span::line_col(&self.text, s.span.start);
-                    hits.push(Hit {
-                        file: file.clone(),
-                        span: s.span,
-                        line,
-                        column,
-                        definition: defined.name().to_string(),
-                        key: key(&namespace, defined.key()),
-                        kind: defined.kind,
-                        def_span: form.span,
-                        bindings: s.bindings,
-                        reach: d.reach.clone(),
-                    });
-                }
+                    def_span: form.span,
+                    bindings: s.bindings,
+                    reach: d.reach.clone(),
+                });
             }
         }
         Ok(hits)

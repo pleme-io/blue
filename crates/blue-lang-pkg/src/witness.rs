@@ -7,7 +7,9 @@ use std::path::{Path, PathBuf};
 
 use blue_lang_check::fixes::apply_in;
 use blue_lang_check::{Applicability, Code, Fix, Home, Rule, Then};
-use blue_lang_runtime::pipeline::{check_entry, form_diagnostics, syntax_diagnostic, Checking};
+use blue_lang_runtime::pipeline::{
+    check_entry, form_diagnostics, syntax_diagnostic, syntax_finding, Checking,
+};
 use blue_lang_runtime::uses::{self, Asked, Entry, Frontend, Loader, PackageMove, Role};
 
 /// The world a rule's witness is checked in: the bidamas it imports, its
@@ -22,6 +24,8 @@ pub struct World {
     pub locked: BTreeSet<String>,
     /// What a fix left of each import it edited.
     pub edited: BTreeMap<String, String>,
+    /// Where its imports and its Bluefile are said to be.
+    pub dir: PathBuf,
 }
 
 const WITNESS: &str = "witness.b";
@@ -37,6 +41,7 @@ impl World {
             bluefile: r.bluefile.map(str::to_string),
             locked: BTreeSet::new(),
             edited: BTreeMap::new(),
+            dir: PathBuf::new(),
         }
         .as_locked(r.bluefile.is_none())
     }
@@ -58,6 +63,12 @@ impl World {
             .and_then(|t| crate::bluefile::read_bluefile(t).ok())
             .map(|bf| bf.manifest.needs.into_keys().collect())
             .unwrap_or_default()
+    }
+
+    /// The file import `name` is said to be.
+    #[must_use]
+    pub fn import_path(&self, name: &str) -> PathBuf {
+        self.dir.join(format!("{name}.b"))
     }
 
     /// The world after `blue lock`: the lock records what `src` uses.
@@ -97,7 +108,7 @@ impl Loader for World {
             .find(|(n, _)| *n == name)
             .map(|(n, src)| {
                 let text = self.edited.get(*n).map_or(*src, String::as_str);
-                vec![(format!("{n}.b"), text.to_string())]
+                vec![(self.import_path(n).display().to_string(), text.to_string())]
             })
             .ok_or_else(|| format!("no bidama named \"{name}\""))
     }
@@ -129,7 +140,7 @@ impl Loader for World {
     }
 
     fn bluefile(&self, _entry: &Path, _home: Home) -> Option<(PathBuf, String)> {
-        Some((crate::MANIFEST_FILE.into(), self.bluefile.clone()?))
+        Some((self.dir.join(crate::MANIFEST_FILE), self.bluefile.clone()?))
     }
 
     fn effects(&self, _entry: &Path) -> Result<Vec<String>, String> {
@@ -187,8 +198,7 @@ pub fn codes(src: &str, loader: &World) -> Vec<Code> {
 /// Every diagnostic of `src`, reported, counted or the formatter's.
 #[must_use]
 pub fn all_diagnostics(src: &str, loader: &World) -> Vec<blue_lang_check::Diagnostic> {
-    if let Some(mut d) = syntax_diagnostic(src) {
-        uses::repair(loader, entry(src), None, vec![&mut d]);
+    if let Some(d) = syntax_finding(entry(src), loader) {
         return vec![d];
     }
     let Ok(checked) = check_entry(entry(src), loader, None, Checking::WithTests) else {
@@ -291,7 +301,7 @@ fn imports_edited(
         let (name, src) = world
             .imports
             .iter()
-            .find(|(n, _)| at == Some(Path::new(&format!("{n}.b"))))
+            .find(|(n, _)| at == Some(world.import_path(n).as_path()))
             .ok_or("its fix edits a file no import is")?;
         let text = out.remove(*name).unwrap_or_else(|| (*src).to_string());
         out.insert((*name).to_string(), apply_in(Home::Form(i), &text, fixes)?);

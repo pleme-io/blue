@@ -103,6 +103,36 @@ fn comparisons_min_max_abs_and_not_agree() {
 }
 
 #[test]
+fn not_equal_agrees_with_the_vm_on_every_pair_of_kinds_and_through_a_branch() {
+    let src = "def differs(a, b)\n  a != b\nend\n";
+    let words = [
+        Word::Int(0),
+        Word::Int(1),
+        Word::Bool(true),
+        Word::Bool(false),
+        Word::Nil,
+    ];
+    for a in words {
+        for b in words {
+            agrees(src, "differs", &[a, b]);
+        }
+    }
+    let branch = "def pick(a, b)\n  if a != b\n    a\n  else\n    0 - 1\n  end\nend\n";
+    assert_eq!(
+        agrees(branch, "pick", &[Word::Int(4), Word::Int(4)]),
+        Word::Int(-1)
+    );
+    assert_eq!(
+        agrees(branch, "pick", &[Word::Int(4), Word::Int(5)]),
+        Word::Int(4)
+    );
+    assert_eq!(
+        agrees(branch, "pick", &[Word::Int(4), Word::Nil]),
+        Word::Int(4)
+    );
+}
+
+#[test]
 fn a_record_is_scalarized_and_agrees() {
     let src = "def r(a, b)\n  p = {x: a, y: b + 1}\n  q = {s: p.x * p.y, d: p.y - p.x}\n  q.s + q.d\nend\n";
     agrees(src, "r", &[Word::Int(6), Word::Int(7)]);

@@ -3,7 +3,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::module::{Callee, Const, Function, Inst, Module, Terminator, ValueId};
 
 pub const SCALAR_BUILTINS: &[&str] = &[
-    "+", "-", "*", "mod", "<", ">", "<=", ">=", "equal?", "not", "min", "max", "abs", "nil?",
+    "+", "-", "*", "mod", "<", ">", "<=", ">=", "equal?", "not=", "not", "min", "max", "abs",
+    "nil?",
 ];
 
 pub const LIST_READS: &[(&str, usize)] = &[("nth", 1), ("length", 0), ("first", 0), ("last", 0)];

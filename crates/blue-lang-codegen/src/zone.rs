@@ -372,7 +372,7 @@ fn builtin_kind(f: &Function, name: &str, args: &[Option<Kind>]) -> Result<Optio
             }
             Ok(known.then_some(Kind::Int))
         }
-        "equal?" => {
+        "equal?" | "not=" => {
             arity(2)?;
             Ok(known.then_some(Kind::Bool))
         }
@@ -591,6 +591,8 @@ fn analyze(
                         }
                         ("equal?", [Some(Kind::Nil), Some(Kind::Nil)]) => Some(true),
                         ("equal?", [Some(x), Some(y)]) if x != y => Some(false),
+                        ("not=", [Some(Kind::Nil), Some(Kind::Nil)]) => Some(false),
+                        ("not=", [Some(x), Some(y)]) if x != y => Some(true),
                         _ => None,
                     };
                     if let Some(b) = fold {
@@ -1294,6 +1296,11 @@ fn lower(
                     (Some(Kind::Nil), Some(Kind::Nil)) => fb.ins().iconst(types::I64, 1),
                     (Some(x), Some(y)) if x == y => flag(fb, IntCC::Equal, vals[0], vals[1]),
                     _ => fb.ins().iconst(types::I64, 0),
+                },
+                "not=" => match (kinds[0], kinds[1]) {
+                    (Some(Kind::Nil), Some(Kind::Nil)) => fb.ins().iconst(types::I64, 0),
+                    (Some(x), Some(y)) if x == y => flag(fb, IntCC::NotEqual, vals[0], vals[1]),
+                    _ => fb.ins().iconst(types::I64, 1),
                 },
                 "not" => match kinds[0] {
                     Some(Kind::Bool) => fb.ins().bxor_imm(vals[0], 1),

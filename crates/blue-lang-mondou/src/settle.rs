@@ -52,7 +52,7 @@ impl std::fmt::Display for Proof {
             Proof::Only(why) => write!(f, "the only one left: {why}"),
             Proof::Told(titles) => write!(
                 f,
-                "decided by tests: {} pass with it, and fail with every other choice and without it",
+                "decided by your tests: {} can pass only with this choice",
                 titles
                     .iter()
                     .map(|t| format!("\"{t}\""))

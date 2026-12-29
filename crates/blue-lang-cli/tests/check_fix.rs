@@ -173,3 +173,71 @@ fn a_name_of_a_nested_bidama_is_qualified_by_its_full_path() {
     let after = with_dist(&["check", path]);
     assert!(after.status.success(), "{text}\n{}", said(&after));
 }
+
+const LEFT: &str = "# waive B0001\ndef put(m)\n  assoc(m, :a, 1)\n  m\nend\n\ndef pair(a, b)\n  first([a, b])\nend\n\npair(1)\n";
+
+/// The choice ids of what `--fix` left under `code`, read off its JSON lines.
+fn choices(path: &str, code: &str) -> Vec<String> {
+    let out = blue(&["check", "--fix", "--format", "json", path]);
+    let lines = String::from_utf8_lossy(&out.stdout).to_string();
+    let rows = lines
+        .lines()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok());
+    rows.filter(|r| r["left"].is_string() && r["code"] == code)
+        .flat_map(|r| r["choices"].as_array().cloned().unwrap_or_default())
+        .filter_map(|c| c["id"].as_str().map(str::to_string))
+        .collect()
+}
+
+#[test]
+fn what_fix_leaves_is_one_list_and_a_choice_of_it_is_applied_by_its_id() {
+    let file = loose("left", LEFT);
+    let path = file.to_str().expect("utf-8");
+    let shown = said(&blue(&["check", "--fix", path]));
+    for group in [
+        "pick one (",
+        "needs a fact from you (",
+        "never applied for you: 1",
+    ] {
+        assert!(shown.contains(group), "{group}: {shown}");
+    }
+    assert!(
+        shown.contains("Which arguments does this call of `pair` take?"),
+        "{shown}"
+    );
+
+    let before = choices(path, "B0053");
+    let text = std::fs::read_to_string(&file).expect("the file");
+    std::fs::write(&file, format!("{text}\nz = 1\n")).expect("the file");
+    let ids = choices(path, "B0053");
+    assert_eq!(ids, before, "an edit elsewhere keeps the id");
+
+    blue(&["check", "--pick", &ids[0], path]);
+    let text = std::fs::read_to_string(&file).expect("the file");
+    assert!(text.contains("  m = assoc(m, :a, 1)\n"), "{text}");
+    let again = said(&blue(&["check", "--pick", &ids[0], path]));
+    assert!(again.contains("no suggestion here has the id"), "{again}");
+
+    let never = choices(path, "B0007");
+    let refused = said(&blue(&["check", "--pick", &never[0], path]));
+    assert!(refused.contains("yours to write by hand"), "{refused}");
+    assert_eq!(std::fs::read_to_string(&file).expect("the file"), text);
+}
+
+#[test]
+fn a_test_decides_a_fix_unless_no_test_may_run() {
+    let text = "def total(n)\n  n + 1\nend\n\ntest \"total\"\n  assert totl(1) == 2\nend\n";
+    let file = loose("told", text);
+    let path = file.to_str().expect("utf-8");
+    blue(&["check", "--fix", "--no-tests", path]);
+    assert_eq!(std::fs::read_to_string(&file).expect("the file"), text);
+    let shown = said(&blue(&["check", "--fix", path]));
+    assert!(
+        shown.contains("decided by your tests: \"total\""),
+        "{shown}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&file).expect("the file"),
+        text.replace("totl", "total")
+    );
+}

@@ -60,6 +60,14 @@ ASKS = {
 }
 
 @doc """
+ALONE: what a person is asked when every fix of a rule leaves a gap, though the rule often has one that does not.
+"""
+ALONE = {
+  "B0001" => "What is `%`? No name in scope is near it.",
+  "B0011" => "What is `%`? No definition of that package is near it."
+}
+
+@doc """
 barred: why a fix is never applied, or nil. A fix that only deletes is one unless the program is proved to stay the same.
 
     barred("B0053", {"writes" => [""], "cuts" => ["f(1)"], "proved" => false}) #=> "it deletes code that runs"
@@ -102,14 +110,16 @@ asked: the question a finding asks a person, or nil when it asks none.
 
     asked({"code" => "B0056", "name" => "f", "fixes" => []}) #=> "What is `f` for? Say it in its `@doc`."
     asked({"code" => "B0053", "name" => "f", "fixes" => []}) #=> nil
+    asked({"code" => "B0001", "name" => "leng", "fixes" => [{"writes" => [], "gap" => true}]}) #=> "What is `leng`? No name in scope is near it."
 """
 def asked(finding)
+  name = finding["name"] or "it"
   gaps = filter(blank, finding["fixes"])
   question = get(ASKS, finding["code"])
   if question != nil
-    replace(question, "%", finding["name"] or "it")
+    replace(question, "%", name)
   elsif not empty?(gaps) and count(gaps) == count(finding["fixes"])
-    gaps[0]["say"]
+    replace(get(ALONE, finding["code"]) or gaps[0]["say"], "%", name)
   end
 end
 

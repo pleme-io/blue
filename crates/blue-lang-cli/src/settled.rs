@@ -225,6 +225,12 @@ fn first_line(d: &Diagnostic) -> &str {
     d.message.lines().next().unwrap_or_default()
 }
 
+fn choices(l: &Left) {
+    for c in &l.choices {
+        println!("    {}  {} ({})", c.id, c.fix.message, c.reason);
+    }
+}
+
 /// The list of what is left, grouped by the help it waits for.
 pub fn show(
     file: &Path,
@@ -246,7 +252,10 @@ pub fn show(
     let path = file.display();
     for (kind, title) in [
         ("pick", format!("pick one (blue check --pick ID {path})")),
-        ("fact", "needs a fact from you".to_string()),
+        (
+            "fact",
+            format!("needs a fact from you (--pick ID writes the place for it in {path})"),
+        ),
         ("never", "never applied for you".to_string()),
     ] {
         let of: Vec<&&Left> = refused.iter().filter(|l| l.wait.kind() == kind).collect();
@@ -264,12 +273,11 @@ pub fn show(
                         l.finding.code.as_str(),
                         first_line(&l.finding)
                     );
-                    for c in &l.choices {
-                        println!("    {}  {} ({})", c.id, c.fix.message, c.reason);
-                    }
+                    choices(l);
                 }
                 Wait::Fact(question) => {
                     println!("  {at} {} {question}", l.finding.code.as_str());
+                    choices(l);
                 }
                 Wait::Never(why) => println!(
                     "  {at} {} {} ({why})",

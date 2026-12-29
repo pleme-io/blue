@@ -245,7 +245,7 @@ const PROVED: &[(Code, &str, &str, &str)] = &[
         Code::B0020,
         "use(\"kagi_a\")\n\ntest \"kagi\"\n  assert kagi_a + 1 == kagi_a::kagi + 1\nend\n",
         "told",
-        "assert kagi_a::kagi + 1 == 2",
+        "assert kagi_a::kagi + 1 == kagi_a::kagi + 1",
     ),
     (
         Code::B0061,

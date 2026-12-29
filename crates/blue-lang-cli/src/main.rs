@@ -98,6 +98,7 @@ mod rigor;
 mod scaffold;
 mod script;
 mod seam;
+mod settled;
 mod sigint;
 mod source_lines;
 mod stage;
@@ -282,14 +283,25 @@ enum Cmd {
         /// per line on stdout (JSON Lines). The fields are documented in
         /// docs/DIAGNOSTICS.md and are stable.
         format: Format,
-        /// Apply every machine-applicable fix to the file, re-format it, and
-        /// check again. Suggestions marked maybe-incorrect are never applied.
+        /// Apply every machine-applicable fix to the file, and each suggestion
+        /// a proof on a copy of the file shows right; re-format it, check
+        /// again, and list what is left: a choice, a fact it needs from you,
+        /// or a fix no tool applies.
         fix: bool,
         /// With `--fix`: apply only these codes' machine fixes, to the file
         /// as written, with no re-format and no Bluefile edit. A project
         /// pinned to an older blue takes one rule's fix from this blue and
         /// formats with its own (`blue check --fix --only B0062 FILE`).
         only: Vec<String>,
+        /// Apply one suggestion, by the id `--fix` lists it under, and check
+        /// again. A fix no tool applies is refused.
+        pick: Option<String>,
+        /// With `--fix`: run no test, so a choice only a test could make is
+        /// left to you. The tests it runs reach no host.
+        no_tests: bool,
+        /// With `--fix`: how many suggestions are tried on a copy of the file
+        /// before the rest are left.
+        proofs: usize,
         no_cache: bool,
     },
     /// Every definition under PATH (files, or directories of `.b` files; `.`
@@ -1364,6 +1376,9 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             format,
             fix,
             only,
+            pick,
+            no_tests,
+            proofs,
             no_cache,
             ..
         } => check(
@@ -1371,6 +1386,11 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             format,
             fix,
             &only,
+            &settled::Asked {
+                pick,
+                tests: !no_tests,
+                proofs,
+            },
             no_cache,
         ),
 
@@ -2215,6 +2235,7 @@ fn check(
     format: Format,
     fix: bool,
     only: &[String],
+    asked: &settled::Asked,
     no_cache: bool,
 ) -> Result<ExitCode, CliError> {
     use blue_lang_runtime::check_cache;
@@ -2240,13 +2261,24 @@ fn check(
     // below would refuse it with the formatter's message. Report it here as
     // B0006 instead, so a syntax error arrives in the same shape — code,
     // line:col, JSON — as every other finding.
-    let raw = read(file)?;
+    let loader = blue_lang_pkg::load_path::LoadPath::for_entry(file);
+    if let Some(id) = &asked.pick {
+        settled::pick(file, &loader, id)?;
+    }
+    let mut raw = read(file)?;
+    let mut left = Vec::new();
+    if fix && only.is_empty() {
+        if let Some((text, waits)) = settled::unparsed(file, &loader, &raw, asked)? {
+            left = waits;
+            raw = text;
+        }
+    }
     let at = uses::Entry {
         path: Some(file),
         text: &raw,
     };
-    let loader = blue_lang_pkg::load_path::LoadPath::for_entry(file);
     if let Some(d) = pipeline::syntax_finding(at, &loader) {
+        settled::show(file, &raw, &left, 0, format)?;
         match format {
             Format::Json => print!("{}", diagnostics::syntax_json(file, &raw, &d)?),
             Format::Text => {
@@ -2301,9 +2333,12 @@ fn check(
     };
     let mut checked = check_entry(entry(file, &src), &loader, None, Checking::WithTests)?;
     let mut project = project_pass(&checked);
+    let mut untried = 0;
     // A fix can expose the next one (a moved name's fix leaves the old
     // package's `use` unreached), so fix until nothing applies, bounded.
-    for _ in 0..if fix { 4 } else { 0 } {
+    let mut rounds = 0;
+    while fix && rounds < settled::ROUNDS {
+        rounds += 1;
         let (fixed, applied) = diagnostics::apply_machine_fixes(
             &checked.program,
             &checked.outcome,
@@ -2312,9 +2347,25 @@ fn check(
             &only,
         );
         if applied == 0 {
-            break;
-        }
-        {
+            if !only.is_empty() {
+                break;
+            }
+            let rules = |c: &pipeline::Checked| project_pass(c).findings.len();
+            let pass = settled::pass(file, &loader, &src, &checked, asked, &rules)?;
+            left = pass.left;
+            untried = pass.untried;
+            let Some(text) = pass.text else {
+                break;
+            };
+            std::fs::write(file, &text).map_err(|source| CliError::Write {
+                path: file.display().to_string(),
+                source,
+            })?;
+            settled::say(file, &src, &pass.applied, format)?;
+            src = blue_lang_pkg::canonical::read_layout(file)?;
+            checked = check_entry(entry(file, &src), &loader, None, Checking::WithTests)?;
+            project = project_pass(&checked);
+        } else {
             std::fs::write(file, &fixed).map_err(|source| CliError::Write {
                 path: file.display().to_string(),
                 source,
@@ -2423,6 +2474,9 @@ fn check(
         }
     }
     let outcome = &with_form;
+    if fix {
+        settled::show(file, &src, &left, untried, format)?;
+    }
     match format {
         Format::Json => {
             print!("{}", diagnostics::json_lines(&checked.program, outcome)?);

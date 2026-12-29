@@ -159,6 +159,20 @@ pub trait Loader {
         Vec::new()
     }
 
+    /// What blue's judge of fixes (`zenbu/cli/judge.b`) answers to `word` of
+    /// `facts`: which fix is never applied, which is best, what to ask.
+    ///
+    /// # Errors
+    ///
+    /// The judge is not in this loader's reach, or it raised.
+    fn judged(
+        &self,
+        _word: &str,
+        _facts: &serde_json::Value,
+    ) -> Result<serde_json::Value, String> {
+        Err("this loader has no judge of fixes".to_string())
+    }
+
     /// The Bluefile a fix of the entry file may edit, and its text: its own
     /// package's, or the project's whose row names it.
     fn bluefile(

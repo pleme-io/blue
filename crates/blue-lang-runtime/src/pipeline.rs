@@ -1687,7 +1687,7 @@ fn colour_diagnostics(
                 .at_top_level(d.top_level)
                 .with_help(format!("declare it: `{declaration}` after the definition"))
                 .with_fix(blue_lang_check::Fix {
-                    then: blue_lang_check::Then::Nothing,
+                    then: blue_lang_check::Then::Nothing, claim: blue_lang_check::Claim::Open,
                     message: format!("declare `{declaration}`"),
                     edits: vec![blue_lang_check::Edit {
                         home: blue_lang_check::Home::Source,
@@ -1854,7 +1854,7 @@ fn forwarding_fix(
         ));
     }
     Some(blue_lang_check::Fix {
-        then: blue_lang_check::Then::Nothing,
+        then: blue_lang_check::Then::Nothing, claim: blue_lang_check::Claim::Open,
         message: format!("forward to `{word}`"),
         edits,
         applicability: blue_lang_check::Applicability::MachineApplicable,
@@ -2755,6 +2755,12 @@ impl Checked {
         })
     }
 
+    /// What the program does, names aside ([`crate::def_hash::meaning`]).
+    #[must_use]
+    pub fn meaning(&self) -> crate::def_hash::Meaning {
+        crate::def_hash::meaning(self.lowered_ref())
+    }
+
     /// What `blue test` hands the harness: the program [`lower`]ed, spans
     /// projected away.
     #[must_use]
@@ -2968,6 +2974,36 @@ pub fn check_entry_cached(
     checking: Checking,
     cache: Option<&crate::check_cache::CheckCache<'_>>,
 ) -> Result<Checked, RunError> {
+    let mut checked = check_entry_bare(entry, loader, surface, checking, cache)?;
+    let Checked {
+        program, outcome, ..
+    } = &mut checked;
+    if let Some(file) = program.file(crate::uses::ResolvedProgram::ENTRY) {
+        let found = outcome.diagnostics.iter_mut();
+        let entry = found
+            .filter(|d| program.owner_of(d.top_level) == Some(crate::uses::ResolvedProgram::ENTRY));
+        let at = Entry {
+            path: file.path.as_deref(),
+            text: &file.text,
+        };
+        crate::uses::repair(loader, at, file.package.as_deref(), entry.collect());
+    }
+    Ok(checked)
+}
+
+/// [`check_entry_cached`] with no fix written for what it finds: what a proof
+/// asks of a copy it is about to throw away.
+///
+/// # Errors
+///
+/// As [`check_entry_cached`].
+pub fn check_entry_bare(
+    entry: Entry<'_>,
+    loader: &dyn crate::uses::Loader,
+    surface: Option<&blue_lang_syntax::yakugo::Yakugo>,
+    checking: Checking,
+    cache: Option<&crate::check_cache::CheckCache<'_>>,
+) -> Result<Checked, RunError> {
     let mut program = parse_and_resolve(entry, loader, surface)?;
     if checking == Checking::Program {
         program.retain(|f| !crate::uses::is_test_form(f));
@@ -2983,20 +3019,10 @@ pub fn check_entry_cached(
     let builtins = crate::timings::stage(crate::timings::Stage::Names, || {
         builtin_names_with(&interp, &host)
     });
-    let (mut outcome, names, cached, lowered) =
+    let (outcome, names, cached, lowered) =
         crate::timings::stage(crate::timings::Stage::Check, || {
             check_stage_lowered(&program, &builtins, checking == Checking::WithTests, cache)
         });
-    if let Some(file) = program.file(crate::uses::ResolvedProgram::ENTRY) {
-        let found = outcome.diagnostics.iter_mut();
-        let entry = found
-            .filter(|d| program.owner_of(d.top_level) == Some(crate::uses::ResolvedProgram::ENTRY));
-        let at = Entry {
-            path: file.path.as_deref(),
-            text: &file.text,
-        };
-        crate::uses::repair(loader, at, file.package.as_deref(), entry.collect());
-    }
     Ok(Checked {
         program,
         outcome,

@@ -197,13 +197,13 @@ Under a finding, `help` says why and `fix` says what its first fix does:
 
 ```text
 f.b:1:17: error[B0006]: expected `,` or `)`, found `end`
-  fix: close it with `)` (a suggestion: --fix does not write it)
+  fix: close it with `)` (a suggestion: --fix writes it only once proved)
 ```
 
 | The line ends in | Who writes it |
 |---|---|
 | `; run blue check --fix FILE` | blue: the fix keeps the meaning |
-| `(a suggestion: --fix does not write it)` | you: blue shows it, and only you know that it is what you meant |
+| `(a suggestion: --fix writes it only once proved)` | `--fix`, when a proof on your file shows it right; otherwise you |
 
 **A slip is repaired where it was made.** When a closer, an `end`, a quote, a
 comma or a `:` is missing, the layout says where: a bracket still open when a
@@ -259,7 +259,7 @@ Each entry of `fixes`:
 | field | meaning |
 |---|---|
 | `message` | what the fix does, `replace with \`length\` (builtin)` |
-| `applicability` | `machine-applicable` (preserves meaning; `--fix` applies it) or `maybe-incorrect` (a guess; never applied automatically) |
+| `applicability` | `machine-applicable` (preserves meaning; `--fix` applies it) or `maybe-incorrect` (a suggestion; `--fix` applies it only when a proof on this file holds) |
 | `edits` | byte-range replacements applied together: the location fields, `original` (what the range must still contain, or the edit is refused) and `replacement` |
 | `relock` | true when `Bluefile.lock` follows the fix: run `blue lock` after it; absent otherwise |
 | `run` | the command a person runs in place of an edit, when the fault is in a generated file; absent otherwise |
@@ -293,7 +293,7 @@ A rule's row cannot say it has no fix. Where only the author knows the answer
 (a missing definition, a waiver's reason, what a test must say), the fix is
 `maybe-incorrect`: it writes the code, leaves an example, a test or a
 `raise(:unwritten, …)` red until a person fills it in, and `--fix` never
-applies it. A generated schema table that does not read has no edit to make: its fix
+applies one that leaves such a gap. A generated schema table that does not read has no edit to make: its fix
 carries `run`, the command that writes the table again. One check
 asks the fixers written in blue at most 8 times, 256 findings at a time, so a
 file with thousands of findings stays quick: the findings past 2,048 carry no
@@ -318,8 +318,36 @@ and `message`. `crates/blue-lang-cli/tests/observe.rs` pins the shape.
 
 Applies every machine-applicable fix whose edits land in the named file and
 still match their `original`, skips overlapping ones, then re-formats and
-re-checks the file and reports what remains. Suggestions marked
-`maybe-incorrect` are never applied.
+re-checks the file. Then it tries each suggestion (`maybe-incorrect`) on a copy
+in memory and applies it when one of four proofs holds
+([FIX-JUDGEMENT.md](FIX-JUDGEMENT.md)). It repeats until nothing changes.
+
+| Proof | It holds when |
+|---|---|
+| `same` | every definition and test keeps its resolved tree, names aside, and no name, doc or kept old name that others read changes |
+| `only` | the choices are a closed list and the check, or the program, refuses all but one |
+| `told` | a test you wrote passes with this choice, and fails with every other and without it |
+| `fact` | the value is one you wrote elsewhere; the line is named |
+
+No proof lets through a new finding, an import or an access the file did not
+have, or a test that stops passing. Tests run with no host; `--no-tests` runs
+none. `--proofs N` bounds how many suggestions are tried.
+
+**What is left is one list**, in three groups:
+
+| `left` | It waits for | What it carries |
+|---|---|---|
+| `pick` | a choice | `choices`, best first, each with an `id` and a `reason` |
+| `fact` | something only you know | `question` |
+| `never` | you, by hand | `why`: it grants access, claims a control or writes a waiver |
+
+`blue check --pick ID FILE` applies one choice. An `id` names a fix of a finding
+by what they say, not by a line number, so it holds while neither changes.
+With `--format json` each entry is one object per line beside the diagnostics:
+`left`, `id`, `code`, `file`, `line`, `column`, `message`, `counted` (the rule
+counts here and does not refuse the file), `choices` (`id`, `message`,
+`reason`, `edits` as in `fixes`), and `question` or `why`. Each fix a proof let
+through is `applied` (its id), `code`, `message`, `proof`, `evidence` and `why`.
 
 `blue check --fix --only CODE FILE` (repeatable) applies only those codes'
 fixes, to the file as written: no re-format, no project-rule fix, no Bluefile

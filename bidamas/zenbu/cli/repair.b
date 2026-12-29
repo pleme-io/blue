@@ -73,6 +73,78 @@ def settle(say, edits)
 end
 
 @doc """
+only: a suggestion whose rivals are every other way there is, with the reason no other is right.
+
+    only(suggest("x", []), "it is the one field left")["only"] #=> "it is the one field left"
+"""
+def only(fix, why)
+  assoc(fix, "only", why)
+end
+
+@doc """
+taken: a suggestion whose value the author of the program wrote, with the place it was read.
+
+    taken(suggest("x", []), "line 3")["from"] #=> "line 3"
+"""
+def taken(fix, place)
+  assoc(fix, "from", place)
+end
+
+@doc """
+one_slip: whether one slip of the hand makes a name of another: a letter left out, added or changed, or two that changed places. A name of fewer than four letters is too short to tell.
+
+    one_slip("nmae", "name")      #=> true
+    one_slip("verbos", "verbose") #=> true
+    one_slip("id", "in")          #=> false
+    one_slip("first", "last")     #=> false
+"""
+def one_slip(a, b)
+  if a == b or count(chars(a)) < 4 or count(chars(b)) < 4
+    false
+  else
+    same = likeness(a, b)
+    x = drop(same, chars(a))
+    y = drop(same, chars(b))
+    turned = count(x) > 1 and
+      count(y) > 1 and
+      x[0] == y[1] and
+      x[1] == y[0] and
+      drop(2, x) == drop(2, y)
+    drop(1, x) == drop(1, y) or drop(1, x) == y or x == drop(1, y) or turned
+  end
+end
+
+@doc """
+slipped: the one name of a list that is one slip from what was written, or nil when none or several are.
+
+    slipped("nmae", ["id", "name"])    #=> "name"
+    slipped("nams", ["name", "names"]) #=> nil
+"""
+def slipped(name, options)
+  near = filter((o) -> one_slip(name, o), options)
+  if count(near) == 1
+    first(near)
+  end
+end
+
+@doc """
+among: a fix that writes one name of a closed list, as the only one there is when that name alone is one slip away.
+
+    among("nmae", "name", ["id", "name"], suggest("x", []))["only"] #=> "of the 2 names it can be, only `name` is one slip from `nmae`"
+    among("a", "name", ["id", "name"], suggest("x", []))["only"]    #=> nil
+"""
+def among(old, new, known, fix)
+  if slipped(old, known) == new
+    only(
+      fix,
+      "of the #{count(known)} names it can be, only `#{new}` is one slip from `#{old}`"
+    )
+  else
+    fix
+  end
+end
+
+@doc """
 nodes: a tree and every tree inside it.
 
     count(nodes({"of" => [{"v" => "a"}]})) #=> 2
@@ -255,6 +327,136 @@ unwritten: a value that stops the test it stands in, saying what is to be writte
 """
 def unwritten(what)
   "raise(#{UNWRITTEN}, \"#{what}\")"
+end
+
+@doc """
+stands_alone: whether the example line at a place needs nothing said on a line above it.
+
+    stands_alone(["    x = 1", "    f(x) #=> 2"], 1) #=> false
+    stands_alone(["", "    f(1) #=> 2"], 1)          #=> true
+"""
+def stands_alone(lines, i)
+  if i == 0 or trim(lines[i - 1]) == ""
+    true
+  else
+    contains?(lines[i - 1], " #=> ") and stands_alone(lines, i - 1)
+  end
+end
+
+def shown_in(file, span)
+  lines = split(cut(file["cs"], span[0], span[1]), line_break)
+  above = count(split(cut(file["cs"], 0, span[0]), line_break))
+  told = filter(
+    fn(i)
+      starts_with?(lines[i], " ") and
+        contains?(lines[i], " #=> ") and
+        stands_alone(lines, i)
+    end,
+    range(count(lines))
+  )
+  map(
+    fn(i)
+      halves = split(trim(lines[i]), " #=> ")
+      {
+        "expr" => trim(join(take(count(halves) - 1, halves), " #=> ")),
+        "value" => trim(last(halves)),
+        "place" => "the example on line #{above + i}"
+      }
+    end,
+    told
+  )
+end
+
+@doc """
+shown: every example of the docs of a file that one line says whole: the call, what it answers, and where that is written.
+"""
+def shown(file)
+  append(*cons([], map((s) -> shown_in(file, s), doc_spans(file))))
+end
+
+@doc """
+calls_it: whether an expression is a call of a name and nothing more around its head.
+
+    calls_it("f(1)", "f")  #=> true
+    calls_it("f", "f")     #=> true
+    calls_it("fg(1)", "f") #=> false
+"""
+def calls_it(expr, name)
+  expr == name or starts_with?(expr, "#{name}(")
+end
+
+@doc """
+given_count: how many arguments the text of one call passes, or nil when it says more than one call.
+
+    given_count("f(1, [2, 3])") #=> 2
+    given_count("f")            #=> 0
+    given_count("f(1).x")       #=> nil
+"""
+def given_count(expr)
+  cs = chars(expr)
+  read = reduce(
+    fn(s, i)
+      c = cs[i]
+      quoted_text = s["quoted"]
+      depth = s["depth"]
+      if quoted_text
+        assoc(s, "quoted", c != "\"" or cs[i - 1] == "\\")
+      elsif c == "\""
+        assoc(s, "quoted", true)
+      elsif member?(c, ["(", "[", "{"])
+        assoc(s, "depth", depth + 1)
+      elsif member?(c, [")", "]", "}"])
+        closed = assoc(s, "depth", depth - 1)
+        if depth == 1
+          assoc(closed, "ends", append(s["ends"], [i]))
+        else
+          closed
+        end
+      elsif c == "," and depth == 1
+        assoc(s, "commas", s["commas"] + 1)
+      else
+        s
+      end
+    end,
+    {"depth" => 0, "commas" => 0, "ends" => [], "quoted" => false},
+    range(count(cs))
+  )
+  opens = text_index(expr, "(", 0)
+  if opens < 0
+    0
+  elsif read["ends"] != [count(cs) - 1]
+    nil
+  elsif trim(cut(cs, opens + 1, count(cs) - 1)) == ""
+    0
+  else
+    read["commas"] + 1
+  end
+end
+
+@doc """
+from_example: the test an example gives: what it calls answers what it says.
+
+    from_example({"expr" => "f(1)", "value" => "2", "place" => "line 3"}) #=> "assert f(1) == 2"
+"""
+def from_example(e)
+  "assert #{e["expr"]} == #{e["value"]}"
+end
+
+def tested_by(file, title, examples)
+  if empty?(examples)
+    []
+  else
+    [
+      taken(
+        assoc(
+          scaffold(file, title, "", map(from_example, examples)),
+          "say",
+          "add the test `#{title}` from its example"
+        ),
+        join(map((e) -> e["place"], examples), " and ")
+      )
+    ]
+  end
 end
 
 @doc """
@@ -462,12 +664,20 @@ def return_type(file, d)
     ]
   else
     from = at + 3
-    [
-      suggest(
-        "declare that it returns #{found}",
-        [edit(from, from + count(chars(declared)), found)]
-      )
-    ]
+    turned = converted(declared, found, said(file, d))
+    append(
+      [
+        suggest(
+          "declare that it returns #{found}",
+          [edit(from, from + count(chars(declared)), found)]
+        )
+      ],
+      if contains?(turned, ":unwritten")
+        []
+      else
+        [suggest("answer #{declared}", [edit(d["from"], d["to"], turned)])]
+      end
+    )
   end
 end
 
@@ -765,7 +975,18 @@ def literal_use(file, d)
     []
   else
     path = "\"#{bound["of"][2]["v"]}\""
-    [suggest("write `use(#{path})`", [edit(arg["from"], arg["to"], path)])]
+    fix = suggest("write `use(#{path})`", [edit(arg["from"], arg["to"], path)])
+    bindings = filter(
+      (n) -> head(n) == "define" and n["of"][1]["v"] == arg["v"],
+      every_node(file)
+    )
+    [
+      if count(bindings) == 1 and bound["to"] < form["from"]
+        only(fix, "`#{arg["v"]}` is bound once, above, to this text")
+      else
+        fix
+      end
+    ]
   end
 end
 
@@ -796,6 +1017,27 @@ def missing_arms(file, d)
   end
 end
 
+@doc """
+FIXED_KIND: the words whose answer has one type once the types of what they are given are known.
+"""
+FIXED_KIND = %w[+ - * < > <= >= = equal? not if begin and or count length to_s]
+
+@doc """
+all_typed: whether a definition takes only typed arguments, and its body reads only those, literals and words of one fixed type: then the checker's own type for it is what it answers, whatever it is called with.
+"""
+def all_typed(form)
+  signature = form["of"][1]
+  params = rest(signature["of"] or [])
+  typed = filter(
+    (p) -> count(p["of"] or []) == 2 and p["of"][1]["v"] != "dyn",
+    params
+  )
+  known = append(map(head, typed), FIXED_KIND)
+  body = append(*cons([], map(nodes, drop(2, form["of"]))))
+  count(typed) == count(params) and
+    not any?((n) -> n["k"] == "sym" and not member?(n["v"], known), body)
+end
+
 def untyped(file, d)
   after = cut(file["cs"], d["to"], d["to"] + 1)
   at = if after == "("
@@ -803,7 +1045,32 @@ def untyped(file, d)
   else
     d["to"]
   end
-  [suggest("say it returns any value: `-> dyn`", [edit(at, at, " -> dyn")])]
+  why = "of the types a body can be held to, the checker lets this one alone answer"
+  form = form_of(file, d)
+  held = form != nil and
+    head(form) == "define" and
+    form["of"][1]["of"] != nil and
+    all_typed(form)
+  map(
+    fn(t)
+      say = if t == "dyn"
+        "say it returns any value: `-> dyn`"
+      else
+        "say it returns #{t}: `-> #{t}`"
+      end
+      fix = suggest(say, [edit(at, at, " -> #{t}")])
+      if held
+        only(fix, why)
+      else
+        fix
+      end
+    end,
+    if held
+      %w[dyn Int Float Str Bool]
+    else
+      ["dyn"]
+    end
+  )
 end
 
 def untested_point(file, d)
@@ -853,12 +1120,28 @@ def asserts_nothing(file, d)
     []
   else
     call = source(file, end_of_test)
-    [
-      suggest(
-        "assert what it answers, red until you write it",
-        [edit(end_of_test["from"], end_of_test["to"], answers("it", call))]
-      )
-    ]
+    from = end_of_test["from"]
+    to = end_of_test["to"]
+    append(
+      map(
+        fn(e)
+          taken(
+            suggest(
+              "assert what its example says",
+              [edit(from, to, from_example(e))]
+            ),
+            e["place"]
+          )
+        end,
+        take(1, filter((e) -> e["expr"] == call, shown(file)))
+      ),
+      [
+        suggest(
+          "assert what it answers, red until you write it",
+          [edit(from, to, answers("it", call))]
+        )
+      ]
+    )
   end
 end
 
@@ -874,16 +1157,42 @@ def tautology(file, d)
     end,
     map((n) -> last(n["of"]), checks)
   )
-  map(
-    fn(e)
-      side = e["of"][1]
-      suggest(
-        "write what it answers in place of itself",
-        [edit(side["from"], side["to"], unwritten("say what it answers"))]
-      )
-    end,
-    take(1, same)
-  )
+  if empty?(same)
+    []
+  else
+    side = first(same)["of"][1]
+    other = first(same)["of"][2]
+    written = source(file, side)
+    bound = filter(
+      (n) -> head(n) == "define" and n["of"][1]["v"] == written,
+      test_body(file, d)
+    )
+    call = if count(bound) == 1
+      source(file, last(bound[0]["of"]))
+    else
+      written
+    end
+    append(
+      map(
+        fn(e)
+          taken(
+            suggest(
+              "write what its example says in place of itself",
+              [edit(other["from"], other["to"], e["value"])]
+            ),
+            e["place"]
+          )
+        end,
+        take(1, filter((e) -> e["expr"] == call, shown(file)))
+      ),
+      [
+        suggest(
+          "write what it answers in place of itself",
+          [edit(side["from"], side["to"], unwritten("say what it answers"))]
+        )
+      ]
+    )
+  end
 end
 
 def params_of(file, d)
@@ -908,33 +1217,41 @@ end
 def untargeted(file, d)
   name = said(file, d)
   form = form_of(file, d)
-  if form != nil and defines?(form, name)
-    [scaffold(file, name, "", [answers(name, name)])]
+  gap = if form != nil and defines?(form, name)
+    scaffold(file, name, "", [answers(name, name)])
   else
-    [
-      scaffold(
-        file,
-        name,
-        ", {target: #{name}}",
-        ["assert #{unwritten("say what #{name} answers")}"]
-      )
-    ]
+    scaffold(
+      file,
+      name,
+      ", {target: #{name}}",
+      ["assert #{unwritten("say what #{name} answers")}"]
+    )
   end
+  own = filter((e) -> calls_it(e["expr"], name), shown(file))
+  append(tested_by(file, name, take(1, own)), [gap])
 end
 
 def unexpected(file, d)
   names = quoted(d["message"])
   tag = names[1]
-  [
-    scaffold(
-      file,
-      "#{first(names)} refuses with #{replace(tag, ":", "")}",
-      "",
-      [
-        "assert #{unwritten("the kind of the error #{first(names)} raises")} == #{tag}"
-      ]
-    )
-  ]
+  title = "#{first(names)} refuses with #{replace(tag, ":", "")}"
+  told = filter(
+    (e) -> e["value"] == tag and contains?(e["expr"], first(names)),
+    shown(file)
+  )
+  append(
+    tested_by(file, title, take(1, told)),
+    [
+      scaffold(
+        file,
+        title,
+        "",
+        [
+          "assert #{unwritten("the kind of the error #{first(names)} raises")} == #{tag}"
+        ]
+      )
+    ]
+  )
 end
 
 def reads_no_code(file, d)
@@ -965,7 +1282,11 @@ def unbuilt(file, d)
   else
     "#{name}(#{join(repeatedly(() -> "nil", fields), ", ")})"
   end
-  [scaffold(file, "a #{name}", "", [answers("a #{name}", call)])]
+  built = filter((e) -> calls_it(e["expr"], name), shown(file))
+  append(
+    tested_by(file, "a #{name}", take(1, built)),
+    [scaffold(file, "a #{name}", "", [answers("a #{name}", call)])]
+  )
 end
 
 def optional_shapes(file, d)
@@ -985,7 +1306,15 @@ def optional_shapes(file, d)
   if empty?(params)
     []
   else
-    [scaffold(file, "#{name}, #{given} given", "", [answers(name, call)])]
+    title = "#{name}, #{given} given"
+    told = filter(
+      (e) -> calls_it(e["expr"], name) and given_count(e["expr"]) == given,
+      shown(file)
+    )
+    append(
+      tested_by(file, title, take(1, told)),
+      [scaffold(file, title, "", [answers(name, call)])]
+    )
   end
 end
 
@@ -1029,9 +1358,12 @@ def fake_unmet(file, d)
   else
     at = form["from"] + text_index(written, first(shapes), 0)
     [
-      suggest(
-        "leave `fakes:` out",
-        [edit(at, at + count(chars(first(shapes))), "")]
+      only(
+        suggest(
+          "leave `fakes:` out",
+          [edit(at, at + count(chars(first(shapes))), "")]
+        ),
+        "the test reaches no point a fake stands in for"
       )
     ]
   end
@@ -2533,12 +2865,15 @@ def operand(file, d)
     operand_width(file, d)
   else
     typed = operand_type(file, d)
+    wants = between(d["message"], "expects ", ", got ")
+    got = last(split(d["message"], ", got "))
+    turned = converted(wants, got, said(file, d))
     if empty?(typed)
-      wants = between(d["message"], "expects ", ", got ")
-      got = last(split(d["message"], ", got "))
-      [in_place(file, d, converted(wants, got, said(file, d)))]
-    else
+      [in_place(file, d, turned)]
+    elsif contains?(turned, ":unwritten")
       typed
+    else
+      append(typed, [in_place(file, d, turned)])
     end
   end
 end
@@ -2550,8 +2885,45 @@ def argument(file, d)
   else
     wants = between(d["message"], "expects ", ", got ")
     got = last(split(d["message"], ", got "))
-    [in_place(file, d, converted(wants, got, said(file, d)))]
+    append(
+      [in_place(file, d, converted(wants, got, said(file, d)))],
+      changed_places(file, d)
+    )
   end
+end
+
+@doc """
+changed_places: the argument a finding is at, changed with each other argument of its call.
+"""
+def changed_places(file, d)
+  call = last(
+    filter(
+      fn(n)
+        any?(
+          (a) -> a["from"] == d["from"] and a["to"] == d["to"],
+          drop(1, n["of"] or [])
+        )
+      end,
+      every_node(file)
+    )
+  )
+  others = if call.nil?
+    []
+  else
+    filter((a) -> a["from"] != d["from"], rest(call["of"]))
+  end
+  map(
+    fn(a)
+      suggest(
+        "change places with `#{source(file, a)}`",
+        [
+          edit(d["from"], d["to"], source(file, a)),
+          edit(a["from"], a["to"], said(file, d))
+        ]
+      )
+    end,
+    take(3, others)
+  )
 end
 
 def returned(file, d)
@@ -2962,11 +3334,16 @@ def key_meant(file, d, old, known)
   end
   open = filter((k) -> not member?(k, given), known)
   if not empty?(open)
-    new = nearest(old, open)
+    new = slipped(old, open) or nearest(old, open)
     [
-      suggest(
-        "write `#{new}`",
-        [edit(d["from"], d["to"], replace(said(file, d), old, new))]
+      among(
+        old,
+        new,
+        open,
+        suggest(
+          "write `#{new}`",
+          [edit(d["from"], d["to"], replace(said(file, d), old, new))]
+        )
       )
     ]
   elsif held.nil?
@@ -3014,11 +3391,16 @@ def key_near(file, d, old, known)
   if empty?(known)
     raise(:no_schema, "the schema table defines nothing to choose from")
   end
-  new = nearest(old, known)
+  new = slipped(old, known) or nearest(old, known)
   [
-    suggest(
-      "write `#{new}`",
-      [edit(d["from"], d["to"], replace(said(file, d), old, new))]
+    among(
+      old,
+      new,
+      known,
+      suggest(
+        "write `#{new}`",
+        [edit(d["from"], d["to"], replace(said(file, d), old, new))]
+      )
     )
   ]
 end
@@ -3263,7 +3645,34 @@ def always_true(file, d)
   end
 end
 
+@doc """
+states_shown: the test of a flag's states that the examples of a definition give, one line for each state an example shows.
+"""
+def states_shown(file, d)
+  name = said(file, d)
+  own = filter((e) -> calls_it(e["expr"], name), shown(file))
+  told = map(
+    fn(state)
+      first(
+        filter(
+          fn(e)
+            contains?(e["expr"], "enabled: #{state}") or
+              contains?(e["expr"], "enable: #{state}")
+          end,
+          own
+        )
+      )
+    end,
+    %w[true false]
+  )
+  tested_by(file, "#{name} on and off", filter((e) -> e != nil, told))
+end
+
 def both_states(file, d)
+  append(states_shown(file, d), states_unwritten(file, d))
+end
+
+def states_unwritten(file, d)
   params = params_of(file, d)
   if count(params) == 1
     one_state(file, d)

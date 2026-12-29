@@ -1023,6 +1023,14 @@ impl Loader for LoadPath {
     /// A bidama no root holds, which a root's Bluefile declares it moved
     /// into (`legacy_packages`). The first root to declare it answers, in
     /// search order, then the standard distribution.
+    fn judged(
+        &self,
+        word: &str,
+        facts: &serde_json::Value,
+    ) -> Result<serde_json::Value, String> {
+        crate::repairs::judged(word, facts)
+    }
+
     fn repairs(
         &self,
         asked: &blue_lang_runtime::uses::Asked<'_>,

@@ -966,6 +966,51 @@ pub fn run_checked(
     run_guarded(checked, filter, observer, &Guard::default())
 }
 
+/// What the tests of a program show with no host: the titles of those that
+/// passed and of those that failed. A test that declares what it reaches,
+/// that reached for the host all the same, that ran past `steps` or that
+/// asserted nothing shows nothing and is in neither.
+#[must_use]
+pub fn shown_hostless(
+    checked: &blue_lang_runtime::pipeline::Checked,
+    steps: usize,
+) -> (
+    std::collections::BTreeSet<String>,
+    std::collections::BTreeSet<String>,
+) {
+    let guard = Guard {
+        hold: Some(blue_lang_runtime::Hold::from(
+            blue_lang_runtime::session::pure_frame(),
+        )),
+        steps: Some(steps),
+        max_alloc_bytes: blue_lang_runtime::execution_bounds().guest_max_alloc_bytes,
+        clock: blue_lang_runtime::ClockKind::Virtual,
+        ..Guard::default()
+    };
+    let report = run_guarded(checked, None, None, &guard);
+    let stopped = |name: &str| {
+        report.failures.iter().any(|f| {
+            matches!(f, Failure::Errored { test, error }
+                if test == name && error.contains("capability breach"))
+        })
+    };
+    let limit = u64::try_from(steps).unwrap_or(u64::MAX);
+    let mut passed = std::collections::BTreeSet::new();
+    let mut failed = std::collections::BTreeSet::new();
+    for o in &report.outcomes {
+        let pure = o.declared.kind == "unit" && o.declared.allow.is_none();
+        if !pure || o.steps >= limit || o.host_io > 0 || stopped(&o.name) {
+            continue;
+        }
+        if !o.passed {
+            failed.insert(o.name.clone());
+        } else if o.assertions.passed > 0 {
+            passed.insert(o.name.clone());
+        }
+    }
+    (passed, failed)
+}
+
 /// [`run_checked`] held to `guard`: what the language server runs to watch a
 /// document's tests without letting them reach the host or run away.
 #[must_use]

@@ -451,6 +451,55 @@ pub fn test_identities(lowered: &[Spanned], docs: &HashMap<usize, String>) -> Te
     }
 }
 
+/// What a program does, names aside: the identities of its definitions, of
+/// its tests and of everything else it runs, with every local, every
+/// definition and every test free to be called something else. Two programs
+/// of one meaning evaluate the same trees.
+///
+/// A function defined again before anything could have called it is not part
+/// of it, and neither is a `@doc`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Meaning {
+    definitions: Vec<String>,
+    tests: Vec<String>,
+    preamble: String,
+}
+
+#[must_use]
+pub fn meaning(lowered: &[Spanned]) -> Meaning {
+    let lived: Vec<Spanned> = lowered
+        .iter()
+        .enumerate()
+        .filter(|(i, form)| !replaced_unread(form, &lowered[i + 1..]))
+        .map(|(_, form)| number_locals(form))
+        .collect();
+    let found = test_identities(&lived, &HashMap::new());
+    let mut definitions: Vec<String> = found.definitions.into_values().collect();
+    definitions.sort();
+    Meaning {
+        definitions,
+        tests: found.tests.into_values().collect(),
+        preamble: found.preamble,
+    }
+}
+
+/// Is `form` a function that one of `after` defines again, with nothing but
+/// functions and tests between them? Neither runs when the program loads.
+fn replaced_unread(form: &Spanned, after: &[Spanned]) -> bool {
+    let Some((key, DefKind::Function)) = defined(form) else {
+        return false;
+    };
+    for next in after {
+        match defined(next) {
+            Some((k, DefKind::Function)) if k == key => return true,
+            Some((_, DefKind::Function)) => {}
+            _ if blue_lang_syntax::test_parts(next).is_some() => {}
+            _ => return false,
+        }
+    }
+    false
+}
+
 fn located_raise(items: &[Spanned]) -> Option<&[Spanned]> {
     match items {
         [head, site, args @ ..]

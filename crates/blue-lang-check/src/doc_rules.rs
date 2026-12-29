@@ -260,7 +260,7 @@ fn delete_line(text: &str, within: Span, line: &str) -> Option<Fix> {
     for l in region.split_inclusive('\n') {
         if l.trim() == line.trim() {
             return Some(Fix {
-                then: crate::Then::Nothing,
+                then: crate::Then::Nothing, claim: crate::Claim::Open,
                 message: "delete the line blue derives".into(),
                 edits: vec![Edit {
                     home: crate::Home::Source,
@@ -318,7 +318,7 @@ fn module_rule(
                     let close = span.end - 3;
                     let line_start = text[..close].rfind('\n').map_or(0, |i| i + 1);
                     diag = diag.with_fix(Fix {
-                        then: crate::Then::Nothing,
+                        then: crate::Then::Nothing, claim: crate::Claim::Open,
                         message: "add the example the file's own tests hold".into(),
                         edits: vec![Edit {
                             home: crate::Home::Source,
@@ -458,7 +458,7 @@ fn fill_module(
         ]
     };
     Some(Fix {
-        then: crate::Then::Nothing,
+        then: crate::Then::Nothing, claim: crate::Claim::Open,
         message: "lift the file's leading comment block into `@moduledoc`".into(),
         edits,
         applicability: Applicability::MachineApplicable,
@@ -595,7 +595,7 @@ fn fill_definition(
         (Span::new(start, start), String::new(), doc)
     };
     Some(Fix {
-        then: crate::Then::Nothing,
+        then: crate::Then::Nothing, claim: crate::Claim::Open,
         message: format!("write `{name}`'s `@doc` from what its sources hold"),
         edits: vec![Edit {
             home: crate::Home::Source,
@@ -613,7 +613,7 @@ fn add_example(text: &str, wrapper: &Spanned, example: &str) -> Option<Fix> {
     let close = text_span.start + region.rfind("\"\"\"")?;
     let at = line_start(text, close);
     Some(Fix {
-        then: crate::Then::Nothing,
+        then: crate::Then::Nothing, claim: crate::Claim::Open,
         message: "add the example the file's own tests hold".into(),
         edits: vec![Edit {
             home: crate::Home::Source,

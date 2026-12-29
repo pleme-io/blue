@@ -139,6 +139,14 @@ impl Loader for World {
         crate::repairs::repairs(asked, self)
     }
 
+    fn judged(
+        &self,
+        word: &str,
+        facts: &serde_json::Value,
+    ) -> Result<serde_json::Value, String> {
+        crate::repairs::judged(word, facts)
+    }
+
     fn bluefile(&self, _entry: &Path, _home: Home) -> Option<(PathBuf, String)> {
         Some((self.dir.join(crate::MANIFEST_FILE), self.bluefile.clone()?))
     }

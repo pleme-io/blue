@@ -342,6 +342,20 @@ pub struct Fix {
     pub edits: Vec<Edit>,
     pub applicability: Applicability,
     pub then: Then,
+    pub claim: Claim,
+}
+
+/// What the author of a suggested [`Fix`] can show for it. A claim applies
+/// nothing: `blue check --fix` proves each one on a copy of the file first.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Claim {
+    /// One way among others the author cannot list.
+    #[default]
+    Open,
+    /// The fixes beside it are every way there is, for this reason.
+    Closed(String),
+    /// The value it writes is the program author's, from this place.
+    Fact(String),
 }
 
 /// What follows a [`Fix`]'s edits.
@@ -1166,7 +1180,7 @@ fn read_field(
     let edit = fragment_home(sel, cx).and_then(|home| sel.add_field(home, key));
     let d = match edit {
         Some(edit) => d.with_fix(Fix {
-            then: crate::Then::Nothing,
+            then: crate::Then::Nothing, claim: crate::Claim::Open,
             message: format!("declare `{key}` in {}", sel.place()),
             edits: vec![edit],
             applicability: Applicability::MaybeIncorrect,
@@ -1222,7 +1236,7 @@ fn composed(
     let home = fragment_home(got, cx);
     let d = match home.and_then(|home| got.add_spread(home, &want.fragment)) {
         Some(edits) => d.with_fix(Fix {
-            then: crate::Then::Nothing,
+            then: crate::Then::Nothing, claim: crate::Claim::Open,
             message: format!("spread `...{}` in {}", want.fragment, got.place()),
             edits,
             applicability: if home == Some(Home::Source) {

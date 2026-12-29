@@ -41,6 +41,7 @@ mod navigate;
 mod query;
 pub mod reach;
 pub mod recall;
+pub mod settle;
 mod signature;
 pub mod store;
 pub mod witness;

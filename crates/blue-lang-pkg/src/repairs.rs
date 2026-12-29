@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Mutex;
 
-use blue_lang_check::{Applicability, Code, Diagnostic, Edit, Fix, Home, Then};
+use blue_lang_check::{Applicability, Claim, Code, Diagnostic, Edit, Fix, Home, Then};
 use blue_lang_runtime::hosted::{load_hosted_in_frame, Hosted};
 use blue_lang_runtime::json::{json_to_maps, value_to_json};
 use blue_lang_runtime::uses::{Asked, Entry, Loader};
@@ -37,8 +37,27 @@ fn budget() -> tatara_lisp_eval::vm::Budget {
     }
 }
 
-fn load() -> Result<Hosted<()>, String> {
-    let program = crate::programs::shipped("repair.b");
+/// What the judge of fixes (`zenbu/cli/judge.b`) answers to `word` of `facts`.
+///
+/// # Errors
+///
+/// It does not load, or it raised.
+pub fn judged(word: &str, facts: &Json) -> Result<Json, String> {
+    thread_local!(static JUDGE: RefCell<Option<Result<Hosted<()>, String>>> = const { RefCell::new(None) });
+    JUDGE.with_borrow_mut(|j| {
+        let judge = j
+            .get_or_insert_with(|| load("judge.b"))
+            .as_mut()
+            .map_err(|e| e.clone())?;
+        judge
+            .call_budgeted(word, vec![json_to_maps(facts)], &mut (), budget())
+            .map(|v| value_to_json(&v))
+            .map_err(|e| e.to_string())
+    })
+}
+
+fn load(name: &str) -> Result<Hosted<()>, String> {
+    let program = crate::programs::shipped(name);
     let text = program.text.map_err(|e| e.to_string())?;
     load_hosted_in_frame(
         Entry {
@@ -228,6 +247,11 @@ fn fix_of(f: &Json, files: &Files<'_>) -> Option<Fix> {
         then,
         message: f["say"].as_str()?.to_string(),
         edits,
+        claim: match (f["only"].as_str(), f["from"].as_str()) {
+            (_, Some(source)) => Claim::Fact(source.to_string()),
+            (Some(why), None) => Claim::Closed(why.to_string()),
+            (None, None) => Claim::Open,
+        },
         applicability: if f["sure"] == json!(true) {
             Applicability::MachineApplicable
         } else {
@@ -644,7 +668,7 @@ fn written(asked: &Asked<'_>, loader: &dyn Loader, closing: bool) -> Result<Vec<
     };
     let facts = facts_of(asked, &files, loader, closing);
     let said = FIXERS.with_borrow_mut(|f| {
-        let fixers = f.get_or_insert_with(load).as_mut().map_err(|e| e.clone())?;
+        let fixers = f.get_or_insert_with(|| load("repair.b")).as_mut().map_err(|e| e.clone())?;
         let facts = vec![json_to_maps(&facts)];
         fixers
             .call_budgeted("repairs", facts, &mut (), budget())

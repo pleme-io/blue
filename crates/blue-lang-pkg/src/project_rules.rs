@@ -509,7 +509,7 @@ fn fix_for(text: &str, entry_index: usize, path: &[usize], span: Span, tree: &Se
         (rendered, Applicability::MaybeIncorrect)
     };
     Fix {
-        then: blue_lang_check::Then::Nothing,
+        then: blue_lang_check::Then::Nothing, claim: blue_lang_check::Claim::Open,
         message: format!("replace with `{replacement}`"),
         edits: vec![Edit {
             home: blue_lang_check::Home::Source,

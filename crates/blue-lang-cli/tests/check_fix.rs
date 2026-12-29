@@ -74,7 +74,7 @@ fn a_guess_is_shown_and_never_applied() {
     let shown = said(&blue(&["check", path]));
     assert!(!shown.contains("run blue check --fix"), "{shown}");
     assert!(
-        shown.contains("\n  fix: ") && shown.contains("(a suggestion: --fix does not write it)"),
+        shown.contains("\n  fix: ") && shown.contains("(a suggestion: --fix writes it only once proved)"),
         "{shown}"
     );
     blue(&["check", "--fix", path]);

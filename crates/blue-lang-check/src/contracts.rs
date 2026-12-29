@@ -1076,6 +1076,13 @@ fn contract(
         return;
     }
     let spelled = name.replace('/', "::");
+    let only_called = match callee {
+        Callee::Def(d) => program.defs[*d]
+            .params
+            .get(j)
+            .is_some_and(|p| program.defs[*d].body.iter().all(|b| only_called(b, &p.name))),
+        Callee::Builtin(_) | Callee::Unknown => false,
+    };
     let replacement = format!("() -> {spelled}");
     out.push(
         Diagnostic::new(
@@ -1086,6 +1093,13 @@ fn contract(
         .at_top_level(top)
         .with_help(format!("pass the function: `{replacement}`"))
         .with_fix(Fix { then: crate::Then::Nothing,
+            claim: if only_called {
+                crate::Claim::Closed(format!(
+                    "`{shown}` only calls it, and what `{spelled}` answers is not a function, so the call as written always raises"
+                ))
+            } else {
+                crate::Claim::Open
+            },
             message: format!("write `{replacement}`"),
             edits: vec![Edit { home: crate::Home::Source,
                 span: arg.span,
@@ -1095,6 +1109,21 @@ fn contract(
             applicability: Applicability::MaybeIncorrect,
         }),
     );
+}
+
+/// Is every use of `name` in `node` a call of it with no argument?
+fn only_called(node: &Spanned, name: &str) -> bool {
+    match &node.form {
+        SpannedForm::List(items) => match items.as_slice() {
+            [one] if one.as_symbol() == Some(name) => true,
+            _ => items.iter().all(|i| only_called(i, name)),
+        },
+        SpannedForm::Quote(x)
+        | SpannedForm::Quasiquote(x)
+        | SpannedForm::Unquote(x)
+        | SpannedForm::UnquoteSplice(x) => only_called(x, name),
+        _ => node.as_symbol() != Some(name),
+    }
 }
 
 fn swap_fix(callee: &Callee<'_>, j: usize, args: &[Spanned], cx: &Site<'_>) -> Option<Fix> {
@@ -1125,7 +1154,7 @@ fn swap_fix(callee: &Callee<'_>, j: usize, args: &[Spanned], cx: &Site<'_>) -> O
     let between = text.get(f.span.end..xs.span.start)?;
     let span = Span::new(f.span.start, xs.span.end);
     Some(Fix {
-        then: crate::Then::Nothing,
+        then: crate::Then::Nothing, claim: crate::Claim::Open,
         message: "put the collection first".to_string(),
         edits: vec![Edit {
             home: crate::Home::Source,

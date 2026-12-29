@@ -378,7 +378,7 @@ def surface()
             value_name: "FORMAT"
           },
           {
-            help: "Apply every machine-applicable fix to the file, re-format it, and check again. Suggestions marked maybe-incorrect are never applied",
+            help: "Apply every machine-applicable fix to the file, and each suggestion a proof on a copy of the file shows right; re-format it, check again, and list what is left: a choice, a fact it needs from you, or a fix no tool applies",
             id: "fix",
             long: "fix",
             takes: "flag",
@@ -391,6 +391,31 @@ def surface()
             requires: ["fix"],
             takes: "many",
             value_name: "CODE"
+          },
+          {
+            conflicts: %w[fix only],
+            help: "Apply one suggestion, by the id `--fix` lists it under, and check again. A fix no tool applies is refused",
+            id: "pick",
+            long: "pick",
+            takes: "one",
+            value_name: "ID"
+          },
+          {
+            help: "With `--fix`: run no test, so a choice only a test could make is left to you. The tests it runs reach no host",
+            id: "no_tests",
+            long: "no-tests",
+            requires: ["fix"],
+            takes: "flag",
+            value_name: "NO_TESTS"
+          },
+          {
+            default: ["256"],
+            help: "With `--fix`: how many suggestions are tried on a copy of the file before the rest are left",
+            id: "proofs",
+            long: "proofs",
+            takes: "one",
+            ty: "usize",
+            value_name: "N"
           },
           {
             help: "Check every definition again, reading and writing nothing in the check cache (BLUE_CHECK_CACHE=off does the same)",

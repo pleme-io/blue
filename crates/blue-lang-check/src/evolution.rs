@@ -297,7 +297,7 @@ fn said(fix: &crate::Fix, command: Option<String>) -> String {
     match command {
         Some(command) => format!("{}; run {command}", fix.message),
         None => format!(
-            "{}{then} (a suggestion: --fix does not write it)",
+            "{}{then} (a suggestion: --fix writes it only once proved)",
             fix.message
         ),
     }
@@ -466,7 +466,7 @@ mod tests {
             assert_eq!(fix_command(&at(code), "x.b"), None, "{code}");
         }
         let carried = at(Code::B0011).with_fix(crate::Fix {
-            then: crate::Then::Nothing,
+            then: crate::Then::Nothing, claim: crate::Claim::Open,
             message: String::new(),
             edits: Vec::new(),
             applicability: crate::Applicability::MachineApplicable,

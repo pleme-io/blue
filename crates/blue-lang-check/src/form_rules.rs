@@ -507,6 +507,12 @@ fn unformatted_producer(
             .at_top_level(top)
             .with_help("write it with `write_program`, which formats the text first; the producer owns the form")
             .with_fix(crate::Fix { then: crate::Then::Nothing,
+                claim: match items[2].as_string() {
+                    Some(text) if blue_lang_syntax::parse_program_tree(text).is_ok() => {
+                        crate::Claim::Closed("the text it writes is here, and it is a program".to_string())
+                    }
+                    _ => crate::Claim::Open,
+                },
                 message: "write `write_program`".to_string(),
                 edits: vec![crate::Edit { home: crate::Home::Source,
                     span: items[0].span,

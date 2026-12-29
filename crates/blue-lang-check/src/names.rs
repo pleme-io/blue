@@ -1848,7 +1848,7 @@ fn collect_symbols(form: &Spanned, out: &mut BTreeSet<String>) {
 
 fn write_fix(span: Span, original: String, replacement: String) -> Fix {
     Fix {
-        then: crate::Then::Nothing,
+        then: crate::Then::Nothing, claim: crate::Claim::Open,
         message: format!("write `{replacement}`"),
         edits: vec![Edit {
             home: crate::Home::Source,
@@ -2067,7 +2067,7 @@ impl<'t> Walker<'t> {
                 ));
                 if uses {
                     d = d.with_fix(Fix {
-                        then: crate::Then::Nothing,
+                        then: crate::Then::Nothing, claim: crate::Claim::Open,
                         message: format!("write `{written}`"),
                         edits: vec![Edit {
                             home: crate::Home::Source,
@@ -2187,7 +2187,7 @@ impl<'t> Walker<'t> {
             });
         }
         Some(Fix {
-            then: crate::Then::Nothing,
+            then: crate::Then::Nothing, claim: crate::Claim::Open,
             message: format!("write `{replacement}`"),
             edits,
             applicability: Applicability::MachineApplicable,
@@ -2235,7 +2235,7 @@ impl<'t> Walker<'t> {
             .with_help(format!(
                 "write `{replacement}`; the old name resolves only until `{pkg}`'s next minor version"
             ))
-            .with_fix(Fix { then: crate::Then::Nothing,
+            .with_fix(Fix { then: crate::Then::Nothing, claim: crate::Claim::Open,
                 message: format!("write `{replacement}`"),
                 edits: vec![Edit { home: crate::Home::Source,
                     span,
@@ -2432,7 +2432,7 @@ impl<'t> Walker<'t> {
         };
         for c in &candidates {
             d = d.with_fix(Fix {
-                then: crate::Then::Nothing,
+                then: crate::Then::Nothing, claim: crate::Claim::Open,
                 message: format!("replace with `{}` ({})", c.name, c.namespace),
                 edits: vec![Edit {
                     home: crate::Home::Source,
@@ -2479,7 +2479,7 @@ impl Walker<'_> {
             let edit = self.use_insertion(m.top_level, &line);
             let d = &mut self.diagnostics[m.diagnostic];
             d.fixes.push(Fix {
-                then: crate::Then::Nothing,
+                then: crate::Then::Nothing, claim: crate::Claim::Open,
                 message: format!("add `{line}`"),
                 edits: vec![edit],
                 applicability: Applicability::MachineApplicable,
@@ -2573,7 +2573,7 @@ impl Walker<'_> {
             .with_help(format!(
                 "`{name}` treats the string and the keyword as the same text; `blue fmt --write`, `blue run` and `blue check --fix` write `:{text}`"
             ))
-            .with_fix(Fix { then: crate::Then::Nothing,
+            .with_fix(Fix { then: crate::Then::Nothing, claim: crate::Claim::Open,
                 message: format!("write `:{text}`"),
                 edits: vec![Edit { home: crate::Home::Source,
                     span: arg.span,
@@ -2631,7 +2631,7 @@ impl Walker<'_> {
                 to.to_string()
             };
             d = d.with_fix(Fix {
-                then: crate::Then::Nothing,
+                then: crate::Then::Nothing, claim: crate::Claim::Open,
                 message: format!("write `{replacement}`"),
                 edits: vec![Edit {
                     home: crate::Home::Source,
@@ -2732,7 +2732,7 @@ impl Walker<'_> {
                     (true, _, _) => {
                         let edit = self.use_insertion(self.top_level, &line);
                         d.with_fix(Fix {
-                            then: crate::Then::Nothing,
+                            then: crate::Then::Nothing, claim: crate::Claim::Open,
                             message: format!("add `{line}`"),
                             edits: vec![edit],
                             applicability: Applicability::MachineApplicable,
@@ -2802,7 +2802,7 @@ impl Walker<'_> {
         )
         .at_top_level(self.top_level)
         .with_fix(Fix {
-            then: crate::Then::Nothing,
+            then: crate::Then::Nothing, claim: crate::Claim::Open,
             message: format!("write `{n}`"),
             edits: vec![Edit {
                 home: crate::Home::Source,
@@ -2831,7 +2831,7 @@ impl Walker<'_> {
         ));
         if whole.span != head.span {
             d = d.with_fix(Fix {
-                then: crate::Then::Nothing,
+                then: crate::Then::Nothing, claim: crate::Claim::Open,
                 message: format!("write `{spelled}`"),
                 edits: vec![Edit {
                     home: crate::Home::Source,
@@ -2925,7 +2925,7 @@ impl Walker<'_> {
                 self.retired_edits(span, original, replacement, &a)
             } else {
                 Some(Fix {
-                    then: crate::Then::Nothing,
+                    then: crate::Then::Nothing, claim: crate::Claim::Open,
                     message: format!("write `{replacement}`"),
                     edits: vec![Edit {
                         home: crate::Home::Source,
@@ -2964,7 +2964,7 @@ impl Walker<'_> {
         if qualified {
             for offer in offers {
                 d = d.with_fix(Fix {
-                    then: crate::Then::Nothing,
+                    then: crate::Then::Nothing, claim: crate::Claim::Open,
                     message: format!("replace with `{offer}`"),
                     edits: vec![Edit {
                         home: crate::Home::Source,
@@ -3082,7 +3082,7 @@ impl Scopes for Walker<'_> {
             // definition: then no reference can be captured by the rename.
             if !self.symbols.contains(&renamed) {
                 d = d.with_fix(Fix {
-                    then: crate::Then::Nothing,
+                    then: crate::Then::Nothing, claim: crate::Claim::Open,
                     message: format!("rename to `{renamed}`"),
                     edits: vec![Edit {
                         home: crate::Home::Source,

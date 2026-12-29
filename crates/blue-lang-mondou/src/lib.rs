@@ -478,16 +478,17 @@ impl Engine {
         blue_lang_fmt::format_tree_lossless(&a.text, tree).ok()
     }
 
-    /// `blue check --fix` on document `id`: every machine-applicable fix,
-    /// then the one formatting, repeated while a fix exposes another, as the
-    /// CLI does. `None` when nothing applies.
+    /// `blue check --fix` on document `id`: every machine-applicable fix, then
+    /// with `proofs` each suggestion one shows right ([`settle`]), then the
+    /// one formatting, repeated while a fix exposes another, as the CLI does.
+    /// `None` when nothing applies.
     #[must_use]
-    pub fn fix_all(&self, id: &str) -> Option<String> {
+    pub fn fix_all(&self, id: &str, proofs: Option<settle::Tests<'_>>) -> Option<String> {
         let a = self.analysis(id)?;
         let original = a.text.to_string();
         let mut text = original.clone();
         let mut current = a;
-        for _ in 0..4 {
+        for _ in 0..if proofs.is_some() { settle::ROUNDS } else { 4 } {
             let Some(Ok(checked)) = &current.checked else {
                 break;
             };
@@ -503,10 +504,13 @@ impl Engine {
                 &|i| checked.program.owner_of(i) == Some(ResolvedProgram::ENTRY),
                 &text,
             );
-            if applied == 0 {
+            text = if applied > 0 {
+                blue_lang_fmt::format_source_lossless(&fixed).unwrap_or(fixed)
+            } else if let Some(proved) = self.proved(&current, checked, proofs) {
+                proved
+            } else {
                 break;
-            }
-            text = blue_lang_fmt::format_source_lossless(&fixed).unwrap_or(fixed);
+            };
             current = Rc::new(self.analyse_text(current.path.clone(), &text));
         }
         if let Some(Ok(checked)) = &current.checked {
@@ -517,6 +521,28 @@ impl Engine {
             }
         }
         (text != original).then_some(text)
+    }
+
+    /// The text of `a` after the suggestions a proof shows right.
+    fn proved(
+        &self,
+        a: &Analysis,
+        checked: &Checked,
+        tests: Option<settle::Tests<'_>>,
+    ) -> Option<String> {
+        let loader = memo::MemoLoader {
+            engine: self,
+            entry: &a.text,
+            scope: &a.scope,
+        };
+        let site = settle::Site {
+            path: a.path.as_deref(),
+            loader: &loader,
+            tests: Some(tests?),
+            limits: settle::Limits::default(),
+            rules: &|_| 0,
+        };
+        site.settle(&a.text, Some(checked), None).ok()?.text
     }
 
     fn analyses_of_open_documents(&self) -> Vec<Rc<Analysis>> {

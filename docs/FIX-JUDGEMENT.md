@@ -200,10 +200,17 @@ Each is seen red once, on a fault planted in the judge's own subject.
 
 | Door | What it does |
 |---|---|
-| `blue check` | runs no proof; the line says `--fix` applies it if its proof holds |
-| `blue check --format json` | keeps the two values of `applicability`; adds `proof`, the kind a fix would need |
-| `blue check --fix`, the editor's "fix all" | one function: candidates, proof, choice, write |
-| typing in the editor | runs nothing new |
+| `blue check` | runs no proof; the line says `--fix` writes a suggestion only once proved |
+| `blue check --format json` | unchanged: the two values of `applicability` |
+| `blue check --fix`, the editor's "fix all" by name | one function (`blue_lang_mondou::settle`): candidates, proof, choice, write |
+| `blue check --fix`, at the end | one list of what is left: pick one, needs a fact from you, never applied |
+| `blue check --pick ID FILE` | applies one choice of that list |
+| typing, and the menu a cursor opens | run no proof |
+
+**What refuses the file is settled first.** A finding a rule only counts can be the shadow of a fault: with a
+call misspelled in a test, the definition looks untested. Such findings wait until the file checks; the
+output says how many wait. The first seeded run added two tests this way (2 of 41 applied fixes), and
+`a_counted_finding_waits_for_what_refuses_the_file` holds the repair.
 
 One proof is at least one more check of the file and one run of its host-free tests. Not measured yet:
 the first unit measures it on an ordinary file and on `gen/land.b`, then sets the budget for candidates

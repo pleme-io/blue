@@ -91,6 +91,15 @@ def taken(fix, place)
 end
 
 @doc """
+stand_in: a suggestion that writes a stand-in for a value only a person knows.
+
+    stand_in(suggest("x", []))["gap"] #=> true
+"""
+def stand_in(fix)
+  assoc(fix, "gap", true)
+end
+
+@doc """
 one_slip: whether one slip of the hand makes a name of another: a letter left out, added or changed, or two that changed places. A name of fewer than four letters is too short to tell.
 
     one_slip("nmae", "name")      #=> true
@@ -130,14 +139,14 @@ end
 @doc """
 among: a fix that writes one name of a closed list, as the only one there is when that name alone is one slip away.
 
-    among("nmae", "name", ["id", "name"], suggest("x", []))["only"] #=> "of the 2 names it can be, only `name` is one slip from `nmae`"
+    among("nmae", "name", ["id", "name"], suggest("x", []))["only"] #=> "`name` is the one name it can be that is one slip from `nmae`"
     among("a", "name", ["id", "name"], suggest("x", []))["only"]    #=> nil
 """
 def among(old, new, known, fix)
   if slipped(old, known) == new
     only(
       fix,
-      "of the #{count(known)} names it can be, only `#{new}` is one slip from `#{old}`"
+      "`#{new}` is the one name it can be that is one slip from `#{old}`"
     )
   else
     fix
@@ -975,13 +984,29 @@ def literal_use(file, d)
     []
   else
     path = "\"#{bound["of"][2]["v"]}\""
-    fix = suggest("write `use(#{path})`", [edit(arg["from"], arg["to"], path)])
+    above = bound["to"] < form["from"]
+    said_whole = "#{cut(file["cs"], form["from"], arg["from"])}#{path}#{cut(file["cs"], arg["to"], form["to"])}"
+    others = filter(
+      (u) -> u["from"] != form["from"] and u["of"][1]["k"] == "str",
+      uses(file)
+    )
+    fix = suggest(
+      "write `use(#{path})`",
+      if above
+        [
+          use_line(file, others, bound["of"][2]["v"], unlines([said_whole])),
+          drop_lines(file, form)
+        ]
+      else
+        [edit(arg["from"], arg["to"], path)]
+      end
+    )
     bindings = filter(
       (n) -> head(n) == "define" and n["of"][1]["v"] == arg["v"],
       every_node(file)
     )
     [
-      if count(bindings) == 1 and bound["to"] < form["from"]
+      if count(bindings) == 1 and above
         only(fix, "`#{arg["v"]}` is bound once, above, to this text")
       else
         fix
@@ -3512,15 +3537,17 @@ def argument_count(file, d)
       ", #{more}"
     end
     [
-      suggest(
-        "pass `nil` for what is missing, then say what it is",
-        [
-          if ends_with?(written, ")")
-            edit(d["to"] - 1, d["to"] - 1, new)
-          else
-            edit(d["to"], d["to"], "(#{new})")
-          end
-        ]
+      stand_in(
+        suggest(
+          "pass `nil` for what is missing, then say what it is",
+          [
+            if ends_with?(written, ")")
+              edit(d["to"] - 1, d["to"] - 1, new)
+            else
+              edit(d["to"], d["to"], "(#{new})")
+            end
+          ]
+        )
       )
     ]
   end

@@ -248,6 +248,7 @@ fn fix_of(f: &Json, files: &Files<'_>) -> Option<Fix> {
         message: f["say"].as_str()?.to_string(),
         edits,
         claim: match (f["only"].as_str(), f["from"].as_str()) {
+            _ if f["gap"] == json!(true) => Claim::Gap,
             (_, Some(source)) => Claim::Fact(source.to_string()),
             (Some(why), None) => Claim::Closed(why.to_string()),
             (None, None) => Claim::Open,

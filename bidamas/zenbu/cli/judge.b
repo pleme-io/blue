@@ -90,9 +90,10 @@ blank: whether a fix leaves a gap for a person to fill.
 
     blank({"writes" => ["assert f(1) == :unwritten"]}) #=> true
     blank({"writes" => ["nil"]})                       #=> false
+    blank({"writes" => ["nil"], "gap" => true})        #=> true
 """
 def blank(fix)
-  any?((w) -> contains?(w, UNWRITTEN), fix["writes"])
+  fix["gap"] == true or any?((w) -> contains?(w, UNWRITTEN), fix["writes"])
 end
 
 @doc """

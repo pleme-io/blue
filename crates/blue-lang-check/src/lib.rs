@@ -356,6 +356,9 @@ pub enum Claim {
     Closed(String),
     /// The value it writes is the program author's, from this place.
     Fact(String),
+    /// It holds a place for a value only the author knows, so no proof takes
+    /// it: a test that passes with the stand-in says nothing of the value.
+    Gap,
 }
 
 /// What follows a [`Fix`]'s edits.

@@ -651,6 +651,39 @@ fn fix_all_applies_what_blue_check_fix_applies() {
     assert!(d.is_empty(), "{d:?}");
 }
 
+/// **`source.fixAll` asked for by name applies what a proof shows right**, and
+/// the menu a cursor opens does not pay for one.
+#[test]
+fn fix_all_by_name_applies_a_proved_suggestion_and_the_menu_does_not() {
+    let mut s = server();
+    let uri = "file:///proved.b";
+    let text = "test \"one\"\n  assert 1 == 1\nend\n\ntest \"one\"\n  assert 2 == 2\nend\n";
+    open(&mut s, uri, text);
+    let mut fixed = |only: serde_json::Value| -> Option<String> {
+        let r = request(
+            &mut s,
+            "textDocument/codeAction",
+            json!({
+                "textDocument": { "uri": uri },
+                "range": { "start": { "line": 0, "character": 0 }, "end": { "line": 0, "character": 0 } },
+                "context": { "diagnostics": [], "only": only },
+            }),
+        );
+        let actions = r["result"].as_array().expect("actions").clone();
+        let all = actions
+            .iter()
+            .find(|a| a["kind"] == json!("source.fixAll"))?;
+        Some(
+            all["edit"]["changes"][uri][0]["newText"]
+                .as_str()?
+                .to_string(),
+        )
+    };
+    let by_name = fixed(json!(["source.fixAll"])).expect("a proved fix");
+    assert_eq!(by_name.matches("test \"one\"\n").count(), 1, "{by_name}");
+    assert_eq!(fixed(json!([])), None);
+}
+
 /// **Signature help** names the call the cursor is inside and which
 /// argument, while the buffer is mid-call and does not parse.
 ///

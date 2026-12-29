@@ -144,6 +144,17 @@ pub struct Ran {
 /// Runs the tests of a program with no host, each within a number of steps.
 pub type Tests<'a> = &'a dyn Fn(&Checked, usize) -> Ran;
 
+/// Can a finding of `code` be why a test or a call goes unseen? A doc that is
+/// missing (B0056 to B0060) or a test that is (B0083 to B0097) hides neither.
+fn hides(code: Code) -> bool {
+    let of = |from: &str, to: &str| (from..=to).contains(&code.as_str());
+    !of("B0056", "B0060") && !of("B0083", "B0097")
+}
+
+/// How many times one fix of everything rewrites a file. Every round leaves
+/// fewer findings, so this only bounds a file with more than anyone reads.
+pub const ROUNDS: usize = 256;
+
 /// What one pass may spend.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
@@ -402,7 +413,7 @@ impl Site<'_> {
         let mut facts = json!({
             "findings": 0, "access": 0, "names": 0, "definitions": 0, "tokens": 0,
             "place": fix.edits.iter().map(|e| e.span.start).min().unwrap_or(0),
-            "say": fix.message,
+            "say": fix.message, "gap": fix.claim == Claim::Gap,
             "writes": fix.edits.iter().map(|e| e.replacement.as_str()).collect::<Vec<_>>(),
             "cuts": fix.edits.iter().map(|e| e.original.as_str()).collect::<Vec<_>>(),
         });
@@ -416,7 +427,11 @@ impl Site<'_> {
             facts["findings"] = json!(new.len());
             if before.checked.is_some() {
                 let more = reached(&c.checked);
-                facts["access"] = json!(more.difference(&before.reached).count());
+                // A closed claim can only load a bidama the author named; a
+                // host capability is never its to give.
+                let named = matches!(fix.claim, Claim::Closed(_));
+                let more = more.difference(&before.reached);
+                facts["access"] = json!(more.filter(|m| !named || m.starts_with(':')).count());
             }
             let shapes = c.checked.entry_shapes();
             let added = shapes.len().saturating_sub(before.shapes.len());
@@ -462,7 +477,7 @@ impl Site<'_> {
         if copy.is_err() && facts["findings"] == json!(0) {
             facts["findings"] = json!(1);
         }
-        facts["proved"] = json!(same || fix.claim != Claim::Open);
+        facts["proved"] = json!(same || !matches!(fix.claim, Claim::Open | Claim::Gap));
         Trial {
             fix: fix.clone(),
             copy,
@@ -558,7 +573,7 @@ impl Site<'_> {
     ) -> Result<Settled, String> {
         let mut all = self.waiting_for_help(text, checked, syntax);
         let found = all.len();
-        if checked.is_some_and(|c| !c.outcome.ok()) {
+        if checked.is_some_and(|c| c.outcome.diagnostics.iter().any(|d| hides(d.code))) {
             all.retain(|(_, _, counted)| !counted);
         }
         let later = found - all.len();
@@ -726,7 +741,7 @@ impl Site<'_> {
             .iter()
             .filter(|(m, _)| m != n)
             .map(|(_, o)| o)
-            .chain(&as_written)
+            .chain(as_written.iter().filter(|_| ran.len() == 1))
             .collect();
         let telling: Vec<String> = r
             .passed

@@ -844,12 +844,26 @@ impl Server {
             }
         }
         if wants("source.fixAll") {
-            if let (Some(fixed), Some(text)) =
-                (self.engine.fix_all(uri), self.engine.document_text(uri))
-            {
+            let tests = |c: &blue_lang_runtime::pipeline::Checked, steps: usize| {
+                let (passed, failed) = blue_lang_test::shown_hostless(c, steps);
+                blue_lang_mondou::settle::Ran { passed, failed }
+            };
+            // A menu is asked for at every move of the cursor, so it offers
+            // the sure fixes; only a request for this kind pays for proofs.
+            let asked_for = asked.only.iter().any(|o| o.starts_with("source"));
+            let proofs: Option<blue_lang_mondou::settle::Tests<'_>> =
+                if asked_for { Some(&tests) } else { None };
+            if let (Some(fixed), Some(text)) = (
+                self.engine.fix_all(uri, proofs),
+                self.engine.document_text(uri),
+            ) {
                 let whole = LineIndex::new(&text).whole_document();
                 actions.push(json!({
-                    "title": "apply every machine-applicable fix (blue check --fix)",
+                    "title": if asked_for {
+                        "apply every fix blue can prove (blue check --fix)"
+                    } else {
+                        "apply every machine-applicable fix"
+                    },
                     "kind": "source.fixAll",
                     "edit": { "changes": { uri: [{ "range": range_json(whole), "newText": fixed }] } },
                 }));

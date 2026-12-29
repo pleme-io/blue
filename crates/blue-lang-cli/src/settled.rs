@@ -5,6 +5,7 @@
 use std::path::Path;
 
 use blue_lang_check::{fixes, Diagnostic, Fix, Home, Then};
+pub use blue_lang_mondou::settle::ROUNDS;
 use blue_lang_mondou::settle::{Applied, Left, Limits, Ran, Settled, Site, Wait};
 use blue_lang_pkg::load_path::LoadPath;
 use blue_lang_runtime::pipeline::{check_entry, syntax_finding, Checked, Checking};
@@ -13,10 +14,6 @@ use blue_lang_syntax::Span;
 use serde_json::{json, Value as Json};
 
 use crate::{CliError, Format};
-
-/// How many times one `--fix` rewrites the file. Every round leaves fewer
-/// findings, so this only bounds a file with more than anyone reads.
-pub const ROUNDS: usize = 256;
 
 /// What the command line says of the suggestions.
 pub struct Asked {

@@ -22,6 +22,7 @@ struct End {
     text: String,
     applied: Vec<Applied>,
     left: Vec<Left>,
+    later: usize,
 }
 
 fn fixed(text: &str, loader: &dyn Loader, path: &Path) -> End {
@@ -36,6 +37,7 @@ fn fixed(text: &str, loader: &dyn Loader, path: &Path) -> End {
         text: text.to_string(),
         applied: Vec::new(),
         left: Vec::new(),
+        later: 0,
     };
     for _ in 0..64 {
         let text = end.text.clone();
@@ -66,8 +68,18 @@ fn fixed(text: &str, loader: &dyn Loader, path: &Path) -> End {
         let pass = site
             .settle(&text, checked.as_ref(), syntax.as_ref())
             .expect("the judge of fixes answers");
+        for a in &pass.applied {
+            if let Some(line) = a.proof.to_string().rsplit("on line ").next().and_then(|n| {
+                let digits = n.trim_end_matches(']');
+                digits.parse::<usize>().ok()
+            }) {
+                let said = text.lines().nth(line - 1).unwrap_or_default();
+                assert!(said.contains(" #=> "), "{a:?} names line {line}: {said:?}");
+            }
+        }
         end.applied.extend(pass.applied);
         end.left = pass.left;
+        end.later = pass.later;
         match pass.text {
             Some(t) => end.text = t,
             None => return end,
@@ -151,6 +163,119 @@ fn every_suggested_rule_is_settled_or_left_with_its_reason_on_its_witness() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// A finding a rule only counts can be the shadow of a fault: with the call in
+/// the test misspelled, the definition looks untested. The fault is repaired,
+/// and no test is added for the shadow.
+#[test]
+fn a_counted_finding_waits_for_what_refuses_the_file() {
+    let was = "@doc \"\"\"\nscore: twice a number.\n\n    score(2) #=> 4\n\"\"\"\ndef score(n)\n  n * 2\nend\n\ntest \"score doubles\"\n  assert score(3) == 6\nend\n";
+    let seeded = was.replace("assert score", "assert scoer");
+    let world = World::of(suggested().next().expect("a rule"));
+    let path = Path::new("shadow.b");
+    let end = fixed(&seeded, &world, path);
+    assert_eq!(end.text, was, "{:?}", end.applied);
+    assert!(end.applied.iter().any(|a| a.code == Code::B0001));
+}
+
+/// The program that has the evidence a rule's proof asks for, the proof, and a
+/// line the program holds once it is applied.
+const PROVED: &[(Code, &str, &str, &str)] = &[
+    (
+        Code::B0001,
+        "def doubled(n)\n  n * 2\nend\n\ntest \"doubled\"\n  assert douled(2) == 4\nend\n",
+        "told",
+        "assert doubled(2) == 4",
+    ),
+    (
+        Code::B0003,
+        "def f(a: Int) -> Str\n  a + 1\nend\n\ntest \"f\"\n  assert f(1) == 2\nend\n",
+        "told",
+        "def f(a: Int) -> Int",
+    ),
+    (
+        Code::B0004,
+        "def f(s: Str) -> Int\n  s + 1\nend\n\ntest \"f\"\n  assert f(\"2\") == 3\nend\n",
+        "told",
+        "to_int!(s) + 1",
+    ),
+    (
+        Code::B0005,
+        "def add(a: Int, b: Int) -> Int\n  a + b\nend\n\ntest \"add\"\n  assert add(1, \"2\") == 3\nend\n",
+        "told",
+        "add(1, to_int!(\"2\"))",
+    ),
+    (
+        Code::B0061,
+        "def prepared(opts)\n  opts[:variables]\nend\n\ntest \"prepared\"\n  assert prepared({varables: 1}) == 1\nend\n",
+        "only",
+        "prepared({variables: 1})",
+    ),
+    (Code::B0073, "path = \"retsu\"\nuse(path, [:size])\n\nsize([1])\n", "only", "use(\"retsu\", [:size])"),
+    (
+        Code::B0091,
+        "@doc \"\"\"\nkagi gives back a count.\n\n    refused(() -> kagi(-1)) #=> :negative\n\"\"\"\ndef kagi(n)\n  if n < 0\n    raise(:negative, \"no\")\n  end\n  n\nend\n\ndef refused(f)\n  begin\n    f()\n  rescue e\n    e.kind\n  end\nend\n\ntest \"kagi\"\n  assert kagi(2) == 2\nend\n",
+        "fact",
+        "== :negative",
+    ),
+    (
+        Code::B0094,
+        "@doc \"\"\"\nshape is a circle or a square.\n\n    square(3).s #=> 3\n\"\"\"\nunion shape = circle(r) | square(s)\n\ntest \"kagi\"\n  assert circle(1).r == 1\nend\n",
+        "fact",
+        "assert square(3).s == 3",
+    ),
+    (
+        Code::B0095,
+        "@doc \"\"\"\nkagi adds b when given.\n\n    kagi(1, 5) #=> 6\n\"\"\"\ndef kagi(a, b?)\n  if b.nil?\n    a\n  else\n    a + b\n  end\nend\n\ntest \"kagi\"\n  assert kagi(1) == 1\nend\n",
+        "fact",
+        "assert kagi(1, 5) == 6",
+    ),
+    (
+        Code::B0096,
+        "@doc \"\"\"\nkagi answers 1 when enabled.\n\n    kagi({enabled: false}) #=> 0\n\"\"\"\ndef kagi(cfg)\n  if cfg[:enabled]\n    1\n  else\n    0\n  end\nend\n\ntest \"kagi\"\n  assert kagi({enabled: true}) == 1\nend\n",
+        "fact",
+        "assert kagi({enabled: false}) == 0",
+    ),
+];
+
+#[test]
+fn a_rule_is_applied_when_the_file_holds_its_proof() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../gen/proved.b");
+    let mut wrong = Vec::new();
+    for (code, text, proof, line) in PROVED {
+        let rule = RULES.iter().find(|r| r.code == *code).expect("a rule");
+        let (near, world) = (LoadPath::for_entry(&path), World::of(rule));
+        let tested = *proof == "fact";
+        let loader: &dyn Loader = if tested { &world } else { &near };
+        let path = if tested {
+            Path::new("witness.b")
+        } else {
+            &path
+        };
+        let before = codes(text, loader, path);
+        let end = fixed(text, loader, path);
+        let by = end.applied.iter().any(|a| a.proof.kind() == *proof);
+        let gone = !codes(&end.text, loader, path).contains(code);
+        if !by || !gone || !before.contains(code) || !end.text.contains(line) {
+            wrong.push(format!(
+                "{code}: found {before:?}, applied {:?}, left {:?}\n{}",
+                end.applied,
+                end.left
+                    .iter()
+                    .map(|l| (
+                        l.finding.code,
+                        l.choices
+                            .iter()
+                            .map(|c| (&c.fix.message, &c.reason))
+                            .collect::<Vec<_>>()
+                    ))
+                    .collect::<Vec<_>>(),
+                end.text
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
 }
 
 /// How many faults of one kind each program is given.
@@ -371,6 +496,27 @@ fn faults(text: &str, c: &Checked) -> BTreeMap<Code, Vec<String>> {
             let _ = signature;
         }
     }
+    for (i, arrow) in text.match_indices("() -> ") {
+        let name = text[i + arrow.len()..]
+            .chars()
+            .take_while(|c| c.is_alphanumeric() || matches!(c, '_' | ':' | '?' | '!'))
+            .map(char::len_utf8)
+            .sum::<usize>();
+        let after = text[i + arrow.len() + name..].chars().next();
+        if name > 0 && matches!(after, Some(',' | ')' | '\n')) {
+            add(Code::B0063, put(text, Span::new(i, i + arrow.len()), ""));
+        }
+    }
+    if text.contains(":strict") {
+        for of in ["Int", "Str", "Bool", "Float"] {
+            for (i, was) in text.match_indices(&format!(") -> {of}\n")) {
+                add(
+                    Code::B0082,
+                    put(text, Span::new(i + 1, i + was.len() - 1), ""),
+                );
+            }
+        }
+    }
     let tokens = blue_lang_syntax::lex(text).unwrap_or_default();
     for t in &tokens {
         if matches!(said(t.span), ")" | "]" | "}" | "end" | ",") {
@@ -545,5 +691,85 @@ fn no_fix_of_a_seeded_fault_is_wrong_and_no_program_changes_what_its_tests_say()
     }
     assert!(programs > 0, "no program was read");
     wrong.extend(broken);
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// What `--fix` does to every program under `SETTLE_ROOTS`, on copies in
+/// memory: a line of JSON for each, for a person to count. It fails when a
+/// test that passed no longer does or a second run changes a copy.
+#[test]
+#[ignore = "reads every program of the repositories SETTLE_ROOTS names"]
+fn the_corpus_is_counted_and_no_test_of_it_changes() {
+    let files = corpus();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let wrong = std::sync::Mutex::new(Vec::new());
+    let one = |path: &Path| -> Option<(serde_json::Value, Vec<String>)> {
+        let text = std::fs::read_to_string(path).ok()?;
+        let loader = LoadPath::for_entry(path);
+        let entry = Entry {
+            path: Some(path),
+            text: &text,
+        };
+        let syntax = syntax_finding(entry, &loader).is_some();
+        let before = checked(&text, &loader, path);
+        if before.is_none() && !syntax {
+            return Some((serde_json::json!({ "file": path, "unread": true }), vec![]));
+        }
+        let end = fixed(&text, &loader, path);
+        let after = checked(&end.text, &loader, path);
+        let mut wrong = Vec::new();
+        if let (Some(b), Some(a)) = (&before, &after) {
+            let (was, now) = (ran(b, 2_000_000), ran(a, 2_000_000));
+            if !was.passed.is_subset(&now.passed) || !now.failed.is_subset(&was.failed) {
+                wrong.push(format!("{}: its tests changed", path.display()));
+            }
+        }
+        if before.is_some() && after.is_none() {
+            wrong.push(format!("{}: it no longer checks", path.display()));
+        }
+        if fixed(&end.text, &loader, path).text != end.text {
+            wrong.push(format!("{}: a second run changed it", path.display()));
+        }
+        let names = |cs: Vec<Code>| cs.iter().map(|c| c.as_str()).collect::<Vec<_>>();
+        let said = serde_json::json!({
+            "file": path,
+            "before": names(codes(&text, &loader, path)),
+            "after": names(codes(&end.text, &loader, path)),
+            "applied": end.applied.iter().map(|a| serde_json::json!({
+                "code": a.code.as_str(), "proof": a.proof.kind(), "message": a.message,
+                "evidence": a.proof.to_string(),
+            })).collect::<Vec<_>>(),
+            "left": end.left.iter().map(|l| serde_json::json!({
+                "code": l.finding.code.as_str(), "group": l.wait.kind(),
+                "choices": l.choices.len(), "counted": l.counted,
+                "reason": l.choices.first().map(|c| c.reason.clone()),
+            })).collect::<Vec<_>>(),
+            "later": end.later,
+        });
+        Some((said, wrong))
+    };
+    std::thread::scope(|scope| {
+        for _ in 0..number("SETTLE_THREADS", 4) {
+            let work = || loop {
+                let n = next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                let Some(path) = files.get(n) else { break };
+                let told = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| one(path)));
+                let mut wrong = wrong.lock().expect("a list");
+                match told {
+                    Ok(Some((said, bad))) => {
+                        println!("CORPUS {said}");
+                        wrong.extend(bad);
+                    }
+                    Ok(None) => {}
+                    Err(_) => wrong.push(format!("{}: the judge stopped", path.display())),
+                }
+            };
+            std::thread::Builder::new()
+                .stack_size(256 << 20)
+                .spawn_scoped(scope, work)
+                .expect("a thread");
+        }
+    });
+    let wrong = wrong.into_inner().expect("a list");
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

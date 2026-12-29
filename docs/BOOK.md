@@ -1959,6 +1959,7 @@ needs is in [KERNEL.md](KERNEL.md) §3.
 - [BACKENDS-ABI — the seam is a contract, and CI holds it](BACKENDS-ABI.md): the ABI conformance program — every backend, one seam, cross-backend communication, all locked in CI
 - [Stacked backends, the canonical flat seam, and capability-enforced codegen — the plan](BACKENDS-PLAN.md): the stacked backends plan — blue-ir, the canonical flat seam, the heapless posture, Cranelift and LLVM rows, capability-enforced codegen
 - [BIDAMA-COHESION — one word per job, foundations below, a complete vocabulary](BIDAMA-COHESION.md): one word per job, foundations below, a complete vocabulary across the bidamas (plan)
+- [Blood — a peer language, absorbed by row (2026-12-29)](BLOOD.md): the blood absorption record — the first peer LANGUAGE; what it teaches lands as rows, its one global memory model lands as a blueshift position, and each row says where blue exceeds it
 - [BLUE-SEAM — the canonical flat ABI specification](BLUE-SEAM.md): the canonical blue-seam specification — the tiered ABI, per-backend constraints hardened by verification research, and the conformance mapping
 - [BUILD-ASSURANCE — what a blue build proves, how fast, and from which cache](BUILD-ASSURANCE.md): what a blue build proves, how fast, and from which cache (design)
 - [BUILD-STACK — the default platform for a blue service, from Bluefile to a running node](BUILD-STACK.md): the default platform for a blue service, from Bluefile to a running node (design)

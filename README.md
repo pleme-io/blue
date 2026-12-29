@@ -277,7 +277,7 @@ rendered:
 |---|---|
 | Built-in names | 425: 398 functions, 14 special forms, 13 macros |
 | Surface forms | 39, with 13 operators and 26 reserved words |
-| Check rules | 100: 43 fix themselves, 9 suggest a fix |
+| Check rules | 100: 44 fix themselves, 56 suggest a fix |
 | Bluefile words | 35 |
 | Commands | 71 |
 
@@ -286,7 +286,7 @@ rendered:
 <details>
 <summary>Every bidama, with the purpose its <code>@moduledoc</code> states</summary>
 
-85 packages, 7853 definitions, 2973 tests.
+85 packages, 7926 definitions, 3014 tests.
 
 - [angou](https://github.com/pleme-io/bidama-angou) (暗号) — number theory and the classical ciphers built on it.
 - [baito](https://github.com/pleme-io/bidama-baito) (バイト) — bytes as data: integers at a declared width and order, and record layouts that say where each field sits.
@@ -479,7 +479,7 @@ Read it in order as [The blue Book](docs/BOOK.md), or open one page:
 ### Explanation
 
 <details>
-<summary>80 pages on why blue is shaped as it is</summary>
+<summary>81 pages on why blue is shaped as it is</summary>
 
 - [ABSENCE — no undeclared nil](docs/ABSENCE.md): no undeclared nil, and the one error model: absence, refusal and fault, each in its own channel
 - [API-EVOLUTION — the API is a versioned rendering of the one model](docs/API-EVOLUTION.md): the API as a versioned rendering of one model (design)
@@ -489,6 +489,7 @@ Read it in order as [The blue Book](docs/BOOK.md), or open one page:
 - [BACKENDS-ABI — the seam is a contract, and CI holds it](docs/BACKENDS-ABI.md): the ABI conformance program — every backend, one seam, cross-backend communication, all locked in CI
 - [Stacked backends, the canonical flat seam, and capability-enforced codegen — the plan](docs/BACKENDS-PLAN.md): the stacked backends plan — blue-ir, the canonical flat seam, the heapless posture, Cranelift and LLVM rows, capability-enforced codegen
 - [BIDAMA-COHESION — one word per job, foundations below, a complete vocabulary](docs/BIDAMA-COHESION.md): one word per job, foundations below, a complete vocabulary across the bidamas (plan)
+- [Blood — a peer language, absorbed by row (2026-12-29)](docs/BLOOD.md): the blood absorption record — the first peer LANGUAGE; what it teaches lands as rows, its one global memory model lands as a blueshift position, and each row says where blue exceeds it
 - [BLUE-SEAM — the canonical flat ABI specification](docs/BLUE-SEAM.md): the canonical blue-seam specification — the tiered ABI, per-backend constraints hardened by verification research, and the conformance mapping
 - [BUILD-ASSURANCE — what a blue build proves, how fast, and from which cache](docs/BUILD-ASSURANCE.md): what a blue build proves, how fast, and from which cache (design)
 - [BUILD-STACK — the default platform for a blue service, from Bluefile to a running node](docs/BUILD-STACK.md): the default platform for a blue service, from Bluefile to a running node (design)

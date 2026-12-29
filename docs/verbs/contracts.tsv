@@ -108,6 +108,7 @@ exists?	subject	subject	yes	Bool		effect	whether the subject is there; never rai
 exit_status	kind	kind	no	int		pure	the exit status the ledger gives a kind	-	decided
 expand	subject	subject,by?	yes	value		pure	a short form made long	-	decided
 explain	subject	subject,path?	no	text		pure	why a result or finding came out as it did	-	decided
+explore	machine	machine,opts	yes	outcome		pure	walk every state a machine reaches and judge its claims	-	decided
 export	store	store,target	yes	count		effect	write a store out to a target	-	decided
 extract	source	source,kind?	yes	[part]		pure	pull named parts out of a source	-	decided
 eye	n	n	no	matrix		pure	the identity matrix of size n	-	decided
@@ -173,6 +174,7 @@ ledger	accounts	accounts?,rules?	yes	ledger		any	a closed list or record of entr
 level			no	keyword	bad_option	effect	the active log level from the environment	§3.5	decided
 limit	subject	subject,amount?	yes	limit		pure	a cap on a resource or a flow	-	decided
 limiter	count	count,duration	no	limiter		pure	declare a sliding-window limiter	-	decided
+linearizable	history	history,start,step	no	outcome	bad_history	pure	whether one order of a recorded history explains each answer	-	decided
 link	from	from,to,kind?	yes	nil		effect	relate two things	-	decided
 lint	subject	subject	yes	[finding]		pure	style and quality findings	-	decided
 list	store	~store	yes	[record]	not_found	any	every entry, all pages, sorted	§3.2	stdlib
@@ -235,6 +237,7 @@ profile	subject	subject	yes	profile		any	where time or resource goes	-	decided
 project	subject	subject,onto	no	projection		pure	a subject seen in another space	-	decided
 promote	subject	subject,to?	yes	subject		effect	move a thing to the next stage	-	decided
 protect	breaker	breaker,f	yes	value	breaker_open	effect	run f through a breaker; open breaker raises at once	-	decided
+prove	machine	machine,opts	yes	outcome	unproved	pure	an assertion that every claim holds, or its shortest counterexample raised	-	decided
 publish	artifact	artifact,target	yes	record		effect	send an artifact or message to a target	-	decided
 purge	store	store,filter?	yes	count		effect	remove entries matching a filter	-	decided
 push	subject	subject,item?	yes	nil or digest		effect	send an item to a remote or queue	-	decided
@@ -243,6 +246,7 @@ query	store	store,question,params?	yes	[record]	query_error	any	ask the store in
 quota	limiter	limiter,key	no	record		effect	remaining, limit and reset time of a key under a limiter	-	decided
 range	from	from,to,step?	yes	range		pure	numbers or keys between two ends	-	decided
 rank	items	items,query?	yes	ranked		pure	items ordered by a score	-	decided
+reach	seeds	seeds,step	no	[value]		pure	every value a step leads to from the seeds, nearest first	-	decided
 read	source	source	yes	content	not_found,permission_denied,parse_error	effect	whole content of a source	§3.1	stdlib
 ready?	subject	subject	no	Bool		any	whether a thing is ready to use	-	decided
 rebase	tree	tree,from,to	no	tree		pure	the tree moved from one base directory to another, each relative reference rewritten to reach the same place	-	decided
@@ -302,6 +306,7 @@ settle	store	store,change,outcome	no	state	conflict	effect	end a pending change 
 shape	fields	fields	no	shape		pure	the shape of a record with named typed fields	-	decided
 shield	key	key,wrapping_key	no	text		pure	encrypt one key under another key	-	decided
 shift	shape	shape,by	no	shape		pure	a shape moved by a vector	-	decided
+shrink	value	value,property,opts	yes	record		pure	the simplest value that still breaks a property	-	decided
 sign	data	data,secret?	yes	signature	bad_key	pure	a signature over data	§3.4	stdlib
 signal	target	target,event,payload?	yes	nil		effect	deliver an event to a running thing	-	decided
 signum	n	n	no	-1, 0 or 1		pure	the sign of a number	-	decided

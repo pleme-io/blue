@@ -611,7 +611,7 @@ F	genin?	pause	effect	pause(target, at, opts) -> breakpoint	cancel	-	absent	stop
 F	genin?	replay	effect	replay(trace, opts) -> verdict	test	-	rust:blue-lang-proc	run a recorded crash again and say if it crashed the same	0	replay(trace, opts) -> verdict	yes
 F	genin?	reproduce	effect	reproduce(report, opts) -> recipe	process,test	-	absent	build a command list that triggers the reported failure	3		na
 F	genin?	resume	effect	resume(session, opts) -> nil	cancel	-	absent	let a paused program run on	3	resume(session, opts) -> nil	yes
-F	genin?	shrink	pure	shrink(input, f) -> input	test	caixa-proptest	absent	the smallest input for which f still fails	1		na
+F	genin?	shrink	pure	shrink(input, f) -> input	test	caixa-proptest	absent	the smallest input for which f still fails	1	shrink(input, f) -> input	no
 F	genin?	step	effect	step(session, how) -> frame	-	-	absent	run one step: over, into or out	3		na
 F	genin?	stuck	effect	stuck(process) -> [wait]	deadline,process	-	absent	what a hung process waits on, as a chain	3		na
 F	genin?	symbolize	pure	symbolize(addresses, binary) -> [frame]	-	-	absent	turn addresses into function names and lines	3		na
@@ -696,13 +696,14 @@ A	gurafu	nodes	pure	nodes(graph) -> [node]	-	-	exists:gurafu	every node of a gra
 A	gurafu	parent	pure	parent(tree, node) -> node or nil	-	-	absent	parent of a node, nil at the root	2	parent(tree, node) -> node or nil	yes
 A	gurafu	path	pure	path(graph, from, to, opts) -> [node] or nil	-	-	absent	cheapest route between two nodes	2	path(graph, from, to, opts) -> [node] or nil	yes
 A	gurafu	prune	pure	prune(tree, f) -> tree	-	-	absent	tree without subtrees where f holds	3		na
+F	gurafu	reach	pure	reach(seeds, step) -> [value]	-	-	exists:gurafu	every value reached from the seeds by a step that answers the values one move on, each once, nearest first and the seeds before all	1	reach(seeds, step) -> [value]	yes
 A	gurafu	reachable	pure	reachable(graph, start) -> [node]	-	-	exists:gurafu	every node a start node reaches by one edge or more, sorted; the start is in it only when it lies on a cycle	2		na
 A	gurafu	reduction	pure	reduction(graph) -> graph	-	-	absent	smallest graph with the same reachability	3		na
 A	gurafu	remove_edge	pure	remove_edge(graph, from, to) -> graph	-	-	exists:gurafu	a graph without one edge; its nodes stay	2		na
 A	gurafu	remove_node	pure	remove_node(graph, node) -> graph	-	-	exists:gurafu	a graph without a node and every edge at it	2		na
 A	gurafu	reverse	pure	reverse(graph) -> graph	-	-	exists:gurafu	a graph with every edge turned around	2	reverse(graph) -> graph	yes
 A	gurafu	root	pure	root(tree) -> node	-	-	absent	the node without a parent	2	root(tree) -> node	yes
-A	gurafu	scc	pure	scc(graph) -> [set]	-	-	absent	strongly connected groups of a directed graph	3		na
+A	gurafu	scc	pure	scc(graph) -> [set]	-	-	exists:gurafu	the strongly connected components of a graph, each the sorted nodes that all reach one another, upstream components first; a node on no cycle is a component alone	3		na
 A	gurafu	spanning	pure	spanning(graph) -> graph	-	-	absent	cheapest tree that joins all nodes	3		na
 A	gurafu	subgraph	pure	subgraph(graph, nodes) -> graph	-	-	exists:gurafu	a graph restricted to some nodes and the edges between them	2		na
 A	gurafu	topo	pure	topo(graph) -> [node]	error	-	exists:gurafu	every node ordered so each edge points forward, in layers from the sources, each layer sorted; a cycle is refused with :refused, naming it	2		na
@@ -1535,29 +1536,29 @@ D	kyoui?	threats	pure	threats(model, method) -> [threat]	validate	-	absent	threa
 D	kyoui?	triage	pure	triage(alert, context) -> verdict	validate	-	absent	decide: ignore, watch or page	3	triage(alert, context) -> verdict	yes
 D	kyoui?	uncovered	pure	uncovered(model, controls) -> [threat]	validate	-	absent	threats with no control against them	2		na
 D	kyoui?	witness	decl	witness(rule, positive, negative) -> witness	test	guardrail	absent	samples a rule must fire on and must not	1		na
-C	kyoujin?	admit	effect	admit(bucket, key, n) -> Bool	ratelimit	samba	absent	Take n tokens now if present; never waits.	1	admit(bucket, key, n) -> Bool	yes
-C	kyoujin?	breaker	decl	breaker(name, opts) -> breaker	config,error	todoku-go	absent	Declare a breaker: failure count, window and reset time.	2		na
-C	kyoujin?	bucket	decl	bucket(rate, burst) -> bucket	config,ratelimit	samba	absent	Declare a token bucket by rate and burst.	1		na
-C	kyoujin?	bulkhead	decl	bulkhead(name, limit, queue) -> bulkhead	config,resource	-	absent	Declare a bound on concurrent callers of one resource.	2		na
-C	kyoujin?	drain	effect	drain(source, opts) -> info	cancel,deadline	-	absent	Finish queued work and stop taking more.	2	drain(source, opts) -> info	yes
-C	kyoujin?	enter	effect	enter(bulkhead, f, opts) -> value	deadline,resource	-	absent	Run f in a bulkhead slot; raise when full.	2	enter(bulkhead, f) -> value	no
-C	kyoujin?	hedge	effect	hedge(f, after) -> value	deadline,retry	-	absent	Start a second try after a delay; keep the first answer.	3		na
-C	kyoujin?	inject	decl	inject(fault, opts) -> wrapper	switch,test	-	absent	Add delay, error or loss to a call, for chaos tests.	3		na
-C	kyoujin?	key	pure	key(request) -> idempotency key	idempotent	-	absent	The stable key that names one logical request.	1	key(request) -> idempotency key	yes
-C	kyoujin?	limiter	decl	limiter(count, duration) -> limiter	ratelimit	pleme-middleware-rate-limit	absent	Declare a sliding-window quota.	2	limiter(count, duration) -> limiter	yes
-C	kyoujin?	once	effect	once(store, key, f) -> value	idempotent	-	absent	Run f once per key; later calls return the stored result.	1		na
-C	kyoujin?	pressure	effect	pressure(queue) -> level	resource	-	absent	How full a queue or pool is, as a level.	2		na
-C	kyoujin?	probe	effect	probe(probe, opts) -> record	deadline	-	absent	Run a health probe; return status and detail.	2	probe(probe, opts) -> record	yes
-C	kyoujin?	protect	effect	protect(breaker, f) -> value	error,retry	todoku-go	absent	Run f through a breaker; open breaker raises at once.	2	protect(breaker, f) -> value	yes
-C	kyoujin?	quota	effect	quota(limiter, key) -> record	ratelimit	-	absent	Remaining, limit and reset time for a key.	2	quota(limiter, key) -> record	yes
-C	kyoujin?	ready?	effect	ready?(checks) -> Bool	deadline	-	absent	Whether every required check passes.	2	ready?(checks) -> Bool	yes
-C	kyoujin?	reset	effect	reset(breaker) -> nil	switch	-	absent	Force a breaker closed.	2	reset(breaker) -> nil	yes
-C	kyoujin?	seen?	effect	seen?(store, key) -> Bool	idempotent	-	absent	Whether a key already ran.	1		na
-C	kyoujin?	shed	pure	shed(load, policy) -> Bool	ratelimit,resource	-	absent	Whether to refuse work now to keep latency.	3		na
-C	kyoujin?	slow	effect	slow(source, level) -> nil	ratelimit	-	absent	Tell a producer to slow until pressure falls.	3		na
-C	kyoujin?	state	effect	state(breaker) -> :closed or :open or :half_open	-	todoku-go	absent	Where a breaker stands now.	2		na
-C	kyoujin?	take	effect	take(bucket, key, n, opts) -> nil	deadline,ratelimit	samba	absent	Wait until n tokens are free, then take them.	1	take(bucket, key) -> nil	no
-C	kyoujin?	trip	effect	trip(breaker) -> nil	switch	-	absent	Force a breaker open.	2		na
+C	kyoujin	admit	effect	admit(bucket, key, n) -> Bool	ratelimit	samba	partial:kyoujin	Take n tokens now if present; never waits.	1	admit(bucket, key, n) -> Bool	yes
+C	kyoujin	breaker	decl	breaker(name, opts) -> breaker	config,error	todoku-go	absent	Declare a breaker: failure count, window and reset time.	2		na
+C	kyoujin	bucket	decl	bucket(rate, burst) -> bucket	config,ratelimit	samba	absent	Declare a token bucket by rate and burst.	1		na
+C	kyoujin	bulkhead	decl	bulkhead(name, limit, queue) -> bulkhead	config,resource	-	absent	Declare a bound on concurrent callers of one resource.	2		na
+C	kyoujin	drain	effect	drain(source, opts) -> info	cancel,deadline	-	absent	Finish queued work and stop taking more.	2	drain(source, opts) -> info	yes
+C	kyoujin	enter	effect	enter(bulkhead, f, opts) -> value	deadline,resource	-	absent	Run f in a bulkhead slot; raise when full.	2	enter(bulkhead, f) -> value	no
+C	kyoujin	hedge	effect	hedge(f, after) -> value	deadline,retry	-	absent	Start a second try after a delay; keep the first answer.	3		na
+C	kyoujin	inject	decl	inject(fault, opts) -> wrapper	switch,test	-	absent	Add delay, error or loss to a call, for chaos tests.	3		na
+C	kyoujin	key	pure	key(request) -> idempotency key	idempotent	-	absent	The stable key that names one logical request.	1	key(request) -> idempotency key	yes
+C	kyoujin	limiter	decl	limiter(count, duration) -> limiter	ratelimit	pleme-middleware-rate-limit	outside:kyoujin	Declare a sliding-window quota.	2	limiter(count, duration) -> limiter	yes
+C	kyoujin	once	effect	once(store, key, f) -> value	idempotent	-	absent	Run f once per key; later calls return the stored result.	1		na
+C	kyoujin	pressure	effect	pressure(queue) -> level	resource	-	absent	How full a queue or pool is, as a level.	2		na
+C	kyoujin	probe	effect	probe(probe, opts) -> record	deadline	-	absent	Run a health probe; return status and detail.	2	probe(probe, opts) -> record	yes
+C	kyoujin	protect	effect	protect(breaker, f) -> value	error,retry	todoku-go	absent	Run f through a breaker; open breaker raises at once.	2	protect(breaker, f) -> value	yes
+C	kyoujin	quota	effect	quota(limiter, key) -> record	ratelimit	-	outside:kyoujin	Remaining, limit and reset time for a key.	2	quota(limiter, key) -> record	yes
+C	kyoujin	ready?	effect	ready?(checks) -> Bool	deadline	-	absent	Whether every required check passes.	2	ready?(checks) -> Bool	yes
+C	kyoujin	reset	effect	reset(breaker) -> nil	switch	-	absent	Force a breaker closed.	2	reset(breaker) -> nil	yes
+C	kyoujin	seen?	effect	seen?(store, key) -> Bool	idempotent	-	absent	Whether a key already ran.	1		na
+C	kyoujin	shed	pure	shed(load, policy) -> Bool	ratelimit,resource	-	absent	Whether to refuse work now to keep latency.	3		na
+C	kyoujin	slow	effect	slow(source, level) -> nil	ratelimit	-	absent	Tell a producer to slow until pressure falls.	3		na
+C	kyoujin	state	effect	state(breaker) -> :closed or :open or :half_open	-	todoku-go	absent	Where a breaker stands now.	2		na
+C	kyoujin	take	effect	take(bucket, key, n, opts) -> nil	deadline,ratelimit	samba	absent	Wait until n tokens are free, then take them.	1	take(bucket, key) -> nil	no
+C	kyoujin	trip	effect	trip(breaker) -> nil	switch	-	absent	Force a breaker open.	2		na
 D	kyoukyuu?	admit	effect	admit(artifact, policy, opts) -> decision	error,log,switch	sekiban	absent	gate on required attestations; audit or enforce mode	2	admit(artifact, policy, opts) -> decision	yes
 E	kyoukyuu?	admit?	effect	admit?(subject, policy) -> Bool	capability	sekiban	absent	whether the cluster gate would let it in	3		na
 D	kyoukyuu?	affects?	pure	affects?(advisory, component) -> Bool	validate	tameshi	absent	advisory version range covers the component	1		na
@@ -1742,30 +1743,30 @@ E	nikkusu	find	pure	find(tree, query) -> [node]	-	nikkusu	partial:nikkusu	nodes 
 E	nikkusu	get	pure	get(tree, attrpath) -> node or nil	-	nikkusu	partial:nikkusu	the binding at an attribute path	0	get(tree, attrpath) -> node or nil	yes
 E	nikkusu	parse	pure	parse(text) -> tree	error	nikkusu	partial:nikkusu	nix source as a lossless tree	0	parse(text) -> tree	yes
 E	nikkusu	render	pure	render(tree) -> text	serialize	-	absent	nix source back from a tree, comments kept	2	render(tree) -> text	yes
-D	ninshou?	alive?	pure	alive?(session, now) -> Bool	time	pleme-auth-sessions	absent	session is inside both lifetimes	2	alive?(session, now) -> Bool	yes
-D	ninshou?	answer?	effect	answer?(challenge, response, key) -> Bool	idempotent,time,validate	-	absent	response is right, and the challenge is now spent	2		na
-D	ninshou?	backup_codes	effect	backup_codes(count) -> [text]	capability	pleme-auth-mfa	absent	single-use recovery codes, shown once	1		na
-D	ninshou?	caller	pure	caller(request, opts) -> identity or nil	validate	pleme-auth-sdk	absent	the identity a request proves, from session, token or cert	2		na
-D	ninshou?	challenge	effect	challenge(identity, opts) -> challenge	capability,time	-	absent	fresh one-use nonce a client must answer	2		na
-D	ninshou?	code	pure	code(secret, moment, opts) -> text	time	pleme-auth-mfa	absent	one-time code (TOTP or HOTP) for a moment	1		na
-D	ninshou?	code_valid?	pure	code_valid?(secret, text, opts) -> Bool	time,validate	pleme-auth-mfa	absent	code is right within the allowed time window	1		na
-D	ninshou?	flaws	pure	flaws(password, policy) -> [reason]	validate	pleme-auth-validators	absent	reasons a password fails length, breach or reuse rules	1		na
-D	ninshou?	forgive	effect	forgive(identity) -> nil	idempotent,log	-	absent	clear the failure count after success	2		na
-D	ninshou?	fresh?	pure	fresh?(session, within, now) -> Bool	time	-	absent	identity proved itself recently enough for a risky act	3	fresh?(session, within) -> Bool	no
-D	ninshou?	locked?	pure	locked?(identity, now) -> Bool	ratelimit,time	-	absent	too many failures; further attempts are refused	2		na
-D	ninshou?	matches?	pure	matches?(password, verifier) -> Bool	validate	-	absent	password fits the stored verifier in equal time	1	matches?(password, verifier) -> Bool	yes
-D	ninshou?	passkey_accept	pure	passkey_accept(request, response) -> credential	error,validate	namimado	absent	check an enrolment response and keep the new credential	3		na
-D	ninshou?	passkey_ask	effect	passkey_ask(kind, opts) -> request	capability,time	namimado	absent	WebAuthn creation or assertion request with a fresh challenge	3		na
-D	ninshou?	passkey_verify	pure	passkey_verify(request, response, credential) -> credential	error,validate	namimado	absent	check a sign-in; raises :cloned when the counter goes back	3		na
-D	ninshou?	protect	effect	protect(password, opts) -> verifier	capability,resource	pleme-auth-validators	absent	salted slow hash of a password, safe to store	1	protect(password, f, opts) -> verifier	no
-D	ninshou?	renew	effect	renew(session) -> session	log,time	pleme-auth-sessions	absent	new session id after a privilege change, old one dead	2	renew(session) -> session	yes
-D	ninshou?	sign_in	effect	sign_in(identity, proofs, opts) -> session	error,log,ratelimit,time	pleme-auth-sdk	absent	check every required factor, then start a session	2		na
-D	ninshou?	spend	pure	spend(codes, code) -> [text]	validate	pleme-auth-mfa	absent	the recovery codes left after one is used	1		na
-D	ninshou?	stale?	pure	stale?(verifier, policy) -> Bool	validate	-	absent	verifier is weaker than policy; rehash at next login	1	stale?(verifier, policy) -> Bool	yes
-D	ninshou?	start	effect	start(identity, opts) -> session	capability,log,time	pleme-auth-sessions	absent	start a session with idle and absolute lifetimes	2	start(identity, opts) -> session	yes
-D	ninshou?	stop	effect	stop(session, opts) -> nil	idempotent,log	pleme-auth-sessions	absent	end one session or every session of an identity	2	stop(session, opts) -> nil	yes
-D	ninshou?	strike	effect	strike(identity, opts) -> record	log,ratelimit,time	-	absent	count a failed attempt toward a lockout	2		na
-D	ninshou?	touch	effect	touch(session) -> session	error,time	pleme-auth-sessions	absent	record activity; raises :expired past either lifetime	2		na
+D	ninshou	alive?	pure	alive?(session, now) -> Bool	time	pleme-auth-sessions	outside:ninshou	session is inside both lifetimes	2	alive?(session, now) -> Bool	yes
+D	ninshou	answer?	effect	answer?(challenge, response, key) -> Bool	idempotent,time,validate	-	absent	response is right, and the challenge is now spent	2		na
+D	ninshou	backup_codes	effect	backup_codes(count) -> [text]	capability	pleme-auth-mfa	partial:ninshou	single-use recovery codes, shown once	1		na
+D	ninshou	caller	pure	caller(request, opts) -> identity or nil	validate	pleme-auth-sdk	outside:ninshou	the identity a request proves, from session, token or cert	2		na
+D	ninshou	challenge	effect	challenge(identity, opts) -> challenge	capability,time	-	absent	fresh one-use nonce a client must answer	2		na
+D	ninshou	code	pure	code(secret, moment, opts) -> text	time	pleme-auth-mfa	absent	one-time code (TOTP or HOTP) for a moment	1		na
+D	ninshou	code_valid?	pure	code_valid?(secret, text, opts) -> Bool	time,validate	pleme-auth-mfa	absent	code is right within the allowed time window	1		na
+D	ninshou	flaws	pure	flaws(password, policy) -> [reason]	validate	pleme-auth-validators	absent	reasons a password fails length, breach or reuse rules	1		na
+D	ninshou	forgive	effect	forgive(identity) -> nil	idempotent,log	-	absent	clear the failure count after success	2		na
+D	ninshou	fresh?	pure	fresh?(session, within, now) -> Bool	time	-	outside:ninshou	identity proved itself recently enough for a risky act	3	fresh?(session, within) -> Bool	no
+D	ninshou	locked?	pure	locked?(identity, now) -> Bool	ratelimit,time	-	absent	too many failures; further attempts are refused	2		na
+D	ninshou	matches?	pure	matches?(password, verifier) -> Bool	validate	-	absent	password fits the stored verifier in equal time	1	matches?(password, verifier) -> Bool	yes
+D	ninshou	passkey_accept	pure	passkey_accept(request, response) -> credential	error,validate	namimado	outside:ninshou	check an enrolment response and keep the new credential	3		na
+D	ninshou	passkey_ask	effect	passkey_ask(kind, opts) -> request	capability,time	namimado	outside:ninshou	WebAuthn creation or assertion request with a fresh challenge	3		na
+D	ninshou	passkey_verify	pure	passkey_verify(request, response, credential) -> credential	error,validate	namimado	outside:ninshou	check a sign-in; raises :cloned when the counter goes back	3		na
+D	ninshou	protect	effect	protect(password, opts) -> verifier	capability,resource	pleme-auth-validators	absent	salted slow hash of a password, safe to store	1	protect(password, f, opts) -> verifier	no
+D	ninshou	renew	effect	renew(session) -> session	log,time	pleme-auth-sessions	absent	new session id after a privilege change, old one dead	2	renew(session) -> session	yes
+D	ninshou	sign_in	effect	sign_in(identity, proofs, opts) -> session	error,log,ratelimit,time	pleme-auth-sdk	absent	check every required factor, then start a session	2		na
+D	ninshou	spend	pure	spend(codes, code) -> [text]	validate	pleme-auth-mfa	absent	the recovery codes left after one is used	1		na
+D	ninshou	stale?	pure	stale?(verifier, policy) -> Bool	validate	-	absent	verifier is weaker than policy; rehash at next login	1	stale?(verifier, policy) -> Bool	yes
+D	ninshou	start	effect	start(identity, opts) -> session	capability,log,time	pleme-auth-sessions	outside:ninshou	start a session with idle and absolute lifetimes	2	start(identity, opts) -> session	yes
+D	ninshou	stop	effect	stop(session, opts) -> nil	idempotent,log	pleme-auth-sessions	absent	end one session or every session of an identity	2	stop(session, opts) -> nil	yes
+D	ninshou	strike	effect	strike(identity, opts) -> record	log,ratelimit,time	-	absent	count a failed attempt toward a lockout	2		na
+D	ninshou	touch	effect	touch(session) -> session	error,time	pleme-auth-sessions	absent	record activity; raises :expired past either lifetime	2		na
 F	nisshi	append	effect	append(log, event, opts) -> record	error,idempotent,log,serialize,time	-	exists:nisshi	add one event; refuses a bad event with a typed kind	0	append(log, event, opts) -> record	yes
 B	nisshi	append_all	effect	append_all(log, events, opts) -> [record]	error,idempotent	-	absent	add many events atomically or none	2		na
 D	nisshi	at	pure	at(log, entity, seq) -> state	validate	-	partial:nisshi	an entity's state after a given record	0	at(log, entity) -> state	no
@@ -1791,7 +1792,7 @@ B	nisshi	interleave	pure	interleave(logs) -> [record]	time	-	absent	interleave s
 B	nisshi	lag	effect	lag(log, consumer) -> number	time	-	absent	how many records a consumer is behind the head	2	lag(log, consumer) -> number	yes
 B	nisshi	offset	effect	offset(log, consumer) -> seq or nil	-	-	absent	where a named consumer last stopped	2	offset(log, consumer) -> seq or nil	yes
 F	nisshi	open	effect	open(path, opts) -> log	capability,config,idempotent,resource	-	exists:nisshi	The writer's door: read the stream, verify it (signatures too, given a public key), and return the log ready to append to	0	open(path, opts) -> log	yes
-D	nisshi	prove	pure	prove(log, seq) -> proof	validate	tameshi	absent	proof that a record is in the log up to a head	2		na
+D	nisshi	prove	pure	prove(log, seq) -> proof	validate	tameshi	absent	proof that a record is in the log up to a head	2	prove(log, seq) -> proof	yes
 B	nisshi	publish	effect	publish(bus, topic, event, opts) -> nil	error,retry,serialize,trace	pleme-redis	absent	send an event to the live readers of a topic	2	publish(bus, topic, opts) -> nil	no
 D	nisshi	query	effect	query(log, question, params) -> [record]	resource,validate	-	absent	ask a log a question in SQL via kueri	2	query(log, question, params) -> [record]	yes
 C	nisshi	read	effect	read(stream, opts) -> [event]	deadline,error,resource,serialize	blue	exists:nisshi	Read the stream at `path` (a missing file is an empty stream) and replay every record into its entity's state	0	read(stream, opts) -> [event]	yes
@@ -2276,7 +2277,7 @@ D	shomei	mac	pure	mac(data, key, algorithm) -> hex	error,validate	-	exists:shome
 D	shomei	opens?	pure	opens?(commitment, value, nonce) -> Bool	validate	tameshi	absent	commitment matches the revealed value	2		na
 D	shomei	pledge	pure	pledge(value, nonce) -> hex	validate	tameshi	absent	hiding, binding commitment to a value	2	pledge(value, nonce) -> hex	yes
 B	shomei	proof	pure	proof(payloads, index) -> [step]	serialize	cartorio	exists:shomei	The sibling path, leaf up, that shows payload `index` is in the tree	0		na
-D	shomei	prove	pure	prove(payloads, index) -> [step]	error,validate	tameshi	exists:shomei	inclusion proof for one payload	0		na
+D	shomei	prove	pure	prove(payloads, index) -> [step]	error,validate	tameshi	exists:shomei	inclusion proof for one payload	0	prove(payloads, index) -> [step]	yes
 D	shomei	proves?	pure	proves?(root, payload, proof) -> Bool	validate	tameshi	exists:shomei	proof climbs from payload to root	0		na
 D	shomei	public	pure	public(keypair) -> hex	validate	-	exists:shomei	the half a verifier holds	0		na
 B	shomei	random	effect	random(n) -> bytes	capability	-	exists:shomei	n random bytes from the system entropy source, as a list of integers 0..255; n is an integer from 0 to 1048576	1		na
@@ -2508,20 +2509,24 @@ F	tesuto?	case	decl	case(name, f) -> test	test	blue-lang-test	rust:blue-lang-tes
 F	tesuto?	conforms?	effect	conforms?(provider, contract) -> bool	test	-	exists:tesuto	whether a provider keeps every key of a contract	3		na
 F	tesuto?	contract	decl	contract(consumer, provider, interactions) -> contract	test,validate	-	absent	declare what a consumer expects of a provider	3		na
 F	tesuto?	cover	effect	cover(target, opts) -> coverage	resource,test	-	absent	run tests and record which code ran	3		na
+F	tesuto?	explore	pure	explore(machine, opts) -> outcome	test	-	exists:tesuto	every state a machine reaches, judged against its claims	1	explore(machine, opts) -> outcome	no
 F	tesuto?	fake	effect	fake(target, impl, f) -> value	capability,test	-	absent	replace a dependency by a fake while f runs	2		na
 F	tesuto?	fixture	effect	fixture(dir, name) -> content	test	pleme-testing	exists:tesuto	the text of the file `name` kept in `dir` beside the test	0		na
 F	tesuto?	flaky?	pure	flaky?(history, test) -> Bool	test	-	absent	whether a test both passed and failed on one revision	2		na
 F	tesuto?	freeze	effect	freeze(instant, f) -> value	test,time	-	absent	run f with the clock fixed at an instant	1	freeze(instant, f) -> value	yes
 F	tesuto?	fuzz	effect	fuzz(target, opts) -> [crash]	deadline,resource,test	caixa-cargo-fuzz	absent	feed generated inputs until something fails or time ends	3		na
+F	tesuto?	linearizable	pure	linearizable(history, start, step) -> outcome	test	-	exists:tesuto	whether one order of a recorded history explains each answer	1	linearizable(history, start, step) -> outcome	yes
 F	tesuto?	list	effect	list(target, opts) -> [test]	test	blue-lang-test	absent	the tests under a target without running them	1	list(target, opts) -> [test]	yes
 F	tesuto?	merge	pure	merge(a, b) -> coverage	test	-	absent	combine coverage from several runs or shards	3	merge(a, b) -> coverage	yes
 F	tesuto?	parse	pure	parse(text, format) -> report	serialize,test	-	absent	a JUnit or TAP report to a record	3	parse(text, format) -> report	yes
+F	tesuto?	prove	pure	prove(machine, opts) -> outcome	test	-	exists:tesuto	explore, raising the shortest trace unless every claim is proved	1	prove(machine, opts) -> outcome	no
 F	tesuto?	quarantine	effect	quarantine(test, reason, until) -> nil	switch,test	-	absent	skip a flaky test by a dated, counted entry	2		na
 F	tesuto?	raises?	pure	raises?(kind, f) -> Bool	error,test	blue-lang-test	exists:tesuto	whether f raises that kind of error	0		na
 F	tesuto?	render	pure	render(report, format) -> text	serialize,test	-	absent	a test report as text, JUnit or TAP	2	render(report, format) -> text	yes
 F	tesuto?	rerun	effect	rerun(test, n) -> [result]	retry,test	-	absent	run one test again n times and keep every result	2		na
 F	tesuto?	run	effect	run(target, opts) -> report	deadline,process,test	blue-lang-test	rust:blue-lang-test	run every test under a target in parallel	0	run(target, opts) -> report	yes
 F	tesuto?	shard	pure	shard(tests, n, i) -> [test]	test	-	absent	the i-th of n balanced groups of tests	2		na
+F	tesuto?	shrink	pure	shrink(value, property, opts) -> record	test	-	exists:tesuto	the simplest value that still breaks a property, found from one that does, as `{value:, tries:, settled:}`	1	shrink(value, property, opts) -> record	no
 F	tesuto?	snapshot	effect	snapshot(value, opts) -> nil	serialize,test	blue-lang-test	exists:tesuto	compare a value with its stored copy; update on request	0	snapshot(value, opts) -> nil	yes
 F	tesuto?	spy	effect	spy(f) -> spy	test	-	exists:tesuto	a stand-in that records each argument it is called with and answers what f answers	2		na
 F	tesuto?	uncovered	pure	uncovered(coverage) -> [span]	test	-	absent	code that no test reached	3		na
@@ -2659,9 +2664,9 @@ E	tsumini?	render	pure	render(spec) -> text	serialize	-	absent	image spec in the
 E	tsumini?	resolve	effect	resolve(ref) -> digest	cache,error	-	absent	turn a tag into its digest	1	resolve(ref) -> digest	yes
 E	tsumini?	run	effect	run(ref, args, opts) -> result	capability,deadline,process	-	absent	run an image once and return its result	3	run(ref, args, opts) -> result	yes
 E	tsumini?	tag	effect	tag(ref, name) -> nil	idempotent	-	absent	add a tag to a digest	1	tag(ref, name) -> nil	yes
-C	tsuuchi	channel	decl	channel(kind, config) -> channel	capability,config	-	absent	Declare how one delivery kind is reached.	1		na
-C	tsuuchi	compose	pure	compose(parts) -> message	validate	-	absent	Build a MIME or payload message from parts.	2	compose(parts) -> message	yes
-C	tsuuchi	parse	pure	parse(text, :email) -> message	error	-	absent	Read a raw email into headers, body and parts.	3	parse(text, :email) -> message	yes
+C	tsuuchi	channel	decl	channel(kind, config) -> channel	capability,config	-	outside:tsuuchi	Declare how one delivery kind is reached.	1		na
+C	tsuuchi	compose	pure	compose(parts) -> message	validate	-	outside:tsuuchi	Build a MIME or payload message from parts.	2	compose(parts) -> message	yes
+C	tsuuchi	parse	pure	parse(text, :email) -> message	error	-	partial:tsuuchi	Read a raw email into headers, body and parts.	3	parse(text, :email) -> message	yes
 C	tsuuchi	register	effect	register(device or address, opts) -> record	idempotent	-	absent	Enrol a device token or address for delivery.	3	register(device or address, opts) -> record	yes
 C	tsuuchi	render	pure	render(template, data) -> message	serialize	-	absent	Fill a template; a missing hole is refused.	1	render(template, data) -> message	yes
 C	tsuuchi	send	effect	send(message, opts) -> receipt	error,idempotent,ratelimit,retry	-	absent	Deliver to a person by email, SMS, push or webhook.	1	send(message, message, opts) -> receipt	no
@@ -2671,7 +2676,7 @@ C	tsuuchi	subscribe	effect	subscribe(topic, address) -> nil	idempotent	-	absent	
 C	tsuuchi	suppress	effect	suppress(address, reason) -> nil	idempotent	-	absent	Stop sending to an address.	3		na
 C	tsuuchi	suppressed?	effect	suppressed?(address) -> Bool	-	-	absent	Whether an address is on the stop list.	3		na
 C	tsuuchi	template	decl	template(name, body) -> template	-	-	absent	Declare a message body with named holes.	1		na
-C	tsuuchi	validate	pure	validate(address, kind) -> address	error,validate	-	absent	Check an email or phone number's form.	2	validate(address, kind) -> address	yes
+C	tsuuchi	validate	pure	validate(address, kind) -> address	error,validate	-	outside:tsuuchi	Check an email or phone number's form.	2	validate(address, kind) -> address	yes
 C	tsuuchi	verify?	pure	verify?(request, secret) -> Bool	capability,validate	-	absent	Whether a webhook signature and timestamp are good.	1	verify?(request, secret) -> Bool	yes
 C	tsuushin	authenticate	effect	authenticate(client, flow, opts) -> token	cache,capability,error	-	absent	Run an auth flow (OAuth2, basic) and keep the token.	3		na
 C	tsuushin	cache_key	pure	cache_key(request) -> text	cache	-	absent	The key a cache stores a request under.	2		na

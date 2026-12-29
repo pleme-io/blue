@@ -48,7 +48,7 @@ akutaa?::supervise	composes	akutaa?::child	children under a strategy
 akutaa?::supervise	composes	akutaa?::link	supervisor traps child exits
 akutaa?::supervise	composes	akutaa?::restart	restart by strategy
 akutaa?::supervise	pairs	heikou::policy	restart intensity is a retry policy
-akutaa?::supervise	pairs	kyoujin?::breaker	restart storms trip a breaker
+akutaa?::supervise	pairs	kyoujin::breaker	restart storms trip a breaker
 akutaa?::task	composes	akutaa?::spawn	spawn plus one result
 akutaa?::task	composes	akutaa?::wait	result via wait
 akutaa?::task	pairs	heikou::spawn	same shape at two levels
@@ -210,7 +210,7 @@ birudo?::watch	composes	birudo?::stale?	rebuild only stale steps
 birudo?::watch	lifts	birudo?::build	rebuild per change
 bougyo::audit	composes	nisshi::audit	one audit record per decision
 bougyo::audit	requires	shisei::posture	a posture
-bougyo::authenticate	composes	ninshou?::caller	identity from the request
+bougyo::authenticate	composes	ninshou::caller	identity from the request
 bougyo::authenticate	requires	shisei::posture	a posture
 bougyo::authorize	composes	kengen?::permit	policy per request
 bougyo::authorize	requires	bougyo::authenticate	needs an identity first
@@ -224,7 +224,7 @@ bougyo::headers	requires	shisei::posture	a posture
 bougyo::limits	composes	bougyo::broken	find the broken limit
 bougyo::limits	composes	jouka?::bound	limits are bounds on a request
 bougyo::limits	requires	shisei::posture	a posture
-bougyo::rate	pairs	ninshou?::strike	lockout and request limits
+bougyo::rate	pairs	ninshou::strike	lockout and request limits
 bougyo::rate	requires	shisei::posture	a posture
 bougyo::request_id	composes	bougyo::safe_id?	inbound id check
 bougyo::request_id	requires	shisei::posture	a posture
@@ -493,12 +493,12 @@ chokkan::request	requires	mokei?::ask	the call that carries it
 chokkan::score	composes	chokkan::ask	a scored question
 chokkan::score	refines	saiten?::score	numbered levels
 chuukai?::authorize	guards	chuukai?::forward	decision before forwarding
-chuukai?::drain	refines	kyoujin?::drain	drain for one target
+chuukai?::drain	refines	kyoujin::drain	drain for one target
 chuukai?::eject	inverse	chuukai?::upstream	removes a declared target
 chuukai?::eject	requires	chuukai?::probe	ejects what checks failed
 chuukai?::forward	composes	chuukai?::pick	choose a target
 chuukai?::forward	composes	tsuushin::request	sends the request on
-chuukai?::forward	pairs	kyoujin?::protect	upstream calls pass a breaker
+chuukai?::forward	pairs	kyoujin::protect	upstream calls pass a breaker
 chuukai?::forward	requires	chuukai?::route	a route picks the upstream
 chuukai?::mirror	refines	chuukai?::forward	forward that drops the reply
 chuukai?::pick	guards	chuukai?::forward	a healthy target only
@@ -506,7 +506,7 @@ chuukai?::pick	pairs	toutatsu?::find	targets come from discovery
 chuukai?::pick	requires	chuukai?::upstream	chooses within an upstream
 chuukai?::policy	generalizes	chuukai?::route	mesh-wide rules
 chuukai?::probe	pairs	chuukai?::eject	failed probe leads to eject
-chuukai?::probe	refines	kyoujin?::probe	a probe of one target
+chuukai?::probe	refines	kyoujin::probe	a probe of one target
 chuukai?::purge	inverse	chuukai?::warm	drop and fill the edge
 chuukai?::purge	pairs	chuukai?::ttl	invalidation beside expiry
 chuukai?::rewrite	guards	chuukai?::forward	applied before forwarding
@@ -863,7 +863,7 @@ fuuin::shield	inverse	fuuin::unwrap	recover the wrapped key
 fuuin::shield	pairs	fuuin::unwrap	every wrap has an unwrap
 fuuin::sign	requires	fuuin::offer	nonces committed in round one
 fuuin::strength	guards	fuuin::generate	names security bits of a request
-fuuin::stretch	pairs	ninshou?::protect	password storage uses stretching
+fuuin::stretch	pairs	ninshou::protect	password storage uses stretching
 fuuin::stretch	refines	fuuin::derive	derive from a low-entropy password
 fuuin::unlock	inverse	fuuin::enclose	asks the key service to unwrap
 fuuin::unseal	guards	fuuin::peek	peek chooses the key to open with
@@ -1169,7 +1169,7 @@ goui?::watch	lifts	goui?::members	membership changes as events
 goui?::with_lock	composes	goui?::acquire	acquire around f
 goui?::with_lock	composes	goui?::release	release after f
 goui?::with_lock	pairs	goui?::renew	long work renews
-goui?::with_lock	pairs	kyoujin?::once	lock or key for exactly-once
+goui?::with_lock	pairs	kyoujin::once	lock or key for exactly-once
 gurafu::add_edge	inverse	gurafu::remove_edge	undoes add_edge
 gurafu::add_node	inverse	gurafu::remove_node	undoes add_node
 gurafu::closure	composes	gurafu::reachable	an edge to each reachable node
@@ -1351,7 +1351,7 @@ heikou::each	refines	heikou::map	map that drops results
 heikou::limit	guards	heikou::map	bounds the concurrency
 heikou::map	composes	heikou::all	map is all over f applied
 heikou::map	lifts	heikou::run	many bounded runs
-heikou::map	pairs	kyoujin?::bulkhead	concurrency bound per resource
+heikou::map	pairs	kyoujin::bulkhead	concurrency bound per resource
 heikou::policy	guards	heikou::retry	declared bounds on attempts
 heikou::race	composes	heikou::cancel	cancel losers
 heikou::race	composes	heikou::spawn	spawn all
@@ -1369,7 +1369,7 @@ heikou::spawn	inverse	heikou::stop	start and end
 heikou::spawn	pairs	akutaa?::spawn	task level over process level
 heikou::stop	composes	heikou::cancel	cancel then wait
 heikou::stop	inverse	heikou::spawn	start and end
-heikou::throttle	composes	kyoujin?::bucket	rate cap from a bucket
+heikou::throttle	composes	kyoujin::bucket	rate cap from a bucket
 heikou::timeout	pairs	shigoto::after	deadline versus timer
 heikou::timeout	refines	heikou::deadline	relative form of a deadline
 heikou::token	inverse	heikou::cancel	make and fire a token
@@ -2577,42 +2577,42 @@ kyoui?::triage	requires	kyoui?::correlate	judge an incident
 kyoui?::uncovered	requires	junshu?::list	controls to compare with
 kyoui?::uncovered	requires	kyoui?::threats	threats without controls
 kyoui?::witness	guards	kyoui?::rule	rule must fire and must not
-kyoujin?::admit	pairs	chuukai?::route	per-route limits at the edge
-kyoujin?::admit	requires	kyoujin?::bucket	takes from a bucket
-kyoujin?::breaker	pairs	chuukai?::eject	breaker locally, eject at the edge
-kyoujin?::breaker	pairs	kyoujin?::protect	declare and use
-kyoujin?::bucket	pairs	kyoujin?::admit	declare and use
-kyoujin?::bucket	pairs	shigoto::budget	rate and parallelism bounds
-kyoujin?::bulkhead	pairs	kyoujin?::enter	declare and use
-kyoujin?::drain	inverse	kyoujin?::slow	stop intake fully versus slow it
-kyoujin?::drain	pairs	heikou::cancel	drain waits where cancel stops
-kyoujin?::enter	composes	heikou::limit	a bulkhead is a semaphore with a queue
-kyoujin?::enter	requires	kyoujin?::bulkhead	needs the declared bound
-kyoujin?::hedge	composes	heikou::race	second try races the first
-kyoujin?::hedge	requires	kyoujin?::key	hedged calls must be idempotent
-kyoujin?::inject	pairs	kyoujin?::breaker	chaos exercises breakers
-kyoujin?::inject	refines	kyoujin?::protect	a wrapper around a call
-kyoujin?::key	guards	kyoujin?::once	keys decide sameness
-kyoujin?::limiter	generalizes	kyoujin?::bucket	a quota counted over a window
-kyoujin?::once	refines	kyoujin?::seen?	seen? plus run
-kyoujin?::once	requires	kyoujin?::key	stored result per key
-kyoujin?::pressure	pairs	messeeji?::lag	queue depth beside lag
-kyoujin?::probe	composes	heikou::timeout	a probe is bounded
-kyoujin?::probe	pairs	shihyou::budget	probes and objectives
-kyoujin?::protect	guards	heikou::retry	an open breaker ends retries
-kyoujin?::protect	requires	kyoujin?::breaker	a breaker is required
-kyoujin?::quota	requires	kyoujin?::limiter	reads a limiter
-kyoujin?::ready?	composes	kyoujin?::probe	all required probes
-kyoujin?::reset	inverse	kyoujin?::trip	force open, force closed
-kyoujin?::seen?	requires	kyoujin?::key	asks about a key
-kyoujin?::shed	pairs	kyoujin?::pressure	pressure decides what to refuse
-kyoujin?::slow	inverse	kyoujin?::drain	stop intake fully versus slow it
-kyoujin?::slow	requires	kyoujin?::pressure	reacts to a level
-kyoujin?::state	requires	kyoujin?::breaker	reads a breaker
-kyoujin?::take	composes	kyoujin?::admit	admit, else wait for refill
-kyoujin?::take	pairs	heikou::deadline	waiting is bounded
-kyoujin?::trip	inverse	kyoujin?::reset	force open, force closed
-kyoujin?::trip	refines	kyoujin?::state	forces a state
+kyoujin::admit	pairs	chuukai?::route	per-route limits at the edge
+kyoujin::admit	requires	kyoujin::bucket	takes from a bucket
+kyoujin::breaker	pairs	chuukai?::eject	breaker locally, eject at the edge
+kyoujin::breaker	pairs	kyoujin::protect	declare and use
+kyoujin::bucket	pairs	kyoujin::admit	declare and use
+kyoujin::bucket	pairs	shigoto::budget	rate and parallelism bounds
+kyoujin::bulkhead	pairs	kyoujin::enter	declare and use
+kyoujin::drain	inverse	kyoujin::slow	stop intake fully versus slow it
+kyoujin::drain	pairs	heikou::cancel	drain waits where cancel stops
+kyoujin::enter	composes	heikou::limit	a bulkhead is a semaphore with a queue
+kyoujin::enter	requires	kyoujin::bulkhead	needs the declared bound
+kyoujin::hedge	composes	heikou::race	second try races the first
+kyoujin::hedge	requires	kyoujin::key	hedged calls must be idempotent
+kyoujin::inject	pairs	kyoujin::breaker	chaos exercises breakers
+kyoujin::inject	refines	kyoujin::protect	a wrapper around a call
+kyoujin::key	guards	kyoujin::once	keys decide sameness
+kyoujin::limiter	generalizes	kyoujin::bucket	a quota counted over a window
+kyoujin::once	refines	kyoujin::seen?	seen? plus run
+kyoujin::once	requires	kyoujin::key	stored result per key
+kyoujin::pressure	pairs	messeeji?::lag	queue depth beside lag
+kyoujin::probe	composes	heikou::timeout	a probe is bounded
+kyoujin::probe	pairs	shihyou::budget	probes and objectives
+kyoujin::protect	guards	heikou::retry	an open breaker ends retries
+kyoujin::protect	requires	kyoujin::breaker	a breaker is required
+kyoujin::quota	requires	kyoujin::limiter	reads a limiter
+kyoujin::ready?	composes	kyoujin::probe	all required probes
+kyoujin::reset	inverse	kyoujin::trip	force open, force closed
+kyoujin::seen?	requires	kyoujin::key	asks about a key
+kyoujin::shed	pairs	kyoujin::pressure	pressure decides what to refuse
+kyoujin::slow	inverse	kyoujin::drain	stop intake fully versus slow it
+kyoujin::slow	requires	kyoujin::pressure	reacts to a level
+kyoujin::state	requires	kyoujin::breaker	reads a breaker
+kyoujin::take	composes	kyoujin::admit	admit, else wait for refill
+kyoujin::take	pairs	heikou::deadline	waiting is bounded
+kyoujin::trip	inverse	kyoujin::reset	force open, force closed
+kyoujin::trip	refines	kyoujin::state	forces a state
 kyoukyuu?::admit	composes	kyoukyuu?::attested?	required attestations
 kyoukyuu?::admit	composes	kyoukyuu?::breaches	findings policy
 kyoukyuu?::admit	composes	shisei::gated	audit-or-enforce ladder
@@ -2691,11 +2691,11 @@ kyuuji::exposition	pairs	shihyou::error_ratio	metrics feed objectives
 kyuuji::file	composes	kyuuji::response	response whose body is a file
 kyuuji::guard	refines	kyuuji::wrap	a wrap that can refuse
 kyuuji::header	pairs	kyuuji::param	request reading verbs
-kyuuji::health	composes	kyoujin?::ready?	health answers from checks
+kyuuji::health	composes	kyoujin::ready?	health answers from checks
 kyuuji::health	guards	kyuuji::serve	readiness answers before traffic
 kyuuji::health	pairs	fuka?::guard	health is a stop condition
 kyuuji::health	pairs	kaihatsu?::doctor	probe versus environment
-kyuuji::hook	composes	kyoujin?::once	one effect per delivery id
+kyuuji::hook	composes	kyoujin::once	one effect per delivery id
 kyuuji::hook	composes	tsuuchi::verify?	signature checked first
 kyuuji::hook	refines	kyuuji::route	a route for signed callbacks
 kyuuji::json	refines	kyuuji::response	JSON content type preset
@@ -2725,11 +2725,11 @@ kyuuji::serve	pairs	tsuiseki?::adopt	requests continue traces
 kyuuji::serve	requires	kyuuji::router	serving needs an app
 kyuuji::serve_once	composes	sokketto?::accept	takes one connection
 kyuuji::serve_once	pairs	tsuushin::request	test one request against a server
-kyuuji::shutdown	composes	kyoujin?::drain	stop intake, finish in-flight
+kyuuji::shutdown	composes	kyoujin::drain	stop intake, finish in-flight
 kyuuji::shutdown	requires	kyuuji::serve	stops a running server
 kyuuji::stream	refines	kyuuji::response	chunked body from f
 kyuuji::throttle	refines	kyuuji::guard	guard whose check is a bucket
-kyuuji::throttle	requires	kyoujin?::admit	asks the bucket per request
+kyuuji::throttle	requires	kyoujin::admit	asks the bucket per request
 kyuuji::timeout	composes	heikou::timeout	reuses the one timeout
 kyuuji::timeout	refines	kyuuji::wrap	deadline wrap
 kyuuji::upgrade	composes	sokketto?::handshake	websocket opening
@@ -2752,16 +2752,16 @@ messeeji?::connect	inverse	messeeji?::close	open and release a bus
 messeeji?::connect	pairs	sokketto?::connect	brokers ride sockets
 messeeji?::create	inverse	messeeji?::delete	make and remove
 messeeji?::create	pairs	messeeji?::retain	retention set at creation
-messeeji?::dedupe	composes	kyoujin?::seen?	same seen-key idea
+messeeji?::dedupe	composes	kyoujin::seen?	same seen-key idea
 messeeji?::dedupe	pairs	messeeji?::publish	publisher ids drop duplicates
 messeeji?::delete	inverse	messeeji?::create	make and remove
 messeeji?::enter	pairs	goui?::members	group of consumers
 messeeji?::enter	refines	messeeji?::subscribe	subscribe sharing load
 messeeji?::extend	requires	messeeji?::receive	a held message only
-messeeji?::info	pairs	kyoujin?::pressure	depth feeds pressure
+messeeji?::info	pairs	kyoujin::pressure	depth feeds pressure
 messeeji?::info	requires	messeeji?::create	needs an existing stream
 messeeji?::lag	composes	messeeji?::info	stream end minus consumer position
-messeeji?::lag	pairs	kyoujin?::pressure	lag is a pressure signal
+messeeji?::lag	pairs	kyoujin::pressure	lag is a pressure signal
 messeeji?::list	lifts	messeeji?::info	all, rather than one
 messeeji?::nack	inverse	messeeji?::ack	refuse versus confirm
 messeeji?::nack	pairs	messeeji?::ack	opposite verdicts
@@ -2770,7 +2770,7 @@ messeeji?::park	inverse	messeeji?::redrive	parked messages go back
 messeeji?::park	requires	messeeji?::nack	parked after tries run out
 messeeji?::publish	inverse	messeeji?::receive	put in, take out
 messeeji?::publish	pairs	heikou::retry	publish retried with the same id
-messeeji?::publish	pairs	kyoujin?::once	publisher id makes it idempotent
+messeeji?::publish	pairs	kyoujin::once	publisher id makes it idempotent
 messeeji?::publish	requires	messeeji?::connect	needs an open bus
 messeeji?::purge	refines	messeeji?::delete	delete messages, keep the stream
 messeeji?::receive	inverse	messeeji?::publish	put in, take out
@@ -2951,55 +2951,55 @@ nikkusu::get	requires	nikkusu::parse	reads a tree
 nikkusu::parse	inverse	nikkusu::render	text to tree and back
 nikkusu::render	inverse	nikkusu::parse	text to tree and back
 nikkusu::render	refines	core::render	tree to source
-ninshou?::alive?	guards	ninshou?::touch	touch only when alive
-ninshou?::alive?	requires	ninshou?::start	only sessions that started
-ninshou?::answer?	composes	shomei::verify?	response is a signature
-ninshou?::answer?	pairs	ninshou?::challenge	each challenge answered once
-ninshou?::backup_codes	requires	fuuin::random	codes need entropy
-ninshou?::caller	composes	tegata::read	identity from a token
-ninshou?::caller	guards	kengen?::permit	identity comes before permission
-ninshou?::caller	requires	ninshou?::alive?	identity from a live session
-ninshou?::challenge	guards	ninshou?::passkey_ask	same fresh nonce rule
-ninshou?::challenge	requires	fuuin::random	nonce must be unpredictable
-ninshou?::code	composes	shomei::mac	HMAC of the time step
-ninshou?::code	pairs	ninshou?::code_valid?	generate and check
-ninshou?::code_valid?	composes	ninshou?::code	compare within the window
-ninshou?::code_valid?	composes	shomei::same?	equal-time comparison
-ninshou?::flaws	guards	ninshou?::protect	refuse weak passwords before storing
-ninshou?::flaws	requires	ninshou?::protect	checked before the hash is stored
-ninshou?::forgive	inverse	ninshou?::strike	clears the count
-ninshou?::fresh?	guards	ninshou?::sign_in	step-up before a risky act
-ninshou?::fresh?	requires	ninshou?::alive?	fresh implies alive
-ninshou?::locked?	guards	ninshou?::sign_in	refuse while locked
-ninshou?::matches?	composes	shomei::same?	equal-time comparison
-ninshou?::matches?	inverse	ninshou?::protect	checks a password against its verifier
-ninshou?::passkey_accept	composes	shomei::verify?	attestation signature check
-ninshou?::passkey_accept	pairs	ninshou?::passkey_ask	answers an enrolment request
-ninshou?::passkey_ask	requires	fuuin::random	challenge must be fresh
-ninshou?::passkey_verify	composes	shomei::verify?	assertion signature check
-ninshou?::passkey_verify	pairs	ninshou?::passkey_ask	answers a sign-in request
-ninshou?::passkey_verify	requires	ninshou?::passkey_accept	needs the enrolled credential
-ninshou?::protect	composes	fuuin::stretch	slow salted derivation
-ninshou?::protect	inverse	ninshou?::matches?	checks a password against its verifier
-ninshou?::protect	pairs	ninshou?::matches?	store and check
-ninshou?::protect	requires	fuuin::random	salt from secure entropy
-ninshou?::renew	composes	ninshou?::stop	old id is stopped
-ninshou?::renew	requires	ninshou?::start	replaces a live session id
-ninshou?::sign_in	composes	ninshou?::code_valid?	second factor
-ninshou?::sign_in	composes	ninshou?::matches?	first factor
-ninshou?::sign_in	composes	ninshou?::start	session after proofs
-ninshou?::sign_in	composes	ninshou?::strike	failures are counted
-ninshou?::spend	pairs	ninshou?::backup_codes	a code works once
-ninshou?::stale?	guards	ninshou?::protect	decides when to rehash
-ninshou?::start	inverse	ninshou?::stop	ends what start began
-ninshou?::start	pairs	ninshou?::stop	every session ends
-ninshou?::start	requires	fuuin::random	session id from entropy
-ninshou?::stop	inverse	ninshou?::start	ends what start began
-ninshou?::strike	guards	ninshou?::matches?	count each failed match
-ninshou?::strike	inverse	ninshou?::forgive	clears the count
-ninshou?::strike	pairs	ninshou?::locked?	failures feed the lockout
-ninshou?::touch	guards	ninshou?::alive?	raises when either lifetime ended
-ninshou?::touch	requires	ninshou?::start	only a live session
+ninshou::alive?	guards	ninshou::touch	touch only when alive
+ninshou::alive?	requires	ninshou::start	only sessions that started
+ninshou::answer?	composes	shomei::verify?	response is a signature
+ninshou::answer?	pairs	ninshou::challenge	each challenge answered once
+ninshou::backup_codes	requires	fuuin::random	codes need entropy
+ninshou::caller	composes	tegata::read	identity from a token
+ninshou::caller	guards	kengen?::permit	identity comes before permission
+ninshou::caller	requires	ninshou::alive?	identity from a live session
+ninshou::challenge	guards	ninshou::passkey_ask	same fresh nonce rule
+ninshou::challenge	requires	fuuin::random	nonce must be unpredictable
+ninshou::code	composes	shomei::mac	HMAC of the time step
+ninshou::code	pairs	ninshou::code_valid?	generate and check
+ninshou::code_valid?	composes	ninshou::code	compare within the window
+ninshou::code_valid?	composes	shomei::same?	equal-time comparison
+ninshou::flaws	guards	ninshou::protect	refuse weak passwords before storing
+ninshou::flaws	requires	ninshou::protect	checked before the hash is stored
+ninshou::forgive	inverse	ninshou::strike	clears the count
+ninshou::fresh?	guards	ninshou::sign_in	step-up before a risky act
+ninshou::fresh?	requires	ninshou::alive?	fresh implies alive
+ninshou::locked?	guards	ninshou::sign_in	refuse while locked
+ninshou::matches?	composes	shomei::same?	equal-time comparison
+ninshou::matches?	inverse	ninshou::protect	checks a password against its verifier
+ninshou::passkey_accept	composes	shomei::verify?	attestation signature check
+ninshou::passkey_accept	pairs	ninshou::passkey_ask	answers an enrolment request
+ninshou::passkey_ask	requires	fuuin::random	challenge must be fresh
+ninshou::passkey_verify	composes	shomei::verify?	assertion signature check
+ninshou::passkey_verify	pairs	ninshou::passkey_ask	answers a sign-in request
+ninshou::passkey_verify	requires	ninshou::passkey_accept	needs the enrolled credential
+ninshou::protect	composes	fuuin::stretch	slow salted derivation
+ninshou::protect	inverse	ninshou::matches?	checks a password against its verifier
+ninshou::protect	pairs	ninshou::matches?	store and check
+ninshou::protect	requires	fuuin::random	salt from secure entropy
+ninshou::renew	composes	ninshou::stop	old id is stopped
+ninshou::renew	requires	ninshou::start	replaces a live session id
+ninshou::sign_in	composes	ninshou::code_valid?	second factor
+ninshou::sign_in	composes	ninshou::matches?	first factor
+ninshou::sign_in	composes	ninshou::start	session after proofs
+ninshou::sign_in	composes	ninshou::strike	failures are counted
+ninshou::spend	pairs	ninshou::backup_codes	a code works once
+ninshou::stale?	guards	ninshou::protect	decides when to rehash
+ninshou::start	inverse	ninshou::stop	ends what start began
+ninshou::start	pairs	ninshou::stop	every session ends
+ninshou::start	requires	fuuin::random	session id from entropy
+ninshou::stop	inverse	ninshou::start	ends what start began
+ninshou::strike	guards	ninshou::matches?	count each failed match
+ninshou::strike	inverse	ninshou::forgive	clears the count
+ninshou::strike	pairs	ninshou::locked?	failures feed the lockout
+ninshou::touch	guards	ninshou::alive?	raises when either lifetime ended
+ninshou::touch	requires	ninshou::start	only a live session
 nisshi::append	composes	fairu::append	JSON Lines backing file
 nisshi::append	composes	nisshi::canon	canonical body text
 nisshi::append	composes	shomei::chain	chain the new record
@@ -3708,7 +3708,7 @@ settei::watch	lifts	settei::reload	each change reloads
 settei::watch	pairs	settei::reload	change and refresh
 shigoto::after	composes	jikan::sleep	sleep then call
 shigoto::backfill	composes	shigoto::missed	runs each missed firing
-shigoto::backfill	pairs	kyoujin?::once	each firing runs once
+shigoto::backfill	pairs	kyoujin::once	each firing runs once
 shigoto::budget	guards	shigoto::run	bounds parallelism of a run
 shigoto::cancel	composes	shigoto::compensate	undo completed steps
 shigoto::cancel	pairs	heikou::cancel	run-level cancel
@@ -3721,7 +3721,7 @@ shigoto::dag	pairs	shigoto::run	declare then run
 shigoto::defer	refines	shigoto::fail	failure with a chosen delay
 shigoto::defer	requires	shigoto::claim	hands back a claimed job
 shigoto::enqueue	inverse	shigoto::claim	add and take
-shigoto::enqueue	pairs	kyoujin?::key	duplicate key is one job
+shigoto::enqueue	pairs	kyoujin::key	duplicate key is one job
 shigoto::enqueue	pairs	messeeji?::publish	a queue over a log
 shigoto::every	composes	jikan::sleep	waits between firings
 shigoto::every	composes	shigoto::next	sleep to each firing
@@ -3773,7 +3773,7 @@ shihyou::dora	requires	nisshi::read	reads change and deploy events
 shihyou::error_ratio	pairs	kyuuji::observe	ratio of what observe counted
 shihyou::error_ratio	pairs	shihyou::slow_ratio	two indicators
 shihyou::exhausted?	composes	shihyou::burn	spent when burn crosses budget
-shihyou::exhausted?	guards	kyoujin?::shed	spent budget can trigger shedding
+shihyou::exhausted?	guards	kyoujin::shed	spent budget can trigger shedding
 shihyou::indicator	composes	keisoku?::rate	ratio of rates of events
 shihyou::meets?	pairs	fuka?::judge	same verdict shape
 shihyou::meets?	requires	shihyou::objective	judges samples against it
@@ -3974,7 +3974,7 @@ sokketto?::accept	pairs	akutaa?::spawn	one process per connection
 sokketto?::accept	requires	sokketto?::listen	accept needs a listener
 sokketto?::bind	refines	sokketto?::listen	datagram counterpart
 sokketto?::certificate	composes	sokketto?::secure	reads the chain it negotiated
-sokketto?::certificate	pairs	kyoujin?::probe	expiry is a health signal
+sokketto?::certificate	pairs	kyoujin::probe	expiry is a health signal
 sokketto?::close	inverse	sokketto?::connect	open and release
 sokketto?::close	inverse	sokketto?::listen	bind and release
 sokketto?::close	pairs	sokketto?::reuse	closed or returned to the pool
@@ -4236,7 +4236,7 @@ tegata::keys	pairs	tegata::read	read needs the issuer keys
 tegata::pkce	composes	shomei::hash	SHA-256 of the verifier
 tegata::read	composes	shomei::verify?	signature check
 tegata::read	composes	tegata::keys	find the verification key
-tegata::read	guards	ninshou?::caller	token is one source of identity
+tegata::read	guards	ninshou::caller	token is one source of identity
 tegata::read	inverse	tegata::issue	checks and opens what issue made
 tegata::refresh	composes	tegata::issue	new pair
 tegata::refresh	composes	tegata::revoke	old refresh token retired
@@ -4566,8 +4566,8 @@ tsuuchi::register	inverse	tsuuchi::suppress	enrol versus stop
 tsuuchi::render	inverse	tsuuchi::parse	text out versus text in
 tsuuchi::render	requires	tsuuchi::template	fills a declared template
 tsuuchi::send	composes	tsuuchi::render	render then deliver
-tsuuchi::send	pairs	kyoujin?::bucket	senders are rate limited
-tsuuchi::send	pairs	kyoujin?::once	a key makes a send safe to retry
+tsuuchi::send	pairs	kyoujin::bucket	senders are rate limited
+tsuuchi::send	pairs	kyoujin::once	a key makes a send safe to retry
 tsuuchi::send	pairs	messeeji?::publish	delivery can be queued
 tsuuchi::send	pairs	tsuushin::request	webhook delivery is a request
 tsuuchi::send	requires	tsuuchi::channel	delivery needs a channel
@@ -4612,7 +4612,7 @@ tsuushin::render	inverse	tsuushin::parse	text to record and back
 tsuushin::request	composes	sokketto?::connect	a request rides a connection
 tsuushin::request	pairs	heikou::retry	retry under a declared policy
 tsuushin::request	requires	heikou::timeout	every request has a deadline
-tsuushin::request	requires	kyoujin?::bucket	callers share an upstream budget
+tsuushin::request	requires	kyoujin::bucket	callers share an upstream budget
 tsuushin::request	requires	tsuushin::parse	a request needs a valid URL
 tsuushin::revalidate	composes	tsuushin::request	conditional GET using a validator
 tsuushin::revalidate	inverse	tsuushin::fresh?	fresh needs no check; stale does
@@ -4624,7 +4624,7 @@ tsuushin::update	composes	tsuushin::get	read, apply f, write back
 tsuushin::update	requires	tsuushin::etag	conditional write needs a validator
 tsuushin::upload	composes	tsuushin::request	request with a file or form body
 tsuushin::wait	composes	tsuushin::exists?	poll until a probe passes
-tsuushin::wait	pairs	kyoujin?::ready?	poll a readiness endpoint
+tsuushin::wait	pairs	kyoujin::ready?	poll a readiness endpoint
 ugoki?::advance	pairs	ugoki?::settled?	step until rest
 ugoki?::advance	requires	ugoki?::spring	steps a spring
 ugoki?::bake	lifts	ugoki?::sample	samples at a fixed rate

@@ -155,7 +155,7 @@ const UNREACHED: &[(&str, &str)] = &[
     ),
     (
         "no project rule has the code {}",
-        "it is a message of a project, judged on disk: `blue-lang-cli/tests/project_rules.rs`",
+        "it is a message of a project, judged on disk: `blue-lang-cli/tests/fix_on_disk.rs`",
     ),
     (
         "expected exactly one expression, found {n}",

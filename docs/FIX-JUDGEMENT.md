@@ -5,7 +5,7 @@ summary: "which suggested fixes `blue check --fix` may decide itself: a fix is a
 
 # Fix judgement: when `--fix` decides
 
-🟡 **DESIGN, nothing built.** Read at `ca875017` (v0.0.313). Up: [DIAGNOSTICS.md](DIAGNOSTICS.md) · Across:
+🟡 **DESIGN, ruled 2026-12-29 (§9), nothing built.** Read at `ca875017` (v0.0.313). Up: [DIAGNOSTICS.md](DIAGNOSTICS.md) · Across:
 [OBLIGATION-ENGINES.md](OBLIGATION-ENGINES.md) (who pays a claim, who checks it), [BIDAMA-COHESION.md](BIDAMA-COHESION.md)
 (one word per meaning), [MODEL-EFFICIENCY.md](MODEL-EFFICIENCY.md) (token cost).
 
@@ -55,6 +55,8 @@ A proof is an obligation the fix owes. The fixer is an author; the check that fo
 | **fact** | the missing value is written by the author elsewhere; the fix names the file and line | tested |
 
 - **An open set never gives "only".** A misspelled name may be a definition not written yet. One near name is not a proof, so B0001 needs **told**.
+- **A test decides only when it tells candidates apart.** It passes with one and fails with each other one. A test that passes with all of them decides nothing, and so does any test of a file whose tests were red before the fix.
+- **"Same" is never shown by tests.** It is the same definition reached, the same expanded form, or an engine's proof.
 - **Every proof ends the same way:** the file is read and checked again, no finding is new, and the tests give the results they gave.
 - **The proof runs on a copy in memory.** The file is written once, after it.
 - **Tests run with no host access**, under a step budget. An `:integration`, `:e2e` or `allow:` test never runs because someone typed `--fix`. If only such a test could tell, there is no proof.
@@ -216,11 +218,11 @@ and steps. Over budget means a suggestion, said aloud.
 | J2 | §4.3, facts from examples and tests | as J1; every source line is checked |
 | J3 | §4.2, the choices, "only" before "told" | as J1 |
 
-## 9. Open rulings
+## 9. Rulings (2026-12-29)
 
-| # | Question | Recommended |
+| # | Question | Ruling |
 |---|---|---|
-| Q1 | Several candidates are proved to mean the same (two free names for one test). Do the criteria pick and apply? | yes: this is where the criteria decide. Different meanings are only ordered |
-| Q2 | Renames of public names (B0013, B0014, B0040, B0071): apply inside a published package? | no; yes where every caller is in this repository |
-| Q3 | B0100 deletes a waiver that covers nothing, as B0008 does today. Apply it? | no, until the rule against waivers says otherwise |
-| Q4 | May `--fix` run the file's host-free tests? | yes, under a step budget; without it "told" does not exist |
+| Q1 | Several candidates mean the same. Do the criteria pick and apply? | ✅ yes, when "the same" has a ground: the same definition reached, the same expanded form, or an engine's proof. Tests that pass are not a ground: then it is a ranked choice for the person |
+| Q2 | Rename a public name of a published package? | ❌ no, unless every caller is in this repository and moves in the same run; the `legacy_names` row stays too |
+| Q3 | Delete the waiver B0100 names? | ❌ no: offered, never applied |
+| Q4 | Run the file's host-free tests? | ✅ yes, under the step budget, on the copy in memory. A declared flag turns it off, and the output says when tests decided |

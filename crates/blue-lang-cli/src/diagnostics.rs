@@ -343,6 +343,16 @@ pub fn render_finding(program: &ResolvedProgram, f: &Finding) -> String {
         out.push_str("\n  help: ");
         out.push_str(help);
     }
+    let file = program
+        .owner_of(f.top_level)
+        .and_then(|id| program.file(id))
+        .and_then(|f| f.path.as_ref());
+    if let Some(fix) = file.and_then(|p| {
+        blue_lang_check::evolution::project_fix_line(&f.fixes, &p.display().to_string())
+    }) {
+        out.push_str("\n  fix: ");
+        out.push_str(&fix);
+    }
     out
 }
 

@@ -37,7 +37,7 @@ fn the_command_a_missing_use_prints_repairs_a_loose_file() {
     let before = said(&blue(&["check", path]));
     assert!(before.contains("error[B0010]"), "{before}");
     assert!(
-        before.contains(&format!("fix: blue check --fix {path}")),
+        before.contains(&format!("; run blue check --fix {path}\n")),
         "{before}"
     );
 
@@ -71,9 +71,64 @@ fn a_guess_is_shown_and_never_applied() {
     let path = file.to_str().expect("utf-8");
     let json = said(&blue(&["check", "--format", "json", path]));
     assert!(json.contains("maybe-incorrect"), "{json}");
-    assert!(!said(&blue(&["check", path])).contains("fix: blue check --fix"));
+    let shown = said(&blue(&["check", path]));
+    assert!(!shown.contains("run blue check --fix"), "{shown}");
+    assert!(
+        shown.contains("\n  fix: ") && shown.contains("(a suggestion: --fix does not write it)"),
+        "{shown}"
+    );
     blue(&["check", "--fix", path]);
     assert_eq!(std::fs::read_to_string(&file).expect("the file"), text);
+}
+
+#[test]
+fn a_lost_closer_is_named_at_the_end_of_the_line_it_left() {
+    for (tag, text, fix, right) in [
+        (
+            "call",
+            "def f(xs)\n  map((x) -> x + 1, xs\nend\n",
+            "close it with `)`",
+            "def f(xs)\n  map((x) -> x + 1, xs)\nend\n",
+        ),
+        (
+            "list",
+            "h = [1, 2\nh\n",
+            "close it with `]`",
+            "h = [1, 2]\nh\n",
+        ),
+        (
+            "argument",
+            "h = f(1, 2\nh\n",
+            "close it with `)`",
+            "h = f(1, 2)\nh\n",
+        ),
+        (
+            "map",
+            "h = {a: 1\nh\n",
+            "close it with `}`",
+            "h = {a: 1}\nh\n",
+        ),
+    ] {
+        let file = loose(tag, text);
+        let path = file.to_str().expect("utf-8");
+        let shown = said(&blue(&["check", path]));
+        assert_eq!(shown.matches("\n  fix: ").count(), 1, "{shown}");
+        assert!(
+            shown.contains(&format!("  fix: {fix} (a suggestion")),
+            "{shown}"
+        );
+        let json = said(&blue(&["check", "--format", "json", path]));
+        let found: serde_json::Value =
+            serde_json::from_str(json.lines().next().expect("a finding")).expect("json");
+        let edit = &found["fixes"][0]["edits"][0];
+        let at = |k: &str| usize::try_from(edit[k].as_u64().expect("a place")).expect("small");
+        let mut fixed = text.to_string();
+        fixed.replace_range(
+            at("byte_start")..at("byte_end"),
+            edit["replacement"].as_str().expect("text"),
+        );
+        assert_eq!(fixed, right, "{json}");
+    }
 }
 
 #[test]

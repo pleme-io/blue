@@ -267,6 +267,42 @@ pub fn fix_command(d: &crate::Diagnostic, file: &str) -> Option<String> {
     }
 }
 
+/// The line a person reads under a finding in `file`: what its first fix
+/// does, and whether `--fix` writes it or the author does.
+#[must_use]
+pub fn fix_line(d: &crate::Diagnostic, file: &str) -> Option<String> {
+    let command = fix_command(d, file);
+    match d.fixes.first() {
+        Some(fix) => Some(said(fix, command)),
+        None => command,
+    }
+}
+
+/// [`fix_line`] of a project rule's finding, whose fix `--fix` writes when it
+/// is machine-applicable.
+#[must_use]
+pub fn project_fix_line(fixes: &[crate::Fix], file: &str) -> Option<String> {
+    let fix = fixes.first()?;
+    let command = (fix.applicability == crate::Applicability::MachineApplicable)
+        .then(|| format!("blue check --fix {file}"));
+    Some(said(fix, command))
+}
+
+fn said(fix: &crate::Fix, command: Option<String>) -> String {
+    let then = match &fix.then {
+        crate::Then::Nothing => String::new(),
+        crate::Then::Relock => ", then run blue lock".to_string(),
+        crate::Then::Run(what) => format!(", then run {what}"),
+    };
+    match command {
+        Some(command) => format!("{}; run {command}", fix.message),
+        None => format!(
+            "{}{then} (a suggestion: --fix does not write it)",
+            fix.message
+        ),
+    }
+}
+
 /// Does `blue check --fix` repair `code` with no edit on its diagnostic: the
 /// formatter rewrites it, or the door writes the Bluefile (B0019)?
 #[must_use]

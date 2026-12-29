@@ -270,6 +270,10 @@ pub fn repairs(asked: &Asked<'_>, loader: &dyn Loader) -> Vec<(usize, Fix)> {
         };
         match written(&one, loader) {
             Ok(fixes) => {
+                let fixes = match part {
+                    [d] if unread(asked.text) => mended(asked.text, d, fixes),
+                    _ => fixes,
+                };
                 out.extend(fixes.into_iter().map(|(n, f)| (from + n, f)));
                 from += part.len();
             }
@@ -289,6 +293,114 @@ pub fn repairs(asked: &Asked<'_>, loader: &dyn Loader) -> Vec<(usize, Fix)> {
         say_once(&format!(
             "{left} more finding(s) in this file have a fix not written yet: repair these and check again"
         ));
+    }
+    out
+}
+
+/// How many ways of closing a file are read again, and how many are kept.
+const TRIED: usize = 96;
+const KEPT: usize = 3;
+
+fn unread(text: &str) -> bool {
+    blue_lang_syntax::parse_program_tree(text).is_err()
+}
+
+/// The fixes of a file that does not parse, the ones that give a whole file
+/// back first, in the order they were written; with none, the one that lets
+/// the parser read furthest past the fault, so a file with two faults is
+/// repaired one at a time.
+fn mended(text: &str, d: &Diagnostic, fixes: Vec<(usize, Fix)>) -> Vec<(usize, Fix)> {
+    let reads = |fix: &Fix| -> Option<usize> {
+        let mut edits: Vec<&Edit> = fix.edits.iter().collect();
+        edits.sort_by_key(|e| std::cmp::Reverse(e.span.start));
+        let mut out = text.to_string();
+        let mut grown = 0_isize;
+        for e in edits {
+            if e.home != Home::Source || out.get(e.span.start..e.span.end).is_none() {
+                return None;
+            }
+            out.replace_range(e.span.start..e.span.end, &e.replacement);
+            grown += e.replacement.len() as isize - e.original.len() as isize;
+        }
+        Some(match blue_lang_syntax::parse_program_tree(&out) {
+            Ok(_) => usize::MAX,
+            Err(e) => e.span.start.saturating_add_signed(-grown),
+        })
+    };
+    let mut whole = Vec::new();
+    let mut furthest: Option<(usize, (usize, Fix))> = None;
+    let mut first = None;
+    for (n, fix) in fixes.into_iter().take(TRIED) {
+        let at = reads(&fix).unwrap_or(0);
+        if at == usize::MAX {
+            whole.push((n, fix));
+            if whole.len() == KEPT {
+                break;
+            }
+        } else if at > furthest.as_ref().map_or(d.span.end, |(a, _)| *a) {
+            furthest = Some((at, (n, fix)));
+        } else {
+            first.get_or_insert((n, fix));
+        }
+    }
+    if whole.is_empty() {
+        whole.extend(furthest.map(|(_, f)| f).or(first));
+    }
+    whole
+}
+
+fn said_at(text: &str, at: Span) -> &str {
+    text.get(at.start..at.end).unwrap_or("")
+}
+
+/// Whether a token is a text whose quote is likely missing: one the lexer
+/// refuses, one with a line break of its own, outside its `#{…}`, or a
+/// comment with half a text in it.
+fn runs_on(kind: &blue_lang_syntax::TokenKind, said: &str) -> bool {
+    use blue_lang_syntax::TokenKind;
+    let breaks = |s: &str| s.matches('\n').count();
+    match kind {
+        TokenKind::Error(_) => true,
+        TokenKind::Comment(_) => said.matches('"').count() % 2 == 1,
+        TokenKind::Str(_) => !said.starts_with("\"\"\"") && breaks(said) > 0,
+        TokenKind::InterpolatedStr { exprs, .. } => {
+            !said.starts_with("\"\"\"") && breaks(said) > exprs.iter().map(|e| breaks(e)).sum()
+        }
+        _ => false,
+    }
+}
+
+/// The words of a file with where each stands, for a fixer that closes what
+/// is open: its text, whether it is the first of its line, and how far that
+/// line is indented.
+fn words_of(text: &str, at: &Places) -> Vec<Json> {
+    use blue_lang_syntax::TokenKind;
+    let mut out = Vec::new();
+    let mut line = 0;
+    let mut first = true;
+    for t in blue_lang_syntax::lex_lossless(text) {
+        match t.kind {
+            TokenKind::Newline => {
+                line = t.span.end;
+                first = true;
+            }
+            TokenKind::Comment(_) if !runs_on(&t.kind, said_at(text, t.span)) => {}
+            TokenKind::Whitespace | TokenKind::Eof => {}
+            _ => {
+                let said = said_at(text, t.span);
+                let indented = text[line..].len() - text[line..].trim_start_matches(' ').len();
+                out.push(json!({
+                    "v": said,
+                    "unread": runs_on(&t.kind, said),
+                    "from": at.index(t.span.start),
+                    "to": at.index(t.span.end),
+                    "first": first,
+                    "pad": indented,
+                    "line": line,
+                }));
+                first = false;
+            }
+        }
     }
     out
 }
@@ -354,8 +466,10 @@ fn facts_of(asked: &Asked<'_>, files: &Files<'_>, loader: &dyn Loader) -> Json {
         let holds = held["from"].as_u64()? <= from as u64 && to as u64 <= held["to"].as_u64()?;
         holds.then_some(n)
     };
+    let words = unread(asked.text).then(|| words_of(asked.text, &source.at));
     json!({
         "text": asked.text,
+        "words": words,
         "moved": moved,
         "schema": schema,
         "program": files.row.as_ref().map(|(program, _)| program),

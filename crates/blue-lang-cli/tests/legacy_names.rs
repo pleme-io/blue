@@ -294,7 +294,7 @@ fn a_retired_word_is_refused_and_fixed_with_its_new_arguments() {
         assert!(!out.status.success(), "{tag}: a retired word must not check");
         assert!(shown.contains("retired"), "{tag}: {shown}");
         assert!(
-            shown.contains(&format!("fix: blue check --fix {}", file.display())),
+            shown.contains(&format!("; run blue check --fix {}\n", file.display())),
             "{tag}: {shown}"
         );
         let out = blue(&dist)

@@ -2681,7 +2681,7 @@ pub fn render(program: &crate::uses::ResolvedProgram, d: &blue_lang_check::Diagn
         .and_then(|id| program.file(id))
         .and_then(|f| f.path.as_ref());
     if let Some(cmd) =
-        file.and_then(|p| blue_lang_check::evolution::fix_command(d, &p.display().to_string()))
+        file.and_then(|p| blue_lang_check::evolution::fix_line(d, &p.display().to_string()))
     {
         out.push_str("\n  fix: ");
         out.push_str(&cmd);

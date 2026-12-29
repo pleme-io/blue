@@ -339,6 +339,29 @@ It suppresses that code inside that definition and nowhere else. There is no
 file-wide or global waiver. A waived diagnostic is still reported: `blue check`
 counts it, and `--format json` lists it with its `waiver` set.
 
+## `blue check` for people
+
+Under a finding, `help` says why and `fix` says what its first fix does:
+
+```text
+f.b:1:17: error[B0006]: expected `,` or `)`, found `end`
+  fix: close it with `)` (a suggestion: --fix does not write it)
+```
+
+| The line ends in | Who writes it |
+|---|---|
+| `; run blue check --fix FILE` | blue: the fix keeps the meaning |
+| `(a suggestion: --fix does not write it)` | you: blue shows it, and only you know that it is what you meant |
+
+**A slip is repaired where it was made.** When a closer, an `end`, a quote, a
+comma or a `:` is missing, the layout says where: a bracket still open when a
+line starts no deeper than its own line was closed at the end of the line
+before. Each way to close it is read again before it is offered, so the first
+fix gives a file that parses. `crates/blue-lang-pkg/tests/slips.rs` leaves one
+token out of real programs and asks for the same program back. Where two
+places give a program (`f(g(x, y)` is `f(g(x), y)` or `f(g(x, y))`) blue
+offers up to three, the likeliest first.
+
 ## `blue check --format json`
 
 JSON Lines on stdout: one object per diagnostic per line, reported ones first,
@@ -391,6 +414,7 @@ take that edit; it formats the file itself.
 |---|---|
 | each rule's first fixes repair its own witness | `autofix.rs`: `every_rule_is_repaired_by_its_own_diagnostic` |
 | each message has a witness, repaired by the fix its finding carries | `messages.rs`: `every_witness_is_repaired_by_its_own_finding` |
+| one token left out of a real program is put back by the first fix | `slips.rs`: `the_first_fix_of_a_slip_gives_the_program_back` |
 | a message made anywhere in the source without a witness is refused | `messages.rs`: `every_message_blue_makes_has_a_witness` |
 
 A rule's row cannot say it has no fix. Where only the author knows the answer

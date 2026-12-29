@@ -2245,6 +2245,10 @@ fn check(
                         col,
                     }
                 );
+                let path = file.display().to_string();
+                if let Some(fix) = blue_lang_check::evolution::fix_line(&d, &path) {
+                    eprintln!("  fix: {fix}");
+                }
             }
         }
         return Ok(ExitCode::FAILURE);

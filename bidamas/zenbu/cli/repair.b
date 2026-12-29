@@ -498,7 +498,7 @@ def operand_type(file, d)
   end
 end
 
-OPENERS = %w[def fn if unless case begin test quote]
+OPENERS = %w[def defmacro fn if unless case begin test quote]
 
 CLOSERS = {"(" => ")", "[" => "]", "{" => "}"}
 
@@ -3822,6 +3822,34 @@ def red_line(file, d)
   ]
 end
 
+@doc """
+second_ifs: where each `else if` of the code stands: one in a text or a comment is not one.
+
+    second_ifs({"text" => "else if a \"else if b\""}) #=> [0]
+"""
+def second_ifs(file)
+  words = file["words"]
+  text = bare(file["text"])
+  if words != nil
+    map(
+      (i) -> words[i]["from"],
+      filter(
+        fn(i)
+          words[i]["v"] == "else" and
+            words[i + 1]["v"] == "if" and
+            words[i]["line"] == words[i + 1]["line"]
+        end,
+        range(count(words) - 1)
+      )
+    )
+  elsif contains?(text, "else if ")
+    cs = chars(text)
+    filter((i) -> cut(cs, i, i + 8) == "else if ", range(count(cs)))
+  else
+    []
+  end
+end
+
 def ended(file, d)
   text = bare(file["text"])
   missing = opened(text)
@@ -3835,17 +3863,11 @@ def ended(file, d)
   else
     ""
   end
-  if contains?(file["text"], "else if ")
+  if not empty?(second_ifs(file))
     [
       suggest(
         "write `elsif`: `else if` opens a second block",
-        map(
-          (i) -> edit(i, i + 7, "elsif"),
-          filter(
-            (i) -> cut(file["cs"], i, i + 8) == "else if ",
-            range(count(file["cs"]))
-          )
-        )
+        map((i) -> edit(i, i + 7, "elsif"), second_ifs(file))
       )
     ]
   elsif empty?(missing) and not wants_value
@@ -4893,6 +4915,10 @@ def value_expected(file, d)
         [edit(before, before, " #{unwritten("write the value")}")]
       )
     ]
+  elsif contains?(d["message"], "found the label") and
+      before > 0 and
+      file["cs"][before - 1] == ":"
+    [suggest("write a comma between them", [edit(before, before, ",")])]
   else
     red_line(file, d)
   end
@@ -5040,6 +5066,15 @@ end
 
 def test_named(file, d)
   word = said(file, d)
+  before = line_stop_before(file, d["from"])
+  if holder(file, d["from"]) != nil
+    [suggest("write `test:`", [edit(before, before, ":")])]
+  else
+    test_unnamed(word, d)
+  end
+end
+
+def test_unnamed(word, d)
   new = if all_name?(word)
     "\"#{word}\""
   else
@@ -5049,6 +5084,15 @@ def test_named(file, d)
 end
 
 def no_declaration(file, d)
+  word = text_last_index(file["text"], "test \"", d["from"])
+  if word != nil and word >= 0 and holder(file, word) != nil
+    [suggest("write `test:`", [edit(word + 4, word + 4, ":")])]
+  else
+    without_declaration(file, d)
+  end
+end
+
+def without_declaration(file, d)
   comma = last_at(file, ",", d["from"])
   to = if said(file, d) == "{}"
     d["to"]
@@ -5293,6 +5337,19 @@ def pattern_equals(file, d)
   end
 end
 
+def types_a_name?(file, before, found)
+  letter = first(chars(found))
+  line = line_text(file, before)
+  opens = first(split(line, " "))
+  letter != nil and
+    (
+      opens == "record" and contains?(line, ":") and all_name?(found) or
+      opens == "def" and upcase(letter) == letter and downcase(letter) != letter
+    ) and
+    before > 0 and
+    name_char?(file["cs"][before - 1])
+end
+
 @doc """
 expected_mark: the fix of a mark the parser wanted: a comma between two parts, a key's mark, or the bracket that closes.
 """
@@ -5300,7 +5357,22 @@ def expected_mark(file, d)
   wanted = between(d["message"], "expected ", ", found ")
   before = line_stop_before(file, d["from"])
   found = said(file, d)
-  if contains?(wanted, "in a map literal")
+  if found == "->"
+    params = holder(file, before - 1)
+    ahead = line_stop_before(file, params)
+    mark = if contains?(wanted, "in a map literal")
+      ":"
+    else
+      ","
+    end
+    [suggest("write `#{mark}` before it", [edit(ahead, ahead, mark)])]
+  elsif wanted == "`)`" and
+      name_char?(first(chars(found))) and
+      before > 0 and
+      name_char?(file["cs"][before - 1]) and
+      line_start(file, before) == line_start(file, d["from"])
+    [suggest("write a comma between them", [edit(before, before, ",")])]
+  elsif contains?(wanted, "in a map literal")
     if found == ":"
       [settle("write `=>`", [edit(before, d["to"], " =>")])]
     elsif found == "="
@@ -5315,6 +5387,8 @@ def expected_mark(file, d)
       open = holder(file, d["from"])
       right = get(CLOSERS, file["cs"][open])
       [suggest("close it with `#{right}`", [edit(d["from"], d["to"], right)])]
+    elsif types_a_name?(file, before, found)
+      [suggest("write `:` before its type", [edit(before, before, ":")])]
     else
       [suggest("write a comma between them", [edit(before, before, ",")])]
     end
@@ -5463,7 +5537,7 @@ SYNTAX = [
 syntax: the fix of a file that does not parse, read from the text and the place alone: the first shape of message that holds answers.
 """
 def syntax(file, d)
-  message = d["message"]
+  message = replace(d["message"], "found the word list", "found")
   known = if starts_with?(message, "in interpolation")
     [["", in_text]]
   elsif contains?(message, "a rest parameter cannot follow an optional one")
@@ -5531,6 +5605,557 @@ def sent(file, d)
   [suggest("write `#{quiet(new)}`", [edit(from, close + 1, new)])]
 end
 
+CLAUSES = %w[else elsif when rescue ensure]
+
+SHUTTERS = [")", "]", "}", "end"]
+
+@doc """
+shutter: the word that closes what a word opens, or nil.
+
+    map(shutter, ["(", "if", "x"]) #=> [")", "end", nil]
+"""
+def shutter(word)
+  if member?(word, OPENERS)
+    "end"
+  else
+    get(CLOSERS, word)
+  end
+end
+
+@doc """
+left_open: whether a word shows that the innermost open one was never closed: it starts a line no deeper than the one that opened, and neither closes that block nor is a clause of it.
+"""
+def left_open?(top, w)
+  if not w["first"] or w["line"] == top["line"] or w["pad"] > top["pad"]
+    false
+  elsif w["pad"] < top["pad"]
+    true
+  elsif w["v"] == shutter(top["v"]) or w["v"] == "|>"
+    false
+  else
+    not (member?(w["v"], CLAUSES) and shutter(top["v"]) == "end")
+  end
+end
+
+@doc """
+unclosed: the word a file opens and does not close, and the word that shows it, or nil for each: the layout says so first, then a word that closes another, then the end of the file.
+"""
+def unclosed(words)
+  done = reduce(
+    fn(acc, w)
+      open = acc[0]
+      top = first(open)
+      if acc[1] != nil
+        acc
+      elsif top != nil and left_open?(top, w)
+        [open, [top, w]]
+      elsif shutter(w["v"]) != nil
+        [cons(w, open), nil]
+      elsif not member?(w["v"], SHUTTERS)
+        acc
+      elsif top.nil?
+        [open, [nil, w]]
+      elsif shutter(top["v"]) == w["v"]
+        [rest(open), nil]
+      else
+        [open, [top, w]]
+      end
+    end,
+    [[], nil],
+    words
+  )
+  if done[1] != nil
+    done[1]
+  else
+    [first(done[0]), nil]
+  end
+end
+
+def put(at, new, word)
+  suggest("close it with `#{word}`", [edit(at, at, new)])
+end
+
+@doc """
+closed_block: the ways to write the `end` a block lost: before a mark its `end` stood against, on a line of its own under what it holds, or on its line.
+"""
+def closed_block(file, top, w, held)
+  behind = last(held) or top
+  own = join_lines(["", "#{join(map((_i) -> " ", range(top["pad"])), "")}end"])
+  below = put(line_stop(file, behind["from"]), own, "end")
+  inline = map((h) -> put(h["to"], " end", "end"), reverse(held))
+  led = filter((h) -> h["first"] and member?(h["v"], COMPARING), held)
+  if not empty?(led)
+    cons(put(first(led)["from"], "end ", "end"), cons(below, inline))
+  elsif w.nil?
+    cons(below, inline)
+  elsif w["line"] == behind["line"]
+    append(inline, [below])
+  elsif w["pad"] == top["pad"] and member?(w["v"], [",", ")", "]", "}", "."])
+    cons(put(w["from"], "end", "end"), cons(below, inline))
+  else
+    cons(below, inline)
+  end
+end
+
+@doc """
+closed_bracket: the ways to write the bracket a call, a list or a map lost, the likeliest first: after the last thing it holds, at the end of the line it opens on, then after each thing on that line.
+"""
+def closed_bracket(top, w, held, words)
+  mark = shutter(top["v"])
+  parts = reverse(filter((h) -> h["v"] != ",", held))
+  own = filter((h) -> h["line"] == top["line"], parts)
+  empty = [{"to" => top["to"]}]
+  touched = filter((w) -> w["to"] == top["from"], words)
+  likely = if named_by?(top, words, own) or none_meant?(top, words, own)
+    empty
+  elsif top["v"] == "[" and
+      not empty?(touched) and
+      not member?(touched[0]["v"], ["(", "[", "{"])
+    indexed(held)
+  else
+    append(stopped(held), compared(top, held))
+  end
+  led = filter(
+    fn(h)
+      h["first"] and
+        h["line"] != top["line"] and
+        member?(h["v"], LEADING) and
+        h["pad"] <= top["pad"] + 1
+    end,
+    if w.nil?
+      held
+    else
+      append(held, [w])
+    end
+  )
+  append(
+    map((h) -> put(h["from"], mark, mark), take(1, led)),
+    map(
+      (h) -> put(h["to"], mark, mark),
+      distinct(
+        map(
+          (h) -> {"to" => h["to"]},
+          append(likely, take(1, parts), own, take(12, parts), empty)
+        )
+      )
+    )
+  )
+end
+
+@doc """
+named_by?: whether a bracket opens the parameters of a `def` that has none on its line, so what stands below it is the body.
+"""
+def named_by?(top, words, own)
+  line = filter(
+    (w) -> w["line"] == top["line"] and w["from"] < top["from"],
+    words
+  )
+  empty?(own) and count(line) == 2 and line[0]["v"] == "def"
+end
+
+LEADING = %w[== != < > <= >= . and or rescue]
+
+COMPARING = %w[== != < > <= >=]
+
+@doc """
+outermost: the words a bracket holds itself, not the ones inside a bracket it holds; a bracket it holds is its closing mark.
+"""
+def outermost(held)
+  done = reduce(
+    fn(acc, h)
+      if get(CLOSERS, h["v"]) != nil
+        [acc[0] + 1, acc[1]]
+      elsif member?(h["v"], [")", "]", "}"])
+        [
+          acc[0] - 1,
+          if acc[0] == 1
+            cons(h, acc[1])
+          else
+            acc[1]
+          end
+        ]
+      elsif acc[0] == 0
+        [0, cons(h, acc[1])]
+      else
+        acc
+      end
+    end,
+    [0, []],
+    held
+  )
+  reverse(done[1])
+end
+
+@doc """
+none_meant?: whether a list opens at the end of a line that asks `if` something of it, so it is the empty list and the lines below are the answer.
+"""
+def none_meant?(top, words, own)
+  line = filter(
+    (w) -> w["line"] == top["line"] and w["from"] < top["from"],
+    words
+  )
+  empty?(own) and
+    count(line) > 1 and
+    member?(last(line)["v"], COMPARING) and
+    any?((w) -> member?(w["v"], %w[if elsif unless]), line)
+end
+
+@doc """
+indexed: where an index closes: after the key it starts with, or before the first word no index holds.
+"""
+def indexed(held)
+  own = outermost(held)
+  if empty?(own)
+    []
+  else
+    key = first(chars(own[0]["v"]))
+    counted = count(own) > 1 and member?(own[1]["v"], %w[+ - * /])
+    at = filter(
+      fn(i)
+        i > 0 and
+          (
+            member?(own[i]["v"], COMPARING) or
+            member?(own[i]["v"], [",", "and", "or", "rescue"])
+          )
+      end,
+      range(count(own))
+    )
+    if not counted and (key == "\"" or key == ":" or to_int(key) != nil)
+      [own[0]]
+    elsif empty?(at)
+      []
+    else
+      [own[first(at) - 1]]
+    end
+  end
+end
+
+@doc """
+compared: where a call or an index closes when a comparison stands on its line: after what stands before the comparison, for a comparison is seldom an argument.
+"""
+def compared(top, held)
+  own = filter((h) -> h["line"] == top["line"], outermost(held))
+  at = filter(
+    (i) -> i > 0 and member?(own[i]["v"], COMPARING),
+    range(count(own))
+  )
+  arrow = filter((h) -> h["v"] == "->", own)
+  if empty?(at) or not empty?(arrow)
+    []
+  else
+    [own[first(at) - 1]]
+  end
+end
+
+@doc """
+stopped: where a list stops: the end of the first line with no comma and no joining word after it, when another line follows.
+"""
+def stopped(held)
+  own = outermost(held)
+  at = filter(
+    fn(i)
+      a = own[i]
+      b = own[i + 1]
+      a["line"] != b["line"] and
+        b["first"] and
+        name_char?(first(chars(b["v"]))) and
+        not member?(b["v"], FOLLOWING) and
+        not ends_with?(a["v"], ":") and
+        (
+          name_char?(last(chars(a["v"]))) or
+          member?(last(chars(a["v"])), [")", "]", "}", "\""])
+        ) and
+        not member?(a["v"], JOINING)
+    end,
+    range(count(own) - 1)
+  )
+  if empty?(at)
+    []
+  else
+    [own[first(at)]]
+  end
+end
+
+JOINING = %w[and or not]
+
+FOLLOWING = %w[and or rescue else elsif when end]
+
+@doc """
+quotes_in: where each quote of a line stands that is not written with a backslash.
+
+    quotes_in(chars("f(\"a\")")) #=> [2, 4]
+"""
+def quotes_in(line)
+  done = reduce(
+    fn(acc, i)
+      c = line[i]
+      if acc[1] == "skip"
+        [acc[0], acc[2], acc[2]]
+      elsif acc[1] != "note" and c == "\\"
+        [acc[0], "skip", acc[1]]
+      elsif acc[1] == "note"
+        acc
+      elsif c == "\"" and acc[1] == "text"
+        [cons(i, acc[0]), "code", nil]
+      elsif c == "\""
+        [cons(i, acc[0]), "text", nil]
+      elsif c == "#" and
+          acc[1] == "code" and
+          count(filter((q) -> q == "\"", drop(i, line))) % 2 == 0
+        [acc[0], "note", nil]
+      else
+        acc
+      end
+    end,
+    [[], "code", nil],
+    range(count(line))
+  )
+  reverse(done[0])
+end
+
+def opens_well?(line, i)
+  after = i + 1 < count(line) and
+    line[i + 1] != " " and
+    (line[i + 1] != "," or i + 2 < count(line) and line[i + 2] != " ")
+  after and (i == 0 or member?(line[i - 1], [" ", "(", "[", "{"]))
+end
+
+def closes_well?(line, i)
+  after = i + 1 >= count(line) or
+    member?(line[i + 1], [" ", ",", ")", "]", "}", ".", ":"])
+  before = i > 0 and member?(line[i - 1], [",", "(", "["])
+  after and (not before or i > 1 and line[i - 2] == "\"")
+end
+
+BESIDE = %w[
+  and
+  or
+  not
+  if
+  elsif
+  unless
+  case
+  when
+  rescue
+  return
+  def
+  fn
+  test
+  assert
+]
+
+@doc """
+word_at: the word of a line that starts at a place, or that ends there when read backward.
+
+    word_at(chars("a or b"), 2, 1) #=> "or"
+    word_at(chars("a or b"), 3, -1) #=> "or"
+"""
+def word_at(line, i, way)
+  if way > 0
+    join(take_names(drop(i, line)), "")
+  else
+    join(reverse(take_names(reverse(take(i + 1, line)))), "")
+  end
+end
+
+def take_names(cs)
+  end_at = filter((i) -> not name_char?(cs[i]), range(count(cs)))
+  take(first(end_at) or count(cs), cs)
+end
+
+@doc """
+bare_words: one when a word at a place of code follows another with only a blank between, or a mark no code holds stands there; else none.
+"""
+def bare_words(line, i)
+  c = line[i]
+  second = i > 1 and
+    name_char?(c) and
+    line[i - 1] == " " and
+    name_char?(line[i - 2]) and
+    not member?(word_at(line, i, 1), BESIDE) and
+    not member?(word_at(line, i - 2, -1), BESIDE)
+  if second or member?(c, ["'", ";", "$", "`", "~"])
+    1
+  else
+    0
+  end
+end
+
+@doc """
+ill_quoted: how badly the quotes of a line stand: a text that starts or ends against a name, one never closed, and one that holds what separates two. What a text holds in `#{` is code, with texts of its own.
+
+    ill_quoted(chars("f(\"a\", \"b\")")) #=> 0
+"""
+def ill_quoted(line)
+  done = reduce(
+    fn(acc, i)
+      c = line[i]
+      open = acc[0]
+      top = first(open)
+      if acc[2]
+        [open, acc[1], false]
+      elsif c == "\\"
+        [open, acc[1], true]
+      elsif top == "text" or top == "marked"
+        if c == "\""
+          [rest(open), acc[1] + ill_when(closes_well?(line, i)), false]
+        elsif c == "{" and i > 0 and line[i - 1] == "#"
+          [cons("code", open), acc[1], false]
+        elsif top == "text" and
+            (
+              c == ")" or
+              c == "," and i + 1 < count(line) and line[i + 1] == " " or
+              c == " " and i > 0 and line[i - 1] == "\""
+            )
+          [cons("marked", rest(open)), acc[1] + 1, false]
+        else
+          acc
+        end
+      elsif top == "words" and c != "]"
+        acc
+      elsif c == "\""
+        [cons("text", open), acc[1] + ill_when(opens_well?(line, i)), false]
+      elsif c == "[" and i > 1 and line[i - 2] == "%"
+        [cons("words", open), acc[1], false]
+      elsif c == "]" and top == "words"
+        [rest(open), acc[1], false]
+      elsif c == "{"
+        [cons("brace", open), acc[1], false]
+      elsif c == "}"
+        [rest(open), acc[1], false]
+      else
+        [open, acc[1] + bare_words(line, i), false]
+      end
+    end,
+    [[], 0, false],
+    range(count(line))
+  )
+  if member?("text", done[0]) or member?("marked", done[0])
+    done[1] + 6
+  else
+    done[1]
+  end
+end
+
+def ill_when(well)
+  if well
+    0
+  else
+    2
+  end
+end
+
+def cut_of(line, from, to)
+  take(to - from, drop(from, line))
+end
+
+@doc """
+odd_lines: each line whose quotes do not pair, outside a block of text, as where it starts and its characters.
+"""
+def odd_lines(file)
+  done = reduce(
+    fn(acc, text)
+      line = chars(text)
+      block = count(split(text, "\"\"\"")) % 2 == 0
+      held = if acc[1] or block or count(quotes_in(line)) % 2 == 0
+        acc[2]
+      else
+        cons([acc[0], line], acc[2])
+      end
+      [acc[0] + count(line) + 1, acc[1] != block, held]
+    end,
+    [0, false, []],
+    split(file["text"], line_break)
+  )
+  reverse(done[2])
+end
+
+@doc """
+requoted: the ways to write the quote a line lost, the ones that leave every text well placed first.
+"""
+def requoted(one)
+  start = one[0]
+  line = one[1]
+  places = filter(
+    fn(i)
+      before = i > 0 and line[i - 1] != " "
+      after = i < count(line) and line[i] != " "
+      before != after or
+        before and
+          after and
+          (not name_char?(line[i]) or not name_char?(line[i - 1]))
+    end,
+    range(count(line) + 1)
+  )
+  scored = map(
+    (i) -> [ill_quoted(append(cut_of(line, 0, i), ["\""], drop(i, line))), i],
+    places
+  )
+  best = sort_keyed((s) -> s[0] * 1000 - s[1], scored)
+  map(
+    fn(s)
+      at = start + s[1]
+      suggest("close the text: `\"`", [edit(at, at, "\"")])
+    end,
+    take(24, best)
+  )
+end
+
+@doc """
+mends: the ways to close what a file leaves open, the likeliest first: a text, then a bracket or a block. The bridge reads each, and the first that gives a whole file is the fix.
+"""
+def mends(file)
+  words = file["words"] or []
+  odd = if any?((w) -> w["unread"], words)
+    odd_lines(file)
+  else
+    []
+  end
+  if not empty?(second_ifs(file))
+    []
+  elsif not empty?(odd)
+    append(*cons([], map(requoted, take(5, odd))))
+  else
+    found = unclosed(words)
+    top = found[0]
+    if top.nil?
+      []
+    else
+      stop = if found[1].nil?
+        count(file["cs"])
+      else
+        found[1]["from"]
+      end
+      held = filter((w) -> w["from"] > top["from"] and w["from"] < stop, words)
+      if shutter(top["v"]) == "end"
+        closed_block(file, top, found[1], held)
+      else
+        closed_bracket(top, found[1], held, words)
+      end
+    end
+  end
+end
+
+@doc """
+unparsed: every fix of a file that does not parse: the ways to close what it leaves open, then what its message asks for.
+"""
+def unparsed(file, d)
+  closed = if contains?(d["message"], "nests deeper")
+    []
+  else
+    mends(file)
+  end
+  if empty?(closed)
+    syntax(file, d)
+  else
+    append(closed, or_nothing(file, d))
+  end
+end
+
+def or_nothing(file, d)
+  syntax(file, d) rescue []
+end
+
 FIXERS = {
   "B0028" => sent,
   "B0074" => moved_need,
@@ -5549,7 +6174,7 @@ FIXERS = {
   "B0003" => returned,
   "B0004" => operand,
   "B0005" => argument,
-  "B0006" => syntax,
+  "B0006" => unparsed,
   "B0007" => fn(file, d)
     [suggest("delete it; it waives nothing", [drop_lines(file, d)])]
   end,

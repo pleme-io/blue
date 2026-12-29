@@ -1030,7 +1030,7 @@ impl Loader for LoadPath {
     fn repairs(
         &self,
         asked: &blue_lang_runtime::uses::Asked<'_>,
-    ) -> Vec<(usize, blue_lang_check::Fix)> {
+    ) -> (Vec<(usize, blue_lang_check::Fix)>, usize) {
         crate::repairs::repairs(asked, self)
     }
 

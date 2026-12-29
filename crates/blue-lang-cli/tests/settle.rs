@@ -845,3 +845,31 @@ fn the_corpus_is_counted_and_no_test_of_it_changes() {
     let wrong = wrong.into_inner().expect("a list");
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// A finding the fixers did not reach waits for the next run, never for a fact
+/// the person would look for in vain.
+#[test]
+fn a_finding_no_fixer_was_asked_about_is_said_to_be_untried() {
+    let text = "x = nosuch(1)\n";
+    let path = Path::new("one.b");
+    let loader = LoadPath::for_entry(path);
+    let mut c = checked(text, &loader, path).expect("it reads");
+    let site = Site {
+        path: Some(path),
+        loader: &loader,
+        tests: Some(&ran),
+        limits: Limits::default(),
+        rules: &|_| 0,
+    };
+    let waits = |c: &Checked| -> Vec<&'static str> {
+        let pass = site.settle(text, Some(c), None).expect("the judge answers");
+        pass.left.iter().map(|l| l.wait.kind()).collect()
+    };
+    let was = waits(&c);
+    assert!(!was.is_empty() && !was.contains(&"untried"), "{was:?}");
+    for d in &mut c.outcome.diagnostics {
+        d.fixes.clear();
+        d.untried = true;
+    }
+    assert_eq!(waits(&c), vec!["untried"; was.len()]);
+}

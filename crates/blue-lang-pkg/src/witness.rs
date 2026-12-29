@@ -135,7 +135,7 @@ impl Loader for World {
         self.package.map(str::to_string)
     }
 
-    fn repairs(&self, asked: &Asked<'_>) -> Vec<(usize, Fix)> {
+    fn repairs(&self, asked: &Asked<'_>) -> (Vec<(usize, Fix)>, usize) {
         crate::repairs::repairs(asked, self)
     }
 

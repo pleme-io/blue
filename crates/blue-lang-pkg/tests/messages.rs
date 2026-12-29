@@ -228,6 +228,9 @@ fn a_file_of_many_findings_is_answered_in_a_few_calls() {
     let fixed = found.iter().filter(|d| !d.fixes.is_empty()).count();
     assert!(found.len() >= 3000, "{}", found.len());
     assert!(fixed >= 256, "{fixed} of {} have a fix", found.len());
+    let untried = found.iter().filter(|d| d.untried).count();
+    assert!(untried > 0, "a run this long stops before the end");
+    assert!(found.iter().all(|d| d.fixes.is_empty() || !d.untried));
     assert!(started.elapsed().as_secs() < 60, "{:?}", started.elapsed());
 }
 

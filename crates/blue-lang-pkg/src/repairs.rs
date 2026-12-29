@@ -274,17 +274,17 @@ fn say_once(why: &str) {
 }
 
 /// The fixes for the findings `asked` holds, each with the index of the
-/// finding it repairs. A program that does not load, a rule's fixer that
+/// finding it repairs, and how many findings were looked at. A program that does not load, a rule's fixer that
 /// raises, and the findings past the calls of one check are said on stderr.
 #[must_use]
-pub fn repairs(asked: &Asked<'_>, loader: &dyn Loader) -> Vec<(usize, Fix)> {
+pub fn repairs(asked: &Asked<'_>, loader: &dyn Loader) -> (Vec<(usize, Fix)>, usize) {
     let mut out = Vec::new();
     let mut from = 0;
     let mut share = 0;
     for _ in 0..CALLS {
         let rest = &asked.found[from..];
         if rest.is_empty() {
-            return out;
+            break;
         }
         let part = &rest[..rest.len().min(SHARES[share])];
         let one = Asked {
@@ -316,10 +316,10 @@ pub fn repairs(asked: &Asked<'_>, loader: &dyn Loader) -> Vec<(usize, Fix)> {
     let left = asked.found.len() - from;
     if left > 0 {
         say_once(&format!(
-            "{left} more finding(s) in this file have a fix not written yet: repair these and check again"
+            "{left} finding(s) in this file were not tried in this run: writing fixes stops after {CALLS} calls of {REPAIR_STEPS} steps. Repair the others and check again"
         ));
     }
-    out
+    (out, from)
 }
 
 /// How many ways of closing a file are read again, and how many are kept.

@@ -95,16 +95,19 @@ pub enum Wait {
     Fact(String),
     /// A decision no tool takes, and why.
     Never(String),
+    /// The next run: this one stopped before it looked for a fix.
+    Untried,
 }
 
 impl Wait {
-    /// `pick`, `fact` or `never`.
+    /// `pick`, `fact`, `never` or `untried`.
     #[must_use]
     pub fn kind(&self) -> &'static str {
         match self {
             Wait::Pick => "pick",
             Wait::Fact(_) => "fact",
             Wait::Never(_) => "never",
+            Wait::Untried => "untried",
         }
     }
 }
@@ -938,6 +941,8 @@ fn waiting(id: &str, d: &Diagnostic, counted: bool, of: &[Trial], verdict: &Json
         .collect();
     let wait = if let Some(never) = verdict["never"].as_str() {
         Wait::Never(never.to_string())
+    } else if d.untried {
+        Wait::Untried
     } else if let Some(question) = verdict["asks"].as_str() {
         Wait::Fact(question.to_string())
     } else if choices.is_empty() {

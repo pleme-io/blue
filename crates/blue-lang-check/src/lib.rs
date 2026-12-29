@@ -304,6 +304,9 @@ pub struct Diagnostic {
     pub help: Option<String>,
     /// Edits that would resolve it, best first.
     pub fixes: Vec<Fix>,
+    /// No fix was looked for: the run reached its limit first. Without it, no
+    /// fix means the rule wrote none here.
+    pub untried: bool,
 }
 
 /// A secondary location attached to a [`Diagnostic`].
@@ -429,6 +432,7 @@ impl Diagnostic {
             related: Vec::new(),
             help: None,
             fixes: Vec::new(),
+            untried: false,
         }
     }
 

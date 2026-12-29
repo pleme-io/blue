@@ -245,7 +245,7 @@ impl Loader for MemoLoader<'_> {
     fn repairs(
         &self,
         asked: &blue_lang_runtime::uses::Asked<'_>,
-    ) -> Vec<(usize, blue_lang_check::Fix)> {
+    ) -> (Vec<(usize, blue_lang_check::Fix)>, usize) {
         self.engine.loader(self.scope).repairs(asked)
     }
 

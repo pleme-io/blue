@@ -214,7 +214,7 @@ fn left_json(file: &Path, text: &str, l: &Left) -> Json {
         })).collect::<Vec<_>>(),
     });
     match &l.wait {
-        Wait::Pick => {}
+        Wait::Pick | Wait::Untried => {}
         Wait::Fact(question) => out["question"] = json!(question),
         Wait::Never(why) => out["why"] = json!(why),
     }
@@ -257,6 +257,10 @@ pub fn show(
             format!("needs a fact from you (--pick ID writes the place for it in {path})"),
         ),
         ("never", "never applied for you".to_string()),
+        (
+            "untried",
+            "not tried in this run (repair the others and check again)".to_string(),
+        ),
     ] {
         let of: Vec<&&Left> = refused.iter().filter(|l| l.wait.kind() == kind).collect();
         if of.is_empty() {
@@ -267,7 +271,7 @@ pub fn show(
             let (_, line, column) = place(file, text, l.finding.span);
             let at = format!("{path}:{line}:{column}");
             match &l.wait {
-                Wait::Pick => {
+                Wait::Pick | Wait::Untried => {
                     println!(
                         "  {at} {} {}",
                         l.finding.code.as_str(),

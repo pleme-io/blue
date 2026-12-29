@@ -153,10 +153,11 @@ pub trait Loader {
     }
 
     /// The fixes for the findings `asked` holds, each with the index of the
-    /// finding it repairs. A loader with no distribution writes none, which
+    /// finding it repairs, and how many findings, from the first, were looked
+    /// at before the loader's limit. A loader with no distribution writes none, which
     /// is this default.
-    fn repairs(&self, _asked: &Asked<'_>) -> Vec<(usize, blue_lang_check::Fix)> {
-        Vec::new()
+    fn repairs(&self, asked: &Asked<'_>) -> (Vec<(usize, blue_lang_check::Fix)>, usize) {
+        (Vec::new(), asked.found.len())
     }
 
     /// What blue's judge of fixes (`zenbu/cli/judge.b`) answers to `word` of
@@ -218,7 +219,11 @@ pub fn repair(
         package,
         found: &seen,
     };
-    for (n, fix) in loader.repairs(&asked) {
+    let (fixes, tried) = loader.repairs(&asked);
+    for d in bare.iter_mut().skip(tried) {
+        d.untried = true;
+    }
+    for (n, fix) in fixes {
         if let Some(d) = bare.get_mut(n) {
             d.fixes.push(fix);
         }

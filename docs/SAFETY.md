@@ -658,7 +658,9 @@ reached later breaches and exits 77. nix builds one per Bluefile `app`
 **The crash journal (2026-10-30).** A held process that exits fatal writes
 its trace, supervised or not, as `<crash_hash>.bluecrash` into
 `BLUE_TRACE_DIR` (`blue-lang-proc` `node::written`; the name is the next
-note's). The trace is `blue-trace` version 3, or version 4 for a process
+note's). `blue test` writes one only when that variable names a
+directory, since a test may crash a process on purpose and leaves nothing
+behind. The trace is `blue-trace` version 3, or version 4 for a process
 whose tape began on another node, or version 5 for one whose journal and
 host-call count began on another held node (`trace.rs`; versions 1 and 2
 still read): it names the

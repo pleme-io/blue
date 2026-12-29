@@ -1015,7 +1015,11 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
         &cli.cmd,
         Cmd::Check { no_cache: true, .. } | Cmd::Test { no_cache: true, .. }
     ))?;
-    blue_lang_proc::node::set_trace_dir(replay::trace_dir());
+    // A test may crash a process on purpose, and `blue test` leaves nothing
+    // behind: it writes a trace only where BLUE_TRACE_DIR says.
+    blue_lang_proc::node::set_trace_dir(replay::trace_dir().filter(|_| {
+        !matches!(&cli.cmd, Cmd::Test { .. }) || std::env::var_os("BLUE_TRACE_DIR").is_some()
+    }));
     blue_lang_proc::node::set_journal_bound(replay::journal_bound());
     if let Cmd::Run { file, .. } = &cli.cmd {
         blue_lang_proc::node::set_schedulers(

@@ -142,7 +142,8 @@ fn non_canonical_use(top_level: usize, form: &Spanned, imports: &[Import]) -> Di
     )
     .at_top_level(top_level)
     .with_fix(Fix {
-        then: crate::Then::Nothing, claim: crate::Claim::Open,
+        then: crate::Then::Nothing,
+        claim: crate::Claim::Open,
         message: format!("write `{}`", canonical.join("` and `")),
         edits: vec![Edit {
             home: crate::Home::Source,
@@ -203,7 +204,8 @@ fn sorted_block_fix(fu: &FileUses) -> Option<Fix> {
         })
         .collect();
     (!edits.is_empty()).then(|| Fix {
-        then: crate::Then::Nothing, claim: crate::Claim::Open,
+        then: crate::Then::Nothing,
+        claim: crate::Claim::Open,
         message: "sort the `use` forms by package".to_string(),
         edits,
         applicability: Applicability::MachineApplicable,
@@ -260,7 +262,8 @@ fn canonical_imports(fu: &FileUses, out: &mut Vec<Diagnostic>) {
             let d = at(format!("`use(\"{}\", [])` lists nothing", u.package));
             out.push(if u.plain {
                 d.with_fix(Fix {
-                    then: crate::Then::Nothing, claim: crate::Claim::Open,
+                    then: crate::Then::Nothing,
+                    claim: crate::Claim::Open,
                     message: format!("write `use(\"{}\")`", u.package),
                     edits: vec![Edit {
                         home: crate::Home::Source,
@@ -283,7 +286,8 @@ fn canonical_imports(fu: &FileUses, out: &mut Vec<Diagnostic>) {
             ));
             out.push(if u.plain {
                 d.with_fix(Fix {
-                    then: crate::Then::Nothing, claim: crate::Claim::Open,
+                    then: crate::Then::Nothing,
+                    claim: crate::Claim::Open,
                     message: "sort the list and drop repeats".to_string(),
                     edits: vec![Edit {
                         home: crate::Home::Source,
@@ -388,7 +392,8 @@ fn unused_imports(
             ));
             out.push(if u.plain {
                 d.with_fix(Fix {
-                    then: crate::Then::Nothing, claim: crate::Claim::Open,
+                    then: crate::Then::Nothing,
+                    claim: crate::Claim::Open,
                     message: format!("remove `use(\"{}\")`", u.package),
                     edits: vec![Edit {
                         home: crate::Home::Source,

@@ -4,14 +4,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use blue_lang_check::names::Target;
 use blue_lang_check::{fixes, Applicability, Code, RULES};
 use blue_lang_mondou::settle::{Applied, Left, Limits, Ran, Site};
-use blue_lang_check::names::Target;
 use blue_lang_pkg::load_path::LoadPath;
 use blue_lang_pkg::witness::World;
-use blue_lang_syntax::{Span, Spanned, SpannedForm};
 use blue_lang_runtime::pipeline::{check_entry, in_entry, syntax_finding, Checked, Checking};
 use blue_lang_runtime::uses::{Entry, Loader};
+use blue_lang_syntax::{Span, Spanned, SpannedForm};
 
 fn ran(checked: &Checked, steps: usize) -> Ran {
     let (passed, failed) = blue_lang_test::shown_hostless(checked, steps);
@@ -113,7 +113,11 @@ fn every_suggested_rule_is_settled_or_left_with_its_reason_on_its_witness() {
         let path = Path::new("witness.b");
         let end = fixed(r.witness, &world, path);
         let own: Vec<&Applied> = end.applied.iter().filter(|a| a.code == r.code).collect();
-        let left: Vec<&Left> = end.left.iter().filter(|l| l.finding.code == r.code).collect();
+        let left: Vec<&Left> = end
+            .left
+            .iter()
+            .filter(|l| l.finding.code == r.code)
+            .collect();
         println!(
             "RULE {} {} applied {:?} left {:?}",
             r.code,
@@ -122,7 +126,10 @@ fn every_suggested_rule_is_settled_or_left_with_its_reason_on_its_witness() {
             left.iter()
                 .map(|l| (
                     l.wait.kind(),
-                    l.choices.iter().map(|c| c.reason.as_str()).collect::<Vec<_>>()
+                    l.choices
+                        .iter()
+                        .map(|c| c.reason.as_str())
+                        .collect::<Vec<_>>()
                 ))
                 .collect::<Vec<_>>()
         );
@@ -153,7 +160,10 @@ const EACH: usize = 3;
 const PROGRAMS: usize = 60;
 
 fn number(name: &str, or: usize) -> usize {
-    std::env::var(name).ok().and_then(|n| n.parse().ok()).unwrap_or(or)
+    std::env::var(name)
+        .ok()
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(or)
 }
 
 fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -173,7 +183,9 @@ fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
 fn corpus() -> Vec<PathBuf> {
     let mut files = Vec::new();
     match std::env::var("SETTLE_ROOTS") {
-        Ok(roots) => roots.split(':').for_each(|r| sources(Path::new(r), &mut files)),
+        Ok(roots) => roots
+            .split(':')
+            .for_each(|r| sources(Path::new(r), &mut files)),
         Err(_) => {
             let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
             for at in ["bidamas", "examples", "gen", "spec"] {
@@ -236,7 +248,11 @@ fn faults(text: &str, c: &Checked) -> BTreeMap<Code, Vec<String>> {
             continue;
         }
         let at = Span::new(r.span.end - name.len(), r.span.end);
-        let code = if level.is_empty() { Code::B0001 } else { Code::B0011 };
+        let code = if level.is_empty() {
+            Code::B0001
+        } else {
+            Code::B0011
+        };
         add(code, put(text, at, &slipped(name, n)));
     }
     let Ok(forms) = blue_lang_syntax::parse_program_tree(text) else {
@@ -254,7 +270,13 @@ fn faults(text: &str, c: &Checked) -> BTreeMap<Code, Vec<String>> {
                 add(Code::B0039, put(text, title, said(*before)));
             }
             titles.push(title);
-            for code in [Code::B0090, Code::B0091, Code::B0094, Code::B0095, Code::B0096] {
+            for code in [
+                Code::B0090,
+                Code::B0091,
+                Code::B0094,
+                Code::B0095,
+                Code::B0096,
+            ] {
                 add(code, put(text, form.span, ""));
             }
             if items.len() == 3 {
@@ -275,7 +297,10 @@ fn faults(text: &str, c: &Checked) -> BTreeMap<Code, Vec<String>> {
                     add(Code::B0089, put(text, e[2].span, said(e[1].span)));
                 }
             }
-            if kids.len() > 2 && written.ends_with(')') && head.is_some_and(|h| written.starts_with(&h.replace('/', "::"))) {
+            if kids.len() > 2
+                && written.ends_with(')')
+                && head.is_some_and(|h| written.starts_with(&h.replace('/', "::")))
+            {
                 let (a, b) = (kids[kids.len() - 2].span, kids[kids.len() - 1].span);
                 if a.end <= b.start {
                     add(Code::B0072, put(text, Span::new(a.end, b.end), ""));
@@ -284,12 +309,22 @@ fn faults(text: &str, c: &Checked) -> BTreeMap<Code, Vec<String>> {
                     add(Code::B0062, turned);
                 }
             }
-            if let (Some("define" | "define-typed"), Some(name)) = (head, kids.get(1).and_then(Spanned::as_symbol)) {
-                if name.contains('_') && name.is_ascii() && said(kids[1].span) == name && !std::ptr::eq(n, form) {
+            if let (Some("define" | "define-typed"), Some(name)) =
+                (head, kids.get(1).and_then(Spanned::as_symbol))
+            {
+                if name.contains('_')
+                    && name.is_ascii()
+                    && said(kids[1].span) == name
+                    && !std::ptr::eq(n, form)
+                {
                     let mut camel = String::new();
                     for (i, part) in name.split('_').enumerate() {
                         let (first, rest) = part.split_at(part.len().min(1));
-                        camel += &if i == 0 { part.to_string() } else { first.to_uppercase() + rest };
+                        camel += &if i == 0 {
+                            part.to_string()
+                        } else {
+                            first.to_uppercase() + rest
+                        };
                     }
                     let inside = said(form.span);
                     let word = |c: char| c.is_alphanumeric() || matches!(c, '_' | '?' | '!' | ':');
@@ -310,7 +345,11 @@ fn faults(text: &str, c: &Checked) -> BTreeMap<Code, Vec<String>> {
             }
             if kids.len() == 4 && head == Some("define-typed") {
                 let of = said(n.span);
-                for (was, now) in [("-> Int", "-> Str"), ("-> Str", "-> Int"), ("-> Bool", "-> Str")] {
+                for (was, now) in [
+                    ("-> Int", "-> Str"),
+                    ("-> Str", "-> Int"),
+                    ("-> Bool", "-> Str"),
+                ] {
                     if let Some(i) = of.find(was) {
                         let at = Span::new(n.span.start + i, n.span.start + i + was.len());
                         add(Code::B0003, put(text, at, now));
@@ -318,11 +357,16 @@ fn faults(text: &str, c: &Checked) -> BTreeMap<Code, Vec<String>> {
                 }
             }
         }
-        if let (Some("define"), Some(signature)) = (head, items.get(1).filter(|s| s.as_list().is_some())) {
+        if let (Some("define"), Some(signature)) =
+            (head, items.get(1).filter(|s| s.as_list().is_some()))
+        {
             let line = said(form.span).lines().next().unwrap_or("");
             if line.starts_with("def ") {
                 let at = Span::new(form.span.start, form.span.start);
-                add(Code::B0017, put(text, at, &format!("{line}\n  nil\nend\n\n")));
+                add(
+                    Code::B0017,
+                    put(text, at, &format!("{line}\n  nil\nend\n\n")),
+                );
             }
             let _ = signature;
         }
@@ -335,7 +379,8 @@ fn faults(text: &str, c: &Checked) -> BTreeMap<Code, Vec<String>> {
     }
     let keys = text.match_indices(": ").filter_map(|(i, _)| {
         let start = text[..i].rfind(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))? + 1;
-        (i - start >= 4 && matches!(text.as_bytes()[start - 1], b'{' | b' ')).then_some(Span::new(start, i))
+        (i - start >= 4 && matches!(text.as_bytes()[start - 1], b'{' | b' '))
+            .then_some(Span::new(start, i))
     });
     for (n, at) in keys.enumerate() {
         add(Code::B0061, put(text, at, &slipped(said(at), n)));
@@ -344,7 +389,12 @@ fn faults(text: &str, c: &Checked) -> BTreeMap<Code, Vec<String>> {
 }
 
 fn docs(c: &Checked) -> Vec<String> {
-    let own = c.program.forms().iter().enumerate().filter(|(i, _)| in_entry(c, *i));
+    let own = c
+        .program
+        .forms()
+        .iter()
+        .enumerate()
+        .filter(|(i, _)| in_entry(c, *i));
     own.filter_map(|(_, f)| blue_lang_syntax::doc::documented(f).map(|(t, _)| t.to_string()))
         .collect()
 }
@@ -378,16 +428,21 @@ fn judged(path: &Path, each: usize) -> Told {
     };
     let end = fixed(&text, &loader, path);
     let Some(after) = checked(&end.text, &loader, path) else {
-        one.broken.push(format!("{}: does not check after its fixes", path.display()));
+        one.broken.push(format!(
+            "{}: does not check after its fixes",
+            path.display()
+        ));
         return one;
     };
     one.programs = 1;
     let (was, now) = (ran(&before, 2_000_000), ran(&after, 2_000_000));
     if !was.passed.is_subset(&now.passed) || !now.failed.is_subset(&was.failed) {
-        one.broken.push(format!("{}: its tests changed", path.display()));
+        one.broken
+            .push(format!("{}: its tests changed", path.display()));
     }
     if fixed(&end.text, &loader, path).text != end.text {
-        one.broken.push(format!("{}: a second run changed it", path.display()));
+        one.broken
+            .push(format!("{}: a second run changed it", path.display()));
     }
     let base: BTreeSet<Code> = codes(&end.text, &loader, path).into_iter().collect();
     for (code, with) in faults(&end.text, &after) {
@@ -404,13 +459,16 @@ fn judged(path: &Path, each: usize) -> Told {
             let sure = done.applied.iter().any(|a| a.code == code);
             let Some(c) = checked(&done.text, &loader, path) else {
                 if sure {
-                    count.wrong.push(format!("{}: does not check", path.display()));
+                    count
+                        .wrong
+                        .push(format!("{}: does not check", path.display()));
                 } else {
                     count.left += 1;
                 }
                 continue;
             };
-            let shapes = |c: &Checked| -> BTreeSet<_> { definitions(c).iter().map(|s| s.hash).collect() };
+            let shapes =
+                |c: &Checked| -> BTreeSet<_> { definitions(c).iter().map(|s| s.hash).collect() };
             let told = ran(&c, 2_000_000);
             let as_it_was = c.meaning() == after.meaning() && docs(&c) == docs(&after);
             let says_as_much = done.applied.iter().all(|a| a.proof.kind() == "fact")
@@ -448,7 +506,11 @@ fn no_fix_of_a_seeded_fault_is_wrong_and_no_program_changes_what_its_tests_say()
                 let Some(path) = files.get(n) else { break };
                 let began = std::time::Instant::now();
                 let one = judged(path, each);
-                println!("READ {} {:.1}s", path.display(), began.elapsed().as_secs_f32());
+                println!(
+                    "READ {} {:.1}s",
+                    path.display(),
+                    began.elapsed().as_secs_f32()
+                );
                 let mut all = all.lock().expect("no judge panicked");
                 all.programs += one.programs;
                 all.broken.extend(one.broken);
@@ -473,7 +535,12 @@ fn no_fix_of_a_seeded_fault_is_wrong_and_no_program_changes_what_its_tests_say()
     println!("PROGRAMS {programs}");
     let mut wrong = Vec::new();
     for (code, c) in &counts {
-        println!("SEEDED {code} right {} wrong {} left {}", c.right, c.wrong.len(), c.left);
+        println!(
+            "SEEDED {code} right {} wrong {} left {}",
+            c.right,
+            c.wrong.len(),
+            c.left
+        );
         wrong.extend(c.wrong.iter().map(|w| format!("{code} {w}")));
     }
     assert!(programs > 0, "no program was read");

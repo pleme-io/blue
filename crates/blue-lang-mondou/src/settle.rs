@@ -128,6 +128,9 @@ pub struct Settled {
     pub left: Vec<Left>,
     /// Fixes no proof was tried for, past [`Limits::proofs`].
     pub untried: usize,
+    /// Findings a rule only counts, not judged yet: while the file is refused
+    /// for something else, that fault may be the only reason for them.
+    pub later: usize,
 }
 
 /// What the tests of a program showed, by title. A test that needs the host
@@ -256,7 +259,9 @@ fn renamed(text: &str, fix: &Fix) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(c) = rest.chars().next() {
-        let end = rest.find(|x: char| word(x) != word(c)).unwrap_or(rest.len());
+        let end = rest
+            .find(|x: char| word(x) != word(c))
+            .unwrap_or(rest.len());
         let (piece, after) = rest.split_at(end);
         out.push_str(names.get(piece).copied().unwrap_or(piece));
         rest = after;
@@ -279,7 +284,11 @@ fn reached(checked: &Checked) -> BTreeSet<String> {
         }
         _ => None,
     });
-    let loaded = checked.program.imports().iter().map(|(_, i)| i.package.clone());
+    let loaded = checked
+        .program
+        .imports()
+        .iter()
+        .map(|(_, i)| i.package.clone());
     host.chain(loaded).collect()
 }
 
@@ -382,7 +391,8 @@ impl Site<'_> {
     }
 
     fn trial(&self, before: &Before<'_>, code: Code, fix: &Fix) -> Trial {
-        let elsewhere = fix.then != Then::Nothing || fix.edits.iter().any(|e| e.home != Home::Source);
+        let elsewhere =
+            fix.then != Then::Nothing || fix.edits.iter().any(|e| e.home != Home::Source);
         let copy = if elsewhere {
             Err("it writes more than this file".to_string())
         } else {
@@ -470,7 +480,8 @@ impl Site<'_> {
         checked: Option<&Checked>,
         syntax: Option<&Diagnostic>,
     ) -> Vec<(String, Diagnostic, bool)> {
-        let mut found: Vec<(Diagnostic, bool)> = syntax.iter().map(|d| ((*d).clone(), false)).collect();
+        let mut found: Vec<(Diagnostic, bool)> =
+            syntax.iter().map(|d| ((*d).clone(), false)).collect();
         if let Some(c) = checked {
             let own = |ds: &[Diagnostic]| -> Vec<Diagnostic> {
                 let ds = ds.iter().filter(|d| in_entry(c, d.top_level));
@@ -545,17 +556,22 @@ impl Site<'_> {
         checked: Option<&Checked>,
         syntax: Option<&Diagnostic>,
     ) -> Result<Settled, String> {
-        let all = self.waiting_for_help(text, checked, syntax);
+        let mut all = self.waiting_for_help(text, checked, syntax);
+        let found = all.len();
+        if checked.is_some_and(|c| !c.outcome.ok()) {
+            all.retain(|(_, _, counted)| !counted);
+        }
+        let later = found - all.len();
         if all.is_empty() {
-            return Ok(Settled::default());
+            return Ok(Settled {
+                later,
+                ..Settled::default()
+            });
         }
         let before = Before {
             text,
             checked,
-            counts: checked.map_or_else(
-                || syntax.iter().map(|d| (d.code, 1)).collect(),
-                counts,
-            ),
+            counts: checked.map_or_else(|| syntax.iter().map(|d| (d.code, 1)).collect(), counts),
             rules: checked.map_or(0, self.rules),
             meaning: checked.map(Checked::meaning),
             offered: checked.map(offered).unwrap_or_default(),
@@ -576,7 +592,8 @@ impl Site<'_> {
                     tried += 1;
                     let one = self.trial(&before, d.code, fix);
                     let writes = |t: &Trial| t.copy.as_ref().ok().map(|c| c.text.clone());
-                    let twin = writes(&one).is_some_and(|w| of.iter().any(|t| writes(t).as_ref() == Some(&w)));
+                    let twin = writes(&one)
+                        .is_some_and(|w| of.iter().any(|t| writes(t).as_ref() == Some(&w)));
                     if !twin {
                         of.push(one);
                     }
@@ -624,6 +641,7 @@ impl Site<'_> {
             applied,
             left,
             untried,
+            later,
         })
     }
 
@@ -638,7 +656,9 @@ impl Site<'_> {
             .filter_map(|r| usize::try_from(r["n"].as_u64()?).ok())
             .collect();
         let allowed = |n: usize| {
-            verdict["barred"][n].is_null() && verdict["gaps"][n] != json!(true) && of[n].facts["access"] == json!(0)
+            verdict["barred"][n].is_null()
+                && verdict["gaps"][n] != json!(true)
+                && of[n].facts["access"] == json!(0)
         };
         let right: Vec<usize> = order
             .into_iter()
@@ -654,8 +674,9 @@ impl Site<'_> {
             let Ok(c) = &of[n].copy else {
                 return false;
             };
-            self.ran(&c.checked)
-                .is_some_and(|now| now.failed.is_subset(&was.failed) && was.passed.is_subset(&now.passed))
+            self.ran(&c.checked).is_some_and(|now| {
+                now.failed.is_subset(&was.failed) && was.passed.is_subset(&now.passed)
+            })
         };
         let facts: Vec<(usize, &str)> = right
             .iter()
@@ -681,8 +702,7 @@ impl Site<'_> {
                 }
             }
         }
-        self.told(before, of, &right)
-            .filter(|(n, _)| allowed(*n))
+        self.told(before, of, &right).filter(|(n, _)| allowed(*n))
     }
 
     fn told(&self, before: &Before<'_>, of: &[Trial], right: &[usize]) -> Option<(usize, Proof)> {
@@ -777,7 +797,9 @@ fn one_meaning(right: &[usize], of: &[Trial]) -> Option<usize> {
 
 fn why(verdict: &Json, n: usize) -> Option<String> {
     let rows = verdict["ranked"].as_array()?;
-    let row = rows.iter().find(|r| r["n"].as_u64() == u64::try_from(n).ok())?;
+    let row = rows
+        .iter()
+        .find(|r| r["n"].as_u64() == u64::try_from(n).ok())?;
     row["why"].as_str().map(str::to_string)
 }
 
@@ -795,7 +817,8 @@ fn waiting(id: &str, d: &Diagnostic, counted: bool, of: &[Trial], verdict: &Json
                     "it leaves a gap, red until you fill it".to_string()
                 }
                 (Ok(_), None) if t.facts["access"] != json!(0) => {
-                    "it checks, and it brings an import or an access the file did not have".to_string()
+                    "it checks, and it brings an import or an access the file did not have"
+                        .to_string()
                 }
                 (Ok(_), None) if t.held.is_some() => t.held.unwrap_or_default().to_string(),
                 (Ok(_), None) => why(verdict, n).unwrap_or_else(|| {

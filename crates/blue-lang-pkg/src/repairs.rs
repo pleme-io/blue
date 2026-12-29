@@ -668,7 +668,10 @@ fn written(asked: &Asked<'_>, loader: &dyn Loader, closing: bool) -> Result<Vec<
     };
     let facts = facts_of(asked, &files, loader, closing);
     let said = FIXERS.with_borrow_mut(|f| {
-        let fixers = f.get_or_insert_with(|| load("repair.b")).as_mut().map_err(|e| e.clone())?;
+        let fixers = f
+            .get_or_insert_with(|| load("repair.b"))
+            .as_mut()
+            .map_err(|e| e.clone())?;
         let facts = vec![json_to_maps(&facts)];
         fixers
             .call_budgeted("repairs", facts, &mut (), budget())

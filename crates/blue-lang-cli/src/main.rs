@@ -2278,7 +2278,7 @@ fn check(
         text: &raw,
     };
     if let Some(d) = pipeline::syntax_finding(at, &loader) {
-        settled::show(file, &raw, &left, 0, format)?;
+        settled::show(file, &raw, &left, (0, 0), format)?;
         match format {
             Format::Json => print!("{}", diagnostics::syntax_json(file, &raw, &d)?),
             Format::Text => {
@@ -2333,7 +2333,7 @@ fn check(
     };
     let mut checked = check_entry(entry(file, &src), &loader, None, Checking::WithTests)?;
     let mut project = project_pass(&checked);
-    let mut untried = 0;
+    let (mut untried, mut later) = (0, 0);
     // A fix can expose the next one (a moved name's fix leaves the old
     // package's `use` unreached), so fix until nothing applies, bounded.
     let mut rounds = 0;
@@ -2354,6 +2354,7 @@ fn check(
             let pass = settled::pass(file, &loader, &src, &checked, asked, &rules)?;
             left = pass.left;
             untried = pass.untried;
+            later = pass.later;
             let Some(text) = pass.text else {
                 break;
             };
@@ -2475,7 +2476,7 @@ fn check(
     }
     let outcome = &with_form;
     if fix {
-        settled::show(file, &src, &left, untried, format)?;
+        settled::show(file, &src, &left, (untried, later), format)?;
     }
     match format {
         Format::Json => {

@@ -1077,10 +1077,12 @@ fn contract(
     }
     let spelled = name.replace('/', "::");
     let only_called = match callee {
-        Callee::Def(d) => program.defs[*d]
-            .params
-            .get(j)
-            .is_some_and(|p| program.defs[*d].body.iter().all(|b| only_called(b, &p.name))),
+        Callee::Def(d) => program.defs[*d].params.get(j).is_some_and(|p| {
+            program.defs[*d]
+                .body
+                .iter()
+                .all(|b| only_called(b, &p.name))
+        }),
         Callee::Builtin(_) | Callee::Unknown => false,
     };
     let replacement = format!("() -> {spelled}");
@@ -1154,7 +1156,8 @@ fn swap_fix(callee: &Callee<'_>, j: usize, args: &[Spanned], cx: &Site<'_>) -> O
     let between = text.get(f.span.end..xs.span.start)?;
     let span = Span::new(f.span.start, xs.span.end);
     Some(Fix {
-        then: crate::Then::Nothing, claim: crate::Claim::Open,
+        then: crate::Then::Nothing,
+        claim: crate::Claim::Open,
         message: "put the collection first".to_string(),
         edits: vec![Edit {
             home: crate::Home::Source,

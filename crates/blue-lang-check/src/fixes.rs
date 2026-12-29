@@ -153,7 +153,8 @@ pub fn complete_with_rewrite(
             continue;
         }
         d.fixes.push(Fix {
-            then: crate::Then::Nothing, claim: crate::Claim::Open,
+            then: crate::Then::Nothing,
+            claim: crate::Claim::Open,
             message: REWRITE.to_string(),
             edits: vec![Edit {
                 home: crate::Home::Source,

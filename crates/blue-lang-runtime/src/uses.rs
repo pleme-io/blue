@@ -165,11 +165,7 @@ pub trait Loader {
     /// # Errors
     ///
     /// The judge is not in this loader's reach, or it raised.
-    fn judged(
-        &self,
-        _word: &str,
-        _facts: &serde_json::Value,
-    ) -> Result<serde_json::Value, String> {
+    fn judged(&self, _word: &str, _facts: &serde_json::Value) -> Result<serde_json::Value, String> {
         Err("this loader has no judge of fixes".to_string())
     }
 

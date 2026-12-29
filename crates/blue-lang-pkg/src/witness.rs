@@ -139,11 +139,7 @@ impl Loader for World {
         crate::repairs::repairs(asked, self)
     }
 
-    fn judged(
-        &self,
-        word: &str,
-        facts: &serde_json::Value,
-    ) -> Result<serde_json::Value, String> {
+    fn judged(&self, word: &str, facts: &serde_json::Value) -> Result<serde_json::Value, String> {
         crate::repairs::judged(word, facts)
     }
 

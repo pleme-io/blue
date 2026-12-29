@@ -233,12 +233,15 @@ pub fn show(
     file: &Path,
     text: &str,
     left: &[Left],
-    untried: usize,
+    (untried, later): (usize, usize),
     format: Format,
 ) -> Result<(), CliError> {
     if matches!(format, Format::Json) {
         for l in left {
             println!("{}", left_json(file, text, l));
+        }
+        if untried + later > 0 {
+            println!("{}", json!({ "untried": untried, "later": later }));
         }
         return Ok(());
     }
@@ -259,7 +262,11 @@ pub fn show(
             let at = format!("{path}:{line}:{column}");
             match &l.wait {
                 Wait::Pick => {
-                    println!("  {at} {} {}", l.finding.code.as_str(), first_line(&l.finding));
+                    println!(
+                        "  {at} {} {}",
+                        l.finding.code.as_str(),
+                        first_line(&l.finding)
+                    );
                     for c in &l.choices {
                         println!("    {}  {} ({})", c.id, c.fix.message, c.reason);
                     }
@@ -280,6 +287,9 @@ pub fn show(
             "counted, not refused: {} more; `--format json` lists them",
             counted.len()
         );
+    }
+    if later > 0 {
+        println!("counted, judged once the file checks: {later}");
     }
     if untried > 0 {
         println!("{untried} suggestion(s) were not tried: raise `--proofs`");

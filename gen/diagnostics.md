@@ -346,7 +346,8 @@ by what they say, not by a line number, so it holds while neither changes.
 With `--format json` each entry is one object per line beside the diagnostics:
 `left`, `id`, `code`, `file`, `line`, `column`, `message`, `counted` (the rule
 counts here and does not refuse the file), `choices` (`id`, `message`,
-`reason`, `edits` as in `fixes`), and `question` or `why`. Each fix a proof let
+`reason`, `edits` as in `fixes`), and `question` or `why`. While something refuses the
+file, the findings a rule only counts are not judged: one line `{"untried", "later"}` says how many. Each fix a proof let
 through is `applied` (its id), `code`, `message`, `proof`, `evidence` and `why`.
 
 `blue check --fix --only CODE FILE` (repeatable) applies only those codes'

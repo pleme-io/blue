@@ -1687,7 +1687,8 @@ fn colour_diagnostics(
                 .at_top_level(d.top_level)
                 .with_help(format!("declare it: `{declaration}` after the definition"))
                 .with_fix(blue_lang_check::Fix {
-                    then: blue_lang_check::Then::Nothing, claim: blue_lang_check::Claim::Open,
+                    then: blue_lang_check::Then::Nothing,
+                    claim: blue_lang_check::Claim::Open,
                     message: format!("declare `{declaration}`"),
                     edits: vec![blue_lang_check::Edit {
                         home: blue_lang_check::Home::Source,
@@ -1854,7 +1855,8 @@ fn forwarding_fix(
         ));
     }
     Some(blue_lang_check::Fix {
-        then: blue_lang_check::Then::Nothing, claim: blue_lang_check::Claim::Open,
+        then: blue_lang_check::Then::Nothing,
+        claim: blue_lang_check::Claim::Open,
         message: format!("forward to `{word}`"),
         edits,
         applicability: blue_lang_check::Applicability::MachineApplicable,

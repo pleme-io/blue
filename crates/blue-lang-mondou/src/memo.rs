@@ -238,11 +238,7 @@ impl Loader for MemoLoader<'_> {
         self.engine.loader(self.scope).children(name)
     }
 
-    fn judged(
-        &self,
-        word: &str,
-        facts: &serde_json::Value,
-    ) -> Result<serde_json::Value, String> {
+    fn judged(&self, word: &str, facts: &serde_json::Value) -> Result<serde_json::Value, String> {
         self.engine.loader(self.scope).judged(word, facts)
     }
 

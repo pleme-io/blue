@@ -1180,7 +1180,8 @@ fn read_field(
     let edit = fragment_home(sel, cx).and_then(|home| sel.add_field(home, key));
     let d = match edit {
         Some(edit) => d.with_fix(Fix {
-            then: crate::Then::Nothing, claim: crate::Claim::Open,
+            then: crate::Then::Nothing,
+            claim: crate::Claim::Open,
             message: format!("declare `{key}` in {}", sel.place()),
             edits: vec![edit],
             applicability: Applicability::MaybeIncorrect,
@@ -1236,7 +1237,8 @@ fn composed(
     let home = fragment_home(got, cx);
     let d = match home.and_then(|home| got.add_spread(home, &want.fragment)) {
         Some(edits) => d.with_fix(Fix {
-            then: crate::Then::Nothing, claim: crate::Claim::Open,
+            then: crate::Then::Nothing,
+            claim: crate::Claim::Open,
             message: format!("spread `...{}` in {}", want.fragment, got.place()),
             edits,
             applicability: if home == Some(Home::Source) {

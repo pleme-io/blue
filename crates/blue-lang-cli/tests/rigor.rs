@@ -204,13 +204,13 @@ fn a_def_whose_own_test_answers_its_goal_is_not_refused() {
     let f = project(
         "proved",
         Some(&bluefile("strict")),
-        &file(&[&share("b != 0")]),
+        &file(&[KEEP, &share("b != 0")]),
     );
     let o = run("check", &f);
     assert!(o.status.success(), "{}{}", out(&o), err(&o));
     assert!(
         proof_lines(&o).contains(
-            &"proof: 1 def(s) judged, 0 refused, 0 goal(s), 1 proved, 0 unlowered (debt)"
+            &"proof: 2 def(s) judged, 0 refused, 0 goal(s), 1 proved, 0 unlowered (debt)"
                 .to_string()
         ),
         "{:?}",
@@ -219,7 +219,7 @@ fn a_def_whose_own_test_answers_its_goal_is_not_refused() {
     let f = project(
         "unproved",
         Some(&bluefile("strict")),
-        &file(&[&share("a != 0")]),
+        &file(&[KEEP, &share("a != 0")]),
     );
     let o = run("check", &f);
     assert!(!o.status.success(), "{}{}", out(&o), err(&o));

@@ -146,7 +146,7 @@ fn function(f: &Function) -> Json {
 /// its goals, and no other function loses by it.
 fn paid(modules: &[blue_lang_ir::Module], goals: &[blue_lang_ir::Goal]) -> Vec<bool> {
     let mut out = vec![false; goals.len()];
-    let Ok(mut prover) = load("prover.b") else {
+    let Ok(mut prover) = load(Program::Prover) else {
         return out;
     };
     for f in modules.iter().flat_map(|m| &m.functions) {
@@ -205,11 +205,22 @@ fn budget() -> tatara_lisp_eval::vm::Budget {
     }
 }
 
-fn load(program: &str) -> Result<Judge, String> {
-    let text = crate::program(program).2.map_err(|e| e.to_string())?;
+/// The judge and the prover: programs of the distribution that load nothing.
+#[derive(Clone, Copy)]
+enum Program {
+    Judge,
+    Prover,
+}
+
+fn load(program: Program) -> Result<Judge, String> {
+    let (name, text) = match program {
+        Program::Judge => ("rigor.b", crate::program("rigor.b").2),
+        Program::Prover => ("prover.b", crate::program("prover.b").2),
+    };
+    let text = text.map_err(|e| e.to_string())?;
     blue_lang_runtime::hosted::load_hosted_in_frame(
         uses::Entry {
-            path: Some(&Path::new("zenbu/cli").join(program)),
+            path: Some(&Path::new("zenbu/cli").join(name)),
             text: &text,
         },
         &uses::NoLoader,
@@ -257,7 +268,7 @@ pub fn verdict(file: &Path, src: &str, checked: &Checked) -> Verdict {
     if !declares(&facts) {
         return Verdict::default();
     }
-    let said = load("rigor.b").and_then(|mut j| {
+    let said = load(Program::Judge).and_then(|mut j| {
         let said = judge(&mut j, &facts)?;
         if said["lower"] == json!(true) {
             gather(&mut facts, checked);

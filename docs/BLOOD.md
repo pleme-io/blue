@@ -115,7 +115,7 @@ red when the machine was broken on purpose.
 | Machine | Claim | Walk | Verdict |
 |---|---|---|---|
 | HTTP/2 stream states, `eigyou/tajuu::step`, two peers | a peer that sends only what `step` allows never causes a fault | 453 states, 1,486 edges, 128 ms | ✅ proved, for at most 2 frames in flight each way |
-| rate limiter, `kyoujin::admit` | never three admitted in one window of two | 1,145 states, 1,734 edges, 112 ms | ✅ proved, for 8 ticks of one key |
+| a sliding-window rate limiter, in a service package built with blue | never three admitted in one window of two | 1,145 states, 1,734 edges, 112 ms | ✅ proved, for 8 ticks of one key |
 | the HTTP/2 machine with `:closed_after_reset` made `:closed` | the first claim | 132 states, 12 ms | ❌ refuted in 5 steps |
 
 The refutation is the race the state exists for: one peer resets the stream
@@ -152,7 +152,7 @@ Blue is MIT too: a good idea that travels the other way is a good result.
 | Unit | Work | Done when |
 |---|---|---|
 | BD.1 | `shrink`, `counterexample`, `tansaku`, `scc` and `reach` on main and in the distribution | a blue release answers `blue arika word explore` |
-| BD.2 | the machines that ship explored beside their own tests | ✅ done: `tajuu` and `kyoujin` each hold a `prove` test that a planted mutation turns red |
+| BD.2 | the machines that ship explored beside their own tests | ✅ done: `tajuu` and the limiter each hold a `prove` test that a planted mutation turns red |
 | BD.3 | symmetry folding, and histories split by key (`linearizable` is written) | a folded walk agrees with the exact one, and a form that merges two different states is refused |
 | BD.4 | an allocation budget per definition | a definition over its budget is refused by name, and its siblings run |
 | BD.5 | a benchmark verdict that can say `inconclusive` | an A/A run is never reported as a win |

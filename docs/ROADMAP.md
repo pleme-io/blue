@@ -294,7 +294,7 @@ tests and its acceptance check; edit the ledger, never this table.
 | RG.8 | seam linearity: a seam resource (file handle, socket, lock, transaction) is consumed exactly once; a dropped or doubled one is a goal | planned | RG.1 |
 | RG.9 | the debt reaches zero: the implicit default is strict since RG.0f; blue's std and each repo pay their proof-debt list down to empty, and a repo that keeps debt is listed with its count, which only shrinks | planned | RG.2, RG.3, RG.4, RG.5, RG.6, RG.7, RG.0f |
 | BD.1 | blood absorbed, the words: tesuto's smallest and counterexample (a failing value shrunk as data), tesuto/tansaku (every reachable state of a handler explored: safety, deadlock, promises under fairness, claims that must be met) and gurafu's components, on main and in the distribution | in-flight | — |
-| BD.2 | the machines that ship are explored beside their own tests: eigyou/tajuu's stream states between two peers, and kyoujin's limiter over a window | planned | BD.1 |
+| BD.2 | the machines that ship are explored beside their own tests: eigyou/tajuu's stream states between two peers, and a service package's rate limiter over a window | planned | BD.1 |
 | BD.3 | tansaku's two missing judges: linearizability of a recorded history (Wing-Gong with Lowe's memo), and symmetry folding that is certified against the exact walk | planned | BD.1 |
 | BD.4 | an allocation budget per definition: a definition states the most live bytes or allocations one call may cost, judged by blue test and refused for that definition alone | planned | — |
 | BD.5 | a benchmark verdict that can say inconclusive: paired runs with a confidence interval, an A/A control, and the machine's load in the receipt | planned | — |

@@ -94,7 +94,7 @@ its own, since it stops after n rounds, which is another meaning.
 | a failing input shrunk | `tesuto::shrink` | ✅ | exceeds: any value shrinks as data, so a hand-written value does too. It trails in one way: Blood shrinks the generator's draws, so a small value is always one the generator could make; blue needs `valid` for that |
 | a model checker for safety, deadlock and liveness | `tesuto/tansaku` | ✅ | exceeds: `step` has a server's handler shape, so the shipped handler is explored, and a machine that claims nothing is `:unknown` |
 | `conform` and `refine`, which hold real code to its model | not needed when the handler is the model | ➖ | exceeds, for a pure handler |
-| linearizability of a recorded history | `tesuto/tansaku::linearizable` | ✅ | exceeds in form: the search for an order is itself an `explore`, so the seen states are the memo and no second engine exists. Blood's sets of keys checked apart are not here |
+| linearizability of a recorded history | `tesuto/tansaku::linearizable` | ✅ | exceeds in form: the search for an order is itself an `explore`, so the seen states are the memo and no second engine exists. `linearizable_by` orders each key alone, as Blood does: 12 overlapping writes over 4 keys take 53 states, not 28,561 |
 | symmetry folding in the explorer | none | ❌ | |
 | `@budget` on allocations, per function | steps, depth and bytes per project or run | ❌ | |
 | a prover that removes proved guards, with no `assume` and no SMT | RG.1, RG.2 | ❌ | the plan exceeds: engines emit certificates one small kernel checks |
@@ -153,7 +153,7 @@ Blue is MIT too: a good idea that travels the other way is a good result.
 |---|---|---|
 | BD.1 | `shrink`, `counterexample`, `tansaku`, `scc` and `reach` on main and in the distribution | a blue release answers `blue arika word explore` |
 | BD.2 | the machines that ship explored beside their own tests | ✅ done: `tajuu` and the limiter each hold a `prove` test that a planted mutation turns red |
-| BD.3 | symmetry folding, and histories split by key (`linearizable` is written) | a folded walk agrees with the exact one, and a form that merges two different states is refused |
+| BD.3 | symmetry folding (`linearizable` and `linearizable_by` are built) | a folded walk agrees with the exact one, and a form that merges two different states is refused |
 | BD.4 | an allocation budget per definition | a definition over its budget is refused by name, and its siblings run |
 | BD.5 | a benchmark verdict that can say `inconclusive` | an A/A run is never reported as a win |
 | BD.6 | the error kinds a definition can raise, its callees' included, worked out | `blue query '(raises timeout)'` names every definition that can |

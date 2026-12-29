@@ -2568,6 +2568,12 @@ pub fn builtin_names<H: 'static>(interp: &tatara_lisp_eval::Interpreter<H>) -> N
     builtin_names_with(interp, &[])
 }
 
+/// The names blue itself binds, with no program loaded.
+#[must_use]
+pub fn standard_names() -> NameTable {
+    builtin_names(&runtime(Inputs::new()))
+}
+
 #[must_use]
 pub fn builtin_names_with<H: 'static>(
     interp: &tatara_lisp_eval::Interpreter<H>,

@@ -135,9 +135,7 @@ fn levels_of(d: &Diagnostic, text: &str) -> Vec<String> {
 /// Of the names the definitions of `text` have once a prefix is taken off,
 /// the ones blue keeps for itself, and the ones that are builtins.
 fn stripped_words(text: &str) -> (Vec<String>, Vec<String>) {
-    let table = blue_lang_runtime::pipeline::builtin_names(&blue_lang_runtime::pipeline::runtime(
-        blue_lang_runtime::Inputs::new(),
-    ));
+    let table = blue_lang_runtime::pipeline::standard_names();
     let words: std::collections::BTreeSet<&str> = text
         .split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '?' | '!')))
         .flat_map(|w| w.match_indices('_').map(|(i, _)| &w[i + 1..]))

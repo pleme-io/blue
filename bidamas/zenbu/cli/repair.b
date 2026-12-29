@@ -454,10 +454,13 @@ def ambiguous(file, d)
   name = first(names)
   owners = rest(names)
   listing = filter((u) -> member?(name, listed(u) or []), uses(file))
+  whole = contains?(d["message"], " could be ")
   map(
     fn(owner)
       others = filter((u) -> u["of"][1]["v"] != owner, listing)
-      if empty?(others)
+      if whole
+        swapped(d, owner)
+      elsif empty?(others)
         written = "#{replace(owner, "/", "::")}::#{name}"
         suggest("write `#{written}`", [edit(d["from"], d["to"], written)])
       else
@@ -2539,6 +2542,16 @@ def one_place(fix)
       )
     )
   end
+end
+
+test "a qualifier two levels fit is written as either full path"
+  text = unlines(["w::n"])
+  message = "`w::n` could be `a::w::n` or `b::w::n`"
+  facts = {
+    **program(text, [sym_at("w::n")]),
+    "found" => [finding(text, "B0009", message, "w::n")]
+  }
+  assert map((f) -> f["edits"][0]["new"], repairs(facts)) == %w[a::w::n b::w::n]
 end
 
 test "a use is added in its place among the others"

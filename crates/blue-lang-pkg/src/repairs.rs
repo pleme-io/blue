@@ -9,10 +9,10 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Mutex;
 
-use blue_lang_check::{Applicability, Code, Diagnostic, Edit, Fix};
+use blue_lang_check::{Applicability, Code, Diagnostic, Edit, Fix, Home};
 use blue_lang_runtime::hosted::{load_hosted_in_frame, Hosted};
 use blue_lang_runtime::json::{json_to_maps, value_to_json};
-use blue_lang_runtime::uses::{Entry, Loader};
+use blue_lang_runtime::uses::{Asked, Entry, Loader};
 use blue_lang_syntax::doc;
 use serde_json::{json, Value as Json};
 use tatara_lisp::{Atom, Span, Spanned, SpannedForm};
@@ -61,6 +61,29 @@ impl Places {
     }
 }
 
+/// A file as the fixers read it: its text and where its characters start.
+struct Text<'a> {
+    text: &'a str,
+    at: Places,
+}
+
+impl<'a> Text<'a> {
+    fn of(text: &'a str) -> Self {
+        Self {
+            text,
+            at: Places::of(text),
+        }
+    }
+
+    fn trees(&self) -> Vec<Json> {
+        blue_lang_syntax::parse_program_tree(self.text)
+            .unwrap_or_default()
+            .iter()
+            .map(|f| tree(f, &self.at))
+            .collect()
+    }
+}
+
 fn tree(node: &Spanned, at: &Places) -> Json {
     let (from, to) = (at.index(node.span.start), at.index(node.span.end));
     let leaf = |k: &str, v: String| json!({"from": from, "to": to, "k": k, "v": v});
@@ -106,29 +129,50 @@ fn defined(level: &str, loader: &dyn Loader) -> Vec<String> {
         .collect()
 }
 
-fn fix_of(f: &Json, text: &str, at: &Places) -> Option<(usize, Fix)> {
-    let edit = |e: &Json| {
-        let span = Span::new(at.byte(&e["from"])?, at.byte(&e["to"])?);
-        Some(Edit {
-            span,
-            original: text.get(span.start..span.end)?.to_string(),
-            replacement: e["new"].as_str()?.to_string(),
-        })
+/// The files a fix may edit: the one its finding is in, its package's
+/// Bluefile and its project's.
+struct Files<'a> {
+    source: Text<'a>,
+    package: Option<Text<'a>>,
+    project: Option<Text<'a>>,
+}
+
+fn edit_of(e: &Json, files: &Files<'_>) -> Option<Edit> {
+    let (home, file) = match e["in"].as_str() {
+        Some("package") => (Home::Package, files.package.as_ref()?),
+        Some("project") => (Home::Project, files.project.as_ref()?),
+        Some(_) => return None,
+        None => (Home::Source, &files.source),
     };
-    let fix = Fix {
+    let span = Span::new(file.at.byte(&e["from"])?, file.at.byte(&e["to"])?);
+    Some(Edit {
+        home,
+        span,
+        original: file.text.get(span.start..span.end)?.to_string(),
+        replacement: e["new"].as_str()?.to_string(),
+    })
+}
+
+fn fix_of(f: &Json, files: &Files<'_>) -> Option<Fix> {
+    let edits: Vec<Edit> = f["edits"]
+        .as_array()?
+        .iter()
+        .map(|e| edit_of(e, files))
+        .collect::<Option<_>>()?;
+    let relock = f["relock"] == json!(true);
+    if edits.is_empty() && !relock {
+        return None;
+    }
+    Some(Fix {
+        relock: relock || edits.iter().any(|e| e.home != Home::Source),
         message: f["say"].as_str()?.to_string(),
-        edits: f["edits"]
-            .as_array()?
-            .iter()
-            .map(edit)
-            .collect::<Option<_>>()?,
+        edits,
         applicability: if f["sure"] == json!(true) {
             Applicability::MachineApplicable
         } else {
             Applicability::MaybeIncorrect
         },
-    };
-    Some((usize::try_from(f["n"].as_u64()?).ok()?, fix))
+    })
 }
 
 /// Say `why` on stderr, once in a process: a fixer that fails leaves its
@@ -143,17 +187,12 @@ fn say_once(why: &str) {
     }
 }
 
-/// The fixes for `found`, findings in one file's `text`, each with the index
-/// of the finding it repairs. A program that does not load, and a rule's
-/// fixer that raises, is said on stderr.
+/// The fixes for the findings `asked` holds, each with the index of the
+/// finding it repairs. A program that does not load, and a rule's fixer that
+/// raises, is said on stderr.
 #[must_use]
-pub fn repairs(
-    text: &str,
-    found: &[&Diagnostic],
-    package: bool,
-    loader: &dyn Loader,
-) -> Vec<(usize, Fix)> {
-    match written(text, found, package, loader) {
+pub fn repairs(asked: &Asked<'_>, loader: &dyn Loader) -> Vec<(usize, Fix)> {
+    match written(asked, loader) {
         Ok(fixes) => fixes,
         Err(why) => {
             say_once(&format!("no rule's fix can be written: {why}"));
@@ -162,34 +201,68 @@ pub fn repairs(
     }
 }
 
-fn written(
-    text: &str,
-    found: &[&Diagnostic],
-    package: bool,
-    loader: &dyn Loader,
-) -> Result<Vec<(usize, Fix)>, String> {
-    thread_local!(static FIXERS: RefCell<Option<Result<Hosted<()>, String>>> = const { RefCell::new(None) });
-    let at = Places::of(text);
+fn facts_of(asked: &Asked<'_>, files: &Files<'_>, loader: &dyn Loader) -> Json {
+    let found = asked.found;
+    let source = &files.source;
+    let read = |t: &Option<Text<'_>>| {
+        t.as_ref()
+            .map(|t| json!({"text": t.text, "forms": t.trees()}))
+    };
     let levels: serde_json::Map<String, Json> = found
         .iter()
-        .filter_map(|d| level(d, text))
+        .filter_map(|d| level(d, asked.text))
         .map(|l| (l.clone(), json!(defined(&l, loader))))
         .collect();
-    let forms = blue_lang_syntax::parse_program_tree(text).unwrap_or_default();
-    let facts = json!({
-        "text": text,
-        "package": package,
-        "head": doc::head_end(text).map(|b| at.index(b)),
+    let effects = asked
+        .entry
+        .filter(|_| found.iter().any(|d| d.code == Code::B0099))
+        .and_then(|e| loader.effects(e).ok());
+    let version = asked.package.and_then(|p| {
+        let dir = asked.entry.and_then(Path::parent);
+        loader.version(p, None).or_else(|| loader.version(p, dir))
+    });
+    json!({
+        "text": asked.text,
+        "package": asked.package,
+        "version": version,
+        "effects": effects,
+        "controls": blue_lang_check::controls::CATALOGS
+            .iter()
+            .map(|c| (c.prefix.to_string(), json!(c.families)))
+            .collect::<serde_json::Map<String, Json>>(),
+        "head": doc::head_end(asked.text).map(|b| source.at.index(b)),
         "levels": levels,
-        "forms": forms.iter().map(|f| tree(f, &at)).collect::<Vec<_>>(),
+        "forms": source.trees(),
+        "bluefile": read(&files.package),
+        "project": read(&files.project),
         "found": found.iter().map(|d| json!({
             "code": d.code.as_str(),
             "message": d.message,
             "help": d.help,
-            "from": at.index(d.span.start),
-            "to": at.index(d.span.end),
+            "from": source.at.index(d.span.start),
+            "to": source.at.index(d.span.end),
         })).collect::<Vec<_>>(),
-    });
+    })
+}
+
+fn written(asked: &Asked<'_>, loader: &dyn Loader) -> Result<Vec<(usize, Fix)>, String> {
+    thread_local!(static FIXERS: RefCell<Option<Result<Hosted<()>, String>>> = const { RefCell::new(None) });
+    let found = asked.found;
+    let bluefile = |home: Home, of: &dyn Fn(Code) -> bool| {
+        let (_, text) = asked
+            .entry
+            .filter(|_| found.iter().any(|d| of(d.code)))
+            .and_then(|e| loader.bluefile(e, home))?;
+        Some(text)
+    };
+    let package = bluefile(Home::Package, &|c| matches!(c, Code::B0019 | Code::B0022));
+    let project = bluefile(Home::Project, &|c| matches!(c, Code::B0092 | Code::B0099));
+    let files = Files {
+        source: Text::of(asked.text),
+        package: package.as_deref().map(Text::of),
+        project: project.as_deref().map(Text::of),
+    };
+    let facts = facts_of(asked, &files, loader);
     let said = FIXERS.with_borrow_mut(|f| {
         let fixers = f.get_or_insert_with(load).as_mut().map_err(|e| e.clone())?;
         let facts = vec![json_to_maps(&facts)];
@@ -198,24 +271,19 @@ fn written(
             .map_err(|e| e.to_string())
     })?;
     let said = value_to_json(&said);
-    let fixes = said.as_array().into_iter().flatten();
     let mut out = Vec::new();
-    for f in fixes {
-        let of = || {
-            let n = usize::try_from(f["n"].as_u64()?).ok()?;
-            found.get(n).map(|d| d.code.as_str())
-        };
+    for f in said.as_array().into_iter().flatten() {
+        let n = f["n"].as_u64().and_then(|n| usize::try_from(n).ok());
+        let code = n
+            .and_then(|n| found.get(n))
+            .map_or("a rule", |d| d.code.as_str());
         if let Some(raised) = f["raised"].as_str() {
-            say_once(&format!(
-                "the fixer of {} raised: {raised}",
-                of().unwrap_or("a rule")
-            ));
-        } else if let Some(fix) = fix_of(f, text, &at) {
-            out.push(fix);
+            say_once(&format!("the fixer of {code} raised: {raised}"));
+        } else if let (Some(n), Some(fix)) = (n, fix_of(f, &files)) {
+            out.push((n, fix));
         } else {
             say_once(&format!(
-                "the fixer of {} answered a fix that does not fit the file",
-                of().unwrap_or("a rule")
+                "the fixer of {code} answered a fix that does not fit the file"
             ));
         }
     }

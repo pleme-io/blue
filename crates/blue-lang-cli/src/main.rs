@@ -2228,7 +2228,11 @@ fn check(
     let raw = read(file)?;
     if let Some(mut d) = syntax_diagnostic(&raw) {
         let loader = blue_lang_pkg::load_path::LoadPath::for_entry(file);
-        uses::repair(&loader, &raw, false, vec![&mut d]);
+        let at = uses::Entry {
+            path: Some(file),
+            text: &raw,
+        };
+        uses::repair(&loader, at, None, vec![&mut d]);
         match format {
             Format::Json => print!("{}", diagnostics::syntax_json(file, &raw, &d)?),
             Format::Text => {
@@ -2310,6 +2314,26 @@ fn check(
             project = project_pass(&checked);
         }
     }
+    if fix {
+        let written = diagnostics::bluefiles_fixed(&checked.program, &checked.outcome, file, &only)
+            .map_err(CliError::Pkg)?;
+        for (bluefile, text) in &written {
+            std::fs::write(bluefile, text).map_err(|source| CliError::Write {
+                path: bluefile.display().to_string(),
+                source,
+            })?;
+            let (lock_path, _) = relock(&manifest_dir_of(bluefile))?;
+            eprintln!(
+                "blue: applied its fix to {}; relocked {}",
+                bluefile.display(),
+                lock_path.display()
+            );
+        }
+        if !written.is_empty() {
+            checked = check_entry(entry(file, &src), &loader, None, Checking::WithTests)?;
+            project = project_pass(&checked);
+        }
+    }
     if fix
         && (only.is_empty()
             || only.iter().any(|c| {
@@ -2345,14 +2369,7 @@ fn check(
                 }
                 None => (Vec::new(), Vec::new()),
             };
-            let lock = blue_lang_pkg::lock::lock_dir(&dir, &prefetch::NixPrefetch)?;
-            let lock_path = dir.join(LOCK_FILE);
-            std::fs::write(&lock_path, blue_lang_pkg::lock::render(&lock)?).map_err(|source| {
-                CliError::Write {
-                    path: lock_path.display().to_string(),
-                    source,
-                }
-            })?;
+            let (lock_path, lock) = relock(&dir)?;
             eprintln!(
                 "blue: {}: unused needs rows removed {removed:?}, moved rows rewritten {renamed:?}; relocked {} (needs {:?})",
                 bluefile.display(),
@@ -2962,6 +2979,19 @@ fn resolve_surface() -> Result<Option<blue_lang_syntax::yakugo::Yakugo>, String>
         }
     }
     Ok(None)
+}
+
+/// Write the lock of `dir` as `blue lock` derives it.
+fn relock(dir: &Path) -> Result<(PathBuf, blue_lang_pkg::lock::Lock), CliError> {
+    let lock = blue_lang_pkg::lock::lock_dir(dir, &prefetch::NixPrefetch)?;
+    let path = dir.join(LOCK_FILE);
+    std::fs::write(&path, blue_lang_pkg::lock::render(&lock)?).map_err(|source| {
+        CliError::Write {
+            path: path.display().to_string(),
+            source,
+        }
+    })?;
+    Ok((path, lock))
 }
 
 fn program(

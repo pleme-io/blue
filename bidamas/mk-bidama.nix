@@ -459,15 +459,16 @@ rec {
   # binary, with nothing compiled in and its programs read from BLUE_DIST.
   # `owing` is exactly the rules it shows no repaired witness for, so a
   # fixer that stops loading, or stops repairing, is red here. The control
-  # takes the distribution away: the binary must then say why it writes no
-  # fix, never answer silently.
+  # copies the binary away from the launch file that names its distribution:
+  # it must then say why it writes no fix, never answer silently.
   mkRepairCheck = { blue, bidamas, jq, owing ? [ ], name ? "blue-dist-repairs" }:
     let wrapped = mkBlueWithBidamas { inherit blue bidamas; }; in
     runCommand name { nativeBuildInputs = [ jq ]; expected = lib.concatMapStrings (c: "${c}\n") owing; } ''
       export HOME=$TMPDIR
       mkdir -p away && cd away
       printf '%s\n' 'f([7]) + retsu::first([7])' > probe.b
-      ${blue}/bin/blue check probe.b > control.log 2>&1 || true
+      cp ${blue}/bin/blue bare
+      ./bare check probe.b > control.log 2>&1 || true
       if ! grep -q "no rule's fix can be written" control.log; then
         echo "negative control: with no distribution the binary says nothing of the fixes it cannot write" >&2; cat control.log >&2; exit 1
       fi

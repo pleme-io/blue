@@ -1236,6 +1236,23 @@ pub fn check_dir(
     })
 }
 
+/// The effects a service of the code in `graph` declares in its
+/// `access.effects`: each capability the closure names, as the effect that
+/// projects to it.
+#[must_use]
+pub fn effects_of(graph: &Graph) -> Vec<String> {
+    let reached: BTreeSet<Capability> = graph
+        .nodes
+        .values()
+        .flat_map(|n| n.floor.iter().copied())
+        .collect();
+    crate::deploy::Effect::ALL
+        .iter()
+        .filter(|e| reached.contains(&e.capability()))
+        .map(|e| e.name().to_string())
+        .collect()
+}
+
 /// Verify that the code `graph` reaches fits under one service's
 /// `access.effects`, read as a ceiling of the capabilities they project to.
 ///

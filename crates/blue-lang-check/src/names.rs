@@ -414,6 +414,7 @@ pub fn use_insertion(imports: Option<&FileImports>, line: &str) -> Edit {
         (None, None) => (0, format!("{line}\n\n")),
     };
     Edit {
+        home: crate::Home::Source,
         span: Span::new(at, at),
         original: String::new(),
         replacement,
@@ -1849,6 +1850,7 @@ fn write_fix(span: Span, original: String, replacement: String) -> Fix {
     Fix {
         message: format!("write `{replacement}`"),
         edits: vec![Edit {
+            home: crate::Home::Source,
             span,
             original,
             replacement,
@@ -2064,8 +2066,10 @@ impl<'t> Walker<'t> {
                 ));
                 if uses {
                     d = d.with_fix(Fix {
+                        relock: false,
                         message: format!("write `{written}`"),
                         edits: vec![Edit {
+                            home: crate::Home::Source,
                             span: node.span,
                             original: name.to_string(),
                             replacement: written,
@@ -2167,6 +2171,7 @@ impl<'t> Walker<'t> {
         alias: &Alias,
     ) -> Option<Fix> {
         let mut edits = vec![Edit {
+            home: crate::Home::Source,
             span,
             original,
             replacement: replacement.clone(),
@@ -2174,12 +2179,14 @@ impl<'t> Walker<'t> {
         if let Some(args) = &alias.append {
             let at = self.call_tail?;
             edits.push(Edit {
+                home: crate::Home::Source,
                 span: Span::new(at, at),
                 original: String::new(),
                 replacement: format!(", {args}"),
             });
         }
         Some(Fix {
+            relock: false,
             message: format!("write `{replacement}`"),
             edits,
             applicability: Applicability::MachineApplicable,
@@ -2227,9 +2234,9 @@ impl<'t> Walker<'t> {
             .with_help(format!(
                 "write `{replacement}`; the old name resolves only until `{pkg}`'s next minor version"
             ))
-            .with_fix(Fix {
+            .with_fix(Fix { relock: false,
                 message: format!("write `{replacement}`"),
-                edits: vec![Edit {
+                edits: vec![Edit { home: crate::Home::Source,
                     span,
                     original,
                     replacement,
@@ -2424,8 +2431,10 @@ impl<'t> Walker<'t> {
         };
         for c in &candidates {
             d = d.with_fix(Fix {
+                relock: false,
                 message: format!("replace with `{}` ({})", c.name, c.namespace),
                 edits: vec![Edit {
+                    home: crate::Home::Source,
                     span,
                     original: name.to_string(),
                     replacement: c.name.clone(),
@@ -2469,6 +2478,7 @@ impl Walker<'_> {
             let edit = self.use_insertion(m.top_level, &line);
             let d = &mut self.diagnostics[m.diagnostic];
             d.fixes.push(Fix {
+                relock: false,
                 message: format!("add `{line}`"),
                 edits: vec![edit],
                 applicability: Applicability::MachineApplicable,
@@ -2562,9 +2572,9 @@ impl Walker<'_> {
             .with_help(format!(
                 "`{name}` treats the string and the keyword as the same text; `blue fmt --write`, `blue run` and `blue check --fix` write `:{text}`"
             ))
-            .with_fix(Fix {
+            .with_fix(Fix { relock: false,
                 message: format!("write `:{text}`"),
-                edits: vec![Edit {
+                edits: vec![Edit { home: crate::Home::Source,
                     span: arg.span,
                     original: format!("\"{text}\""),
                     replacement: format!(":{text}"),
@@ -2620,8 +2630,10 @@ impl Walker<'_> {
                 to.to_string()
             };
             d = d.with_fix(Fix {
+                relock: false,
                 message: format!("write `{replacement}`"),
                 edits: vec![Edit {
+                    home: crate::Home::Source,
                     span: node.span,
                     original: name.to_string(),
                     replacement,
@@ -2719,6 +2731,7 @@ impl Walker<'_> {
                     (true, _, _) => {
                         let edit = self.use_insertion(self.top_level, &line);
                         d.with_fix(Fix {
+                            relock: false,
                             message: format!("add `{line}`"),
                             edits: vec![edit],
                             applicability: Applicability::MachineApplicable,
@@ -2788,8 +2801,10 @@ impl Walker<'_> {
         )
         .at_top_level(self.top_level)
         .with_fix(Fix {
+            relock: false,
             message: format!("write `{n}`"),
             edits: vec![Edit {
+                home: crate::Home::Source,
                 span,
                 original: format!("{pkg}::{n}"),
                 replacement: n.to_string(),
@@ -2815,8 +2830,10 @@ impl Walker<'_> {
         ));
         if whole.span != head.span {
             d = d.with_fix(Fix {
+                relock: false,
                 message: format!("write `{spelled}`"),
                 edits: vec![Edit {
+                    home: crate::Home::Source,
                     span: whole.span,
                     original: format!("{spelled}()"),
                     replacement: spelled,
@@ -2907,8 +2924,10 @@ impl Walker<'_> {
                 self.retired_edits(span, original, replacement, &a)
             } else {
                 Some(Fix {
+                    relock: false,
                     message: format!("write `{replacement}`"),
                     edits: vec![Edit {
+                        home: crate::Home::Source,
                         span,
                         original,
                         replacement,
@@ -2944,8 +2963,10 @@ impl Walker<'_> {
         if qualified {
             for offer in offers {
                 d = d.with_fix(Fix {
+                    relock: false,
                     message: format!("replace with `{offer}`"),
                     edits: vec![Edit {
+                        home: crate::Home::Source,
                         span,
                         original: format!("{pkg}::{n}"),
                         replacement: offer,
@@ -3060,8 +3081,10 @@ impl Scopes for Walker<'_> {
             // definition: then no reference can be captured by the rename.
             if !self.symbols.contains(&renamed) {
                 d = d.with_fix(Fix {
+                    relock: false,
                     message: format!("rename to `{renamed}`"),
                     edits: vec![Edit {
+                        home: crate::Home::Source,
                         span: l.span,
                         original: l.name.clone(),
                         replacement: renamed,

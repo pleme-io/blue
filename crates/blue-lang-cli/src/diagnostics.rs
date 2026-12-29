@@ -23,7 +23,7 @@ use std::path::Path;
 
 use blue_lang_check::names;
 use blue_lang_check::project::Finding;
-use blue_lang_check::{Diagnostic, Fix, Outcome};
+use blue_lang_check::{Diagnostic, Fix, Home, Outcome};
 use blue_lang_pkg::project_rules::{Failure, Outcome as ProjectOutcome};
 use blue_lang_runtime::project_rules::RuleFailure;
 use blue_lang_runtime::uses::{ResolvedProgram, SourceFile};
@@ -50,7 +50,10 @@ impl Location {
                 .as_ref()
                 .map_or_else(|| "<anonymous>".to_string(), |p| p.display().to_string())
         });
-        let text = file.map(|f| f.text.as_str());
+        Self::in_text(name, file.map(|f| f.text.as_str()), span)
+    }
+
+    fn in_text(name: Option<String>, text: Option<&str>, span: Span) -> Self {
         match text {
             Some(t) if !span.is_synthetic() && span.end <= t.len() => {
                 let (line, column) = Span::line_col(t, span.start);
@@ -98,6 +101,9 @@ pub struct JsonFix {
     pub message: String,
     pub applicability: &'static str,
     pub edits: Vec<JsonEdit>,
+    /// Set when `Bluefile.lock` follows the fix: run `blue lock` after it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub relock: bool,
 }
 
 #[derive(Serialize)]
@@ -177,6 +183,18 @@ pub fn to_json(
 }
 
 fn json_fixes(file: Option<&SourceFile>, fixes: &[Fix]) -> Vec<JsonFix> {
+    let bluefile = |home: Home| {
+        let path = blue_lang_pkg::load_path::bluefile_of(file?.path.as_deref()?, home)?;
+        let text = std::fs::read_to_string(&path).ok()?;
+        Some((path, text))
+    };
+    let at = |e: &blue_lang_check::Edit| match e.home {
+        Home::Source => Location::of(file, e.span),
+        home => bluefile(home).map_or_else(
+            || Location::of(None, e.span),
+            |(path, text)| Location::in_text(Some(path.display().to_string()), Some(&text), e.span),
+        ),
+    };
     fixes
         .iter()
         .map(|f| JsonFix {
@@ -186,11 +204,12 @@ fn json_fixes(file: Option<&SourceFile>, fixes: &[Fix]) -> Vec<JsonFix> {
                 .edits
                 .iter()
                 .map(|e| JsonEdit {
-                    at: Location::of(file, e.span),
+                    at: at(e),
                     original: e.original.clone(),
                     replacement: e.replacement.clone(),
                 })
                 .collect(),
+            relock: f.relock,
         })
         .collect()
 }
@@ -421,6 +440,42 @@ pub fn apply_machine_fixes(
         &|i| program.owner_of(i) == Some(ResolvedProgram::ENTRY),
         text,
     )
+}
+
+/// The Bluefiles the machine-applicable fixes of the entry's findings write,
+/// each with its new text ([`blue_lang_check::fixes::at_the_door`]).
+///
+/// # Errors
+///
+/// A Bluefile that cannot be read, or edits that do not fit it.
+pub fn bluefiles_fixed(
+    program: &ResolvedProgram,
+    outcome: &Outcome,
+    file: &Path,
+    only: &[blue_lang_check::Code],
+) -> Result<Vec<(std::path::PathBuf, String)>, String> {
+    let fixes: Vec<&Fix> = outcome
+        .diagnostics
+        .iter()
+        .filter(|d| only.is_empty() || only.contains(&d.code))
+        .filter(|d| program.owner_of(d.top_level) == Some(ResolvedProgram::ENTRY))
+        .filter_map(|d| d.fixes.first())
+        .filter(|f| f.applicability == blue_lang_check::Applicability::MachineApplicable)
+        .collect();
+    let mut out = Vec::new();
+    for home in [Home::Package, Home::Project] {
+        if !fixes.iter().flat_map(|f| &f.edits).any(|e| e.home == home) {
+            continue;
+        }
+        let path = blue_lang_pkg::load_path::bluefile_of(file, home)
+            .ok_or("no Bluefile names this file")?;
+        let text =
+            std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let fixed = blue_lang_check::fixes::apply_in(home, &text, &fixes)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        out.push((path, fixed));
+    }
+    Ok(out)
 }
 
 // ---- `blue ast --resolved --json` -------------------------------------------

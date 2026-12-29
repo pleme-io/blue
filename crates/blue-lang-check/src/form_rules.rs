@@ -506,9 +506,9 @@ fn unformatted_producer(
             )
             .at_top_level(top)
             .with_help("write it with `write_program`, which formats the text first; the producer owns the form")
-            .with_fix(crate::Fix {
+            .with_fix(crate::Fix { relock: false,
                 message: "write `write_program`".to_string(),
-                edits: vec![crate::Edit {
+                edits: vec![crate::Edit { home: crate::Home::Source,
                     span: items[0].span,
                     original: "write_file".to_string(),
                     replacement: "write_program".to_string(),

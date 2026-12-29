@@ -109,6 +109,7 @@ fn use_edit(form: &Spanned, import: &Import, b: &PackageBridge) -> Option<Edit> 
     let path = text.replace("::", "/");
     let to = moved(&path, b);
     (to != path).then(|| Edit {
+        home: crate::Home::Source,
         span: lit.span,
         original: format!("\"{text}\""),
         replacement: format!("\"{to}\""),
@@ -135,6 +136,7 @@ pub(crate) fn check(
         let mut d = diagnostic(b, table, headline(b), import.package_span);
         if let Some(edit) = use_edit(form, &import, b) {
             d = d.with_fix(Fix {
+                relock: false,
                 message: format!("write `{}`", edit.replacement),
                 edits: vec![edit],
                 applicability: Applicability::MachineApplicable,
@@ -178,8 +180,10 @@ pub(crate) fn check(
         )
         .at_top_level(r.top_level)
         .with_fix(Fix {
+            relock: false,
             message: format!("write `{replacement}`"),
             edits: vec![Edit {
+                home: crate::Home::Source,
                 span: r.span,
                 original,
                 replacement,

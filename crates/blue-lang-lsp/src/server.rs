@@ -39,7 +39,7 @@
 //! none; when absent, `blue_lang_mondou::witness::default_root` if a run has
 //! made it).
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -784,17 +784,20 @@ impl Server {
                     continue;
                 }
                 for fix in &d.fixes {
-                    let edits: Vec<Value> = fix
-                        .edits
-                        .iter()
-                        .map(|e| json!({ "range": range_json(e.range), "newText": e.new_text }))
-                        .collect();
+                    let mut changes: BTreeMap<String, Vec<Value>> = BTreeMap::new();
+                    for e in &fix.edits {
+                        let file = e.file.as_deref().map_or_else(|| uri.to_string(), uri_of);
+                        changes
+                            .entry(file)
+                            .or_default()
+                            .push(json!({ "range": range_json(e.range), "newText": e.new_text }));
+                    }
                     actions.push(json!({
                         "title": fix.title,
                         "kind": "quickfix",
                         "isPreferred": fix.preferred,
                         "diagnostics": [diagnostic_json(&d)],
-                        "edit": { "changes": { uri: edits } },
+                        "edit": { "changes": changes },
                     }));
                 }
             }

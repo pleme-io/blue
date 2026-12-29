@@ -2,45 +2,112 @@
 //! program after the rule's own fix, computed by applying the fix. The judge
 //! of every row (`tests/autofix.rs`) and `blue explain` read this one answer.
 
-use std::path::Path;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 
-use blue_lang_check::{Applicability, Code, Diagnostic, Fix, Rule};
+use blue_lang_check::fixes::apply_in;
+use blue_lang_check::{Applicability, Code, Fix, Home, Rule};
 use blue_lang_runtime::pipeline::{check_entry, form_diagnostics, syntax_diagnostic, Checking};
-use blue_lang_runtime::uses::{Entry, Loader};
+use blue_lang_runtime::uses::{self, Asked, Entry, Frontend, Loader, PackageMove, Role};
 
 /// The world a rule's witness is checked in: the bidamas it imports, its
-/// frontend table, the bidama it is the source of and its role.
-pub struct Imports(
-    pub &'static [(&'static str, &'static str)],
-    pub Option<&'static str>,
-    pub Option<&'static str>,
-    pub Option<&'static str>,
-);
+/// frontend table, the bidama it is the source of, its role, and the Bluefile
+/// it stands beside with the packages that one's lock records.
+pub struct World {
+    pub imports: &'static [(&'static str, &'static str)],
+    pub frontend: Option<&'static str>,
+    pub package: Option<&'static str>,
+    pub role: Option<&'static str>,
+    pub bluefile: Option<String>,
+    pub locked: BTreeSet<String>,
+}
 
-impl Loader for Imports {
-    fn roles(&self, _entry: &Path) -> Vec<blue_lang_runtime::uses::Role> {
-        blue_lang_runtime::uses::Role::named(self.3.unwrap_or(""), "witness")
+const WITNESS: &str = "witness.b";
+
+impl World {
+    #[must_use]
+    pub fn of(r: &Rule) -> Self {
+        World {
+            imports: r.imports,
+            frontend: r.frontend,
+            package: r.package,
+            role: r.role,
+            bluefile: r.bluefile.map(str::to_string),
+            locked: BTreeSet::new(),
+        }
+        .as_locked(r.bluefile.is_none())
+    }
+
+    /// The world whose lock records every import, as a bidama that is locked
+    /// has it, or only the rows its Bluefile writes.
+    fn as_locked(mut self, whole: bool) -> Self {
+        self.locked = if whole {
+            self.imports.iter().map(|(n, _)| (*n).to_string()).collect()
+        } else {
+            self.rows()
+        };
+        self
+    }
+
+    fn rows(&self) -> BTreeSet<String> {
+        self.bluefile
+            .as_deref()
+            .and_then(|t| crate::bluefile::read_bluefile(t).ok())
+            .map(|bf| bf.manifest.needs.into_keys().collect())
+            .unwrap_or_default()
+    }
+
+    /// The world after `blue lock`: the lock records what `src` uses.
+    fn relocked(&mut self, src: &str) {
+        self.locked = crate::needs::uses_in([src]);
+    }
+
+    /// `src` as a person reads it: with the Bluefile and the lock's `needs`
+    /// when the rule judges them.
+    fn shown(&self, src: &str) -> String {
+        let Some(bluefile) = &self.bluefile else {
+            return src.to_string();
+        };
+        let needs: Vec<&str> = self.locked.iter().map(String::as_str).collect();
+        format!(
+            "# {}\n{bluefile}\n# {} needs: {needs:?}\n\n# {WITNESS}\n{src}",
+            crate::MANIFEST_FILE,
+            crate::lock::LOCK_FILE
+        )
+    }
+}
+
+impl Loader for World {
+    fn roles(&self, _entry: &Path) -> Vec<Role> {
+        let read = self
+            .bluefile
+            .as_deref()
+            .and_then(|t| crate::bluefile::read_bluefile(t).ok());
+        match read {
+            Some(bf) => crate::lock::roles_in(&bf.project, &|p| p == WITNESS),
+            None => Role::named(self.role.unwrap_or(""), "witness"),
+        }
     }
 
     fn load(&self, name: &str) -> Result<Vec<(String, String)>, String> {
-        self.0
+        self.imports
             .iter()
             .find(|(n, _)| *n == name)
             .map(|(n, src)| vec![(format!("{n}.b"), (*src).to_string())])
             .ok_or_else(|| format!("no bidama named \"{name}\""))
     }
 
-    fn needs(
-        &self,
-        _package: &str,
-        _entry_dir: Option<&Path>,
-    ) -> Option<std::collections::BTreeSet<String>> {
-        Some(std::collections::BTreeSet::new())
+    fn needs(&self, package: &str, _entry_dir: Option<&Path>) -> Option<BTreeSet<String>> {
+        Some(if self.package == Some(package) {
+            self.locked.clone()
+        } else {
+            BTreeSet::new()
+        })
     }
 
     fn children(&self, name: &str) -> Vec<String> {
         let below = format!("{name}/");
-        let levels = self.0.iter().filter(|(n, _)| n.starts_with(&below));
+        let levels = self.imports.iter().filter(|(n, _)| n.starts_with(&below));
         levels.map(|(n, _)| (*n).to_string()).collect()
     }
 
@@ -49,25 +116,28 @@ impl Loader for Imports {
     }
 
     fn entry_package(&self, _path: &Path) -> Option<String> {
-        self.2.map(str::to_string)
+        self.package.map(str::to_string)
     }
 
-    fn repairs(
-        &self,
-        text: &str,
-        found: &[&blue_lang_check::Diagnostic],
-        package: bool,
-    ) -> Vec<(usize, blue_lang_check::Fix)> {
-        crate::repairs::repairs(text, found, package, self)
+    fn repairs(&self, asked: &Asked<'_>) -> Vec<(usize, Fix)> {
+        crate::repairs::repairs(asked, self)
     }
 
-    fn moved(&self, name: &str) -> Option<blue_lang_runtime::uses::PackageMove> {
-        if self.0.iter().any(|(n, _)| *n == name) {
+    fn bluefile(&self, _entry: &Path, _home: Home) -> Option<(PathBuf, String)> {
+        Some((crate::MANIFEST_FILE.into(), self.bluefile.clone()?))
+    }
+
+    fn effects(&self, _entry: &Path) -> Result<Vec<String>, String> {
+        Ok(Vec::new())
+    }
+
+    fn moved(&self, name: &str) -> Option<PackageMove> {
+        if self.imports.iter().any(|(n, _)| *n == name) {
             return None;
         }
         let tail = format!("/{name}");
-        let (new, _) = self.0.iter().find(|(n, _)| n.ends_with(&tail))?;
-        Some(blue_lang_runtime::uses::PackageMove {
+        let (new, _) = self.imports.iter().find(|(n, _)| n.ends_with(&tail))?;
+        Some(PackageMove {
             old: name.to_string(),
             new: (*new).to_string(),
             since: "0.1.1".to_string(),
@@ -75,29 +145,28 @@ impl Loader for Imports {
         })
     }
 
-    fn frontend(&self, _entry: &Path) -> Option<blue_lang_runtime::uses::Frontend> {
-        self.1.map(|t| blue_lang_runtime::uses::Frontend {
+    fn frontend(&self, _entry: &Path) -> Option<Frontend> {
+        self.frontend.map(|t| Frontend {
             table: Some(("schema.table".to_string(), t.to_string())),
             view: true,
         })
     }
 }
 
+fn entry(src: &str) -> Entry<'_> {
+    Entry {
+        path: Some(Path::new(WITNESS)),
+        text: src,
+    }
+}
+
 /// The codes that fire on `src`.
 #[must_use]
-pub fn codes(src: &str, loader: &Imports) -> Vec<Code> {
+pub fn codes(src: &str, loader: &World) -> Vec<Code> {
     if let Some(d) = syntax_diagnostic(src) {
         return vec![d.code];
     }
-    let Ok(checked) = check_entry(
-        Entry {
-            path: Some(Path::new("witness.b")),
-            text: src,
-        },
-        loader,
-        None,
-        Checking::WithTests,
-    ) else {
+    let Ok(checked) = check_entry(entry(src), loader, None, Checking::WithTests) else {
         return Vec::new();
     };
     checked
@@ -112,25 +181,21 @@ pub fn codes(src: &str, loader: &Imports) -> Vec<Code> {
 
 /// Every diagnostic of `src`, reported, counted or the formatter's.
 #[must_use]
-pub fn all_diagnostics(src: &str, loader: &Imports) -> Vec<blue_lang_check::Diagnostic> {
+pub fn all_diagnostics(src: &str, loader: &World) -> Vec<blue_lang_check::Diagnostic> {
     if let Some(mut d) = syntax_diagnostic(src) {
-        blue_lang_runtime::uses::repair(loader, src, false, vec![&mut d]);
+        uses::repair(loader, entry(src), None, vec![&mut d]);
         return vec![d];
     }
-    let Ok(checked) = check_entry(
-        Entry {
-            path: Some(Path::new("witness.b")),
-            text: src,
-        },
-        loader,
-        None,
-        Checking::WithTests,
-    ) else {
+    let Ok(checked) = check_entry(entry(src), loader, None, Checking::WithTests) else {
         return Vec::new();
     };
     let mut counted = checked.outcome.census;
-    let package = loader.2.is_some();
-    blue_lang_runtime::uses::repair(loader, src, package, counted.iter_mut().collect());
+    uses::repair(
+        loader,
+        entry(src),
+        loader.package,
+        counted.iter_mut().collect(),
+    );
     let mut all = checked.outcome.diagnostics;
     all.extend(counted);
     all.extend(form_diagnostics(src));
@@ -154,8 +219,13 @@ impl Repaired {
     ///
     /// Why they do not apply.
     pub fn of(text: &str, fixes: &[&Fix]) -> Result<Self, String> {
+        let after = blue_lang_check::fixes::apply_each(text, fixes)?;
+        Ok(Self::told(fixes, after))
+    }
+
+    fn told(fixes: &[&Fix], after: String) -> Self {
         let machine = |f: &&Fix| f.applicability == Applicability::MachineApplicable;
-        Ok(Self {
+        Self {
             message: fixes
                 .first()
                 .map_or_else(String::new, |f| f.message.clone()),
@@ -164,26 +234,40 @@ impl Repaired {
             } else {
                 Applicability::MaybeIncorrect
             },
-            after: blue_lang_check::fixes::apply_each(text, fixes)?,
-        })
+            after,
+        }
     }
 }
 
 /// The witness of `r` after the first fix of each of its findings, with
 /// neither `r` nor a rule the witness did not break firing on it. What the
-/// fix uncovers may be cleared by its own machine fix, as `blue check --fix`
-/// does when it checks the file again.
+/// fix uncovers may be cleared by its own machine fix and by the lock it
+/// derives, as `blue check --fix` does when it checks the file again.
 ///
 /// # Errors
 ///
 /// Why the rule's own fix is not a complete repair of its witness.
 pub fn repaired(r: &Rule) -> Result<Repaired, String> {
-    let loader = Imports(r.imports, r.frontend, r.package, r.role);
-    let path = Path::new("witness.b");
-    let mut found = all_diagnostics(r.witness, &loader);
-    found.retain(|d| d.code == r.code);
-    if let Ok(rewritten) = crate::canonical::format_with(&loader, path, r.witness) {
-        blue_lang_check::fixes::complete_with_rewrite(&mut found, &|_| true, r.witness, &rewritten);
+    repaired_in(r.code, World::of(r), r.witness)
+}
+
+/// `witness` as `blue explain` shows it: [`World`]'s Bluefile beside it.
+#[must_use]
+pub fn shown(r: &Rule) -> String {
+    World::of(r).shown(r.witness)
+}
+
+/// [`repaired`] of any program `code` fires on in `world`.
+///
+/// # Errors
+///
+/// As [`repaired`].
+pub fn repaired_in(code: Code, mut world: World, witness: &str) -> Result<Repaired, String> {
+    let path = Path::new(WITNESS);
+    let mut found = all_diagnostics(witness, &world);
+    found.retain(|d| d.code == code);
+    if let Ok(rewritten) = crate::canonical::format_with(&world, path, witness) {
+        blue_lang_check::fixes::complete_with_rewrite(&mut found, &|_| true, witness, &rewritten);
     }
     if found.is_empty() {
         return Err("does not fire on its witness".to_string());
@@ -192,33 +276,48 @@ pub fn repaired(r: &Rule) -> Result<Repaired, String> {
     if best.len() < found.len() {
         return Err("a diagnostic carries no fix".to_string());
     }
-    let mut out = Repaired::of(r.witness, &best)?;
-    let fires = |text: &str| {
-        all_diagnostics(text, &loader)
-            .iter()
-            .any(|d| d.code == r.code)
+    let before = codes(witness, &world);
+    let relock = best.iter().any(|f| f.relock);
+    let mut out = if best.iter().all(|f| f.edits.is_empty()) && relock {
+        Repaired::told(&best, witness.to_string())
+    } else {
+        Repaired::told(&best, apply_in(Home::Source, witness, &best)?)
     };
-    if fires(&out.after) {
+    if let Some(bluefile) = &world.bluefile {
+        let packaged = apply_in(Home::Package, bluefile, &best)?;
+        world.bluefile = Some(apply_in(Home::Project, &packaged, &best)?);
+    }
+    if relock {
+        world.relocked(&out.after);
+    }
+    if codes(&out.after, &world).contains(&code) {
         return Err(format!("still fires after its fix:\n{}", out.after));
     }
-    if let Ok(written) = crate::canonical::format_with(&loader, path, &out.after) {
+    if let Ok(written) = crate::canonical::format_with(&world, path, &out.after) {
         out.after = written;
     }
-    let before = codes(r.witness, &loader);
-    let raised_in = |text: &str| {
-        let mut raised = codes(text, &loader);
+    let raised_in = |text: &str, world: &World| {
+        let mut raised = codes(text, world);
         raised.retain(|c| !before.contains(c));
         raised
     };
-    let mut raised = raised_in(&out.after);
+    let mut raised = raised_in(&out.after, &world);
     if !raised.is_empty() {
-        let next = all_diagnostics(&out.after, &loader);
+        let next = all_diagnostics(&out.after, &world);
+        if next.iter().any(|d| {
+            d.fixes
+                .iter()
+                .any(|f| f.relock && f.applicability == Applicability::MachineApplicable)
+        }) {
+            world.relocked(&out.after);
+        }
         let (swept, _) = blue_lang_check::fixes::apply_machine_fixes(&next, &|_| true, &out.after);
-        raised = raised_in(&swept);
+        raised = raised_in(&swept, &world);
         out.after = swept;
     }
     if !raised.is_empty() {
         return Err(format!("its fix raises {raised:?}:\n{}", out.after));
     }
+    out.after = world.shown(&out.after);
     Ok(out)
 }

@@ -144,6 +144,18 @@ fn manifest_dir(entry: &Path) -> PathBuf {
         .map_or(dir.clone(), Path::to_path_buf)
 }
 
+/// Where the Bluefile a fix of `entry` edits stands ([`blue_lang_check::Home`]).
+#[must_use]
+pub fn bluefile_of(entry: &Path, home: blue_lang_check::Home) -> Option<PathBuf> {
+    use blue_lang_check::Home;
+    let dir = match home {
+        Home::Source => return None,
+        Home::Package => manifest_dir(entry),
+        Home::Project => crate::lock::named_by(entry)?.0,
+    };
+    Some(dir.join(crate::MANIFEST_FILE))
+}
+
 impl Environment {
     #[must_use]
     pub fn from_env() -> Self {
@@ -1013,11 +1025,25 @@ impl Loader for LoadPath {
     /// search order, then the standard distribution.
     fn repairs(
         &self,
-        text: &str,
-        found: &[&blue_lang_check::Diagnostic],
-        package: bool,
+        asked: &blue_lang_runtime::uses::Asked<'_>,
     ) -> Vec<(usize, blue_lang_check::Fix)> {
-        crate::repairs::repairs(text, found, package, self)
+        crate::repairs::repairs(asked, self)
+    }
+
+    fn bluefile(&self, entry: &Path, home: blue_lang_check::Home) -> Option<(PathBuf, String)> {
+        let at = bluefile_of(entry, home)?;
+        let text = std::fs::read_to_string(&at).ok()?;
+        Some((at, text))
+    }
+
+    fn effects(&self, entry: &Path) -> Result<Vec<String>, String> {
+        let (at, text) = self
+            .bluefile(entry, blue_lang_check::Home::Project)
+            .ok_or("no project names this file")?;
+        let dir = dir_of(&at);
+        let bf = crate::bluefile::read_bluefile(&text).map_err(|e| e.to_string())?;
+        let graph = crate::capabilities::graph(&dir, &bf, self).map_err(|e| e.to_string())?;
+        Ok(crate::capabilities::effects_of(&graph))
     }
 
     fn moved(&self, name: &str) -> Option<blue_lang_runtime::uses::PackageMove> {

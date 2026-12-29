@@ -1180,6 +1180,7 @@ fn reorder_as_written(
             let slot = whole(&package_of(&e.original)?)?;
             let target = whole(&package_of(&e.replacement)?)?;
             Some(blue_lang_check::Edit {
+                home: blue_lang_check::Home::Source,
                 span: slot,
                 original: text.get(slot.start..slot.end)?.to_string(),
                 replacement: text.get(target.start..target.end)?.to_string(),
@@ -1686,8 +1687,10 @@ fn colour_diagnostics(
                 .at_top_level(d.top_level)
                 .with_help(format!("declare it: `{declaration}` after the definition"))
                 .with_fix(blue_lang_check::Fix {
+                    relock: false,
                     message: format!("declare `{declaration}`"),
                     edits: vec![blue_lang_check::Edit {
+                        home: blue_lang_check::Home::Source,
                         span: end,
                         original: String::new(),
                         replacement: format!("\n\n{declaration}"),
@@ -1837,6 +1840,7 @@ fn forwarding_fix(
         format!("{word}({})", params.join(", "))
     };
     let mut edits = vec![blue_lang_check::Edit {
+        home: blue_lang_check::Home::Source,
         span,
         original,
         replacement,
@@ -1850,6 +1854,7 @@ fn forwarding_fix(
         ));
     }
     Some(blue_lang_check::Fix {
+        relock: false,
         message: format!("forward to `{word}`"),
         edits,
         applicability: blue_lang_check::Applicability::MachineApplicable,
@@ -2980,8 +2985,11 @@ pub fn check_entry_cached(
         let found = outcome.diagnostics.iter_mut();
         let entry = found
             .filter(|d| program.owner_of(d.top_level) == Some(crate::uses::ResolvedProgram::ENTRY));
-        let package = file.package.is_some();
-        crate::uses::repair(loader, &file.text, package, entry.collect());
+        let at = Entry {
+            path: file.path.as_deref(),
+            text: &file.text,
+        };
+        crate::uses::repair(loader, at, file.package.as_deref(), entry.collect());
     }
     Ok(Checked {
         program,

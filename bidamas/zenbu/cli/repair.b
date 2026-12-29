@@ -1048,6 +1048,245 @@ def comment_form(file, d)
   end
 end
 
+@doc """
+nearest: the option most like a name: the longest shared start, then the most shared letters.
+
+    nearest("netwrk", %w[clock network]) #=> "network"
+"""
+def nearest(name, options)
+  shared = (o) -> count(filter((c) -> member?(c, chars(o)), chars(name)))
+  first(sort_keyed((o) -> -(likeness(o, name) * 100) - shared(o), options))
+end
+
+@doc """
+control_near: the control keyword of the catalogs a mistyped one is nearest to, its number kept, or 1 when it has none.
+
+    control_near("nist_zz_4", {"nist" => %w[ac au]}) #=> "nist_ac_4"
+"""
+def control_near(word, catalogs)
+  parts = split(word, "_")
+  catalog = nearest(first(parts), map(first, map_entries(catalogs)))
+  families = get(catalogs, catalog)
+  named = filter((x) -> member?(x, families), parts)
+  letters = filter((x) -> to_int(x).nil?, rest(parts))
+  family = if not empty?(named)
+    first(named)
+  elsif empty?(letters)
+    first(families)
+  else
+    nearest(first(letters), families)
+  end
+  read = map(to_int, filter((x) -> to_int(x) != nil, parts))
+  numbers = take(2, filter((n) -> n > 0 and n < 1000, read))
+  numbered = if empty?(numbers)
+    [1]
+  else
+    numbers
+  end
+  join(append([catalog, family], map(to_s, numbered)), "_")
+end
+
+def test_declaration(file, d)
+  written = said(file, d)
+  if contains?(d["message"], "is not a host capability")
+    known = map(
+      (w) -> replace(trim(w), ":", ""),
+      split(last(split(d["help"], "case: ")), ", ")
+    )
+    word = nearest(replace(written, ":", ""), known)
+    [swapped(d, replace(written, replace(written, ":", ""), word))]
+  elsif contains?(d["message"], "a test targets a definition")
+    form = form_of(file, d)
+    title = form["of"][1]["v"] or ""
+    names = filter((n) -> n != nil, map(defined_by, file["forms"]))
+    if empty?(names)
+      wanted = fresh("subject", map((n) -> n["v"], every_node(file)), "_")
+      at = line_start(file, form["from"])
+      body = join_lines(
+        [
+          "def #{wanted}()",
+          "  #{unwritten("write the code this test targets")}",
+          "end"
+        ]
+      )
+      [
+        suggest(
+          "write the definition it targets, red until you fill it in",
+          [edit(d["from"], d["to"], wanted), edit(at, at, unlines([body, ""]))]
+        )
+      ]
+    else
+      inside = filter((n) -> contains?(title, n), names)
+      [
+        swapped(
+          d,
+          if empty?(inside)
+            nearest(written, names)
+          else
+            first(inside)
+          end
+        )
+      ]
+    end
+  else
+    word = replace(written, ":", "")
+    [swapped(d, replace(written, word, control_near(word, file["controls"])))]
+  end
+end
+
+def swapped(d, new)
+  suggest("write `#{new}`", [edit(d["from"], d["to"], new)])
+end
+
+@doc """
+defined_by: the name a top-level form defines, or nil.
+
+    defined_by({"of" => [{"v" => "define"}, {"of" => [{"v" => "f"}]}]}) #=> "f"
+"""
+def defined_by(form)
+  if member?(head(form), %w[define define-typed defmacro])
+    form["of"][1]["v"] or head(form["of"][1])
+  end
+end
+
+def argument_kind(file, d)
+  written = said(file, d)
+  wants = between(d["message"], " takes ", ", and this is ")
+  kind = last(split(d["message"], ", and this is "))
+  inner = replace(written, "\"", "")
+  number = to_int(inner)
+  [
+    if contains?(wants, "a string") and
+        member?(kind, ["a number", "a boolean", "a keyword"])
+      swapped(d, "to_s(#{written})")
+    elsif contains?(wants, "a number") and kind == "a string" and number != nil
+      swapped(d, to_s(number))
+    else
+      suggest(
+        "pass #{wants}, red until you write it",
+        [edit(d["from"], d["to"], unwritten("pass #{wants}"))]
+      )
+    end
+  ]
+end
+
+@doc """
+rows: the calls of a word in a Bluefile that write a row of one name, or, when none names it, those whose name is computed.
+"""
+def rows(manifest, word, name)
+  calls = filter(
+    (n) -> head(n) == word and count(n["of"]) > 2,
+    every_node(manifest)
+  )
+  named = filter((n) -> n["of"][1]["v"] == name, calls)
+  if empty?(named)
+    filter((n) -> n["of"][1]["k"] != "str", calls)
+  else
+    named
+  end
+end
+
+@doc """
+option: the edit that writes one more option on a row, in the map it ends with or in a new one.
+"""
+def option(manifest, row, written)
+  args = last(row["of"])
+  if ends_with?(source(manifest, args), "}")
+    inside = trim(cut(manifest["cs"], args["from"] + 1, args["to"] - 1))
+    at = last(
+      filter(
+        (i) -> trim(manifest["cs"][i]) != "",
+        range(args["from"], args["to"] - 1)
+      )
+    ) + 1
+    edit(
+      at,
+      at,
+      if inside == ""
+        written
+      else
+        ", #{written}"
+      end
+    )
+  else
+    edit(args["to"], args["to"], ", {#{written}}")
+  end
+end
+
+def in_file(home, e)
+  assoc(e, "in", home)
+end
+
+def manifest_of(file, home)
+  text = get(file, home)
+  if text.nil?
+    raise(:no_bluefile, "no Bluefile blue can read stands above this file")
+  end
+  assoc(text, "cs", chars(text["text"]))
+end
+
+def unstaged(file, d)
+  manifest = manifest_of(file, "project")
+  name = between(d["message"], "check(\"", "\"")
+  [
+    settle(
+      "write `stage: :ci` on its row, the gate it already runs at",
+      map(
+        (r) -> in_file("project", option(manifest, r, "stage: :ci")),
+        rows(manifest, "check", name)
+      )
+    )
+  ]
+end
+
+def undeclared(file, d)
+  manifest = manifest_of(file, "project")
+  name = between(d["message"], "service(\"", "\"")
+  reached = file["effects"]
+  if reached.nil?
+    raise(:unmeasured, "what service(\"#{name}\", …) reaches is not known")
+  end
+  effects = cons("network", filter((e) -> e != "network", reached))
+  [
+    suggest(
+      "declare the effects it reaches; add each peer it calls as `egress:`",
+      map(
+        fn(r)
+          in_file(
+            "project",
+            option(manifest, r, "access: {effects: #{keywords(effects)}}")
+          )
+        end,
+        rows(manifest, "service", name)
+      )
+    )
+  ]
+end
+
+def relocked(file, d)
+  names = quoted(d["message"])
+  if contains?(d["message"], "does not record it")
+    [assoc(settle("record `#{names[1]}` in Bluefile.lock", []), "relock", true)]
+  else
+    unused = between(d["message"], "Bluefile.lock needs `", "`")
+    manifest = manifest_of(file, "bluefile")
+    dropped = filter(
+      (f) -> head(f) == "needs" and f["of"][1]["v"] == unused,
+      manifest["forms"]
+    )
+    [
+      assoc(
+        settle(
+          "drop `#{unused}` from the Bluefile and its lock",
+          map((f) -> in_file("package", drop_lines(manifest, f)), dropped)
+        ),
+        "relock",
+        true
+      )
+    ]
+  end
+end
+
 FIXERS = {
   "B0003" => return_type,
   "B0004" => operand_type,
@@ -1061,6 +1300,7 @@ FIXERS = {
   "B0010" => not_imported,
   "B0016" => never_read,
   "B0017" => twice,
+  "B0019" => relocked,
   "B0020" => as_value,
   "B0038" => swallowed,
   "B0039" => same_title,
@@ -1068,6 +1308,8 @@ FIXERS = {
   "B0050" => near_field,
   "B0053" => discarded,
   "B0061" => unknown_option,
+  "B0062" => argument_kind,
+  "B0069" => test_declaration,
   "B0071" => evaluator_name,
   "B0072" => arity,
   "B0073" => literal_use,
@@ -1084,11 +1326,13 @@ FIXERS = {
   "B0089" => tautology,
   "B0090" => untargeted,
   "B0091" => unexpected,
+  "B0092" => unstaged,
   "B0093" => reads_no_code,
   "B0094" => unbuilt,
   "B0095" => optional_shapes,
   "B0096" => one_state,
   "B0097" => fake_unmet,
+  "B0099" => undeclared,
   "B0100" => fn(file, d)
     [suggest("delete this waiver", [drop_lines(file, d)])]
   end,
@@ -1146,4 +1390,102 @@ test "a finding with no fixer is answered with no fix"
       "package" => false
     }
   ) == []
+end
+
+def read_as(text, code, message, help, at, more)
+  facts = {
+    "text" => text,
+    "forms" => [],
+    "levels" => {},
+    "found" => [
+      {
+        "code" => code,
+        "message" => message,
+        "help" => help,
+        "from" => at[0],
+        "to" => at[1]
+      }
+    ]
+  }
+  first(repairs({**facts, **more}))
+end
+
+def said_in(fix)
+  map((e) -> e["new"], fix["edits"])
+end
+
+test "a wrong kind of argument is converted, or left red with what to pass"
+  message = (wants, is) -> "argument 1 of `f` takes #{wants}, and this is #{is}"
+  got = fn(text, wants, is)
+    said_in(
+      read_as(
+        text,
+        "B0062",
+        message(wants, is),
+        nil,
+        [0, count(chars(text))],
+        {}
+      )
+    )
+  end
+  assert got("12", "a string", "a number") == ["to_s(12)"]
+  assert got("\"12\"", "a number", "a string") == ["12"]
+  assert got("\"x\"", "a map", "a string") ==
+    ["raise(:unwritten, \"pass a map\")"]
+end
+
+test "a control no catalog names becomes the nearest one it does"
+  catalogs = {"nist" => %w[ac au cm]}
+  assert control_near("soc_cm_6", catalogs) == "nist_cm_6"
+  assert control_near("nist", catalogs) == "nist_ac_1"
+  assert control_near("nist_ac_6_1_2", catalogs) == "nist_ac_6_1"
+end
+
+test "a check row with no stage gets the one it runs at, in its own options or in new ones"
+  call = fn(args)
+    {
+      "of" => append([{"k" => "sym", "v" => "check"}], args),
+      "from" => 0,
+      "to" => 0
+    }
+  end
+  name = {"k" => "str", "v" => "g", "from" => 6, "to" => 9}
+  message = "this file is the program of check(\"g\", …), whose row declares no `stage:`"
+  staged = fn(text, tail)
+    first(
+      get(
+        read_as(
+          "x",
+          "B0092",
+          message,
+          nil,
+          [0, 1],
+          {
+            "project" => {
+              "text" => text,
+              "forms" => [call([name, {"k" => "str", **tail}])]
+            }
+          }
+        ),
+        "edits"
+      )
+    )
+  end
+  plain = staged("check(\"g\", \"g.b\")", {"from" => 11, "to" => 16})
+  assert [plain["from"], plain["new"]] == [16, ", {stage: :ci}"]
+  mapped = staged("check(\"g\", {kind: :unit})", {"from" => 11, "to" => 24})
+  assert [mapped["from"], mapped["new"]] == [23, ", stage: :ci"]
+  assert mapped["in"] == "project"
+end
+
+test "a fixer with no Bluefile to edit says so"
+  fix = read_as(
+    "x",
+    "B0092",
+    "this file is the program of check(\"g\", …)",
+    nil,
+    [0, 1],
+    {}
+  )
+  assert contains?(fix["raised"], "no Bluefile")
 end

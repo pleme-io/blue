@@ -429,6 +429,7 @@ mod tests {
             assert_eq!(fix_command(&at(code), "x.b"), None, "{code}");
         }
         let carried = at(Code::B0011).with_fix(crate::Fix {
+            relock: false,
             message: String::new(),
             edits: Vec::new(),
             applicability: crate::Applicability::MachineApplicable,

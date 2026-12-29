@@ -341,6 +341,22 @@ pub struct Fix {
     pub message: String,
     pub edits: Vec<Edit>,
     pub applicability: Applicability,
+    /// The bidama's lock follows this fix: `blue check --fix` writes it, and
+    /// a person who applies the fix by hand runs `blue lock`.
+    pub relock: bool,
+}
+
+/// The file an [`Edit`] is in.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Home {
+    /// The file the diagnostic is in.
+    #[default]
+    Source,
+    /// The Bluefile of the file's own package: the nearest above it.
+    Package,
+    /// The Bluefile whose row names the file: a project's, which may stand
+    /// above the package's.
+    Project,
 }
 
 /// Replace the bytes at `span` with `replacement`.
@@ -351,6 +367,7 @@ pub struct Fix {
 /// reformatted since) and corrupt it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Edit {
+    pub home: Home,
     pub span: Span,
     pub original: String,
     pub replacement: String,
@@ -1124,7 +1141,7 @@ fn read_field(
             )
             .with_help(format!("declare `{key}` in the fragment's fields, or stop reading it"));
             match sel.add_field(key).filter(|_| editable) {
-                Some(edit) => d.with_fix(Fix {
+                Some(edit) => d.with_fix(Fix { relock: false,
                     message: format!("declare `{key}` in {}", sel.place()),
                     edits: vec![edit],
                     applicability: Applicability::MaybeIncorrect,
@@ -1183,6 +1200,7 @@ fn composed(
     .with_help(format!("spread `...{}` where the value is selected", want.fragment));
     let d = match got.add_spread(&want.fragment).filter(|_| editable) {
         Some(edit) => d.with_fix(Fix {
+            relock: false,
             message: format!("spread `...{}` in {}", want.fragment, got.place()),
             edits: vec![edit],
             applicability: Applicability::MachineApplicable,

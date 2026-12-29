@@ -250,8 +250,10 @@ fn delete_line(text: &str, within: Span, line: &str) -> Option<Fix> {
     for l in region.split_inclusive('\n') {
         if l.trim() == line.trim() {
             return Some(Fix {
+                relock: false,
                 message: "delete the line blue derives".into(),
                 edits: vec![Edit {
+                    home: crate::Home::Source,
                     span: Span::new(at, at + l.len()),
                     original: l.to_string(),
                     replacement: String::new(),
@@ -306,8 +308,10 @@ fn module_rule(
                     let close = span.end - 3;
                     let line_start = text[..close].rfind('\n').map_or(0, |i| i + 1);
                     diag = diag.with_fix(Fix {
+                        relock: false,
                         message: "add the example the file's own tests hold".into(),
                         edits: vec![Edit {
+                            home: crate::Home::Source,
                             span: Span::new(line_start, line_start),
                             original: String::new(),
                             replacement: format!("\n    {example}\n"),
@@ -422,6 +426,7 @@ fn fill_module(
         end
     };
     let lifted = Edit {
+        home: crate::Home::Source,
         span: Span::new(start, end),
         original: text[start..end].to_string(),
         replacement: String::new(),
@@ -434,6 +439,7 @@ fn fill_module(
     } else {
         vec![
             Edit {
+                home: crate::Home::Source,
                 span: Span::new(0, 0),
                 original: String::new(),
                 replacement: doc,
@@ -442,6 +448,7 @@ fn fill_module(
         ]
     };
     Some(Fix {
+        relock: false,
         message: "lift the file's leading comment block into `@moduledoc`".into(),
         edits,
         applicability: Applicability::MachineApplicable,
@@ -578,8 +585,10 @@ fn fill_definition(
         (Span::new(start, start), String::new(), doc)
     };
     Some(Fix {
+        relock: false,
         message: format!("write `{name}`'s `@doc` from what its sources hold"),
         edits: vec![Edit {
+            home: crate::Home::Source,
             span,
             original,
             replacement,
@@ -594,8 +603,10 @@ fn add_example(text: &str, wrapper: &Spanned, example: &str) -> Option<Fix> {
     let close = text_span.start + region.rfind("\"\"\"")?;
     let at = line_start(text, close);
     Some(Fix {
+        relock: false,
         message: "add the example the file's own tests hold".into(),
         edits: vec![Edit {
+            home: crate::Home::Source,
             span: Span::new(at, at),
             original: String::new(),
             replacement: format!("\n    {example}\n"),

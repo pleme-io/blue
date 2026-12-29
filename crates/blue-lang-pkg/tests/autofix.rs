@@ -1,5 +1,5 @@
 use blue_lang_check::{Code, FixKind, RULES};
-use blue_lang_pkg::witness::{all_diagnostics, codes, repaired, Imports};
+use blue_lang_pkg::witness::{all_diagnostics, codes, repaired, World};
 use blue_lang_runtime::pipeline::{check_entry, Checking};
 use blue_lang_runtime::uses::Entry;
 use std::path::Path;
@@ -30,7 +30,10 @@ fn every_machine_fixed_spelling_rule_is_fixed_by_fmt_write() {
             && r.package.is_none()
             && !CHECK_FIX_RULES.contains(&r.code)
     }) {
-        let loader = Imports(r.imports, r.frontend, None, r.role);
+        let loader = World {
+            package: None,
+            ..World::of(r)
+        };
         let path = Path::new("witness.b");
         let written = match blue_lang_pkg::canonical::format_with(&loader, path, r.witness) {
             Ok(w) => w,
@@ -68,7 +71,7 @@ fn every_machine_fixed_spelling_rule_is_fixed_by_fmt_write() {
 #[test]
 fn a_rule_that_owes_its_fix_offers_no_rewrite_of_its_witness() {
     for r in RULES.iter().filter(|r| r.fix == FixKind::Owed) {
-        let loader = Imports(r.imports, r.frontend, r.package, r.role);
+        let loader = World::of(r);
         let Ok(written) =
             blue_lang_pkg::canonical::format_with(&loader, Path::new("witness.b"), r.witness)
         else {
@@ -82,7 +85,7 @@ fn a_rule_that_owes_its_fix_offers_no_rewrite_of_its_witness() {
     }
 }
 
-fn diagnostics(src: &str, loader: &Imports) -> Vec<blue_lang_check::Diagnostic> {
+fn diagnostics(src: &str, loader: &World) -> Vec<blue_lang_check::Diagnostic> {
     check_entry(
         Entry {
             path: Some(Path::new("witness.b")),
@@ -103,7 +106,7 @@ fn every_carried_machine_fix_repairs_its_witness() {
     for r in RULES.iter().filter(|r| r.fixes.is_some()) {
         seen += 1;
         let src = r.fixes.unwrap_or_default();
-        let loader = Imports(r.imports, r.frontend, r.package, r.role);
+        let loader = World::of(r);
         let path = Path::new("witness.b");
         let found = diagnostics(src, &loader);
         let carried = found.iter().any(|d| {
@@ -167,7 +170,7 @@ fn every_rule_outside_the_census_is_repaired_by_its_own_diagnostic() {
 fn a_printed_fix_command_does_what_it_says() {
     let mut failures = Vec::new();
     for r in RULES.iter().filter(|r| r.code != Code::B0019) {
-        let loader = Imports(r.imports, r.frontend, r.package, r.role);
+        let loader = World::of(r);
         let found = all_diagnostics(r.witness, &loader);
         let printed = found.iter().any(|d| {
             d.code == r.code && blue_lang_check::evolution::fix_command(d, "witness.b").is_some()

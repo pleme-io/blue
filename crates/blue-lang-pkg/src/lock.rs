@@ -445,15 +445,59 @@ pub fn frontend_of(entry: &Path) -> Option<blue_lang_runtime::uses::Frontend> {
     fallback
 }
 
+/// What the file `is_entry` answers for is to `project`: the program of each
+/// row that names it.
+#[must_use]
+pub fn roles_in(
+    project: &crate::bluefile::Project,
+    is_entry: &dyn Fn(&str) -> bool,
+) -> Vec<blue_lang_runtime::uses::Role> {
+    use blue_lang_runtime::uses::Role;
+    let mut roles: Vec<Role> = project
+        .generated
+        .iter()
+        .filter(|(_, g)| is_entry(&g.program))
+        .map(|(n, _)| Role::Generator(n.clone()))
+        .collect();
+    for (n, s) in project
+        .services
+        .iter()
+        .filter(|(_, s)| is_entry(&s.program))
+    {
+        roles.push(Role::Service(n.clone()));
+        if s.access_defaulted {
+            roles.push(Role::ServiceWithoutAccess(n.clone()));
+        }
+        if s.cache.is_some() {
+            roles.push(Role::Binding(n.clone(), "cache".to_string()));
+        }
+        if !s.schema.is_empty() {
+            roles.push(Role::Binding(n.clone(), "schema".to_string()));
+        }
+    }
+    roles.extend(
+        project
+            .checks
+            .iter()
+            .filter(|(_, c)| is_entry(&c.file))
+            .map(|(n, c)| Role::Gate(n.clone(), c.stage.clone())),
+    );
+    roles
+}
+
 /// What the entry file is to the nearest project above it whose lock names
 /// it: the program of each `generate`, `service` and `check` row, and each
 /// binding of such a service.
 #[must_use]
 pub fn roles_of(entry: &Path) -> Vec<blue_lang_runtime::uses::Role> {
-    use blue_lang_runtime::uses::Role;
-    let Ok(canonical) = std::fs::canonicalize(entry) else {
-        return Vec::new();
-    };
+    named_by(entry).map_or_else(Vec::new, |(_, roles)| roles)
+}
+
+/// The directory of the nearest project above `entry` whose lock names it,
+/// and what it is to that project.
+#[must_use]
+pub fn named_by(entry: &Path) -> Option<(PathBuf, Vec<blue_lang_runtime::uses::Role>)> {
+    let canonical = std::fs::canonicalize(entry).ok()?;
     let written = std::path::absolute(entry).unwrap_or_else(|_| entry.to_path_buf());
     let entry = canonical;
     let dirs: Vec<&Path> = written
@@ -468,37 +512,9 @@ pub fn roles_of(entry: &Path) -> Vec<blue_lang_runtime::uses::Role> {
                 let project = &lock.manifest.project;
                 let is_entry =
                     |p: &str| std::fs::canonicalize(dir.join(p)).is_ok_and(|p| p == entry);
-                let mut roles: Vec<Role> = project
-                    .generated
-                    .iter()
-                    .filter(|(_, g)| is_entry(&g.program))
-                    .map(|(n, _)| Role::Generator(n.clone()))
-                    .collect();
-                for (n, s) in project
-                    .services
-                    .iter()
-                    .filter(|(_, s)| is_entry(&s.program))
-                {
-                    roles.push(Role::Service(n.clone()));
-                    if s.access_defaulted {
-                        roles.push(Role::ServiceWithoutAccess(n.clone()));
-                    }
-                    if s.cache.is_some() {
-                        roles.push(Role::Binding(n.clone(), "cache".to_string()));
-                    }
-                    if !s.schema.is_empty() {
-                        roles.push(Role::Binding(n.clone(), "schema".to_string()));
-                    }
-                }
-                roles.extend(
-                    project
-                        .checks
-                        .iter()
-                        .filter(|(_, c)| is_entry(&c.file))
-                        .map(|(n, c)| Role::Gate(n.clone(), c.stage.clone())),
-                );
+                let roles = roles_in(project, &is_entry);
                 if !roles.is_empty() {
-                    return roles;
+                    return Some((dir.to_path_buf(), roles));
                 }
             }
         }
@@ -506,7 +522,7 @@ pub fn roles_of(entry: &Path) -> Vec<blue_lang_runtime::uses::Role> {
             break;
         }
     }
-    Vec::new()
+    None
 }
 
 fn read_text(path: &Path) -> Result<Option<String>, LockError> {

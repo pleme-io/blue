@@ -135,6 +135,7 @@ fn lock_one(engine: &Engine, a: &Analysis, head: &Head, locked: &Locked) -> Opti
         name: head.name.clone(),
         signature,
         edit: TextEdit {
+            file: None,
             range: LineIndex::new(text).range(span),
             new_text,
         },

@@ -105,6 +105,10 @@ pub struct Rule {
     /// (`generator`, `service`, `binding`): the witness is checked as that
     /// program.
     pub role: Option<&'static str>,
+    /// The Bluefile the witness stands beside, when the rule judges a row of
+    /// one or the lock it derives: the fix may edit it, and `blue explain`
+    /// shows it with the witness.
+    pub bluefile: Option<&'static str>,
 }
 
 impl Rule {
@@ -172,6 +176,15 @@ macro_rules! role {
     };
 }
 
+macro_rules! bluefile {
+    () => {
+        None
+    };
+    ($t:literal) => {
+        Some($t)
+    };
+}
+
 macro_rules! fixes {
     () => {
         None
@@ -197,6 +210,7 @@ macro_rules! rules {
             $(package: $package:literal,)?
             $(fixes: $fixes:literal,)?
             $(role: $role:literal,)?
+            $(bluefile: $bluefile:literal,)?
             explanation: $expl:literal $(,)?
         }
     )*) => {
@@ -232,6 +246,7 @@ macro_rules! rules {
                 package: package!($($package)?),
                 fixes: fixes!($($fixes)?),
                 role: role!($($role)?),
+                bluefile: bluefile!($($bluefile)?),
             }
         ),*];
     };

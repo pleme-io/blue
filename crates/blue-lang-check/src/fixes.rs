@@ -2,7 +2,7 @@
 //! one file's text. One function, so the CLI's `--fix` and an editor's "fix
 //! all" rewrite a file identically.
 
-use crate::{Applicability, Code, Diagnostic, Edit, Fix};
+use crate::{Applicability, Code, Diagnostic, Edit, Fix, Home};
 use tatara_lisp::Span;
 
 /// Apply every machine-applicable fix of `diagnostics` whose diagnostic
@@ -33,10 +33,24 @@ pub fn apply_machine_fixes(
 ///
 /// No edit to make, or one that does not fit the text or overlaps another.
 pub fn apply_each(text: &str, fixes: &[&Fix]) -> Result<String, String> {
-    let mut edits: Vec<&Edit> = fixes.iter().flat_map(|f| &f.edits).collect();
-    if edits.is_empty() {
+    if fixes.iter().all(|f| f.edits.is_empty()) {
         return Err("its fix carries no edit".to_string());
     }
+    apply_in(Home::Source, text, fixes)
+}
+
+/// `text`, the file `home` names, after the edits every one of `fixes` makes
+/// in it: `text` itself when none does.
+///
+/// # Errors
+///
+/// An edit that does not fit the text or overlaps another.
+pub fn apply_in(home: Home, text: &str, fixes: &[&Fix]) -> Result<String, String> {
+    let mut edits: Vec<&Edit> = fixes
+        .iter()
+        .flat_map(|f| &f.edits)
+        .filter(|e| e.home == home)
+        .collect();
     edits.sort_by_key(|e| std::cmp::Reverse(e.span.start));
     edits.dedup_by(|a, b| a.span == b.span && a.replacement == b.replacement);
     let mut out = text.to_string();
@@ -68,6 +82,7 @@ pub fn apply_fixes<'a>(
         for fix in fixes
             .iter()
             .filter(|f| f.applicability == Applicability::MachineApplicable)
+            .filter(|f| !f.edits.is_empty() && !at_the_door(f))
         {
             // An edit another fix already queued, exactly (two moved names
             // adding the same `use`), is shared rather than a conflict.
@@ -104,6 +119,14 @@ pub fn apply_fixes<'a>(
     (out, applied)
 }
 
+/// Does applying `fix` write more than the file its finding is in: the
+/// Bluefile, or the lock? `blue check --fix` does that at its door, after the
+/// file's own edits.
+#[must_use]
+pub fn at_the_door(fix: &Fix) -> bool {
+    fix.relock || fix.edits.iter().any(|e| e.home != Home::Source)
+}
+
 /// What a rewrite fix says it does.
 pub const REWRITE: &str = "rewrite the file as `blue fmt --write` writes it";
 
@@ -130,8 +153,10 @@ pub fn complete_with_rewrite(
             continue;
         }
         d.fixes.push(Fix {
+            relock: false,
             message: REWRITE.to_string(),
             edits: vec![Edit {
+                home: crate::Home::Source,
                 span: Span::new(0, text.len()),
                 original: text.to_string(),
                 replacement: rewritten.to_string(),

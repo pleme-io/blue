@@ -1085,9 +1085,9 @@ fn contract(
         )
         .at_top_level(top)
         .with_help(format!("pass the function: `{replacement}`"))
-        .with_fix(Fix {
+        .with_fix(Fix { relock: false,
             message: format!("write `{replacement}`"),
-            edits: vec![Edit {
+            edits: vec![Edit { home: crate::Home::Source,
                 span: arg.span,
                 original: spelled,
                 replacement,
@@ -1125,8 +1125,10 @@ fn swap_fix(callee: &Callee<'_>, j: usize, args: &[Spanned], cx: &Site<'_>) -> O
     let between = text.get(f.span.end..xs.span.start)?;
     let span = Span::new(f.span.start, xs.span.end);
     Some(Fix {
+        relock: false,
         message: "put the collection first".to_string(),
         edits: vec![Edit {
+            home: crate::Home::Source,
             span,
             original: text.get(span.start..span.end)?.to_string(),
             replacement: format!("{xss}{between}{fs}"),

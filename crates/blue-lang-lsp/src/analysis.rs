@@ -68,6 +68,8 @@ pub struct QuickFix {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TextEdit {
+    /// The file it is in, when that is not the document itself.
+    pub file: Option<std::path::PathBuf>,
     pub range: Range,
     pub new_text: String,
 }
@@ -300,6 +302,7 @@ pub fn diagnostics(engine: &Engine, id: &str) -> Vec<Diagnostic> {
         return Vec::new();
     };
     let index = LineIndex::new(&a.text);
+    let bluefile = |home| engine.bluefile(id, home);
     let forms = match a.parsed.as_ref() {
         Ok(forms) => forms,
         Err(e) => {
@@ -324,7 +327,7 @@ pub fn diagnostics(engine: &Engine, id: &str) -> Vec<Diagnostic> {
         .map(|f| blue_lang_runtime::pipeline::form_diagnostics_against(&a.text, &f))
         .unwrap_or_default()
         .iter()
-        .map(|d| lsp_diagnostic(d, &index))
+        .map(|d| lsp_diagnostic(d, &index, &bluefile))
         .collect();
     match &a.checked {
         Some(Ok(checked)) => checked
@@ -332,7 +335,7 @@ pub fn diagnostics(engine: &Engine, id: &str) -> Vec<Diagnostic> {
             .diagnostics
             .iter()
             .filter(|d| checked.program.owner_of(d.top_level) == Some(ResolvedProgram::ENTRY))
-            .map(|d| lsp_diagnostic(d, &index))
+            .map(|d| lsp_diagnostic(d, &index, &bluefile))
             .chain(form)
             .collect(),
         // Imports that do not load leave no program to resolve names in: say
@@ -349,7 +352,7 @@ pub fn diagnostics(engine: &Engine, id: &str) -> Vec<Diagnostic> {
                 fixes: Vec::new(),
             }];
             for d in blue_lang_check::check_program(forms).diagnostics {
-                out.push(lsp_diagnostic(&d, &index));
+                out.push(lsp_diagnostic(&d, &index, &bluefile));
             }
             out
         }
@@ -358,7 +361,11 @@ pub fn diagnostics(engine: &Engine, id: &str) -> Vec<Diagnostic> {
 }
 
 /// A check-stage diagnostic in editor coordinates.
-fn lsp_diagnostic(d: &blue_lang_check::Diagnostic, index: &LineIndex) -> Diagnostic {
+fn lsp_diagnostic(
+    d: &blue_lang_check::Diagnostic,
+    index: &LineIndex,
+    bluefile: &dyn Fn(blue_lang_check::Home) -> Option<(std::path::PathBuf, String)>,
+) -> Diagnostic {
     use blue_lang_check::{Applicability, Code};
     let source = match d.code {
         Code::B0003 | Code::B0004 | Code::B0005 | Code::B0082 => "types",
@@ -388,17 +395,30 @@ fn lsp_diagnostic(d: &blue_lang_check::Diagnostic, index: &LineIndex) -> Diagnos
         fixes: d
             .fixes
             .iter()
-            .map(|f| QuickFix {
-                title: f.message.clone(),
-                edits: f
-                    .edits
-                    .iter()
-                    .map(|e| TextEdit {
-                        range: index.range(e.span),
+            .filter_map(|f| {
+                let edit = |e: &blue_lang_check::Edit| {
+                    let (file, range) = if e.home == blue_lang_check::Home::Source {
+                        (None, index.range(e.span))
+                    } else {
+                        let (path, text) = bluefile(e.home)?;
+                        (Some(path), LineIndex::new(&text).range(e.span))
+                    };
+                    Some(TextEdit {
+                        file,
+                        range,
                         new_text: e.replacement.clone(),
                     })
-                    .collect(),
-                preferred: f.applicability == Applicability::MachineApplicable,
+                };
+                let edits: Vec<TextEdit> = f.edits.iter().map(edit).collect::<Option<_>>()?;
+                (!edits.is_empty()).then(|| QuickFix {
+                    title: if f.relock {
+                        format!("{}, then run `blue lock`", f.message)
+                    } else {
+                        f.message.clone()
+                    },
+                    edits,
+                    preferred: f.applicability == Applicability::MachineApplicable,
+                })
             })
             .collect(),
     }

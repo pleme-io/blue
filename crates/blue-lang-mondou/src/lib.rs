@@ -204,6 +204,13 @@ impl Engine {
         l
     }
 
+    /// The Bluefile a fix of the document `id` may edit, and its text.
+    #[must_use]
+    pub fn bluefile(&self, id: &str, home: blue_lang_check::Home) -> Option<(PathBuf, String)> {
+        let a = self.analysis(id)?;
+        self.loader(&a.scope).bluefile(a.path.as_deref()?, home)
+    }
+
     /// Forget every loaded bidama holding the file at `path`: it changed on
     /// disk or in a buffer, so its next load reads it again.
     pub fn invalidate_path(&mut self, path: &Path) {

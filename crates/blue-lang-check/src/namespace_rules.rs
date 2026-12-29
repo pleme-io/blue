@@ -111,9 +111,9 @@ fn redundant_uses(fu: &FileUses, forms: &[Spanned], out: &mut Vec<Diagnostic>) {
                 form.span,
             )
             .at_top_level(*i)
-            .with_fix(Fix {
+            .with_fix(Fix { relock: false,
                 message: format!("remove `use(\"{}\")`", u.package),
-                edits: vec![Edit {
+                edits: vec![Edit { home: crate::Home::Source,
                     span: form.span,
                     original: String::new(),
                     replacement: String::new(),
@@ -142,8 +142,10 @@ fn non_canonical_use(top_level: usize, form: &Spanned, imports: &[Import]) -> Di
     )
     .at_top_level(top_level)
     .with_fix(Fix {
+        relock: false,
         message: format!("write `{}`", canonical.join("` and `")),
         edits: vec![Edit {
+            home: crate::Home::Source,
             span: form.span,
             original: String::new(),
             replacement: canonical.join("\n"),
@@ -194,12 +196,14 @@ fn sorted_block_fix(fu: &FileUses) -> Option<Fix> {
         .zip(&order)
         .filter(|(slot, target)| slot.package != target.package)
         .map(|(slot, target)| Edit {
+            home: crate::Home::Source,
             span: slot.span,
             original: render_use(slot, &names(slot)),
             replacement: render_use(target, &canonical(target)),
         })
         .collect();
     (!edits.is_empty()).then(|| Fix {
+        relock: false,
         message: "sort the `use` forms by package".to_string(),
         edits,
         applicability: Applicability::MachineApplicable,
@@ -256,8 +260,10 @@ fn canonical_imports(fu: &FileUses, out: &mut Vec<Diagnostic>) {
             let d = at(format!("`use(\"{}\", [])` lists nothing", u.package));
             out.push(if u.plain {
                 d.with_fix(Fix {
+                    relock: false,
                     message: format!("write `use(\"{}\")`", u.package),
                     edits: vec![Edit {
+                        home: crate::Home::Source,
                         span: u.span,
                         original: format!("use(\"{}\", [])", u.package),
                         replacement: render_use(u, &[]),
@@ -277,8 +283,10 @@ fn canonical_imports(fu: &FileUses, out: &mut Vec<Diagnostic>) {
             ));
             out.push(if u.plain {
                 d.with_fix(Fix {
+                    relock: false,
                     message: "sort the list and drop repeats".to_string(),
                     edits: vec![Edit {
+                        home: crate::Home::Source,
                         span: u.span,
                         original: render_use(u, &written),
                         replacement: render_use(u, &canonical),
@@ -380,8 +388,10 @@ fn unused_imports(
             ));
             out.push(if u.plain {
                 d.with_fix(Fix {
+                    relock: false,
                     message: format!("remove `use(\"{}\")`", u.package),
                     edits: vec![Edit {
+                        home: crate::Home::Source,
                         span: u.span,
                         original: render_use(
                             u,

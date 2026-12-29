@@ -50,4 +50,5 @@
 # receipt: capability: the bridge that hands a file's findings to the fixers written in blue (repair.b), and the place of a first use below a file's head
 # receipt: capability: a rule's witness before and after its own fix, for explain and for a project's rule, and arika's facts from the distribution
 # receipt: correctness: a fix spells a nested bidama by its full path, and the judge follows a fix with the machine fixes it uncovers
-rust-lines: crates 172458
+# receipt: correctness: the one door to blue's programs, so the installed blue loads its fixers, and a fixer that fails is said
+rust-lines: crates 172574

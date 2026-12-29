@@ -245,11 +245,21 @@ impl Loader for MemoLoader<'_> {
 
     fn repairs(
         &self,
-        text: &str,
-        found: &[&blue_lang_check::Diagnostic],
-        package: bool,
+        asked: &blue_lang_runtime::uses::Asked<'_>,
     ) -> Vec<(usize, blue_lang_check::Fix)> {
-        self.engine.loader(self.scope).repairs(text, found, package)
+        self.engine.loader(self.scope).repairs(asked)
+    }
+
+    fn bluefile(
+        &self,
+        entry: &Path,
+        home: blue_lang_check::Home,
+    ) -> Option<(std::path::PathBuf, String)> {
+        self.engine.loader(self.scope).bluefile(entry, home)
+    }
+
+    fn effects(&self, entry: &Path) -> Result<Vec<String>, String> {
+        self.engine.loader(self.scope).effects(entry)
     }
 
     fn moved(&self, name: &str) -> Option<blue_lang_runtime::uses::PackageMove> {

@@ -36,7 +36,7 @@ pub fn rule(r: &blue_lang_check::Rule) -> Json {
         "explanation": r.explanation,
         "file": null,
         "owed": owed,
-        "before": r.witness,
+        "before": blue_lang_pkg::witness::shown(r),
     });
     let repaired = if owed {
         Err("this rule has no fix yet".to_string())

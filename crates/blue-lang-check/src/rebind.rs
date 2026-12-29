@@ -749,6 +749,7 @@ fn cell_fix(
     let slice = |s: Span| text.get(s.start..s.end);
     let held = slice(first_value.span)?;
     let mut edits = vec![Edit {
+        home: crate::Home::Source,
         span: first_value.span,
         original: held.to_string(),
         replacement: format!("cell({held})"),
@@ -756,11 +757,13 @@ fn cell_fix(
     for d in rebinds {
         let (value, lead, written) = d.assigned(text)?;
         edits.push(Edit {
+            home: crate::Home::Source,
             span: lead,
             original: written.to_string(),
             replacement: format!("cell_put({name}, "),
         });
         edits.push(Edit {
+            home: crate::Home::Source,
             span: Span::new(value.span.end, value.span.end),
             original: String::new(),
             replacement: ")".to_string(),
@@ -771,12 +774,14 @@ fn cell_fix(
             return None;
         }
         edits.push(Edit {
+            home: crate::Home::Source,
             span: *s,
             original: name.to_string(),
             replacement: format!("cell_get({name})"),
         });
     }
     Some(Fix {
+        relock: false,
         message: format!("hold `{name}` in a cell"),
         edits,
         applicability: Applicability::MachineApplicable,

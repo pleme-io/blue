@@ -503,8 +503,10 @@ fn fix_for(text: &str, entry_index: usize, path: &[usize], span: Span, tree: &Se
         (rendered, Applicability::MaybeIncorrect)
     };
     Fix {
+        relock: false,
         message: format!("replace with `{replacement}`"),
         edits: vec![Edit {
+            home: blue_lang_check::Home::Source,
             span,
             original,
             replacement,

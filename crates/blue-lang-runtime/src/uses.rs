@@ -152,25 +152,49 @@ pub trait Loader {
         false
     }
 
-    /// The fixes for `found`, findings in the entry's `text` that carry none,
-    /// each with the index of the finding it repairs. A loader with no
-    /// distribution writes none, which is this default.
-    fn repairs(
-        &self,
-        _text: &str,
-        _found: &[&blue_lang_check::Diagnostic],
-        _package: bool,
-    ) -> Vec<(usize, blue_lang_check::Fix)> {
+    /// The fixes for the findings `asked` holds, each with the index of the
+    /// finding it repairs. A loader with no distribution writes none, which
+    /// is this default.
+    fn repairs(&self, _asked: &Asked<'_>) -> Vec<(usize, blue_lang_check::Fix)> {
         Vec::new()
     }
+
+    /// The Bluefile a fix of the entry file may edit, and its text: its own
+    /// package's, or the project's whose row names it.
+    fn bluefile(
+        &self,
+        _entry: &Path,
+        _home: blue_lang_check::Home,
+    ) -> Option<(std::path::PathBuf, String)> {
+        None
+    }
+
+    /// The host effects the entry's package reaches, by the names a
+    /// service's `access` declares them, or why no one can say.
+    ///
+    /// # Errors
+    ///
+    /// Why the reach is not known.
+    fn effects(&self, _entry: &Path) -> Result<Vec<String>, String> {
+        Err("no package to read".to_string())
+    }
+}
+
+/// One file's findings that carry no fix, and the file they are in.
+pub struct Asked<'a> {
+    pub entry: Option<&'a Path>,
+    pub text: &'a str,
+    /// The bidama the file is a source of.
+    pub package: Option<&'a str>,
+    pub found: &'a [&'a blue_lang_check::Diagnostic],
 }
 
 /// Give each of `found` that carries no fix, and whose rule has one, the
 /// fixes `loader` writes for it.
 pub fn repair(
     loader: &dyn Loader,
-    text: &str,
-    package: bool,
+    entry: Entry<'_>,
+    package: Option<&str>,
     found: Vec<&mut blue_lang_check::Diagnostic>,
 ) {
     let mut bare: Vec<_> = found
@@ -181,7 +205,13 @@ pub fn repair(
         return;
     }
     let seen: Vec<_> = bare.iter().map(|d| &**d).collect();
-    for (n, fix) in loader.repairs(text, &seen, package) {
+    let asked = Asked {
+        entry: entry.path,
+        text: entry.text,
+        package,
+        found: &seen,
+    };
+    for (n, fix) in loader.repairs(&asked) {
         if let Some(d) = bare.get_mut(n) {
             d.fixes.push(fix);
         }

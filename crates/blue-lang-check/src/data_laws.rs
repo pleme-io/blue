@@ -68,6 +68,7 @@ impl Selection {
         let empty = self.fields.is_empty() && self.spreads.is_empty();
         let sep = if empty { "" } else { ", " };
         Some(Edit {
+            home: crate::Home::Source,
             span: Span::new(self.list.end - 1, self.list.end),
             original: "]".to_string(),
             replacement: format!("{sep}{text}]"),

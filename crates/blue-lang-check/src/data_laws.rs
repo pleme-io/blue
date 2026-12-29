@@ -653,9 +653,7 @@ mod tests {
         assert!(Schema::read("{other: {}}\n").is_err());
     }
 
-    #[test]
-    fn the_spread_edit_closes_the_list() {
-        let src = "x = fragment(:p, {on: \"Query\", fields: [{user: [:id]}]})\n";
+    fn edited(src: &str, edits: impl Fn(&Selection) -> Vec<Edit>) -> String {
         let f = Fragments::collect(&forms(src));
         let user = f
             .get("p")
@@ -666,10 +664,30 @@ mod tests {
             .sub
             .clone()
             .unwrap();
-        let e = user.add_spread("card").unwrap();
+        let mut edits = edits(&user);
         let mut out = src.to_string();
-        assert_eq!(&out[e.span.start..e.span.end], "]");
-        out.replace_range(e.span.start..e.span.end, &e.replacement);
-        assert!(out.contains("[:id, \"...card\"]"), "{out}");
+        edits.sort_by_key(|e| std::cmp::Reverse(e.span.start));
+        for e in &edits {
+            assert_eq!(&out[e.span.start..e.span.end], e.original);
+            out.replace_range(e.span.start..e.span.end, &e.replacement);
+        }
+        out
+    }
+
+    #[test]
+    fn an_edit_closes_the_list_it_was_written_in() {
+        let spread = |s: &Selection| s.add_spread(Home::Source, "card").unwrap();
+        let field = |s: &Selection| vec![s.add_field(Home::Source, "name").unwrap()];
+        for (list, spread_in, field_in) in [
+            ("[:id]", "[:id, \"...card\"]", "[:id, :name]"),
+            ("%i[id age]", "[:id, :age, \"...card\"]", "%i[id age name]"),
+        ] {
+            let src =
+                format!("x = fragment(:p, {{on: \"Query\", fields: [{{user: {list}}}]}})\n");
+            let out = edited(&src, spread);
+            assert!(out.contains(spread_in), "{out}");
+            let out = edited(&src, field);
+            assert!(out.contains(field_in), "{out}");
+        }
     }
 }

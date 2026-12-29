@@ -71,7 +71,8 @@ impl fmt::Display for Severity {
 /// Whether a rule can repair what it reports.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FixKind {
-    /// Suggestions only (`maybe-incorrect`); `blue check --fix` leaves them.
+    /// Suggestions only (`maybe-incorrect`); `blue check --fix` applies one
+    /// when a proof on the file holds, and lists the rest.
     Suggested,
     /// A fix that preserves meaning, which `blue check --fix` applies.
     Machine,
@@ -790,7 +791,7 @@ recursive call reads forwards.
 `f(x, y)`, or a call of the function the field `f` holds, `(x.f)(y)`. The
 parser refuses it in every door (check, run, a session, a dependency) and
 names both. Only the author knows which one was meant, so the fix, `f(x, y)`,
-is a suggestion `--fix` leaves; write `(x.f)(y)` for the other. Once the refusal has held, `x.f(y)`
+is a suggestion; write `(x.f)(y)` for the other. Once the refusal has held, `x.f(y)`
 will mean `(x.f)(y)` (ROADMAP R27).",
     }
     B0029 {
@@ -1397,8 +1398,9 @@ The prepush gate died this way on every push (eb8f81a).
 A parameter takes a function when its function calls it (`f()`), or passes
 it where a builtin or another function takes one (`map(f, xs)`). A bare
 zero-argument name in that place is reported with the suggestion
-`() -> name`. `blue check --fix` leaves it, because it changes what the line
-does: the bare name was a call. A `&name` reference form was rejected: the lambda is already the
+`() -> name`. It changes what the line does, so `blue check --fix` applies it
+only where the function does nothing with the parameter but call it: there the
+bare name, which was a call, always raised. A `&name` reference form was rejected: the lambda is already the
 one way to write a function value, and a second spelling would split the
 corpus. `# waive B0063: reason` keeps a line that means the value.
 docs/SAFETY.md, row 18.",
@@ -1421,7 +1423,7 @@ the producer's).
 it, and raises when the text does not parse. A `write_file` whose path is a
 string ending in `.b`, an interpolation or `path_join` ending in one, or a
 local bound to such a path, is reported with the suggestion `write_program`.
-`blue check --fix` leaves it, because it changes the bytes written. `blue new` writes through the formatter, and the
+It changes the bytes written, so `blue check --fix` applies it only where the text is written there and parses. `blue new` writes through the formatter, and the
 `blue-fmt` flake check holds every committed `.b` file canonical.
 `# waive B0064: reason` keeps a line that writes a malformed program on
 purpose, such as a fixture for a layout rule. docs/SAFETY.md, row 18.",
@@ -1743,7 +1745,7 @@ local named `point` is none. A value it cannot see (a variable, a spread
 same fields: an update `point(**p, z: 2)` is refused here for `z`, and at run
 time if `p` is another record. The fix names the nearest field, and gives a
 missing one a value that stops until it is said; which field the call meant is
-the author's, so `--fix` leaves it.
+the author's, so `--fix` applies it only when a test tells them apart.
 
 Inside a typed definition, a value whose type is the record (a parameter
 `p: point`, or a binding of `point(1, 2)`) is read by its fields: `p.z` is

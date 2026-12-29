@@ -326,7 +326,7 @@ in memory and applies it when one of four proofs holds
 |---|---|
 | `same` | every definition and test keeps its resolved tree, names aside, and no name, doc or kept old name that others read changes |
 | `only` | the choices are a closed list and the check, or the program, refuses all but one |
-| `told` | a test you wrote passes with this choice, and fails with every other and without it |
+| `told` | a test you wrote passes with this choice and fails with every other; when there is one choice, it fails on the file as it is |
 | `fact` | the value is one you wrote elsewhere; the line is named |
 
 No proof lets through a new finding, an import or an access the file did not

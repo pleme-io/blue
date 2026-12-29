@@ -236,6 +236,24 @@ const PROVED: &[(Code, &str, &str, &str)] = &[
         "map((x) -> x, xs)",
     ),
     (
+        Code::B0009,
+        "use(\"kagi_a\", [:kagi])\nuse(\"kagi_b\", [:kagi])\n\ntest \"kagi\"\n  assert kagi == 2\nend\n",
+        "told",
+        "use(\"kagi_b\", [:kagi])",
+    ),
+    (
+        Code::B0020,
+        "use(\"kagi_a\")\n\ntest \"kagi\"\n  assert kagi_a + 1 == 2\nend\n",
+        "told",
+        "assert kagi_a::kagi + 1 == 2",
+    ),
+    (
+        Code::B0048,
+        "use(\"danpen\")\n\ncard = danpen::fragment(:user_card, {on: \"User\", fields: %i[id name]})\n\ndef user_card(user: UserCard)\n  user.nmae\nend\n",
+        "only",
+        "user.name",
+    ),
+    (
         Code::B0061,
         "def prepared(opts)\n  opts[:variables]\nend\n\ntest \"prepared\"\n  assert prepared({varables: 1}) == 1\nend\n",
         "only",
@@ -275,7 +293,8 @@ fn a_rule_is_applied_when_the_file_holds_its_proof() {
     for (code, text, proof, line) in PROVED {
         let rule = RULES.iter().find(|r| r.code == *code).expect("a rule");
         let (near, world) = (LoadPath::for_entry(&path), World::of(rule));
-        let tested = *proof == "fact";
+        let tested = *proof == "fact"
+            || !rule.imports.is_empty() && !matches!(code, Code::B0011 | Code::B0073);
         let loader: &dyn Loader = if tested { &world } else { &near };
         let path = if tested {
             Path::new("witness.b")

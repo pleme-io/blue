@@ -67,6 +67,7 @@ One list, `CRITERIA`, beside the fixers in `bidamas/zenbu/cli`. Rust carries can
 
 | Order | Criterion | Measured by | Better |
 |---|---|---|---|
+| 0 | a gap | a stand-in or a red scaffold for you to fill | none |
 | 1 | architectural integrity | new findings, new imports, new access | 0; more than 0 is out |
 | 2 | ontology | names added for a meaning another word already holds (same shape, `blue arika like`) | fewer |
 | 3 | reuse | definitions added where one exists | fewer |
@@ -91,77 +92,81 @@ One list, `CRITERIA`, beside the fixers in `bidamas/zenbu/cli`. Rust carries can
 ## 4. The 55 rules
 
 Counted from `blue explain --list --json` of v0.0.313: 55 `maybe-incorrect`, 45 `machine-applicable`.
-🟢 can be applied when its proof holds · 🟡 in part · 🔴 never applied.
+🟢 applied when its proof holds · 🟡 left, with ranked choices or a question · 🔴 never applied.
 
-### 4.1 Provable: 12
+### 4.1 Applied when its proof holds: 30
 
-| Rule | Proof | Needs | Stays a suggestion when |
-|---|---|---|---|
-| 🟡 B0013 prefixed-definition | same | every use in the package moved; `legacy_names` row | the package is published: a caller elsewhere breaks until it is fixed |
-| 🟡 B0014 mangled-namespace | same | as B0013 | as B0013 |
-| 🟢 B0017 duplicate-definition | same | the first definition is never called before the second replaces it | top-level code between the two calls it |
-| 🟡 B0022 legacy-misuse | same | two rows of one form merged, rows kept | the date is wrong: which version did the rename is a fact |
-| 🟢 B0039 duplicate-test-name | same | a free title | the title is named elsewhere in the repository |
-| 🟢 B0040 identifier-case | same | scope of the name; every use moved | the name is public in a bidama, or is read from a string |
-| 🟢 B0043 prefixed-program | same | the file is a program, imported by nothing | another file loads it |
-| 🟢 B0063 nullary-as-function | only | the callee only calls the parameter; the bare name's value is known not to be a function, so today's call always fails | that value's kind is not known |
-| 🟡 B0064 unformatted-producer | only | the text written is a literal that parses, or a test writes it | the text may not parse, or a golden file holds the old bytes |
-| 🟡 B0071 evaluator-name | same | bare calls keep the builtin, as they do today | a caller names it with its qualifier |
-| 🟢 B0073 computed-use | same | the path is bound once, to a literal, above the `use` | it is bound twice, or computed |
-| 🟢 B0097 fake-without-seam | same | the test gives the same result without `fakes:` | the test does not run without the host |
+Without the proof each of them is a ranked choice, or a question.
 
-### 4.2 A real choice: 22
+| Rule | Proof | It is applied when |
+|---|---|---|
+| 🟢 B0001 unbound-name | `told` | a test tells the near names apart |
+| 🟢 B0003 return-type-mismatch | `told` | a test tells the new annotation from the converted value |
+| 🟢 B0004 operand-type-mismatch | `told` | a test tells the new type from the converted operand |
+| 🟢 B0005 argument-type-mismatch | `told` | one candidate leaves no error, and a test fails without it |
+| 🟢 B0006 syntax-error | `told` | two or more ways close it, and a test passes with one alone |
+| 🟢 B0009 ambiguous-name | `told` | a test tells the two definitions apart |
+| 🟢 B0011 no-such-definition | `told` | a test tells the names of the level apart |
+| 🟢 B0017 duplicate-definition | `same` | nothing calls the first definition before the second replaces it |
+| 🟢 B0020 package-as-value | `told` | a test passes with one name of the level alone |
+| 🟢 B0039 duplicate-test-name | `same` | always: a title is no name |
+| 🟢 B0040 identifier-case | `same` | the name is not one other files read |
+| 🟢 B0043 prefixed-program | `same` | the program is a file nothing imports |
+| 🟢 B0048 undeclared-field-read | `only` | one declared field alone is one slip from what was written |
+| 🟢 B0050 field-not-in-schema | `only` | one field of the type alone is one slip away |
+| 🟢 B0053 discarded-value | `told` | a test tells the bound value from the deleted line |
+| 🟢 B0061 undeclared-option | `only` | one key the function reads alone is one slip away |
+| 🟢 B0063 nullary-as-function | `only` | the function does nothing with the parameter but call it |
+| 🟢 B0064 unformatted-producer | `only` | the text is written there and parses |
+| 🟢 B0071 evaluator-name | `same` | bare calls keep the builtin |
+| 🟢 B0073 computed-use | `only` | the path is bound once, above, to a text |
+| 🟢 B0080 return-position | `told` | a test tells the value here from leaving the function |
+| 🟢 B0082 strict-signature | `only` | every parameter is typed and the body reads only words of a fixed type; never `dyn` |
+| 🟢 B0088 assertionless-test | `fact` | an example says what the last call answers |
+| 🟢 B0089 tautological-assertion | `fact` | an example says what the call answers |
+| 🟢 B0090 untargeted-definition | `fact` | the definition has an example |
+| 🟢 B0091 unexpected-raise | `fact` | an example shows the refusal |
+| 🟢 B0094 unbuilt-variant | `fact` | an example builds the arm |
+| 🟢 B0095 optional-shape-untested | `fact` | an example gives the arguments no test does |
+| 🟢 B0096 flag-one-state | `fact` | an example shows the state no test does |
+| 🟢 B0097 fake-without-seam | `only` | always: the test reaches no point a fake stands in for |
 
-| Rule | Candidates | What can rule them out | Applied on |
-|---|---|---|---|
-| 🟡 B0001 unbound-name | near names in scope; a missing `use` | arity, types, a test | told |
-| 🟡 B0003 return-type-mismatch | change the annotation; convert the value | typed callers, a test | told |
-| 🟡 B0004 operand-type-mismatch | change the parameter's type; convert the operand | typed callers, a test | told |
-| 🟡 B0005 argument-type-mismatch | convert the value; swap two arguments | only one order fits the types | told |
-| 🟡 B0006 syntax-error | up to three ways to close | layout, no new finding, a test | told |
-| 🔴 B0007 malformed-waiver | delete; complete it | nothing: a waiver is the author's | never |
-| 🟡 B0009 ambiguous-name | one per import | arity, types, a test | told |
-| 🟡 B0011 no-such-definition | the level's definitions | arity, types, a test | told |
-| 🟡 B0020 package-as-value | the level's definitions | the level has one that fits | told |
-| 🟡 B0041 main-guard | `main`; leave the guard | every known run sets the variable | only |
-| 🟡 B0048 undeclared-field-read | declare the field; a near declared field | the schema type lacks it, or no declared field is near | told |
-| 🟡 B0050 field-not-in-schema | the type's fields | closed set; types of the reads | only, told |
-| 🟡 B0051 enum-mirror | the enums with these values | exactly one enum has exactly this set; the label texts are a fact | only |
-| 🟡 B0052 query-text | the same operation, composed | the composed text prints the same operation | same |
-| 🟡 B0053 discarded-value | bind it; delete the line | a test tells them apart | told |
-| 🟡 B0061 undeclared-option | the keys the function reads | closed set; keys already passed; kinds | only, told |
-| 🔴 B0069 test-declaration | the catalog's controls | nothing: it claims a control | never |
-| 🟡 B0080 return-position | the value here; leave the outer function | a test tells them apart | told |
-| 🟡 B0082 strict-signature | the inferred type; `-> dyn` | the inferred type is not `dyn` | only; `dyn` never |
-| 🟡 B0098 raw-environment-read | a new model; a knob in the file's model | the package has one model; same default | same |
-| 🔴 B0099 undeclared-access | the effects it reaches | nothing: it grants access | never |
-| 🔴 B0100 exclusive-waivers | delete one of two | nothing: a waiver is the author's | never |
+`crates/blue-lang-cli/tests/settle.rs` holds a program for each: the rule's own witness, or a row of `PROVED`.
 
-### 4.3 A missing fact: 21
+### 4.2 Left to the person: 21
 
-| Rule | The fact | Where the author may have written it | Otherwise |
-|---|---|---|---|
-| 🔴 B0056 undocumented-definition | what it is for | nowhere a program can trust | red |
-| 🟢 B0057 doc-without-example | an example | an assertion of a test in the file | red |
-| 🔴 B0058 undocumented-bidama | what the bidama is for | the example only, from a definition's `@doc` | red |
-| 🔴 B0059 placeholder-doc | what it says | nowhere | red |
-| 🟡 B0062 argument-kind | the right value | a local of that kind, when a test tells | red |
-| 🟡 B0072 call-arity | the missing argument | an example or test making the same call in full | red |
-| 🟡 B0079 record-fields | the missing field | as B0072 | red |
-| 🔴 B0081 union-arms | what the arm answers | nowhere; an `else` elsewhere is not a source | red |
-| 🔴 B0083 untested-effect-point | what the host answers | nowhere: the test needs the host | red |
-| 🔴 B0084 untested-seam-point | what the host answers | nowhere: the test needs the host | red |
-| 🔴 B0085 untested-rendering | what comes out | nowhere | red |
-| 🔴 B0086 untested-service | what comes out | nowhere | red |
-| 🔴 B0087 untested-binding | what comes out | nowhere | red |
-| 🟢 B0088 assertionless-test | the answer | the `@doc` example of the same call | red |
-| 🟢 B0089 tautological-assertion | the answer | the `@doc` example of the same call | red |
-| 🟢 B0090 untargeted-definition | the answer | the definition's own `@doc` example | red |
-| 🟡 B0091 unexpected-raise | an input that is refused | a `@doc` example that shows the refusal | red |
-| 🟡 B0093 unsliced-assertion | the call under test | an example with the same answer, when one only | red |
-| 🟡 B0094 unbuilt-variant | the arm's fields | a `@doc` example that builds the arm | red |
-| 🟡 B0095 optional-shape-untested | the answer with every argument | a `@doc` example with every argument | red |
-| 🟡 B0096 flag-one-state | the answer in the other state | a `@doc` example of that state | red |
+| Rule | Group | Why no proof carries it |
+|---|---|---|
+| 🟡 B0013 prefixed-definition | `pick` | it renames what other files can call |
+| 🟡 B0014 mangled-namespace | `pick` | it renames what other files can call |
+| 🟡 B0022 legacy-misuse | `pick` | which version renamed it is a fact |
+| 🟡 B0041 main-guard | `pick` | who runs the file with the variable unset is not in the file |
+| 🟡 B0051 enum-mirror | `pick` | it adds an import, and the texts of the labels are the author's |
+| 🟡 B0052 query-text | `pick` | it adds an import |
+| 🟡 B0056 undocumented-definition | `fact` | what the definition is for |
+| 🟡 B0057 doc-without-example | `fact` | an answer; a test that already asserts one is a sure fix today |
+| 🟡 B0058 undocumented-bidama | `fact` | what the bidama is for |
+| 🟡 B0059 placeholder-doc | `fact` | what the doc should say |
+| 🟡 B0062 argument-kind | `fact` | the value the call meant |
+| 🟡 B0072 call-arity | `fact` | the missing argument; `nil` is a stand-in no proof takes |
+| 🟡 B0079 record-fields | `fact` | the missing field; `nil` is a stand-in no proof takes |
+| 🟡 B0081 union-arms | `fact` | what the missing arm answers |
+| 🟡 B0083 untested-effect-point | `fact` | what the host answers |
+| 🟡 B0084 untested-seam-point | `fact` | what the other side answers |
+| 🟡 B0085 untested-rendering | `fact` | what comes out |
+| 🟡 B0086 untested-service | `fact` | what comes out |
+| 🟡 B0087 untested-binding | `fact` | what comes out |
+| 🟡 B0093 unsliced-assertion | `fact` | which call the assertion is about |
+| 🟡 B0098 raw-environment-read | `pick` | it adds an import |
+
+### 4.3 Never applied: 4
+
+| Rule | Why |
+|---|---|
+| 🔴 B0007 malformed-waiver | a waiver says why a person accepts a fault |
+| 🔴 B0069 test-declaration | it claims a security control |
+| 🔴 B0099 undeclared-access | it grants access |
+| 🔴 B0100 exclusive-waivers | a waiver says why a person accepts a fault |
 
 **A test made from an example proves nothing new.** `blue test` already runs the example. So a fix of
 B0088 to B0096 says its source, and the test pays the rule, not a second piece of evidence.
@@ -221,9 +226,9 @@ and steps. Over budget means a suggestion, said aloud.
 | | Unit | Done when |
 |---|---|---|
 | J0 | the proof on a copy, `NEVER`, `CRITERIA`, the reasons, and the six judges | each judge has been red; no rule decides yet |
-| J1 | §4.1, the 12 provable | seeded faults: 0 wrong applied |
-| J2 | §4.3, facts from examples and tests | as J1; every source line is checked |
-| J3 | §4.2, the choices, "only" before "told" | as J1 |
+| J1 | the 12 provable | seeded faults: 0 wrong applied |
+| J2 | the missing facts, from examples and tests | as J1; every source line is checked |
+| J3 | the choices, "only" before "told" | as J1 |
 
 ## 9. Rulings (2026-12-29)
 

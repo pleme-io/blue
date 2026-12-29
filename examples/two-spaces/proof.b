@@ -54,20 +54,34 @@ test "the vm and the walker give one answer over every step"
   assert answered("vm", held("lock.b"))[:said] == walker[:said]
 end
 
-test "heapless, Cranelift and LLVM code answer every step as the walker does, and the receipts say native code answered"
-  needs_native_doors
+@doc """
+natively: the walker's answers beside what each door says, where every door's receipt names `next_phase` and counts at least one native answer for each step.
+"""
+def natively(doors)
   walker = answered("walker", held("lock.b"))[:said]
   steps = json_read(walker)[0]
-  runs = map(
-    (door) -> answered(door, held("lock.b")),
-    %w[heapless cranelift native]
-  )
-  assert map((r) -> r[:said], runs) == [walker, walker, walker]
+  runs = map((door) -> answered(door, held("lock.b")), doors)
+  assert every?((r) -> r[:said] == walker, runs)
   assert every?((r) -> r[:receipt]["answered"] >= steps, runs)
   assert every?(
     (r) -> member?("%root/next_phase", r[:receipt]["constructs"]),
     runs
   )
+end
+
+test "heapless and Cranelift code answer every step as the walker does, and the receipts say native code answered"
+  needs_native_doors
+  natively(%w[heapless cranelift])
+end
+
+test "LLVM code answers every step as the walker does, and its receipt says so"
+  needs_native_doors
+  skip_for(
+    if getenv("BLUE_LIBLLVM", "") == ""
+      "BLUE_LIBLLVM names no LLVM, so the llvm door hands every call to the walker"
+    end
+  )
+  natively(["llvm"])
 end
 
 test "the comparison can say no: a lock that skips the wait answers differently"

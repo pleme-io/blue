@@ -59,7 +59,8 @@ decision, Peterson's lock, with no type, no ownership word and no memory regime.
 | frontend | explores it: one holder, no deadlock, whoever asks is served | ✅ proved over every state |
 | walker, VM | runs it on the counted heap | ✅ 40 of 40 answers |
 | heapless | compiles it with no heap at all | ✅ the same 40, answered by native code |
-| Cranelift, LLVM | compiles it for the machine | ✅ the same 40, answered by native code |
+| Cranelift | compiles it for the machine | ✅ the same 40, answered by native code |
+| LLVM | compiles it for the machine, optimized | ✅ the same 40, answered by native code (run 2026-12-29; the nix check has no LLVM library, so there this test says it is skipped) |
 | kernel | compiles it to BPF, on the pure machine | ✅ the same 40 |
 
 The 40 are every question the lock is ever asked, listed by exploring it. So the

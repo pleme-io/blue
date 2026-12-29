@@ -9,13 +9,23 @@ writes the proposal into the nearest Bluefile above FILE and locks it; a
 Bluefile that already declares bounds is left to its author, since a
 proposal never widens one. Nothing is written without `--accept`.
 
+`blue bounds FILE --budget NAME=BYTES`, given once per definition, holds a
+definition to what one call of it may allocate, its callees included, as the
+mean over its calls in one run (BD.4 of docs/BLOOD.md). The run goes to its
+end, so one definition over its budget stops no other; each one over is
+named, and so is one that never ran, since nothing was measured.
+
     proposed(1234) #=> 100000
 """
 
 use("moji", [:lines])
-use("retsu", %i[first is_empty rest])
+use("retsu", %i[first is_empty last rest])
 
 ACCEPT = "--accept"
+
+REPORT = "{\"file\":"
+
+WALKED = [%w[BLUE_DOOR walker], %w[BLUE_MEMO off], %w[BLUE_NATIVE off]]
 
 @doc """
 proposed: the bound for a measured `n`: ten times it, rounded up to a power of ten,
@@ -130,20 +140,136 @@ def accept(file, line)
   end
 end
 
-def main(args)
-  if is_empty(args)
-    write_stderr(unlines(["usage: blue bounds FILE [--accept]"]))
+@doc """
+budgets_in: each `--budget NAME=BYTES` of the arguments as [name, bytes]; one that is not a name and a whole number raises :bad_budget.
+
+    budgets_in(["a.b", "--budget", "built=1000"]) #=> [["built", 1000]]
+    budgets_in(["a.b"]) #=> []
+"""
+def budgets_in(args)
+  if length(args) == 0
+    []
+  elsif first(args) == "--budget"
+    cons(budget_of(argument(args, 1)), budgets_in(drop(2, args)))
+  else
+    budgets_in(rest(args))
+  end
+end
+
+def argument(args, at)
+  if length(args) > at
+    args[at]
+  else
+    ""
+  end
+end
+
+@doc """
+budget_of: one NAME=BYTES as [name, bytes].
+
+    budget_of("a?=5") #=> ["a?", 5]
+"""
+def budget_of(text)
+  parts = split(text, "=")
+  bytes = to_int(argument(parts, 1)) rescue nil
+  if length(parts) != 2 or parts[0] == "" or bytes.nil? or bytes < 0
+    raise(:bad_budget, "--budget takes NAME=BYTES, not `#{text}`")
+  end
+  [parts[0], bytes]
+end
+
+@doc """
+over_budget: what each budget finds in the rows of `blue profile --json`: a line for each definition over it or never called, and none for one within it.
+
+    over_budget([["f", 10]], [{"name" => "f", "line" => 1, "file" => "a.b", "calls" => 2, "inclusive_bytes" => 20}]) #=> []
+    over_budget([["g", 10]], []) #=> ["g never ran, so its budget of 10 bytes a call measured nothing"]
+"""
+def over_budget(budgets, rows)
+  retsu::flat_map(
+    budgets,
+    fn(b)
+      mine = filter((r) -> r["name"] == b[0], rows)
+      if is_empty(mine)
+        [
+          "#{b[0]} never ran, so its budget of #{b[1]} bytes a call measured nothing"
+        ]
+      else
+        map(
+          fn(r)
+            "#{r["file"]}:#{r["line"]}: #{b[0]} allocates #{a_call(r)} bytes a call, over its budget of #{b[1]}"
+          end,
+          filter((r) -> a_call(r) > b[1], mine)
+        )
+      end
+    end
+  )
+end
+
+def a_call(row)
+  ceiling(row["inclusive_bytes"] / row["calls"])
+end
+
+@doc """
+report_in: the report at the end of what `blue profile --json` printed, after whatever the program itself wrote, or nil when there is none.
+
+    report_in("204") #=> nil
+"""
+def report_in(text)
+  parts = split(text, REPORT)
+  if length(parts) > 1
+    json_read("#{REPORT}#{last(parts)}") rescue nil
+  end
+end
+
+def hold(file, budgets)
+  ran = exec_with_env(
+    WALKED,
+    self_exe,
+    "profile",
+    file,
+    "--json",
+    "--no-memo",
+    "--top",
+    "1000000"
+  )
+  report = report_in(ran.stdout)
+  if ran.status != 0 or report.nil?
+    write_stderr(
+      unlines(
+        [
+          "blue bounds: #{file} did not run to its end; nothing to measure",
+          ran.stderr
+        ]
+      )
+    )
     false
   else
-    file = first(args)
-    ran = exec_with_env(
-      [%w[BLUE_DOOR walker], %w[BLUE_MEMO off], %w[BLUE_NATIVE off]],
-      self_exe,
-      "run",
-      "--quiet",
-      "--timings",
-      file
+    over = over_budget(budgets, report["functions"])
+    write_stdout(
+      unlines(
+        append(
+          over,
+          [
+            "#{length(budgets) - length(over)} of #{length(budgets)} within budget"
+          ]
+        )
+      )
     )
+    is_empty(over)
+  end
+end
+
+def main(args)
+  if is_empty(args)
+    write_stderr(
+      unlines(["usage: blue bounds FILE [--accept] [--budget NAME=BYTES ...]"])
+    )
+    false
+  elsif not is_empty(budgets_in(args))
+    hold(first(args), budgets_in(args))
+  else
+    file = first(args)
+    ran = exec_with_env(WALKED, self_exe, "run", "--quiet", "--timings", file)
     steps = measured(ran.stderr, "steps")
     bytes = measured(ran.stderr, "bytes")
     if ran.status != 0 or steps.nil? or bytes.nil?
@@ -180,6 +306,34 @@ test "a measured run is proposed at ten times, rounded up to a power of ten"
   assert proposed(27921) == 1_000_000
   assert line_of(proposed(534), proposed(27921)) ==
     "bounds({steps: 10000, alloc_bytes: 1000000})"
+end
+
+test "a definition over its budget is named, and one within it is not"
+  row = fn(name, calls, bytes)
+    {
+      "name" => name,
+      "line" => 4,
+      "file" => "a.b",
+      "calls" => calls,
+      "inclusive_bytes" => bytes
+    }
+  end
+  rows = [row("wide", 2, 21), row("slim", 2, 20)]
+  assert over_budget([["wide", 10], ["slim", 10]], rows) ==
+    ["a.b:4: wide allocates 11 bytes a call, over its budget of 10"]
+end
+
+test "a budget that is not a name and a whole number is refused"
+  refused = (t) -> budget_of(t) rescue :refused
+  assert map(refused, ["f", "f=", "=5", "f=x", "f=-1", "f=1=2", ""]) ==
+    %i[refused refused refused refused refused refused refused]
+end
+
+test "the report is read after what the program printed, line ending or not"
+  report = "#{REPORT}\"a.b\",\"functions\":[]}"
+  read = {"file" => "a.b", "functions" => []}
+  assert report_in("204#{report}") == read
+  assert report_in("204#{line_break}#{report}#{line_break}") == read
 end
 
 main(argv)

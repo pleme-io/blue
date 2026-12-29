@@ -12,8 +12,8 @@ fn blue(dir: &Path, args: &[&str]) -> Output {
         .expect("spawn blue")
 }
 
-fn project() -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("blue-bounds-{}", std::process::id()));
+fn project(name: &str) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("blue-bounds-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("dir");
     std::fs::write(
@@ -37,7 +37,7 @@ fn project() -> PathBuf {
 
 #[test]
 fn a_measured_run_proposes_bounds_and_writes_them_only_when_accepted() {
-    let dir = project();
+    let dir = project("accept");
     let before = std::fs::read_to_string(dir.join("Bluefile")).expect("Bluefile");
     let proposed = blue(&dir, &["bounds", "main.b"]);
     let said = String::from_utf8_lossy(&proposed.stdout).into_owned();
@@ -83,4 +83,27 @@ fn a_measured_run_proposes_bounds_and_writes_them_only_when_accepted() {
         after
     );
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_definition_over_its_budget_is_refused_by_name_and_its_siblings_run() {
+    let dir = project("budget");
+    let held = |budgets: &[&str]| {
+        let mut args = vec!["bounds", "main.b"];
+        args.extend(budgets.iter().flat_map(|b| ["--budget", b]));
+        let out = blue(&dir, &args);
+        (
+            out.status.success(),
+            String::from_utf8_lossy(&out.stdout).into_owned(),
+        )
+    };
+    let (ok, said) = held(&["total=1000000000", "main=1000000000"]);
+    assert!(ok && said.contains("2 of 2 within budget"), "{said}");
+    let (ok, said) = held(&["total=1", "main=1000000000"]);
+    assert!(!ok, "{said}");
+    assert!(said.contains("total allocates"), "{said}");
+    assert!(!said.contains("main allocates"), "{said}");
+    assert!(said.contains("1 of 2 within budget"), "{said}");
+    let (ok, said) = held(&["ghost=1"]);
+    assert!(!ok && said.contains("ghost never ran"), "{said}");
 }

@@ -840,13 +840,15 @@ once.
 - **Diagnostics as repair prompts.** `blue check --format json` carries each
   rule's `law` and `witness`, and a formatter-fixed rule with no edit gets one
   machine-applicable whole-file edit (`fixes::complete_with_rewrite`).
-  `every_rule_outside_the_census_is_repaired_by_its_own_diagnostic` applies
+  `every_rule_is_repaired_by_its_own_diagnostic` applies
   each rule's first fixes to its own witness and the rule must stop firing;
+  `every_message_blue_makes_has_a_witness` holds each message to the same;
   `a_diagnostic_s_json_alone_carries_its_law_its_witness_and_a_repair` does it
-  through the CLI. The census (`rules::OWED` and `fixes::PARTIAL`) is held exact,
-  `OWED` by the compiler: 35 of 79 rules (2026-11-11), 54 of 100 (2026-12-28), mostly the refusals with no single right edit (types,
-  waivers, duplicates, data laws, `discarded-value`). Red without the rewrite:
-  23 rules.
+  through the CLI. A row has no way to say it has no fix: 35 of 79 rules owed
+  one on 2026-11-11, 54 of 100 on 2026-12-28, and none since. Where only the
+  author knows the answer (a type, a waiver's reason, what a test must say) the
+  fix writes the code and leaves the example or test red, and `--fix` never
+  applies it.
 - **`blue naturalize TARGET DIR`** (`bidamas/zenbu/cli/naturalize.b`):
   a Rust module (`FILE.rs[::name]`, rustc) or crate (`CRATE_DIR[::mod::name]`,
   cargo) to a bidama of stubs, the rows the original returned (a panic is a

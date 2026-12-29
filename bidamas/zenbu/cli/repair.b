@@ -5282,7 +5282,57 @@ def syntax(file, d)
   end
 end
 
+@doc """
+value_start: where the value that ends at a place starts: a name, a text, or a call or an index with what is before it.
+
+    value_start({"text" => "x = g(1)[0].f(2)", "cs" => chars("x = g(1)[0].f(2)")}, 11) #=> 4
+"""
+def value_start(file, at)
+  c = cut(file["cs"], at - 1, at)
+  if member?(c, [")", "]", "}"])
+    open = holder(file, at - 1)
+    if open > 0 and
+        (
+          name_or_mark?(file["cs"][open - 1]) or
+          member?(file["cs"][open - 1], [")", "]"])
+        )
+      value_start(file, open)
+    else
+      open
+    end
+  elsif c == "\""
+    text_last_index(file["text"], "\"", at - 1)
+  elsif at > 0 and name_or_mark?(c)
+    word = chunk(file, at - 1)[0]
+    if word > 0 and
+        file["cs"][word] == "." and
+        member?(file["cs"][word - 1], [")", "]", "}"])
+      value_start(file, word)
+    else
+      word
+    end
+  else
+    at
+  end
+end
+
+@doc """
+sent: `x.f(y)` written as the call `f(x, y)`.
+"""
+def sent(file, d)
+  dot = text_index(file["text"], ".", d["from"])
+  open = text_index(file["text"], "(", dot)
+  from = value_start(file, dot)
+  receiver = cut(file["cs"], from, dot)
+  name = cut(file["cs"], dot + 1, open)
+  close = partner(file, open)
+  rest_of = trim(cut(file["cs"], open + 1, close))
+  new = "#{name}(#{join(filter((s) -> s != "", [receiver, rest_of]), ", ")})"
+  [suggest("write `#{quiet(new)}`", [edit(from, close + 1, new)])]
+end
+
 FIXERS = {
+  "B0028" => sent,
   "B0013" => unprefixed,
   "B0014" => unprefixed,
   "B0022" => misdeclared,
@@ -5461,6 +5511,65 @@ def repairs(facts)
       )
     )
   )
+end
+
+def fixed_once(text, code, message, from, to)
+  fixes = repairs(
+    {
+      "text" => text,
+      "forms" => [],
+      "levels" => {},
+      "package" => nil,
+      "found" => [
+        {
+          "code" => code,
+          "message" => message,
+          "help" => nil,
+          "from" => from,
+          "to" => to
+        }
+      ]
+    }
+  )
+  edits = reverse(sort_keyed((e) -> e["from"], fixes[0]["edits"]))
+  reduce(
+    fn(s, e)
+      "#{cut(chars(s), 0, e["from"])}#{e["new"]}#{cut(chars(s), e["to"], count(chars(s)))}"
+    end,
+    text,
+    edits
+  )
+end
+
+test "x.f(y) is the call f(x, y)"
+  assert fixed_once("x.f(2)", "B0028", "`x.f(…)` reads two ways", 1, 4) ==
+    "f(x, 2)"
+  assert fixed_once("g(1)[0].f()", "B0028", "`x.f(…)` reads two ways", 7, 10) ==
+    "f(g(1)[0])"
+end
+
+test "a file that does not parse is written so that it does"
+  assert fixed_once("x = 'a'", "B0006", "unexpected character `'`", 4, 5) ==
+    "x = \"a\""
+  assert fixed_once(
+    "x = {\"a\": 1}",
+    "B0006",
+    "expected `=>` in a map literal, found `:`",
+    8,
+    9
+  ) == "x = {\"a\" => 1}"
+  assert fixed_once(
+    "f(a: 1)",
+    "B0006",
+    "a keyword entry in a call needs a `**` spread: pass a map, f({a: 1})",
+    2,
+    3
+  ) == "f({a: 1})"
+end
+
+test "a line that means nothing in blue stops, and says what was written"
+  assert fixed_once("x = 1 ~ 2", "B0006", "unexpected character `~`", 6, 7) ==
+    "x = raise(:unwritten, \"write in blue: 1 ~ 2\")"
 end
 
 test "a finding with no fixer is answered with no fix"

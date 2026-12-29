@@ -235,13 +235,20 @@ no edit of its own gets one machine-applicable fix, ``rewrite the file as
 (`blue_lang_check::fixes::complete_with_rewrite`). `blue check --fix` does not
 take that edit; it formats the file itself.
 
-`every_rule_outside_the_census_is_repaired_by_its_own_diagnostic`
-(`crates/blue-lang-pkg/tests/autofix.rs`) checks every rule's witness, applies
-its diagnostics' first fixes, and fails unless the rule stops firing. The
-rules whose diagnostic is not yet a complete repair are the census
-`blue_lang_check::fixes::REPAIR_CENSUS` (35 of 79 rules, 2026-11-11), held
-exact: a rule that gains a repair must leave it, and a new rule must arrive
-with one. `a_diagnostic_s_json_alone_carries_its_law_its_witness_and_a_repair`
+**Every rule has a fix, and every message of it.**
+
+| Law | Test (`crates/blue-lang-pkg/tests/`) |
+|---|---|
+| each rule's first fixes repair its own witness | `autofix.rs`: `every_rule_is_repaired_by_its_own_diagnostic` |
+| each message has a witness, repaired by the fix its finding carries | `messages.rs`: `every_witness_is_repaired_by_its_own_finding` |
+| a message made anywhere in the source without a witness is refused | `messages.rs`: `every_message_blue_makes_has_a_witness` |
+
+A rule's row cannot say it has no fix. Where only the author knows the answer
+(a missing definition, a waiver's reason, what a test must say), the fix is
+`maybe-incorrect`: it writes the code, leaves an example, a test or a
+`raise(:unwritten, …)` red until a person fills it in, and `--fix` never
+applies it. The one message with no fix is a generated schema table that does
+not read: `nix run .#regen` writes the table again. `a_diagnostic_s_json_alone_carries_its_law_its_witness_and_a_repair`
 (`crates/blue-lang-cli/tests/check_json.rs`) does the same through `blue check
 --format json` itself.
 

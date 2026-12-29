@@ -789,8 +789,8 @@ recursive call reads forwards.
 `x.name` reads the field `name`, so `x.f(y)` reads two ways: the call
 `f(x, y)`, or a call of the function the field `f` holds, `(x.f)(y)`. The
 parser refuses it in every door (check, run, a session, a dependency) and
-names both. Only the author knows which one was meant, so no fix is
-applied: write `f(x, y)` or `(x.f)(y)`. Once the refusal has held, `x.f(y)`
+names both. Only the author knows which one was meant, so the fix, `f(x, y)`,
+is a suggestion `--fix` leaves; write `(x.f)(y)` for the other. Once the refusal has held, `x.f(y)`
 will mean `(x.f)(y)` (ROADMAP R27).",
     }
     B0029 {
@@ -1741,8 +1741,9 @@ The check reads the resolved tree, so `geo::point(1)` is the same finding and a
 local named `point` is none. A value it cannot see (a variable, a spread
 `**p`) is checked when the record is built, which raises `:record` naming the
 same fields: an update `point(**p, z: 2)` is refused here for `z`, and at run
-time if `p` is another record. There is no fix to apply: which field the call
-meant is the author's.
+time if `p` is another record. The fix names the nearest field, and gives a
+missing one a value that stops until it is said; which field the call meant is
+the author's, so `--fix` leaves it.
 
 Inside a typed definition, a value whose type is the record (a parameter
 `p: point`, or a binding of `point(1, 2)`) is read by its fields: `p.z` is
@@ -2200,7 +2201,8 @@ a new name, or hold the name in a cell. `blue check --fix` rewrites the name
 into a cell when each definition is `x = …` in the body that owns it (a
 destructured `[a, x] = …` or `{x:} = …` is not), no `set!` writes it, no code
 reads the name before its first one, and every read is surely the outer name
-or surely a block's own; elsewhere the finding says how to move it by hand.
+or surely a block's own; elsewhere the cell is a suggestion, which `--fix`
+leaves.
 The walker and the VM agree on what such a program means, so a program that
 observes a shared frame on purpose (a test that a process carries its frames
 across a move) takes `# waive B0102: reason` above the definition.",

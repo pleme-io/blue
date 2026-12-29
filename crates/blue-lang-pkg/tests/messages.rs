@@ -164,6 +164,7 @@ const ROWS: &[Row] = &[
     Row { package: Some("kagi"), ..row(Code::B0096, "@moduledoc \"\"\"\nkagi runs when enabled.\n\n    kagi({enabled: true}, 1) #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi answers n when enabled.\n\n    kagi({enabled: true}, 1) #=> 1\n\"\"\"\ndef kagi(cfg, n)\n  if cfg[:enabled]\n    n\n  else\n    0\n  end\nend\n\ntest \"kagi\"\n  assert kagi({enabled: true}, 1) == 1\nend\n") },
     Row { role: Some("gate"), bluefile: Some("package(\"kagi\", \"0.1.1\")\n"), ..row(Code::B0092, "def gate()\n  1\nend\n\ntest \"gate\"\n  assert gate == 1\nend\n") },
     row(Code::B0102, "def probe(x)\n  f = () -> x\n  x = 2\n  [f(), x]\nend\n"),
+    row(Code::B0028, "x = [1]\nx.f(2)\n"),
     row(Code::B0103, "comment(1 + 1)\n"),
     row(Code::B0103, "comment(\"a\\nb\")\n"),
     row(Code::B0103, "comment(\"a\", \"b\")\n"),

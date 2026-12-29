@@ -237,17 +237,17 @@ impl Layout {
 }
 
 /// Is `code` a form rule: one whose fix preserves meaning and edits only
-/// the file it is reported in? Two machine-fixable rules are meaning: B0012,
+/// the file it is reported in? Three machine-fixable rules are meaning: B0012,
 /// because the runtime's namespaces do not bind a name a file reaches only
 /// through another file's `use`, so the violating program does not run; and
-/// B0019, whose fix edits the Bluefile, because a needs list is what a
-/// closure delivers.
+/// B0019 and B0092, whose fixes edit the Bluefile, because a needs list is what
+/// a closure delivers and a stage is what a gate waits for.
 #[must_use]
 pub fn is_form(code: Code) -> bool {
     code.rule().fix == FixKind::Machine && !MEANING.contains(&code)
 }
 
-const MEANING: &[Code] = &[Code::B0012, Code::B0019];
+const MEANING: &[Code] = &[Code::B0012, Code::B0019, Code::B0092];
 
 /// The one command that fixes `d` in `file`, when blue ships a fixer for
 /// it: its rule's, or the machine-applicable fix the diagnostic carries (a
@@ -279,7 +279,8 @@ pub fn written_by_the_door(code: Code) -> bool {
             && code != Code::B0101)
 }
 
-/// An evolution rule with no fixer yet, and why: the ledger of gaps.
+/// An evolution rule whose fix `blue check --fix` does not apply, and why a
+/// person reads it first.
 #[derive(Clone, Copy, Debug)]
 pub struct Gap {
     pub code: Code,
@@ -287,16 +288,16 @@ pub struct Gap {
 }
 
 /// Every evolution rule (one brought in over an existing corpus, its row's
-/// `ratchet`) that blocks a program and ships no machine fix. Each is a
-/// primitive gap: closing one is writing its fixer and deleting its row.
+/// `ratchet`) that blocks a program and whose fix is a suggestion. Closing a
+/// row is writing a fix that keeps the program's meaning.
 pub const GAPS: &[Gap] = &[
     Gap {
         code: Code::B0013,
-        why: "its fixer is `blue migrate --strip PREFIX BIDAMA CALLER...`, a rename across files, not a `check --fix` edit",
+        why: "the stripped name is written in the file; its callers in other files follow by `blue migrate --strip`",
     },
     Gap {
         code: Code::B0014,
-        why: "its fixer is `blue migrate --strip PREFIX BIDAMA CALLER...`, a rename across files, not a `check --fix` edit",
+        why: "each stripped name is written in the file; their callers in other files follow by `blue migrate --strip`",
     },
     Gap {
         code: Code::B0016,
@@ -304,23 +305,23 @@ pub const GAPS: &[Gap] = &[
     },
     Gap {
         code: Code::B0017,
-        why: "a definition written twice, word for word, loses its copy; two that differ need one renamed, which a person chooses",
+        why: "a definition written twice, word for word, loses its copy; of two that differ one is renamed, and which one the callers mean a person says",
     },
     Gap {
         code: Code::B0071,
-        why: "a definition the evaluator answers before needs a new name, which a person chooses",
+        why: "the definition gets a new name; which name is a person's to choose",
     },
     Gap {
         code: Code::B0072,
-        why: "a call with the wrong count of arguments needs the argument it lacks, which a person chooses",
+        why: "the call gets an argument that stops until a person says it",
     },
     Gap {
         code: Code::B0020,
-        why: "a bidama written as a value has no single call it stands for",
+        why: "the value is read from the level's nearest definition; which one is meant a person says",
     },
     Gap {
         code: Code::B0022,
-        why: "a malformed legacy_names declaration is the producer's own, fixed where it is declared",
+        why: "a declaration rewritten or taken out changes which old names still answer, which its producer reads first",
     },
     Gap {
         code: Code::B0048,
@@ -328,11 +329,11 @@ pub const GAPS: &[Gap] = &[
     },
     Gap {
         code: Code::B0059,
-        why: "a placeholder doc's intent is the one thing no source holds; `check --fix` never writes text it cannot source",
+        why: "the doc is written with its example; its intent is the one thing no source holds, so a person says it",
     },
     Gap {
         code: Code::B0052,
-        why: "operation text becomes a root fragment and its components' fragments, a restructuring no edit derives from the text",
+        why: "the root fragment is composed from the text; which components read its fields a person says",
     },
     Gap {
         code: Code::B0090,
@@ -360,15 +361,15 @@ pub const GAPS: &[Gap] = &[
     },
     Gap {
         code: Code::B0098,
-        why: "a knob's type, default, bounds and doc are the model's author's to choose; the read alone does not say them",
+        why: "the read becomes a field of a settei core model; its bounds and its doc are the author's to say",
     },
     Gap {
         code: Code::B0099,
-        why: "what a service may reach is its author's to declare; the default it ran with is not a declaration",
+        why: "the row declares the access its program is seen to use; what the service may reach is its author's to confirm",
     },
     Gap {
         code: Code::B0102,
-        why: "its carried fix moves a name into a cell only where each definition is `x = …` in the body that owns it and each read is surely that name or surely a nested block's own; a parameter, a destructured definition (`[a, x] = …`, `{x:} = …`), a definition in a branch, a nested `def`, a `set!` anywhere, a closure's or a block's among them, and a read that may be either move by hand",
+        why: "the name moves into a cell; a read that may be another binding's is a person's to confirm",
     },
 ];
 
@@ -400,7 +401,7 @@ mod tests {
         }
         assert!(
             naked.is_empty(),
-            "evolution breaks with no fixer and no gap row: {naked:?}"
+            "evolution breaks with no machine fix and no gap row: {naked:?}"
         );
         for g in GAPS {
             assert!(

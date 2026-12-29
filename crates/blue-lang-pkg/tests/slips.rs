@@ -41,6 +41,9 @@ const PROGRAMS: usize = 400;
 /// How many slips of one kind a program gives.
 const EACH: usize = 2;
 
+/// How many lines of a program are cut after each of their tokens.
+const LINES: usize = 1;
+
 fn sources(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
@@ -228,4 +231,177 @@ fn the_first_fix_of_a_slip_gives_the_program_back() {
         low.is_empty(),
         "the first fix is wrong too often for {low:?}"
     );
+}
+
+/// Of a thousand states of a line half written, how many first fixes must
+/// finish that line and leave every other one alone.
+const FINISHED: usize = 990;
+
+/// A program with one line cut after one of its tokens, the lines below kept:
+/// what is on the screen while a person types. `line` is where the cut line
+/// starts and `cut` where it now ends.
+struct Half {
+    text: String,
+    line: usize,
+    cut: usize,
+}
+
+fn halves(text: &str, lines: usize) -> Vec<Half> {
+    let mut held: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    let mut spans_lines = Vec::new();
+    let start_of = |at: usize| text[..at].rfind('\n').map_or(0, |i| i + 1);
+    for t in lex(text).unwrap_or_default() {
+        let blank = matches!(
+            t.kind,
+            TokenKind::Newline | TokenKind::Comment(_) | TokenKind::Eof
+        );
+        if blank {
+            continue;
+        }
+        let line = start_of(t.span.start);
+        if text[t.span.start..t.span.end].contains('\n') {
+            spans_lines.push(line);
+            spans_lines.push(start_of(t.span.end));
+        }
+        held.entry(line).or_default().push(t.span.end);
+    }
+    held.retain(|line, ends| ends.len() > 1 && !spans_lines.contains(line));
+    let step = held.len().div_ceil(lines).max(1);
+    let mut out = Vec::new();
+    for (line, mut ends) in held.into_iter().skip(step / 2).step_by(step) {
+        ends.pop();
+        let below = text[line..].find('\n').map_or(text.len(), |i| line + i);
+        out.extend(ends.into_iter().map(|cut| Half {
+            text: format!("{}{}", &text[..cut], &text[below..]),
+            line,
+            cut,
+        }));
+    }
+    out
+}
+
+/// Whether a fix touches nothing above the cut line and takes nothing from
+/// the lines below it.
+fn only_finishes(fix: &Fix, half: &Half) -> bool {
+    fix.edits.iter().all(|e| {
+        let writes = e.span.start == e.span.end;
+        e.span.start >= half.line && (writes || e.span.end <= half.cut)
+    })
+}
+
+#[test]
+fn the_first_fix_of_a_line_half_written_finishes_that_line() {
+    let world = World::of(Code::B0006.rule());
+    let (mut states, mut finished, mut parsed) = (0, 0, 0);
+    for (name, text) in programs() {
+        for half in halves(&text, LINES) {
+            if syntax_diagnostic(&half.text).is_none() {
+                continue;
+            }
+            states += 1;
+            let (said, fixes) = fixes_of(&half.text, &world);
+            let reads = |f: &Fix| tree(&applied(&half.text, f)).is_some();
+            let whole = fixes.first().is_some_and(reads);
+            let alone = fixes.first().is_some_and(|f| only_finishes(f, &half));
+            parsed += usize::from(whole);
+            if whole && alone {
+                finished += 1;
+                continue;
+            }
+            let how = if whole { "elsewhere" } else { "unread" };
+            let near: Vec<&str> = half.text[half.line..].lines().take(3).collect();
+            let fix = fixes.first().map_or("no fix", |f| f.message.as_str());
+            println!("{how}\t{name}\t{said}\t{fix}\t{}", near.join(" ⏎ "));
+        }
+    }
+    println!("HALF {states} | {parsed} parse | {finished} finish the line alone");
+    assert!(states > 1000, "only {states} states were read");
+    assert!(
+        finished * 1000 >= FINISHED * states,
+        "{} of {states} lines half written are not finished",
+        states - finished
+    );
+}
+
+#[test]
+fn an_end_is_never_deleted_while_a_bracket_is_open() {
+    let world = World::of(Code::B0006.rule());
+    let mut wrong = Vec::new();
+    for (line, right) in [
+        ("map((x) -> x + 1, xs,", "map((x) -> x + 1, xs)"),
+        ("[1, 2,", "[1, 2]"),
+        ("{a: 1,", "{a: 1}"),
+    ] {
+        for (above, below) in [
+            ("def g(xs)\n  ", "\nend\n"),
+            ("h = ", "\n\ndef after()\n  1\nend\n"),
+            ("h = ", "\n"),
+        ] {
+            let broken = format!("{above}{line}{below}");
+            let (_, fixes) = fixes_of(&broken, &world);
+            let got = fixes.first().map(|f| applied(&broken, f));
+            if got.as_deref() != Some(&format!("{above}{right}{below}")) {
+                wrong.push(format!("{broken}gave\n{}", got.unwrap_or_default()));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn each_edit_is_offered_once() {
+    let world = World::of(Code::B0006.rule());
+    for broken in [
+        "x = \"abc\n",
+        "f(\"abc)\n",
+        "f(1, 2\n",
+        "def g()\n  f\n    1,\n    2\n  )\nend\n",
+    ] {
+        let (_, fixes) = fixes_of(broken, &world);
+        let read = |f: &Fix| applied(broken, f).replace(" (", "(");
+        let mut after: Vec<String> = fixes.iter().map(read).collect();
+        let all = after.len();
+        after.sort();
+        after.dedup();
+        assert_eq!(after.len(), all, "{broken}: {fixes:?}");
+    }
+}
+
+#[test]
+fn an_end_written_twice_is_deleted() {
+    let world = World::of(Code::B0006.rule());
+    let (mut slips, mut same) = (0, 0);
+    for (name, text) in programs() {
+        let whole = tree(&text);
+        let ends: Vec<usize> = lex(&text)
+            .unwrap_or_default()
+            .iter()
+            .filter(|t| &text[t.span.start..t.span.end] == "end")
+            .map(|t| t.span.end)
+            .filter(|at| text[*at..].starts_with('\n'))
+            .collect();
+        let step = ends.len().div_ceil(EACH).max(1);
+        for at in ends.into_iter().skip(step / 2).step_by(step) {
+            let line = text[..at].rfind('\n').map_or(0, |i| i + 1);
+            if text[line..at].trim() != "end" {
+                continue;
+            }
+            let broken = format!("{}\n{}{}", &text[..at], &text[line..at], &text[at..]);
+            if syntax_diagnostic(&broken).is_none() {
+                continue;
+            }
+            slips += 1;
+            let (said, fixes) = fixes_of(&broken, &world);
+            let got = fixes.first().map(|f| applied(&broken, f));
+            if got.as_deref().and_then(tree) == whole {
+                same += 1;
+                continue;
+            }
+            let fix = fixes.first().map_or("no fix", |f| f.message.as_str());
+            println!("TWICE\t{name}\t{said}\t{fix}\t{:?}", &text[line..at]);
+        }
+    }
+    println!("END TWICE {slips} | {same} the same program");
+    assert!(slips > 100, "only {slips} were read");
+    assert!(same * 1000 >= FINISHED * slips, "{same} of {slips}");
 }

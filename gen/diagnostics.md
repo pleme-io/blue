@@ -214,6 +214,16 @@ token out of real programs and asks for the same program back. Where two
 places give a program (`f(g(x, y)` is `f(g(x), y)` or `f(g(x, y))`) blue
 offers up to three, the likeliest first.
 
+**A line half written is finished, and no other line is touched.** Cut a line
+after any of its words and the lines below still close what they closed
+before. The fix writes on the cut line the difference: the marks it opened and
+nothing below closes, or what opens the marks the lines below close. Where the
+line needs a value, it is `raise(:unwritten, "write the value")`, or the call
+of a name that does not exist, `unwritten(`, so the file stays red until you
+write it.
+A type it cannot know is written `Unwritten`; blue takes any type name, so the
+message of the fix is what asks you for the real one.
+
 ## `blue check --format json`
 
 JSON Lines on stdout: one object per diagnostic per line, reported ones first,
@@ -267,6 +277,9 @@ take that edit; it formats the file itself.
 | each rule's first fixes repair its own witness | `autofix.rs`: `every_rule_is_repaired_by_its_own_diagnostic` |
 | each message has a witness, repaired by the fix its finding carries | `messages.rs`: `every_witness_is_repaired_by_its_own_finding` |
 | one token left out of a real program is put back by the first fix | `slips.rs`: `the_first_fix_of_a_slip_gives_the_program_back` |
+| a line half written, the lines below kept, is finished on that line alone | `slips.rs`: `the_first_fix_of_a_line_half_written_finishes_that_line` |
+| an `end` written twice is deleted | `slips.rs`: `an_end_written_twice_is_deleted` |
+| an `end` is not deleted while a bracket is open | `slips.rs`: `an_end_is_never_deleted_while_a_bracket_is_open` |
 | a message made anywhere in the source without a witness is refused | `messages.rs`: `every_message_blue_makes_has_a_witness` |
 
 A rule's row cannot say it has no fix. Where only the author knows the answer

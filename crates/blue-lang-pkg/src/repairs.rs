@@ -270,7 +270,7 @@ pub fn repairs(asked: &Asked<'_>, loader: &dyn Loader) -> Vec<(usize, Fix)> {
         };
         let answer = match part {
             [d] if d.code == Code::B0006 && unread(asked.text) => reread(&one, d, loader),
-            _ => written(&one, loader, false),
+            _ => written(&one, loader, false).map(placed),
         };
         match answer {
             Ok(fixes) => {
@@ -298,8 +298,16 @@ pub fn repairs(asked: &Asked<'_>, loader: &dyn Loader) -> Vec<(usize, Fix)> {
 }
 
 /// How many ways of closing a file are read again, and how many are kept.
-const TRIED: usize = 96;
+const TRIED: usize = 256;
 const KEPT: usize = 3;
+
+/// A fix a fixer wrote, the finding it is of, and whether it is offered only
+/// when it gives a whole file.
+type Tried = (usize, Fix, bool);
+
+fn placed(tried: Vec<Tried>) -> Vec<(usize, Fix)> {
+    tried.into_iter().map(|(n, fix, _)| (n, fix)).collect()
+}
 
 fn unread(text: &str) -> bool {
     blue_lang_syntax::parse_program_tree(text).is_err()
@@ -316,7 +324,7 @@ fn reread(
 ) -> Result<Vec<(usize, Fix)>, String> {
     let too_deep = d.message.contains("nests deeper");
     let form = (!too_deep).then(|| unread_form(asked.text)).flatten();
-    let mut tried = Vec::new();
+    let mut tried: Vec<Tried> = Vec::new();
     if let Some((from, text)) = form {
         if let Some(own) = blue_lang_runtime::pipeline::syntax_diagnostic(text) {
             let one = Asked {
@@ -330,10 +338,10 @@ fn reread(
                 for e in fix.edits.iter_mut().filter(|e| e.home == Home::Source) {
                     e.span = Span::new(e.span.start + from, e.span.end + from);
                 }
-                (n, fix)
+                (n, fix, false)
             }));
             if whole {
-                return Ok(tried);
+                return Ok(placed(tried));
             }
         }
     }
@@ -406,7 +414,7 @@ fn margin_below(text: &str, from: usize) -> usize {
 /// The fixes that give a whole file back, in the order they were written, and
 /// true; with none, the one that lets the parser read furthest past the
 /// fault, so a form with two faults is repaired one at a time.
-fn mended(text: &str, d: &Diagnostic, fixes: Vec<(usize, Fix)>) -> (bool, Vec<(usize, Fix)>) {
+fn mended(text: &str, d: &Diagnostic, fixes: Vec<Tried>) -> (bool, Vec<(usize, Fix)>) {
     let reads = |fix: &Fix| -> Option<usize> {
         let mut edits: Vec<&Edit> = fix.edits.iter().collect();
         edits.sort_by_key(|e| std::cmp::Reverse(e.span.start));
@@ -427,13 +435,21 @@ fn mended(text: &str, d: &Diagnostic, fixes: Vec<(usize, Fix)>) -> (bool, Vec<(u
     let mut whole = Vec::new();
     let mut furthest: Option<(usize, (usize, Fix))> = None;
     let mut first = None;
-    for (n, fix) in fixes.into_iter().take(TRIED) {
+    for (n, fix, whole_only) in fixes.into_iter().take(TRIED) {
         let at = reads(&fix).unwrap_or(0);
         if at == usize::MAX {
+            if whole
+                .iter()
+                .any(|(_, f): &(usize, Fix)| f.edits == fix.edits)
+            {
+                continue;
+            }
             whole.push((n, fix));
             if whole.len() == KEPT {
                 break;
             }
+        } else if whole_only {
+            continue;
         } else if at > furthest.as_ref().map_or(d.span.end, |(a, _)| *a) {
             furthest = Some((at, (n, fix)));
         } else {
@@ -603,11 +619,7 @@ fn facts_of(asked: &Asked<'_>, files: &Files<'_>, loader: &dyn Loader, closing: 
     })
 }
 
-fn written(
-    asked: &Asked<'_>,
-    loader: &dyn Loader,
-    closing: bool,
-) -> Result<Vec<(usize, Fix)>, String> {
+fn written(asked: &Asked<'_>, loader: &dyn Loader, closing: bool) -> Result<Vec<Tried>, String> {
     thread_local!(static FIXERS: RefCell<Option<Result<Hosted<()>, String>>> = const { RefCell::new(None) });
     let found = asked.found;
     let bluefile = |home: Home, of: &dyn Fn(Code) -> bool| {
@@ -647,7 +659,7 @@ fn written(
         if let Some(raised) = f["raised"].as_str() {
             say_once(&format!("the fixer of {code} raised: {raised}"));
         } else if let (Some(n), Some(fix)) = (n, fix_of(f, &files)) {
-            out.push((n, fix));
+            out.push((n, fix, f["whole"] == true));
         } else {
             say_once(&format!(
                 "the fixer of {code} answered a fix that does not fit the file"

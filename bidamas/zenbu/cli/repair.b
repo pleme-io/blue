@@ -4880,7 +4880,16 @@ def loose_do(file, d)
 end
 
 def loose_end(file, d)
-  if line_text(file, d["from"]) == "end"
+  open = holder(file, d["from"])
+  if open != nil
+    mark = get(CLOSERS, file["cs"][open])
+    at = line_stop_before(file, d["from"])
+    if file["cs"][at - 1] == ","
+      [suggest("close it with `#{mark}`", [edit(at - 1, at, mark)])]
+    else
+      [suggest("close it with `#{mark}`", [edit(at, at, mark)])]
+    end
+  elsif line_text(file, d["from"]) == "end"
     [suggest("delete it", [drop_lines(file, d)])]
   else
     [suggest("delete it", [edit(d["from"], d["to"], "")])]
@@ -6152,8 +6161,335 @@ def unparsed(file, d)
     syntax(file, d)
   elsif of_file
     []
+  elsif at_a_line?(file, d) and not contains?(d["message"], "expected `=>`")
+    append(
+      spare_ends(file),
+      mends(file),
+      finished(file, d),
+      or_nothing(file, d)
+    )
   else
-    append(mends(file), or_nothing(file, d))
+    append(
+      spare_ends(file),
+      mends(file),
+      or_nothing(file, d),
+      finished(file, d)
+    )
+  end
+end
+
+@doc """
+spare_ends: deletes an `end` that is alone on its line and closes nothing: the line above it is an `end` no deeper than it, or a form starts with it.
+"""
+def spare_ends(file)
+  words = file["words"] or []
+  alone = filter(
+    fn(i)
+      words[i]["first"] and (i + 1 == count(words) or words[i + 1]["first"])
+    end,
+    range(count(words))
+  )
+  spare = filter(
+    fn(i)
+      words[i]["v"] == "end" and
+        (
+          i == 0 or
+          member?(i - 1, alone) and
+            words[i - 1]["v"] == "end" and
+            words[i - 1]["pad"] <= words[i]["pad"]
+        )
+    end,
+    alone
+  )
+  map((i) -> suggest("delete it", [drop_lines(file, words[i])]), take(3, spare))
+end
+
+@doc """
+at_a_line?: whether what the parser stopped at starts a line or is the end of the text, so the line above it is the one not finished.
+"""
+def at_a_line?(file, d)
+  here = first(filter((w) -> w["to"] > d["from"], file["words"]))
+  here.nil? or here["first"]
+end
+
+@doc """
+left: the words a run of words opens and does not close, the last one first, and the marks that close what opened before it, in their order.
+"""
+def left(words)
+  done = reduce(
+    fn(acc, w)
+      mark = shutter(w["v"])
+      if mark != nil
+        [cons(mark, acc[0]), acc[1]]
+      elsif not member?(w["v"], SHUTTERS)
+        acc
+      elsif empty?(acc[0])
+        [[], cons(w["v"], acc[1])]
+      else
+        [rest(acc[0]), acc[1]]
+      end
+    end,
+    [[], []],
+    words
+  )
+  [done[0], reverse(done[1])]
+end
+
+@doc """
+agree: how many of the outermost marks of two lists are the same, the outermost being the last.
+
+    agree([")", "end"], ["end"]) #=> 1
+"""
+def agree(a, b)
+  x = reverse(a)
+  y = reverse(b)
+  shorter = sooner(count(x), count(y))
+  first(filter((i) -> x[i] != y[i], range(shorter))) or shorter
+end
+
+@doc """
+finished: the ways to finish a line half written: what it needs to say, then the marks that close what it opened and the lines below do not, or that open what they close. No other line is touched.
+"""
+def finished(file, d)
+  words = file["words"]
+  shown = unclosed(words)
+  stops = append(
+    take(1, reverse(filter((w) -> w["to"] <= d["from"], words))),
+    if shown[1].nil?
+      take(1, reverse(words))
+    else
+      take(1, reverse(filter((w) -> w["to"] <= shown[1]["from"], words)))
+    end,
+    filter((w) -> shown[0] != nil and w["from"] == shown[0]["from"], words),
+    filter((w) -> w["from"] <= d["from"] and d["from"] < w["to"], words)
+  )
+  lasts = distinct(
+    map((s) -> last(filter((w) -> w["line"] == s["line"], words)), stops)
+  )
+  around = stepped_in(words, d["from"])
+  above = take(1, around)
+  under = drop(1, around)
+  map(
+    (f) -> assoc(f, "whole", true),
+    append(
+      *cons(
+        [],
+        map((w) -> endings(words, w), distinct(append(under, lasts, above)))
+      )
+    )
+  )
+end
+
+@doc """
+stepped_in: the last word of the line right above the line of a place, then of each line around it that opens nothing though the lines below it are deeper, the nearest first.
+"""
+def stepped_in(words, place)
+  above = filter((w) -> w["from"] <= place, words)
+  heads = drop(1, reverse(filter((w) -> w["first"], above)))
+  around = reduce(
+    fn(acc, w)
+      if empty?(acc) or w["pad"] < first(acc)["pad"]
+        cons(w, acc)
+      else
+        acc
+      end
+    end,
+    [],
+    heads
+  )
+  lines = map(
+    (h) -> filter((w) -> w["line"] == h["line"], words),
+    reverse(around)
+  )
+  open = filter((line) -> empty?(left(line)[0]), drop(1, lines))
+  map((line) -> last(line), append(take(1, lines), take(4, open)))
+end
+
+def endings(words, at)
+  above = filter((w) -> w["to"] <= at["to"], words)
+  open = left(above)[0]
+  owed = left(filter((w) -> w["from"] >= at["to"], words))[1]
+  same = agree(open, owed)
+  closers = join(
+    map(
+      fn(m)
+        if m == "end"
+          " end"
+        else
+          m
+        end
+      end,
+      take(count(open) - same, open)
+    ),
+    ""
+  )
+  lacking = reverse(take(count(owed) - same, owed))
+  behind = above[count(above) - 2]
+  dropped = if at["v"] == "," or at["v"] == "."
+    [edit(at["from"], at["to"], closers)]
+  else
+    []
+  end
+  arrow = if starts_with?(closers, ")")
+    lambda = ") -> #{unwritten("write the value")}"
+    [
+      "#{lambda}#{join(drop(1, chars(closers)), "")}",
+      "#{lambda}#{join(drop(1, chars(closers)), "")},"
+    ]
+  else
+    []
+  end
+  texts = if empty?(lacking)
+    append(
+      *cons(
+        arrow,
+        map(
+          (lead) -> ["#{lead}#{closers}", "#{lead}#{closers},"],
+          leads(at, behind)
+        )
+      )
+    )
+  else
+    append(
+      *cons(
+        [],
+        map(
+          (o) -> map((s) -> "#{closers}#{s}#{o}", joints(at, closers, o)),
+          openings(at, lacking)
+        )
+      )
+    )
+  end
+  append(
+    map((e) -> suggest(ending_said(at, closers), [e]), dropped),
+    map(
+      fn(new)
+        suggest(finishing(new, closers), [edit(at["to"], at["to"], new)])
+      end,
+      filter((new) -> new != "", texts)
+    )
+  )
+end
+
+def ending_said(at, closers)
+  if closers == ""
+    "leave the last `#{at["v"]}` out"
+  else
+    "close it with `#{trim(closers)}`"
+  end
+end
+
+JOINTS = ["", " ", ", ", " => ", " = ", " #{unwritten("write the value")}, "]
+
+@doc """
+joints: what may stand between a line and what it opens; two names never touch.
+"""
+def joints(at, closers, opener)
+  if starts_with?(opener, "(")
+    [""]
+  elsif name_char?(last(chars("#{at["v"]}#{closers}"))) and
+      name_char?(first(chars(opener)))
+    drop(1, JOINTS)
+  else
+    JOINTS
+  end
+end
+
+@doc """
+finishing: what a person reads of an ending: the marks alone, or that the line stops until it is written.
+"""
+def finishing(new, closers)
+  if new == closers
+    "close it with `#{trim(closers)}`"
+  elsif new == ","
+    "write a comma between them"
+  elsif starts_with?(new, "(")
+    "open the call the lines below close: `(`"
+  elsif starts_with?(new, " Unwritten")
+    "name its type in place of `Unwritten`"
+  else
+    "finish the line; it is red until you write what it says"
+  end
+end
+
+@doc """
+leads: what a line may still need to say after its last word, before anything closes.
+"""
+def leads(at, behind)
+  value = unwritten("write the value")
+  if member?(at["v"], %w[def defmacro])
+    [" unnamed()"]
+  elsif at["v"] == "."
+    ["unwritten()"]
+  elsif at["v"] == "test"
+    [" \"unnamed\""]
+  elsif at["v"] == "fn"
+    ["()", "() #{value} end"]
+  elsif behind != nil and member?(behind["v"], %w[def defmacro])
+    ["()", ""]
+  else
+    [
+      "",
+      " #{value}",
+      value,
+      " Unwritten",
+      " => #{value}",
+      ": #{value}",
+      " -> #{value}",
+      "()",
+      " = #{value}"
+    ]
+  end
+end
+
+@doc """
+openings: what may open the marks the lines below close, the outermost first. A name the line ends in is called.
+"""
+def openings(at, marks)
+  mark = last(chars(at["v"]))
+  named = name_char?(mark) or mark == "?" or mark == "!"
+  blocks = if member?("end", marks)
+    [
+      "if #{unwritten("write what it asks")}",
+      "fn()",
+      "case #{unwritten("write the value")}",
+      "begin"
+    ]
+  else
+    [""]
+  end
+  written_as = fn(called)
+    map(
+      fn(block)
+        join(
+          map(
+            (i) -> opening(marks[i], block, called and i == 0),
+            range(count(marks))
+          ),
+          ""
+        )
+      end,
+      blocks
+    )
+  end
+  if named and first(marks) == ")"
+    append(written_as(true), written_as(false))
+  else
+    written_as(false)
+  end
+end
+
+def opening(mark, block, called)
+  if mark == "end"
+    block
+  elsif mark == "]"
+    "["
+  elsif mark == "}"
+    "{"
+  elsif called
+    "("
+  else
+    "unwritten("
   end
 end
 

@@ -51,14 +51,17 @@ impl Loader for Imports {
             .ok_or_else(|| format!("no bidama named \"{name}\""))
     }
 
-    /// Every witness bidama is a bidama with no `needs`, so one that `use`s
-    /// another is B0019's witness and no other row's.
+    /// A witness that is a bidama's own source is locked with every bidama it
+    /// `use`s, save one that stands beside its own Bluefile: B0019's.
     fn needs(
         &self,
         package: &str,
         _entry_dir: Option<&std::path::Path>,
     ) -> Option<std::collections::BTreeSet<String>> {
-        if self.2 == Some(package) {
+        let unlocked = |r: &blue_lang_check::Rule| {
+            r.bluefile.is_some() && r.package == self.2 && r.imports == self.0
+        };
+        if self.2 == Some(package) && !RULES.iter().any(unlocked) {
             return Some(self.0.iter().map(|(n, _)| (*n).to_string()).collect());
         }
         Some(std::collections::BTreeSet::new())

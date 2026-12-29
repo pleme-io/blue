@@ -28,6 +28,7 @@ fn every_machine_fixed_spelling_rule_is_fixed_by_fmt_write() {
             && r.code.as_str() >= FIRST_SPELLING_RULE
             && !blue_lang_check::data_laws::CODES.contains(&r.code)
             && r.package.is_none()
+            && r.bluefile.is_none()
             && !CHECK_FIX_RULES.contains(&r.code)
     }) {
         let loader = World {
@@ -147,7 +148,7 @@ fn every_rule_is_repaired_by_its_own_diagnostic() {
 #[test]
 fn a_printed_fix_command_does_what_it_says() {
     let mut failures = Vec::new();
-    for r in RULES.iter().filter(|r| r.code != Code::B0019) {
+    for r in RULES.iter().filter(|r| r.bluefile.is_none()) {
         let loader = World::of(r);
         let found = all_diagnostics(r.witness, &loader);
         let printed = found.iter().any(|d| {

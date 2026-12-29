@@ -79,14 +79,13 @@ impl World {
 
 impl Loader for World {
     fn roles(&self, _entry: &Path) -> Vec<Role> {
-        let read = self
-            .bluefile
-            .as_deref()
-            .and_then(|t| crate::bluefile::read_bluefile(t).ok());
-        match read {
-            Some(bf) => crate::lock::roles_in(&bf.project, &|p| p == WITNESS),
-            None => Role::named(self.role.unwrap_or(""), "witness"),
-        }
+        let Some(text) = self.bluefile.as_deref() else {
+            return Role::named(self.role.unwrap_or(""), "witness");
+        };
+        crate::bluefile::read_bluefile(text).map_or_else(
+            |_| Vec::new(),
+            |bf| crate::lock::roles_in(&bf.project, &|p| p == WITNESS),
+        )
     }
 
     fn load(&self, name: &str) -> Result<Vec<(String, String)>, String> {

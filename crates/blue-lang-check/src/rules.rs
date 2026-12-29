@@ -509,12 +509,9 @@ builtin the package itself uses) keeps it under a waiver saying so.",
         severity: Error,
         fix: Suggested,
         law: "a bidama does not prefix nine in ten of its definitions with one short `x_`",
-        witness: "use(\"mangled\")\n\nmangled::mg_a\n",
-        imports: [(
-            "mangled",
-            "def mg_a()\n  1\nend\n\ndef mg_b()\n  1\nend\n\ndef mg_c()\n  1\nend\n\ndef mg_d()\n  1\nend\n\ndef mg_e()\n  1\nend\n\ndef mg_f()\n  1\nend\n\ndef mg_g()\n  1\nend\n\ndef mg_h()\n  1\nend\n"
-        )],
+        witness: "@moduledoc \"\"\"\nmangled holds eight values.\n\n    mg_a #=> 1\n\"\"\"\n\n@doc \"\"\"\nmg_a is one.\n\n    mg_a #=> 1\n\"\"\"\ndef mg_a()\n  1\nend\n\n@doc \"\"\"\nmg_b is one.\n\n    mg_b #=> 1\n\"\"\"\ndef mg_b()\n  1\nend\n\n@doc \"\"\"\nmg_c is one.\n\n    mg_c #=> 1\n\"\"\"\ndef mg_c()\n  1\nend\n\n@doc \"\"\"\nmg_d is one.\n\n    mg_d #=> 1\n\"\"\"\ndef mg_d()\n  1\nend\n\n@doc \"\"\"\nmg_e is one.\n\n    mg_e #=> 1\n\"\"\"\ndef mg_e()\n  1\nend\n\n@doc \"\"\"\nmg_f is one.\n\n    mg_f #=> 1\n\"\"\"\ndef mg_f()\n  1\nend\n\n@doc \"\"\"\nmg_g is one.\n\n    mg_g #=> 1\n\"\"\"\ndef mg_g()\n  1\nend\n\n@doc \"\"\"\nmg_h is one.\n\n    mg_h #=> 1\n\"\"\"\ndef mg_h()\n  1\nend\n",
         ratchet: 0,
+        package: "mangled",
         explanation: "\
 A bidama whose definitions are nearly all `q_…`, `lc_…` or `kj_…` has
 built a namespace by hand, which per-bidama namespaces make unnecessary:
@@ -598,13 +595,12 @@ qualifier.",
         severity: Error,
         fix: Machine,
         law: "the bidamas a bidama `use`s are exactly the `needs` its Bluefile.lock records",
-        witness: "use(\"kagi_b\")\n\nkagi_b::kagi\n",
-        imports: [
-            ("kagi_a", "def kagi()\n  1\nend\n"),
-            ("kagi_b", "use(\"kagi_a\")\n\ndef kagi()\n  kagi_a::kagi\nend\n"),
-        ],
+        witness: "@moduledoc \"\"\"\nkagi_b holds the key.\n\n    kagi #=> 1\n\"\"\"\n\nuse(\"kagi_a\")\n\n@doc \"\"\"\nkagi is the key of kagi_a.\n\n    kagi #=> 1\n\"\"\"\ndef kagi()\n  kagi_a::kagi\nend\n",
+        imports: [("kagi_a", "def kagi()\n  1\nend\n")],
         waivable: false,
         ratchet: 0,
+        package: "kagi_b",
+        bluefile: "package(\"kagi_b\", \"0.1.1\")\n",
         explanation: "\
 The lock's `needs` is what nix builds a bidama against; `use` is what its
 code reaches. `blue lock DIR` derives the lock's `needs` from the bidama's
@@ -666,10 +662,10 @@ file lacks.",
         severity: Error,
         fix: Suggested,
         law: "a `legacy_names` declaration is one of each form per bidama, dates from a version the bidama has reached, names no name twice, and moves a name only to a definition a loaded bidama holds",
-        witness: "use(\"lg\")\n\nlg::hours\n",
-        imports: [("lg", "legacy_names(\"9.0.0\", \"lg\")\n\ndef hours()\n  1\nend\n")],
+        witness: "@moduledoc \"\"\"\nlg holds the hours.\n\n    hours #=> 1\n\"\"\"\n\nlegacy_names(\"9.0.0\", \"lg\")\n\n@doc \"\"\"\nhours is one.\n\n    hours #=> 1\n\"\"\"\ndef hours()\n  1\nend\n",
         waivable: false,
         ratchet: 0,
+        package: "lg",
         explanation: "\
 `legacy_names` is the rename ledger: from version `since` every definition
 `x` is also `prefix_x`, and a definition that kept its prefix is also its
@@ -1996,7 +1992,8 @@ is `# waive B0089: reason` above the test, counted against the row
         fix: Machine,
         law: "the program of a Bluefile `check` row is gated at a declared stage: its row names `stage:` (`:push`, `:ci`, `:post_merge` or `:release`)",
         witness: "def gate()\n  1\nend\n\ntest \"gate\"\n  assert gate == 1\nend\n",
-        bluefile: "check(\"kagi\", \"witness.b\", [\"witness.b\"])\n",
+        role: "gate",
+        bluefile: "package(\"kagi\", \"0.1.1\")\n\ncheck(\"kagi\", \"witness.b\", [\"witness.b\"])\n",
         explanation: "\
 The pipeline is the Bluefile (docs/TESTING.md section 9): a gate is a `check`
 row, and its stage says where it gates first. Every row is a nix check. A
@@ -2120,7 +2117,8 @@ finding against the row's ratchet, which may only fall.",
         witness: "@moduledoc \"\"\"\nkagi answers.\n\n    kagi #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi is one.\n\n    kagi #=> 1\n\"\"\"\ndef kagi()\n  1\nend\n\ntest \"kagi\", {kind: :e2e}\n  assert kagi == 1\nend\n",
         ratchet: 1,
         package: "kagi",
-        bluefile: "bidama(\"kagi\", \"0.1.1\")\n\nservice(\"kagi\", \"witness.b\", {port: 8080})\n",
+        role: "service-without-access",
+        bluefile: "package(\"kagi\", \"0.1.1\")\n\nservice(\"kagi\", {program: \"witness.b\", repository: \"registry.example/kagi\", port: 8080})\n",
         explanation: "\
 A service with no `access` runs with the default effects (network, clock,
 entropy, environment) and listens on its port: nothing it reaches is a

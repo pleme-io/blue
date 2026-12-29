@@ -144,6 +144,11 @@ pub struct Ran {
 /// Runs the tests of a program with no host, each within a number of steps.
 pub type Tests<'a> = &'a dyn Fn(&Checked, usize) -> Ran;
 
+/// Is the program refused for something its tests could miss or trip on?
+fn refused(checked: &Checked) -> bool {
+    !checked.outcome.ok() && checked.outcome.diagnostics.iter().any(|d| hides(d.code))
+}
+
 /// Can a finding of `code` be why a test or a call goes unseen? A doc that is
 /// missing (B0056 to B0060) or a test that is (B0083 to B0097) hides neither.
 fn hides(code: Code) -> bool {
@@ -359,6 +364,30 @@ struct Trial {
     facts: Json,
 }
 
+/// What a fix says and writes, before any copy measures it.
+fn written(fix: &Fix) -> Json {
+    json!({
+        "findings": 0, "access": 0, "names": 0, "definitions": 0, "tokens": 0,
+        "place": fix.edits.iter().map(|e| e.span.start).min().unwrap_or(0),
+        "say": fix.message, "gap": fix.claim == Claim::Gap,
+        "writes": fix.edits.iter().map(|e| e.replacement.as_str()).collect::<Vec<_>>(),
+        "cuts": fix.edits.iter().map(|e| e.original.as_str()).collect::<Vec<_>>(),
+    })
+}
+
+impl Trial {
+    /// A fix no proof can take, on offer without a copy.
+    fn untaken(fix: &Fix) -> Self {
+        Trial {
+            fix: fix.clone(),
+            copy: Err("it leaves a gap, red until you fill it".to_string()),
+            same: false,
+            held: None,
+            facts: written(fix),
+        }
+    }
+}
+
 struct Before<'a> {
     text: &'a str,
     checked: Option<&'a Checked>,
@@ -397,7 +426,7 @@ impl Site<'_> {
     }
 
     fn ran(&self, checked: &Checked) -> Option<Ran> {
-        let tests = self.tests.filter(|_| checked.outcome.ok())?;
+        let tests = self.tests.filter(|_| !refused(checked))?;
         Some(tests(checked, self.limits.steps))
     }
 
@@ -410,13 +439,7 @@ impl Site<'_> {
             fixes::apply_each(before.text, &[fix]).and_then(|t| self.copy(&t))
         };
         let count = |c: &BTreeMap<Code, usize>, code: Code| c.get(&code).copied().unwrap_or(0);
-        let mut facts = json!({
-            "findings": 0, "access": 0, "names": 0, "definitions": 0, "tokens": 0,
-            "place": fix.edits.iter().map(|e| e.span.start).min().unwrap_or(0),
-            "say": fix.message, "gap": fix.claim == Claim::Gap,
-            "writes": fix.edits.iter().map(|e| e.replacement.as_str()).collect::<Vec<_>>(),
-            "cuts": fix.edits.iter().map(|e| e.original.as_str()).collect::<Vec<_>>(),
-        });
+        let mut facts = written(fix);
         let copy = copy.and_then(|c| {
             let new: Vec<String> = c
                 .counts
@@ -573,7 +596,7 @@ impl Site<'_> {
     ) -> Result<Settled, String> {
         let mut all = self.waiting_for_help(text, checked, syntax);
         let found = all.len();
-        if checked.is_some_and(|c| c.outcome.diagnostics.iter().any(|d| hides(d.code))) {
+        if checked.is_some_and(refused) {
             all.retain(|(_, _, counted)| !counted);
         }
         let later = found - all.len();
@@ -597,13 +620,18 @@ impl Site<'_> {
             }),
             ran: checked.and_then(|c| self.ran(c)),
         };
+        let futile = self.futile(&all)?;
         let mut tried = 0;
         let mut untried = 0;
         let mut trials: Vec<Vec<Trial>> = Vec::new();
-        for (_, d, _) in &all {
+        for (i, (_, d, _)) in all.iter().enumerate() {
             let mut of: Vec<Trial> = Vec::new();
-            for fix in &d.fixes {
-                if tried < self.limits.proofs {
+            for (n, fix) in d.fixes.iter().enumerate() {
+                if futile[i][n] == json!(true) {
+                    if of.iter().all(|t| t.fix.edits != fix.edits) {
+                        of.push(Trial::untaken(fix));
+                    }
+                } else if tried < self.limits.proofs {
                     tried += 1;
                     let one = self.trial(&before, d.code, fix);
                     let writes = |t: &Trial| t.copy.as_ref().ok().map(|c| c.text.clone());
@@ -660,6 +688,21 @@ impl Site<'_> {
         })
     }
 
+    /// For each finding, which of its fixes no proof can ever take: checking
+    /// a copy for one would only cost.
+    fn futile(&self, all: &[(String, Diagnostic, bool)]) -> Result<Json, String> {
+        let asked: Vec<Json> = all
+            .iter()
+            .map(|(_, d, _)| {
+                json!({
+                    "code": d.code.as_str(),
+                    "fixes": d.fixes.iter().map(written).collect::<Vec<_>>(),
+                })
+            })
+            .collect();
+        self.loader.judged("futile", &Json::Array(asked))
+    }
+
     /// The fix of one finding a proof holds for, by its place.
     fn proof(&self, before: &Before<'_>, of: &[Trial], verdict: &Json) -> Option<(usize, Proof)> {
         if verdict["never"].is_string() {
@@ -683,16 +726,10 @@ impl Site<'_> {
             return Some((n, Proof::Same));
         }
         let kept = |n: usize| {
-            let Some(was) = &before.ran else {
-                return true;
-            };
-            let Ok(c) = &of[n].copy else {
-                return false;
-            };
-            self.ran(&c.checked).is_some_and(|now| {
-                now.failed.is_subset(&was.failed) && was.passed.is_subset(&now.passed)
-            })
+            let copy = of[n].copy.as_ref();
+            copy.is_ok_and(|c| self.keeps(before, &c.checked) == Some(true))
         };
+        let unrun = self.tests.is_none();
         let facts: Vec<(usize, &str)> = right
             .iter()
             .filter_map(|n| match &of[*n].fix.claim {
@@ -712,12 +749,26 @@ impl Site<'_> {
         if of.iter().all(|t| closed(t).is_some()) {
             let open: Vec<usize> = right.iter().copied().filter(|n| allowed(*n)).collect();
             if let Some(n) = one_meaning(&open, of) {
-                if allowed(n) && kept(n) {
+                if allowed(n) && (unrun || kept(n)) {
                     return Some((n, Proof::Only(closed(&of[n])?)));
                 }
             }
         }
         self.told(before, of, &right).filter(|(n, _)| allowed(*n))
+    }
+
+    /// Does `after` keep what the tests of the program as written say: each
+    /// that passed still does, and none fails that did not? The tests run even
+    /// where a finding refuses the file, or a wrong test would pass unseen.
+    /// `None` when no test may run.
+    fn keeps(&self, before: &Before<'_>, after: &Checked) -> Option<bool> {
+        let tests = self.tests?;
+        let was = before
+            .checked
+            .map(|c| tests(c, self.limits.steps))
+            .unwrap_or_default();
+        let now = tests(after, self.limits.steps);
+        Some(now.failed.is_subset(&was.failed) && was.passed.is_subset(&now.passed))
     }
 
     fn told(&self, before: &Before<'_>, of: &[Trial], right: &[usize]) -> Option<(usize, Proof)> {
@@ -789,12 +840,53 @@ impl Site<'_> {
                 }
             }
         }
+        if let Some((text, kept)) = self.all_at_once(before, trials, &proved) {
+            return (Some(text), kept);
+        }
         if proved.is_empty() {
             return (None, Vec::new());
         }
         let (a, i, n) = proved.remove(0);
         let text = trials[i][n].copy.as_ref().ok().map(|c| c.text.clone());
         (text, vec![a])
+    }
+}
+
+impl Site<'_> {
+    /// Every fix whose proof does not rest on a test (`only`, `fact`), at once:
+    /// the text when they add no finding together and every test still says
+    /// what it said.
+    fn all_at_once(
+        &self,
+        before: &Before<'_>,
+        trials: &[Vec<Trial>],
+        proved: &[(Applied, usize, usize)],
+    ) -> Option<(String, Vec<Applied>)> {
+        let mut taken: Vec<&Fix> = Vec::new();
+        let mut kept = Vec::new();
+        for (a, i, n) in proved {
+            if matches!(a.proof, Proof::Same | Proof::Told(_)) {
+                continue;
+            }
+            taken.push(&trials[*i][*n].fix);
+            if fixes::apply_each(before.text, &taken).is_ok() {
+                kept.push(a.clone());
+            } else {
+                taken.pop();
+            }
+        }
+        if kept.len() < 2 {
+            return None;
+        }
+        let text = fixes::apply_each(before.text, &taken).ok()?;
+        let c = self.copy(&text).ok()?;
+        let was = |k: &Code| before.counts.get(k).copied().unwrap_or(0);
+        let grew = c.counts.iter().any(|(k, n)| *n > was(k));
+        let total = |m: &BTreeMap<Code, usize>| m.values().sum::<usize>();
+        let fell = total(&c.counts) + kept.len() <= total(&before.counts);
+        let told = self.keeps(before, &c.checked).unwrap_or(true);
+        (!grew && fell && told && (self.rules)(&c.checked) <= before.rules)
+            .then_some((c.text, kept))
     }
 }
 

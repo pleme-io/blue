@@ -23,6 +23,7 @@ NEVER = {
 CRITERIA: what orders two fixes that are both right, first difference first: what is measured, and what is said of the better one. The last makes the order total.
 """
 CRITERIA = [
+  ["gaps", "it leaves nothing for you to fill"],
   ["findings", "it adds fewer findings"],
   ["access", "it adds fewer imports and less access"],
   ["names", "it adds fewer names for what another word already does"],
@@ -112,8 +113,36 @@ def asked(finding)
   end
 end
 
+def gapped(fix)
+  assoc(
+    fix,
+    "gaps",
+    if blank(fix)
+      1
+    else
+      0
+    end
+  )
+end
+
 def measures(fix)
   map((c) -> get(fix, c[0]), CRITERIA)
+end
+
+@doc """
+futile: for each finding, which of its fixes no proof can ever take, so that no copy is checked for one: a rule a person decides, and a fix that leaves a gap.
+
+    futile([{"code" => "B0099", "fixes" => [{"writes" => ["x"]}]}]) #=> [[true]]
+    futile([{"code" => "B0001", "fixes" => [{"writes" => ["x"]}, {"writes" => [], "gap" => true}]}]) #=> [[false, true]]
+"""
+def futile(findings)
+  map(
+    fn(f)
+      never = get(NEVER, f["code"]) != nil
+      map((x) -> never or blank(x), f["fixes"])
+    end,
+    findings
+  )
 end
 
 def better(one, two)
@@ -126,9 +155,10 @@ end
 @doc """
 ranked: the places of the fixes, best first, each with what sets it before the next.
 
-    ranked([{"findings" => 0, "access" => 0, "names" => 0, "definitions" => 1, "tokens" => 1, "place" => 4}, {"findings" => 0, "access" => 0, "names" => 0, "definitions" => 0, "tokens" => 9, "place" => 4}]) #=> [{"n" => 1, "why" => "it adds fewer definitions"}, {"n" => 0, "why" => nil}]
+    ranked([{"writes" => [], "findings" => 0, "access" => 0, "names" => 0, "definitions" => 1, "tokens" => 1, "place" => 4}, {"writes" => [], "findings" => 0, "access" => 0, "names" => 0, "definitions" => 0, "tokens" => 9, "place" => 4}]) #=> [{"n" => 1, "why" => "it adds fewer definitions"}, {"n" => 0, "why" => nil}]
 """
-def ranked(fixes)
+def ranked(given)
+  fixes = map(gapped, given)
   rows = sort_lists(
     map((i) -> append(measures(fixes[i]), [i]), range(count(fixes)))
   )
@@ -169,6 +199,7 @@ end
 
 test "the order of the fixes given changes nothing about which is best"
   one = {
+    "writes" => [],
     "findings" => 0,
     "access" => 0,
     "names" => 0,

@@ -172,8 +172,13 @@ fn every_suggested_rule_is_settled_or_left_with_its_reason_on_its_witness() {
 fn a_counted_finding_waits_for_what_refuses_the_file() {
     let was = "@doc \"\"\"\nscore: twice a number.\n\n    score(2) #=> 4\n\"\"\"\ndef score(n)\n  n * 2\nend\n\ntest \"score doubles\"\n  assert score(3) == 6\nend\n";
     let seeded = was.replace("assert score", "assert scoer");
-    let world = World::of(suggested().next().expect("a rule"));
-    let path = Path::new("shadow.b");
+    let rule = RULES
+        .iter()
+        .find(|r| r.code == Code::B0090)
+        .expect("a rule");
+    let world = World::of(rule);
+    let path = Path::new("witness.b");
+    assert!(codes(&seeded, &world, path).contains(&Code::B0090));
     let end = fixed(&seeded, &world, path);
     assert_eq!(end.text, was, "{:?}", end.applied);
     assert!(end.applied.iter().any(|a| a.code == Code::B0001));
@@ -205,6 +210,30 @@ const PROVED: &[(Code, &str, &str, &str)] = &[
         "def add(a: Int, b: Int) -> Int\n  a + b\nend\n\ntest \"add\"\n  assert add(1, \"2\") == 3\nend\n",
         "told",
         "add(1, to_int!(\"2\"))",
+    ),
+    (
+        Code::B0006,
+        "def third(xs)\n  xs[2]\nend\n\ntest \"third\"\n  assert third([1, 2, 3] == 3\nend\n",
+        "told",
+        "third([1, 2, 3])",
+    ),
+    (
+        Code::B0011,
+        "use(\"retsu\")\n\ntest \"size\"\n  assert retsu::sizee([1]) == 1\nend\n",
+        "told",
+        "retsu::size([1])",
+    ),
+    (
+        Code::B0053,
+        "def put(m)\n  assoc(m, :a, 1)\n  m\nend\n\ntest \"put\"\n  assert put({b: 2}) == {b: 2, a: 1}\nend\n",
+        "told",
+        "m = assoc(m, :a, 1)",
+    ),
+    (
+        Code::B0080,
+        "def f(xs)\n  map((x) -> return x, xs)\nend\n\ntest \"f\"\n  assert f([1, 2]) == [1, 2]\nend\n",
+        "told",
+        "map((x) -> x, xs)",
     ),
     (
         Code::B0061,
@@ -278,6 +307,32 @@ fn a_rule_is_applied_when_the_file_holds_its_proof() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
 }
 
+/// What no proof may take, whatever the tests of the file say.
+#[test]
+fn a_stand_in_and_a_false_example_are_left_to_the_person() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../gen/proved.b");
+    let near = LoadPath::for_entry(&path);
+    let stand_in =
+        "def pair(a, b)\n  first([a, b])\nend\n\ntest \"pair\"\n  assert pair(1) == 1\nend\n";
+    let end = fixed(stand_in, &near, &path);
+    assert_eq!(end.text, stand_in, "{:?}", end.applied);
+    assert!(end.left.iter().any(|l| l.finding.code == Code::B0072));
+
+    let field = "record point(x, y)\n\ntest \"point\"\n  assert point(1).x == 1\nend\n";
+    let end = fixed(field, &near, &path);
+    assert_eq!(end.text, field, "{:?}", end.applied);
+
+    let rule = RULES
+        .iter()
+        .find(|r| r.code == Code::B0090)
+        .expect("a rule");
+    let world = World::of(rule);
+    let lie = "@doc \"\"\"\ntwice: a number, two times.\n\n    twice(2) #=> 5\n\"\"\"\ndef twice(n)\n  n * 2\nend\n";
+    let end = fixed(lie, &world, Path::new("witness.b"));
+    assert!(!end.text.contains("assert"), "{:?}", end.applied);
+    assert!(end.left.iter().any(|l| l.finding.code == Code::B0090));
+}
+
 /// How many faults of one kind each program is given.
 const EACH: usize = 3;
 
@@ -320,7 +375,11 @@ fn corpus() -> Vec<PathBuf> {
     }
     files.sort();
     let step = (files.len() / number("SETTLE_PROGRAMS", PROGRAMS)).max(1);
-    files.into_iter().step_by(step).collect()
+    let these = files.into_iter().step_by(step);
+    these
+        .skip(number("SETTLE_FROM", 0))
+        .take(number("SETTLE_TAKE", usize::MAX))
+        .collect()
 }
 
 fn checked(text: &str, loader: &dyn Loader, path: &Path) -> Option<Checked> {

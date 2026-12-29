@@ -746,6 +746,22 @@ def surface()
             value_name: "HINTS"
           },
           {
+            help: "Print the error kinds each definition of FILE can raise, its callees' included, worked out from the program; what could not be read is said",
+            id: "raises",
+            long: "raises",
+            takes: "one",
+            ty: "path",
+            value_name: "FILE"
+          },
+          {
+            help: "With `--raises`, only the definitions that can raise KIND, and those that could not be read",
+            id: "kind",
+            long: "kind",
+            requires: ["raises"],
+            takes: "one",
+            value_name: "KIND"
+          },
+          {
             help: "Print the rule as one JSON object: `before` is its witness, `after` the same program once the rule's own fix is applied, and `applicability` says whether `blue check --fix` applies it; a rule with no fix yet says `owed`. With `--list`, one object per line",
             id: "json",
             long: "json",
@@ -755,11 +771,11 @@ def surface()
         ],
         groups: [
           {
-            args: %w[code list memory hints json],
+            args: %w[code list memory hints raises kind json],
             id: "Explain",
             multiple: true
           },
-          {args: %w[code list memory], id: "which", required: true}
+          {args: %w[code list memory raises], id: "which", required: true}
         ],
         name: "explain"
       },

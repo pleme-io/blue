@@ -422,6 +422,10 @@ enum Cmd {
         /// local it is about: `{"line", "column", "label"}`, one per line, the
         /// form the language server serves as inlay hints.
         hints: bool,
+        /// Print the error kinds each definition of FILE can raise (BD.6).
+        raises: Option<PathBuf>,
+        /// With `--raises`, only the definitions that can raise this kind.
+        kind: Option<String>,
         /// The rule as one JSON object, its witness before and after its fix.
         json: bool,
     },
@@ -1649,8 +1653,15 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
             list,
             memory,
             hints,
+            raises,
+            kind,
             json,
         } => {
+            if let Some(file) = raises {
+                let mut args = vec![file.display().to_string()];
+                args.extend(kind);
+                return embedded("raises.b", args);
+            }
             if let Some(file) = memory {
                 let mut args = vec![file.display().to_string()];
                 if hints {

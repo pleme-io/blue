@@ -11,9 +11,10 @@ call of a word whose source was not found. `handed` names the parameters a
 definition calls, whose kinds its caller knows. A builtin's own
 failures are goals (docs/RATTLE.md, RG.1), not kinds, and are not listed.
 
-    blue bidamas/zenbu/cli/raises.b FILE [KIND]
+    blue explain --raises FILE [--kind KIND]
 """
 
+use("henkan", [:head_of])
 use("kazu", [:max])
 use("retsu", %i[index_of last])
 
@@ -69,14 +70,8 @@ def all_of(answers)
   reduce(both, NONE, answers)
 end
 
-def head_name(form)
-  if list?(form) and length(form) > 0 and symbol?(form[0])
-    to_s(form[0])
-  end
-end
-
 def named?(form, name)
-  head_name(form) == name
+  head_of(form) == name
 end
 
 @doc """
@@ -107,7 +102,7 @@ def definitions(forms)
   reduce(
     fn(acc, form)
       inner = documented(form)
-      if member?(head_name(inner), %w[define define-typed]) and list?(inner[1])
+      if member?(head_of(inner), %w[define define-typed]) and list?(inner[1])
         assoc(
           acc,
           to_s(inner[1][0]),
@@ -123,7 +118,7 @@ def definitions(forms)
 end
 
 def documented(form)
-  if member?(head_name(form), %w[blue-doc blue-proof blue-waive]) and
+  if member?(head_of(form), %w[blue-doc blue-proof blue-waive]) and
       list?(last(form))
     documented(last(form))
   else
@@ -142,7 +137,7 @@ def of_form(form, at)
   if not list?(form) or length(form) == 0
     NONE
   else
-    name = head_name(form)
+    name = head_of(form)
     if name.nil?
       both(called(form[0]), all_of(map((f) -> of_form(f, at), form)))
     elsif get(at[:names], name) != nil
@@ -584,9 +579,92 @@ test "data that looks like a raise is not one"
   assert kinds_in("(define (f x) (quote (raise :a x)))", "f") == [[], false, []]
 end
 
+TRIED = %w[a b c]
+
+def pick(seed, n)
+  floor(seed / 7) % n
+end
+
+def step(seed)
+  (seed * 48271 + 11) % 2_147_483_647
+end
+
+def expr(seed, depth, me)
+  s = step(seed)
+  t = step(s)
+  k = TRIED[pick(t, 3)]
+  choice = if depth == 0
+    pick(s, 3)
+  else
+    pick(s, 9)
+  end
+  if choice == 0
+    "x"
+  elsif choice == 1
+    "(raise :#{k} \"m\")"
+  elsif choice == 2
+    if me > 0
+      "(d#{pick(t, me)} (+ x 1))"
+    else
+      "1"
+    end
+  elsif choice < 5
+    "(if (equal? (mod x #{2 + pick(t, 3)}) 0) #{expr(t, depth - 1, me)} #{expr(step(t), depth - 1, me)})"
+  elsif choice == 5
+    "(try #{expr(t, depth - 1, me)} (catch (e) (cond ((blue-rescues? e :#{k}) #{expr(step(t), depth - 1, me)}) (else (blue-reraise e)))))"
+  elsif choice == 6
+    "(try #{expr(t, depth - 1, me)} (catch (e) (raise e)))"
+  elsif choice == 7
+    if me > 0
+      "(length (map d#{pick(t, me)} (list x 2)))"
+    else
+      "2"
+    end
+  else
+    "(let ((g (lambda (y) #{expr(t, depth - 1, me)}))) (g x))"
+  end
+end
+
+def program(seed)
+  bodies = map((i) -> expr(step(seed * 31 + i * 977), 3, i), range(0, 5))
+  indices = range(0, 5)
+  join(map((i) -> "(define (d#{i} x) #{bodies[i]})", indices), line_break)
+end
+
+def seen_all(text)
+  asks = map(
+    fn(i)
+      "(map (lambda (v) (try (begin (d#{i} v) \"\") (catch (e) (to_s (error_kind e))))) (range 0 24))"
+    end,
+    range(0, 5)
+  )
+  rows = eval(read_forms("(begin #{text} (list #{join(asks, " ")}))")[0])
+  map((r) -> distinct(filter((k) -> k != "", r)), rows)
+end
+
+def missed_in(seed)
+  text = program(seed)
+  said = settled(definitions(read_forms(text)))
+  seen = seen_all(text)
+  filter(
+    fn(i)
+      answer = get(said, "d#{i}")
+      answer[:open] or not every?((k) -> member?(k, answer[:kinds]), seen[i])
+    end,
+    range(0, 5)
+  )
+end
+
+test "every kind a generated program really raises was said"
+  seeds = range(1, 201)
+  assert filter((s) -> missed_in(s) != [], seeds) == []
+  assert length(retsu::flat_map(seeds, (s) -> flatten(seen_all(program(s))))) >
+    300
+end
+
 def main()
   if length(argv) < 1
-    raise(:usage, "blue raises.b FILE [KIND]")
+    raise(:usage, "blue explain --raises FILE [--kind KIND]")
   end
   own = definitions(forms_of(argv[0]))
   known = settled(gathered(own, []))

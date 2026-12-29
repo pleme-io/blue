@@ -86,7 +86,7 @@ program already holds that fact, blue reads it, reports it, and asks for nothing
 | `@derive(Json, Eq, Show)` | the value, which is data | `json_stringify`, `==`, `to_s` | ✅ |
 | a `Model` beside the code, and `conform` to tie them | the handler itself | `tansaku::explore` | ✅ |
 | a type on every parameter | nothing: a type is asked for where a zone needs it | `blue shift` | ✅ |
-| `fails { E }` | the kinds a definition and its callees raise | B0091 reads a definition's own raises; its callees' are not joined | ❌ BD.6 |
+| `fails { E }` | the kinds a definition and its callees raise | `blue explain --raises FILE`: its own, its callees' and its bidamas', less what a `rescue` takes; what it could not read is said | ✅ BD.6 |
 
 The cost of working it out is that the fact is not on the page. So each row
 names where it shows, and a row with no such place is not finished.
@@ -180,7 +180,7 @@ Blue is MIT too: a good idea that travels the other way is a good result.
 | BD.3 | symmetry folding (`linearizable` and `linearizable_by` are built) | a folded walk agrees with the exact one, and a form that merges two different states is refused |
 | BD.4 | an allocation budget per definition | a definition over its budget is refused by name, and its siblings run |
 | BD.5 | a benchmark verdict that can say `inconclusive` | an A/A run is never reported as a win |
-| BD.6 | the error kinds a definition can raise, its callees' included, worked out | `blue query '(raises timeout)'` names every definition that can |
+| BD.6 | the error kinds a definition can raise, its callees' included, worked out | ✅ `blue explain --raises FILE --kind timeout` names every definition that can (a verb over a blue program, not a clause of the Rust query engine); no kind missed over 10,000 generated definitions |
 | BD.7 | a named constant inside the heapless zone, read when the call is made since a program may rebind it; a function that asked for the zone and lost it is told why (`!=` is ✅ built) | `lock.b` written with constants is answered by heapless code |
 
 The prover, a declared effect row, tasks, linearity and interface cutoff keep

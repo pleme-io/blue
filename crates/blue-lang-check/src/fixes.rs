@@ -51,7 +51,7 @@ pub fn apply_in(home: Home, text: &str, fixes: &[&Fix]) -> Result<String, String
         .flat_map(|f| &f.edits)
         .filter(|e| e.home == home)
         .collect();
-    edits.sort_by_key(|e| std::cmp::Reverse(e.span.start));
+    edits.sort_by_key(|e| std::cmp::Reverse((e.span.start, e.span.end)));
     edits.dedup_by(|a, b| a.span == b.span && a.replacement == b.replacement);
     let mut out = text.to_string();
     let mut floor = usize::MAX;

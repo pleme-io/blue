@@ -134,6 +134,15 @@ fn after_name<'a>(intent: &'a str, name: &str) -> Option<&'a str> {
     }
 }
 
+/// What the scaffold a fix writes says in place of an intent. It stands only
+/// beside an example that is still red: once that is written, the words are a
+/// placeholder.
+const NOT_WRITTEN: &str = "not written yet";
+
+fn left_unwritten(doc: &str) -> bool {
+    doc.contains(NOT_WRITTEN) && !doc.contains("raise(:unwritten")
+}
+
 fn is_placeholder(s: &str) -> bool {
     let core = s
         .trim()
@@ -189,6 +198,7 @@ fn doc_findings(
     let intent = d::intent(doc);
     let text_span = doc_text_span(wrapper);
     if doc.trim().is_empty()
+        || left_unwritten(doc)
         || is_placeholder(&intent)
         || after_name(&intent, name).is_some_and(is_placeholder)
     {
@@ -289,7 +299,7 @@ fn module_rule(
         .collect();
     match d::module_doc(documented) {
         Some((doc, span)) => {
-            if doc.trim().is_empty() || is_placeholder(&d::intent(doc)) {
+            if doc.trim().is_empty() || left_unwritten(doc) || is_placeholder(&d::intent(doc)) {
                 return vec![Diagnostic::new(
                     Code::B0059,
                     "the `@moduledoc` is empty or a placeholder",

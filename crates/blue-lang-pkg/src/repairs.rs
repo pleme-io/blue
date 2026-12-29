@@ -104,13 +104,56 @@ fn tree(node: &Spanned, at: &Places) -> Json {
     }
 }
 
-fn level(d: &Diagnostic, text: &str) -> Option<String> {
-    let said = text.get(d.span.start..d.span.end)?;
+/// The levels whose definitions the fixer of `d` chooses among: the one a
+/// qualifier names, or each a `legacy_names` row or a `use` does.
+fn levels_of(d: &Diagnostic, text: &str) -> Vec<String> {
+    let said = text.get(d.span.start..d.span.end).unwrap_or("");
+    let path = |s: &str| s.replace("::", "/");
     match d.code {
-        Code::B0010 => Some(said.rsplit_once("::")?.0.replace("::", "/")),
-        Code::B0020 => Some(said.replace("::", "/")),
-        _ => None,
+        Code::B0010 => said
+            .rsplit_once("::")
+            .map(|(level, _)| path(level))
+            .into_iter()
+            .collect(),
+        Code::B0020 => vec![path(said)],
+        Code::B0022 => {
+            let named = |c: char| c.is_alphanumeric() || matches!(c, '_' | ':' | '/' | '?' | '!');
+            let homes = said
+                .split(|c| !named(c))
+                .filter_map(|w| w.rsplit_once("::"))
+                .map(|(home, _)| path(home));
+            let used = text
+                .lines()
+                .filter_map(|l| l.strip_prefix("use(\"")?.split('"').next())
+                .map(str::to_string);
+            homes.chain(used).filter(|l| !l.is_empty()).collect()
+        }
+        _ => Vec::new(),
     }
+}
+
+/// Of the names the definitions of `text` have once a prefix is taken off,
+/// the ones blue keeps for itself, and the ones that are builtins.
+fn stripped_words(text: &str) -> (Vec<String>, Vec<String>) {
+    let table = blue_lang_runtime::pipeline::builtin_names(&blue_lang_runtime::pipeline::runtime(
+        blue_lang_runtime::Inputs::new(),
+    ));
+    let words: std::collections::BTreeSet<&str> = text
+        .split(|c: char| !(c.is_alphanumeric() || matches!(c, '_' | '?' | '!')))
+        .flat_map(|w| w.match_indices('_').map(|(i, _)| &w[i + 1..]))
+        .filter(|w| !w.is_empty())
+        .collect();
+    let owned = |keep: &dyn Fn(&str) -> bool| -> Vec<String> {
+        words
+            .iter()
+            .filter(|w| keep(w))
+            .map(|w| (*w).to_string())
+            .collect()
+    };
+    (
+        owned(&|w| blue_lang_syntax::is_reserved_word(w) || table.answered_before_a_definition(w)),
+        owned(&|w| table.builtin(w)),
+    )
 }
 
 fn defined(level: &str, loader: &dyn Loader) -> Vec<String> {
@@ -210,7 +253,7 @@ fn facts_of(asked: &Asked<'_>, files: &Files<'_>, loader: &dyn Loader) -> Json {
     };
     let levels: serde_json::Map<String, Json> = found
         .iter()
-        .filter_map(|d| level(d, asked.text))
+        .flat_map(|d| levels_of(d, asked.text))
         .map(|l| (l.clone(), json!(defined(&l, loader))))
         .collect();
     let effects = asked
@@ -221,8 +264,18 @@ fn facts_of(asked: &Asked<'_>, files: &Files<'_>, loader: &dyn Loader) -> Json {
         let dir = asked.entry.and_then(Path::parent);
         loader.version(p, None).or_else(|| loader.version(p, dir))
     });
+    let (kept, builtins) = if found
+        .iter()
+        .any(|d| matches!(d.code, Code::B0013 | Code::B0014))
+    {
+        stripped_words(asked.text)
+    } else {
+        (Vec::new(), Vec::new())
+    };
     json!({
         "text": asked.text,
+        "kept": kept,
+        "builtins": builtins,
         "package": asked.package,
         "version": version,
         "effects": effects,

@@ -499,8 +499,8 @@ once, and proves the program's meaning unchanged.",
         severity: Error,
         fix: Owed,
         law: "a bidama's definition does not spell its bidama: `def parse` in `moji`, never `def moji_parse`",
-        witness: "use(\"kagi\")\n\nkagi::kagi_x\n",
-        imports: [("kagi", "def kagi_x()\n  1\nend\n")],
+        witness: "@moduledoc \"\"\"\nkagi holds one value.\n\n    kagi_x #=> 1\n\"\"\"\n\n@doc \"\"\"\nkagi_x is one.\n\n    kagi_x #=> 1\n\"\"\"\ndef kagi_x()\n  1\nend\n\ntest \"kagi_x\"\n  assert kagi_x == 1\nend\n",
+        package: "kagi",
         ratchet: 0,
         explanation: "\
 The bidama is the namespace: callers write `moji::parse`, so `moji_parse`
@@ -1181,6 +1181,7 @@ change the SDL and regenerate.",
         fix: Owed,
         law: "a literal list never mirrors an enum of the schema; display text is keyed by the enum with `labels`",
         witness: "TONES = %i[WARM COOL]\n",
+        imports: [("gamen", "def labels(set, entries)\n  {labels: set, entries:}\nend\n")],
         frontend: "{types: {}, enums: {\"Tone\" => [\"WARM\", \"COOL\"]}}\n",
         explanation: "\
 Frontend data is entity-backed: the set of values an enum holds belongs to
@@ -1200,8 +1201,9 @@ A list that only happens to equal an enum can carry a waiver with the reason.",
         fix: Owed,
         law: "a view holds no GraphQL operation text; its operation is composed from fragments and sent by hash",
         witness: "me = \"query Me { me { id } }\"\n",
+        imports: [("toriyose/danpen", "def fragment(name, spec)\n  {name:, spec:}\nend\n\ndef compose(whole, parts)\n  {whole:, parts:}\nend\n")],
         ratchet: 0,
-        frontend: "{types: {}, enums: {}}\n",
+        frontend: "{types: {\"Query\" => {\"me\" => \"User\"}, \"User\" => {\"id\" => \"ID\"}}, enums: {}}\n",
         explanation: "\
 Law 3, persisted operations: each operation compiles to a hash, the browser
 sends the hash, and hanabi refuses one it does not hold. No query text ships.

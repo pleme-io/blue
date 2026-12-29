@@ -309,7 +309,7 @@ add_use: where a file brings in one more bidama, and the line that does it.
 """
 def add_use(file, name)
   line = unlines(["use(\"#{name}\")"])
-  after = first(filter((u) -> name < u["of"][1]["v"], uses(file)))
+  after = first(filter((u) -> compare(name, u["of"][1]["v"]) < 0, uses(file)))
   if after != nil
     edit(after["from"], after["from"], line)
   elsif not empty?(uses(file))
@@ -1287,7 +1287,1149 @@ def relocked(file, d)
   end
 end
 
+@doc """
+name_char?: whether a character can stand inside a name.
+
+    map(name_char?, ["a", "_", " "]) #=> [true, true, false]
+"""
+def name_char?(c)
+  contains?("abcdefghijklmnopqrstuvwxyz0123456789_?!", downcase(c))
+end
+
+@doc """
+places: where a text holds a name as a whole word, from one place to another.
+
+    places({"text" => "ab a_b a", "cs" => chars("ab a_b a")}, "a", 0, 8) #=> [7]
+"""
+def places(file, name, from, to)
+  size = count(chars(name))
+  cs = file["cs"]
+  filter(
+    fn(i)
+      before = i == 0 or not name_char?(cs[i - 1])
+      after = i + size >= count(cs) or not name_char?(cs[i + size])
+      before and
+        after and
+        cs[i] == first(chars(name)) and
+        cut(cs, i, i + size) == name
+    end,
+    range(from, to - size + 1)
+  )
+end
+
+@doc """
+doc_spans: where each `@doc` and `@moduledoc` text of a file stands, its quotes left out.
+
+    doc_spans({"text" => "@doc \"\"\"a\"\"\"", "cs" => chars("@doc \"\"\"a\"\"\"")}) #=> [[8, 9]]
+"""
+def doc_spans(file)
+  found = append(
+    marks_from(file, "@doc ", 0),
+    marks_from(file, "@moduledoc ", 0)
+  )
+  filter((s) -> s != nil, map((at) -> quoted_span(file, at), found))
+end
+
+def marks_from(file, mark, at)
+  i = text_index(file["text"], mark, at)
+  if i < 0
+    []
+  else
+    cons(i + count(chars(mark)), marks_from(file, mark, i + 1))
+  end
+end
+
+def quoted_span(file, at)
+  mark = if cut(file["cs"], at, at + 3) == "\"\"\""
+    "\"\"\""
+  else
+    "\""
+  end
+  from = at + count(chars(mark))
+  to = text_index(file["text"], mark, from)
+  if cut(file["cs"], at, from) == mark and to >= 0
+    [from, to]
+  end
+end
+
+def top_names(file)
+  distinct(filter((n) -> n != nil, map(defined_by, file["forms"])))
+end
+
+@doc """
+prefixed: each definition whose prefix a finding says to strip, as its name, the name without it, and the prefix.
+"""
+def prefixed(file)
+  tops = top_names(file)
+  own = map(
+    fn(d)
+      names = quoted(d["message"])
+      prefix = if contains?(d["message"], "legacy prefix")
+        names[2]
+      else
+        "#{file["package"]}_"
+      end
+      [names[0], prefix]
+    end,
+    filter((d) -> d["code"] == "B0013", file["found"])
+  )
+  mangled = append(
+    *cons(
+      [],
+      map(
+        fn(d)
+          prefix = quoted(d["message"])[1]
+          map(
+            (n) -> [n, prefix],
+            filter((n) -> starts_with?(n, prefix) and n != prefix, tops)
+          )
+        end,
+        filter((d) -> d["code"] == "B0014", file["found"])
+      )
+    )
+  )
+  seen = map(first, own)
+  map(
+    (p) -> [p[0], join(drop(count(chars(p[1])), chars(p[0])), ""), p[1]],
+    append(own, filter((p) -> not member?(p[0], seen), mangled))
+  )
+end
+
+@doc """
+free?: whether a definition can take a name: no word of blue, no other definition, no builtin the file calls, and no local where the definition is used.
+"""
+def free?(file, old, new)
+  symbols = fn(tree)
+    map((n) -> n["v"], filter((n) -> n["k"] == "sym", nodes(tree)))
+  end
+  clash = any?(
+    fn(f)
+      here = symbols(f)
+      member?(new, here) and
+        (member?(old, here) or member?(new, file["builtins"] or []))
+    end,
+    file["forms"]
+  )
+  letter = contains?("abcdefghijklmnopqrstuvwxyz", first(chars(new)))
+  letter and
+    not (
+      clash or member?(new, file["kept"] or []) or member?(new, top_names(file))
+    )
+end
+
+@doc """
+unprefixed: strip the prefix a bidama's names carry, here and in its docs, and keep each old name working or saying where it went.
+"""
+def unprefixed(file, _d)
+  taken = top_names(file)
+  given = map(
+    fn(p)
+      new = if free?(file, p[0], p[1])
+        p[1]
+      else
+        fresh("own_#{p[1]}", taken, "_")
+      end
+      [p[0], new, p[2], new == p[1]]
+    end,
+    prefixed(file)
+  )
+  renames = append(
+    *cons([], map((g) -> rename_everywhere(file, g[0], g[1]), given))
+  )
+  [
+    suggest(
+      "strip the prefix here, and declare the old names so callers are moved",
+      append(renames, old_names(file, given))
+    )
+  ]
+end
+
+def rename_everywhere(file, old, new)
+  code = filter(
+    (n) -> n["k"] == "sym" and n["v"] == old and source(file, n) == old,
+    every_node(file)
+  )
+  words = append(
+    *cons([], map((s) -> places(file, old, s[0], s[1]), doc_spans(file)))
+  )
+  size = count(chars(old))
+  append(
+    map((n) -> edit(n["from"], n["to"], new), distinct(code)),
+    map((i) -> edit(i, i + size, new), words)
+  )
+end
+
+@doc """
+old_names: the declaration that keeps stripped names: the prefix when one says them all, a row for each other.
+"""
+def old_names(file, given)
+  prefix = replace(given[0][2], "_", "")
+  held = declared(file, :prefix)
+  bridged = fn(g)
+    g[3] and
+      g[2] == "#{prefix}_" and
+      not any?(
+        (n) -> starts_with?(n, g[2]) and not member?(n, map(first, given)),
+        top_names(file)
+      )
+  end
+  by_prefix = filter(bridged, given)
+  same = held != nil and held["of"][2]["v"] == prefix
+  usable = not empty?(by_prefix) and (held.nil? or same)
+  lines = if usable and not same
+    [declaration(file, "\"#{prefix}\"")]
+  else
+    []
+  end
+  left = if usable
+    filter((g) -> not bridged(g), given)
+  else
+    given
+  end
+  append(lines, add_rows(file, map((g) -> row(file, g[0], g[1]), left), nil))
+end
+
+def row(file, old, new)
+  "[\"#{old}\", \"#{replace(file["package"], "/", "::")}::#{new}\", \"\"]"
+end
+
+def version_of(file)
+  file["version"] or
+    raise(:no_version, "the bidama's Bluefile states no version")
+end
+
+def declaration(file, names)
+  line = "legacy_names(\"#{version_of(file)}\", #{names})"
+  if empty?(uses(file))
+    at = file["head"] or 0
+    if at == 0
+      edit(0, 0, unlines([line, ""]))
+    else
+      edit(at, at, join_lines(["", "", line]))
+    end
+  else
+    at = last(uses(file))["to"]
+    edit(at, at, join_lines(["", "", line]))
+  end
+end
+
+@doc """
+kind_of_names: what a `legacy_names` declares: `:prefix`, `:flat` or `:moved`.
+
+    kind_of_names({"of" => [{"v" => "legacy_names"}, {"v" => "0.1.0"}, {"k" => "str", "v" => "a"}]}) #=> :prefix
+"""
+def kind_of_names(form)
+  what = form["of"][2]
+  if what["k"] == "str"
+    :prefix
+  elsif any?((n) -> n["k"] == "key", what["of"])
+    :flat
+  else
+    :moved
+  end
+end
+
+def declarations(file, kind)
+  filter(
+    (f) -> head(f) == "legacy_names" and kind_of_names(f) == kind,
+    file["forms"]
+  )
+end
+
+def declared(file, kind)
+  first(declarations(file, kind))
+end
+
+@doc """
+add_rows: put rows of moved names where the file declares them, in place of the declaration they replace when there is one.
+"""
+def add_rows(file, written, replaced)
+  others = filter(
+    (f) -> replaced.nil? or f["from"] != replaced["from"],
+    declarations(file, :moved)
+  )
+  listing = "[#{join(written, ", ")}]"
+  if empty?(written)
+    if replaced.nil?
+      []
+    else
+      [drop_lines(file, replaced)]
+    end
+  elsif not empty?(others)
+    at = last(first(others)["of"][2]["of"])["to"]
+    kept = edit(at, at, ", #{join(written, ", ")}")
+    if replaced.nil?
+      [kept]
+    else
+      [kept, drop_lines(file, replaced)]
+    end
+  elsif replaced.nil?
+    [declaration(file, listing)]
+  else
+    what = replaced["of"][2]
+    [edit(what["from"], what["to"], listing)]
+  end
+end
+
+def items(form)
+  rest(form["of"][2]["of"])
+end
+
+def keep_items(file, form, kept)
+  what = form["of"][2]
+  if empty?(kept)
+    drop_lines(file, form)
+  elsif kind_of_names(form) == :flat
+    edit(what["from"], what["to"], keywords(map((k) -> k["v"], kept)))
+  else
+    sources = map((k) -> source(file, k), kept)
+    edit(what["from"], what["to"], "[#{join(sources, ", ")}]")
+  end
+end
+
+@doc """
+prefix_rows: a prefix declaration as rows, one for each name it bridged that no definition holds.
+"""
+def prefix_rows(file, prefix)
+  tops = top_names(file)
+  mark = "#{prefix}_"
+  named = map(
+    fn(n)
+      old = if starts_with?(n, mark) and n != mark
+        join(drop(count(chars(mark)), chars(n)), "")
+      else
+        "#{mark}#{n}"
+      end
+      [old, n]
+    end,
+    tops
+  )
+  map(
+    (p) -> row(file, p[0], p[1]),
+    filter((p) -> not member?(p[0], tops), named)
+  )
+end
+
+def misdeclared(file, d)
+  form = form_of(file, d)
+  message = d["message"]
+  if contains?(message, "this file is not in a bidama")
+    [
+      suggest(
+        "delete it: a file outside a bidama has no callers",
+        [drop_lines(file, form)]
+      )
+    ]
+  elsif contains?(message, "`since` must be") or
+      contains?(message, "dates the rename from")
+    since = form["of"][1]
+    now = version_of(file)
+    [
+      suggest(
+        "date it #{now}, the version the bidama is at",
+        [edit(since["from"], since["to"], "\"#{now}\"")]
+      )
+    ]
+  elsif kind_of_names(form) == :flat
+    flat_names(file, d, form)
+  elsif kind_of_names(form) == :moved
+    moved_names(file, d, form)
+  else
+    prefix_names(file, d, form)
+  end
+end
+
+def merged_into_first(file, form, kind)
+  one = declared(file, kind)
+  known = map((i) -> source(file, i), items(one))
+  more = filter((i) -> not member?(source(file, i), known), items(form))
+  suggest(
+    "say them all in the first declaration",
+    [keep_items(file, one, append(items(one), more)), drop_lines(file, form)]
+  )
+end
+
+def flat_names(file, d, form)
+  if contains?(d["message"], "declares its flat-era names twice")
+    [merged_into_first(file, form, :flat)]
+  else
+    kept = filter((i) -> i["from"] != d["from"], items(form))
+    gone = said(file, d)
+    [suggest("leave `#{gone}` out", [keep_items(file, form, kept)])]
+  end
+end
+
+def moved_names(file, d, form)
+  message = d["message"]
+  if contains?(message, "declares its moved names twice")
+    [merged_into_first(file, form, :moved)]
+  else
+    old = first(quoted(message))
+    all = items(form)
+    named = filter((i) -> i["of"][1]["v"] == old, all)
+    at = if contains?(message, "is moved twice")
+      last(named)
+    else
+      first(named)
+    end
+    [moved_row(file, message, form, all, at)]
+  end
+end
+
+def moved_row(file, message, form, all, at)
+  old = at["of"][1]["v"]
+  target = at["of"][2]["v"]
+  parts = split(target, "::")
+  home = join(butlast(parts), "/")
+  name = last(parts)
+  own = home == file["package"] or home == ""
+  others = map((u) -> u["of"][1]["v"], uses(file))
+  levels = file["levels"]
+  holding = filter((u) -> member?(name, get(levels, u) or []), others)
+  known = if own
+    top_names(file)
+  else
+    get(levels, home) or []
+  end
+  near = nearest(name, known)
+  alike = near != nil and likeness(near, name) > 2
+  without = suggest(
+    "leave `#{old}` out: nothing it names is there",
+    [keep_items(file, form, filter((i) -> i["from"] != at["from"], all))]
+  )
+  write = (say, new) -> suggest(say, [edit(at["from"], at["to"], new)])
+  pair = (to) -> "[\"#{old}\", \"#{replace(to, "/", "::")}\"]"
+  if contains?(message, "still defined in") or
+      contains?(message, "is moved twice")
+    suggest(
+      "leave this row out: `#{old}` is already said",
+      [keep_items(file, form, filter((i) -> i["from"] != at["from"], all))]
+    )
+  elsif contains?(message, "is a rename")
+    write(
+      "retire it to `#{name}`, so its callers are told",
+      row(file, old, name)
+    )
+  elsif contains?(message, "write the new home")
+    if member?(name, top_names(file))
+      write(
+        "retire it to `#{name}`, so its callers are told",
+        row(file, old, name)
+      )
+    elsif empty?(holding)
+      without
+    else
+      write(
+        "name its home `#{first(holding)}`",
+        pair("#{first(holding)}::#{name}")
+      )
+    end
+  elsif contains?(message, "which is not loaded") and not empty?(known)
+    suggest("add `use(\"#{home}\")`", [add_use(file, home)])
+  elsif not alike
+    without
+  elsif own
+    write("retire it to `#{near}`", row(file, old, near))
+  else
+    write("move it to `#{near}`", pair("#{home}::#{near}"))
+  end
+end
+
+def prefix_names(file, d, form)
+  what = form["of"][2]
+  prefix = what["v"]
+  bare = last(split(file["package"], "/"))
+  trimmed = join(filter((p) -> p != "", split(prefix, "_")), "_")
+  if contains?(d["message"], "declares `legacy_names` twice")
+    if declared(file, :prefix)["of"][2]["v"] == prefix
+      [suggest("delete the second", [drop_lines(file, form)])]
+    else
+      [
+        suggest(
+          "say what the second prefix named, one row each",
+          add_rows(file, prefix_rows(file, prefix), form)
+        )
+      ]
+    end
+  elsif contains?(d["message"], "the letters before the `_`")
+    letters = if trimmed == ""
+      bare
+    else
+      trimmed
+    end
+    if contains?(letters, "_")
+      [
+        suggest(
+          "say each name it carried, one row each",
+          add_rows(file, prefix_rows(file, letters), form)
+        )
+      ]
+    else
+      [
+        suggest(
+          "write the prefix `#{letters}`",
+          [edit(what["from"], what["to"], "\"#{letters}\"")]
+        )
+      ]
+    end
+  else
+    [
+      suggest(
+        "say each old name no definition holds, one row each",
+        add_rows(file, prefix_rows(file, prefix), form)
+      )
+    ]
+  end
+end
+
+@doc """
+label_text: a backend value as a person reads it.
+
+    label_text("SIGNED_IN") #=> "Signed in"
+"""
+def label_text(value)
+  words = downcase(replace(value, "_", " "))
+  "#{upcase(first(chars(words)))}#{join(rest(chars(words)), "")}"
+end
+
+def mirrored(file, d)
+  node = node_at(file, d)
+  enum = first(quoted(d["message"]))
+  values = rest(node["of"])
+  pairs = map((v) -> "#{v["v"]}: \"#{label_text(v["v"])}\"", values)
+  labels = "gamen::labels(:#{enum}, {#{join(pairs, ", ")}})"
+  form = form_of(file, d)
+  name = defined_by(form)
+  whole = name != nil and last(form["of"])["from"] == d["from"]
+  reads = filter((n) -> n["k"] == "sym" and n["v"] == name, every_node(file))
+  keys_of = "map(first, map_entries(#{labels}[:entries]))"
+  new = if whole and count(reads) == 1
+    labels
+  elsif first(values)["k"] == "key"
+    "map((k) -> first(read_forms(join([\":\", k], \"\"))), #{keys_of})"
+  else
+    keys_of
+  end
+  [
+    suggest(
+      "label the values of `#{enum}`; the schema holds the list",
+      append(
+        [edit(d["from"], d["to"], new)],
+        if member?("gamen", map((u) -> u["of"][1]["v"], uses(file)))
+          []
+        else
+          [add_use(file, "gamen")]
+        end
+      )
+    )
+  ]
+end
+
+@doc """
+graph_words: the tokens of GraphQL text, a quoted string one token.
+
+    graph_words("query Me { me(id: 1) { ...f } }") #=> ["query", "Me", "{", "me", "(", "id", ":", "1", ")", "{", "...", "f", "}", "}"]
+"""
+def graph_words(text)
+  lines = map((l) -> first(split(l, "#")), split(text, line_break))
+  pieces = split(join(lines, " "), "\"")
+  append(
+    *cons(
+      [],
+      map(
+        fn(i)
+          if i % 2 == 1
+            ["'#{pieces[i]}'"]
+          else
+            spaced = reduce(
+              (t, c) -> replace(t, c, " #{c} "),
+              replace(pieces[i], ",", " "),
+              ["(", ")", "[", "]", "{", "}", ":", "@", "=", "..."]
+            )
+            filter((w) -> w != "", split(spaced, " "))
+          end
+        end,
+        range(count(pieces))
+      )
+    )
+  )
+end
+
+@doc """
+group_end: the place after the bracket that closes the one a list of words starts with.
+
+    group_end(["(", "a", "(", "b", ")", ")", "c"], 0, 0) #=> 6
+"""
+def group_end(words, at, depth)
+  w = words[at]
+  now = if member?(w, ["(", "{", "["])
+    depth + 1
+  elsif member?(w, [")", "}", "]"])
+    depth - 1
+  else
+    depth
+  end
+  if at + 1 >= count(words) or now == 0
+    at + 1
+  else
+    group_end(words, at + 1, now)
+  end
+end
+
+@doc """
+field_items: a selection as a fragment's `fields:` writes it; what a fragment cannot spell is left red.
+
+    field_items(["id", "me", "{", "name", "}"]) #=> [":id", "{me: [:name]}"]
+"""
+def field_items(words)
+  if empty?(words)
+    []
+  else
+    body = selection_open(words, 0)
+    ends = if body.nil?
+      item_end(words)
+    else
+      group_end(words, body, 0)
+    end
+    item = take(ends, words)
+    cons(field_item(item, body), field_items(drop(ends, words)))
+  end
+end
+
+@doc """
+selection_open: where the braces of the first field of a selection open, or nil when it has none.
+
+    selection_open(["a", "(", "b", ")", "{", "c", "}"], 0) #=> 4
+    selection_open(["a", "b", "{", "c", "}"], 0) #=> nil
+"""
+def selection_open(words, _at)
+  at = item_end(words)
+  if at < count(words) and words[at] == "{"
+    at
+  end
+end
+
+def item_end(words)
+  start = if words[0] == "..." and count(words) > 1 and words[1] == "on"
+    3
+  elsif words[0] == "..." and count(words) > 1 and words[1] != "{"
+    2
+  elsif count(words) > 2 and words[1] == ":"
+    3
+  else
+    1
+  end
+  past_marks(words, start)
+end
+
+def past_marks(words, at)
+  if at >= count(words)
+    count(words)
+  elsif words[at] == "("
+    past_marks(words, group_end(words, at, 0))
+  elsif words[at] == "@"
+    past_marks(words, at + 2)
+  else
+    at
+  end
+end
+
+def field_item(item, body)
+  name = item[0]
+  plain = if body.nil?
+    count(item) == 1
+  else
+    body == 1
+  end
+  if name == "..." and count(item) == 2 and item[1] != "on"
+    "\"...#{item[1]}\""
+  elsif not plain or name == "..."
+    unwritten(
+      "write the field #{join(item, " ")}, which a fragment does not spell"
+    )
+  elsif body.nil?
+    ":#{name}"
+  else
+    inside = drop(2, take(count(item) - 1, item))
+    "{#{name}: [#{join(field_items(inside), ", ")}]}"
+  end
+end
+
+ROOTS = {
+  "query" => "Query",
+  "mutation" => "Mutation",
+  "subscription" => "Subscription"
+}
+
+@doc """
+snake: a type's name as a definition's.
+
+    snake("UserCard") #=> "user_card"
+"""
+def snake(name)
+  spelled = map(
+    fn(c)
+      if c != downcase(c)
+        "_#{downcase(c)}"
+      else
+        c
+      end
+    end,
+    chars(name)
+  )
+  join(filter((p) -> p != "", split(join(spelled, ""), "_")), "_")
+end
+
+@doc """
+graph_parts: each definition of GraphQL text, as its words.
+
+    graph_parts(["query", "{", "a", "}", "fragment", "f", "on", "T", "{", "b", "}"]) #=> [["query", "{", "a", "}"], ["fragment", "f", "on", "T", "{", "b", "}"]]
+"""
+def graph_parts(words)
+  opens = first(filter((i) -> words[i] == "{", opens_outside(words, 0)))
+  if opens.nil?
+    []
+  else
+    ends = group_end(words, opens, 0)
+    cons(take(ends, words), graph_parts(drop(ends, words)))
+  end
+end
+
+def opens_outside(words, at)
+  if at >= count(words)
+    []
+  elsif words[at] == "("
+    opens_outside(words, group_end(words, at, 0))
+  else
+    cons(at, opens_outside(words, at + 1))
+  end
+end
+
+def operation_text(file, d)
+  node = node_at(file, d)
+  parts = graph_parts(graph_words(node["v"]))
+  names = map((n) -> n["v"], every_node(file))
+  made = map(
+    fn(p)
+      opens = first(filter((i) -> p[i] == "{", opens_outside(p, 0)))
+      titled = opens > 1 and not member?(p[1], %w[( @])
+      title = if titled
+        snake(p[1])
+      else
+        "view"
+      end
+      on = get(ROOTS, p[0]) or p[3]
+      fields = field_items(drop(opens + 1, take(count(p) - 1, p)))
+      name = if titled and p[0] == "fragment"
+        p[1]
+      else
+        title
+      end
+      [
+        fresh("#{title}_fragment", names, "_"),
+        "toriyose::danpen::fragment(:#{name}, {on: \"#{on}\", fields: [#{join(fields, ", ")}]})"
+      ]
+    end,
+    parts
+  )
+  form = form_of(file, d)
+  at = line_start(file, form["from"])
+  lines = append(map((m) -> "#{m[0]} = #{m[1]}", made), [""])
+  others = join(map(first, rest(made)), ", ")
+  composed = "toriyose::danpen::compose(#{first(made)[0]}, [#{others}])"
+  brought = member?("toriyose/danpen", map((u) -> u["of"][1]["v"], uses(file)))
+  [
+    suggest(
+      "compose it from a fragment on the root type; `toriyose::danpen::hash` is its id",
+      append(
+        if brought
+          []
+        else
+          [add_use(file, "toriyose/danpen")]
+        end,
+        [edit(at, at, unlines(lines)), edit(d["from"], d["to"], composed)]
+      )
+    )
+  ]
+end
+
+NOT_WRITTEN = "not written yet"
+
+@doc """
+red_example: an example that calls a definition and stays red until a person writes the text and the answer.
+"""
+def red_example(file, name)
+  form = first(filter((f) -> defined_by(f) == name, file["forms"]))
+  "    #{sample_call(form, name)} #=> #{unwritten("say what #{name} is for and what this answers")}"
+end
+
+def sample_call(form, name)
+  signature = if form != nil and form["of"][1]["of"] != nil
+    rest(form["of"][1]["of"])
+  else
+    []
+  end
+  marks = filter(
+    (i) -> starts_with?(signature[i]["v"] or "", "&"),
+    range(count(signature))
+  )
+  needed = if empty?(marks)
+    count(signature)
+  else
+    first(marks)
+  end
+  if needed == 0
+    name
+  else
+    "#{name}(#{join(repeatedly(() -> "nil", needed), ", ")})"
+  end
+end
+
+def scaffold_doc(word, name, example)
+  join_lines(
+    ["#{word} \"\"\"", "#{name}: #{NOT_WRITTEN}.", "", example, "\"\"\"", ""]
+  )
+end
+
+def module_example(file)
+  names = top_names(file)
+  if empty?(names)
+    "    #{unwritten("write one whole example")} #=> nil"
+  else
+    red_example(file, first(names))
+  end
+end
+
+@doc """
+doc_at: the span of the doc text that a place holds or that stands last before it.
+"""
+def doc_at(file, from, to)
+  last(
+    sort_keyed(
+      first,
+      filter((s) -> s[0] >= from and s[0] <= to, doc_spans(file))
+    )
+  )
+end
+
+@doc """
+rewrite_doc: a doc text with its lines given, as a block whatever quotes it had.
+"""
+def rewrite_doc(file, span, lines)
+  wide = cut(file["cs"], span[0] - 3, span[0]) == "\"\"\""
+  quotes = if wide
+    3
+  else
+    1
+  end
+  edit(
+    span[0] - quotes,
+    span[1] + quotes,
+    join_lines(append(cons("\"\"\"", lines), ["\"\"\""]))
+  )
+end
+
+def doc_lines(file, span)
+  lines = split(cut(file["cs"], span[0], span[1]), line_break)
+  said_at = filter((i) -> trim(lines[i]) != "", range(count(lines)))
+  if empty?(said_at)
+    []
+  else
+    drop(first(said_at), take(last(said_at) + 1, lines))
+  end
+end
+
+def with_example(file, span, example)
+  suggest(
+    "add an example, red until you write what it answers",
+    [rewrite_doc(file, span, append(doc_lines(file, span), ["", example]))]
+  )
+end
+
+def undocumented(file, d)
+  name = first(quoted(d["message"]))
+  if contains?(d["message"], "does not start with its name")
+    span = doc_at(file, d["from"], d["to"])
+    at = first(
+      filter((i) -> trim(file["cs"][i]) != "", range(span[0], span[1]))
+    )
+    [settle("start it with `#{name}`", [edit(at, at, "#{name}: ")])]
+  else
+    at = line_start(file, form_of(file, d)["from"])
+    [
+      suggest(
+        "write its `@doc`, red until you say what it is for",
+        [edit(at, at, scaffold_doc("@doc", name, red_example(file, name)))]
+      )
+    ]
+  end
+end
+
+def no_example(file, d)
+  name = first(quoted(d["message"]))
+  span = doc_at(file, form_of(file, d)["from"], d["from"])
+  [with_example(file, span, red_example(file, name))]
+end
+
+def undocumented_bidama(file, d)
+  if contains?(d["message"], "no whole example")
+    [with_example(file, doc_at(file, d["from"], d["to"]), module_example(file))]
+  else
+    at = file["head"] or 0
+    text = scaffold_doc("@moduledoc", file["package"], module_example(file))
+    [
+      suggest(
+        "write its `@moduledoc`, red until you say what the bidama is for",
+        [
+          edit(
+            at,
+            at,
+            if at == 0
+              unlines([text])
+            else
+              join_lines(["", "", trim(text)])
+            end
+          )
+        ]
+      )
+    ]
+  end
+end
+
+def placeholder(file, d)
+  own = contains?(d["message"], "`@moduledoc`")
+  name = if own
+    file["package"]
+  else
+    first(quoted(d["message"]))
+  end
+  example = if own
+    module_example(file)
+  else
+    red_example(file, name)
+  end
+  span = doc_at(file, d["from"], d["to"])
+  lines = doc_lines(file, span)
+  after = filter(
+    (i) -> trim(lines[i]) == "" or starts_with?(lines[i], " "),
+    range(count(lines))
+  )
+  kept = if empty?(after)
+    []
+  else
+    drop(first(after), lines)
+  end
+  [
+    suggest(
+      "mark it unwritten, with an example that is red until you say what it is for",
+      [
+        rewrite_doc(
+          file,
+          span,
+          append(cons("#{name}: #{NOT_WRITTEN}.", kept), ["", example])
+        )
+      ]
+    )
+  ]
+end
+
+LOCATORS = %w[config config_format defaults]
+
+@doc """
+setting_of: the app and the knob an environment name says, and whether settei reads that very name.
+
+    setting_of("KAGI_PORT", "kagi") #=> ["kagi", "port", true]
+    setting_of("DATABASE_URL", "kagi") #=> ["database", "url", true]
+    setting_of("HOME", "kagi") #=> ["kagi", "home", false]
+"""
+def setting_of(name, package)
+  low = downcase(name)
+  own = last(split(package, "/"))
+  parts = split(low, "_")
+  tail = join(rest(parts), "_")
+  same = low == name or upcase(low) != name
+  if starts_with?(low, "#{own}_") and not same
+    knob = join(drop(count(chars(own)) + 1, chars(low)), "")
+    if member?(knob, LOCATORS) or knob == ""
+      [own, "own_#{knob}", false]
+    else
+      [own, knob, true]
+    end
+  elsif count(parts) > 1 and
+      first(parts) != "" and
+      not same and
+      not member?(tail, LOCATORS)
+    [first(parts), tail, true]
+  else
+    [own, low, false]
+  end
+end
+
+def environment_read(file, d)
+  call = first(
+    filter(
+      fn(n)
+        member?(head(n), %w[getenv env_required]) and
+          n["of"][1]["from"] == d["from"]
+      end,
+      every_node(file)
+    )
+  )
+  said_as = setting_of(call["of"][1]["v"], file["package"])
+  given = if count(call["of"]) > 2
+    call["of"][2]
+  end
+  {
+    "call" => call,
+    "env" => call["of"][1]["v"],
+    "app" => said_as[0],
+    "key" => said_as[1],
+    "same" => said_as[2],
+    "given" => given,
+    "text" => given != nil and given["k"] == "str" and given["v"] != "",
+    "needed" => head(call) == "env_required"
+  }
+end
+
+def knob_text(file, r)
+  about = "read from #{r["env"]}"
+  if r["text"]
+    "#{r["key"]}: settei::knob(#{source(file, r["given"])}, {doc: \"#{about}\"})"
+  elsif r["needed"]
+    "#{r["key"]}: settei::knob(nil, {type: :text, required: true, doc: \"#{about}\"})"
+  else
+    "#{r["key"]}: settei::knob(nil, {type: :text, doc: \"#{about}\"})"
+  end
+end
+
+def reading(file, r, model)
+  app = r["app"]
+  config = if not r["same"]
+    named = "#{upcase(app)}_#{upcase(r["key"])}"
+    "settei::settle(\"#{app}\", #{model}, nil, settei::aliased((n) -> getenv(n), {\"#{named}\" => \"#{r["env"]}\"}))[:config]"
+  elsif r["needed"]
+    "settei::settled(\"#{app}\", #{model}, {mode: :enforce})"
+  else
+    "settei::settled(\"#{app}\", #{model})"
+  end
+  read = "#{config}[:#{r["key"]}]"
+  if r["given"] != nil and not r["text"]
+    "(#{read} or #{source(file, r["given"])})"
+  else
+    read
+  end
+end
+
+def model_name(file, app)
+  if app == last(split(file["package"], "/"))
+    "settings"
+  else
+    "#{app}_settings"
+  end
+end
+
+@doc """
+modelled: every raw read of the environment as a knob of the program's settei model, read through it.
+"""
+def modelled(file, _d)
+  reads = map(
+    (d) -> environment_read(file, d),
+    filter((d) -> d["code"] == "B0098", file["found"])
+  )
+  apps = distinct(map((r) -> r["app"], reads))
+  used = map((u) -> u["of"][1]["v"], uses(file))
+  edits = append(
+    *cons(
+      map(
+        fn(r)
+          c = r["call"]
+          edit(c["from"], c["to"], reading(file, r, model_name(file, r["app"])))
+        end,
+        reads
+      ),
+      map(
+        (a) -> model_edits(file, a, filter((r) -> r["app"] == a, reads)),
+        apps
+      )
+    )
+  )
+  [
+    suggest(
+      "declare each as a knob of a settei model and read it there",
+      if member?("settei", used)
+        edits
+      else
+        cons(add_use(file, "settei"), edits)
+      end
+    )
+  ]
+end
+
+def model_edits(file, app, reads)
+  name = model_name(file, app)
+  held = first(filter((f) -> defined_by(f) == name, file["forms"]))
+  one_each = filter(
+    (i) -> not member?(reads[i]["key"], map((r) -> r["key"], take(i, reads))),
+    range(count(reads))
+  )
+  mine = map((i) -> reads[i], one_each)
+  written = join(map((r) -> knob_text(file, r), mine), ", ")
+  if held != nil
+    what = last(held["of"])
+    if not ends_with?(source(file, what), "}")
+      raise(:not_a_model, "`#{name}` is no map of knobs to add a setting to")
+    end
+    [option(file, {"of" => [what]}, written)]
+  else
+    defaults = map(
+      fn(r)
+        shown = if r["text"]
+          source(file, r["given"])
+        else
+          "nil"
+        end
+        "#{r["key"]}: #{shown}"
+      end,
+      sort_keyed((r) -> r["key"], mine)
+    )
+    shown = "settei::defaults_of(#{name})"
+    first_read = first(sort_keyed((r) -> r["call"]["from"], reads))
+    at = line_start(file, form_of(file, first_read["call"])["from"])
+    [
+      edit(
+        at,
+        at,
+        unlines(
+          [
+            "@doc \"\"\"",
+            "#{name}: the settings read from the environment of #{app}.",
+            "",
+            "    #{shown} #=> {#{join(defaults, ", ")}}",
+            "\"\"\"",
+            "#{name} = {#{written}}",
+            "",
+            "test \"#{name} keeps its defaults\"",
+            "  assert #{shown} == {#{join(defaults, ", ")}}",
+            "end",
+            ""
+          ]
+        )
+      )
+    ]
+  end
+end
+
 FIXERS = {
+  "B0013" => unprefixed,
+  "B0014" => unprefixed,
+  "B0022" => misdeclared,
+  "B0051" => mirrored,
+  "B0052" => operation_text,
+  "B0056" => undocumented,
+  "B0057" => no_example,
+  "B0058" => undocumented_bidama,
+  "B0059" => placeholder,
+  "B0098" => modelled,
   "B0003" => return_type,
   "B0004" => operand_type,
   "B0005" => argument_type,
@@ -1352,6 +2494,67 @@ rescue e
 end
 
 @doc """
+one_place: a fix whose insertions at one place are one edit, in the order they are written, so every applier writes the same text.
+
+    one_place({"edits" => [edit(0, 0, "a"), edit(0, 0, "b"), edit(0, 0, "a")]})["edits"] #=> [{"from" => 0, "to" => 0, "new" => "ab"}]
+"""
+def one_place(fix)
+  if fix["edits"].nil?
+    fix
+  else
+    assoc(
+      fix,
+      "edits",
+      reduce(
+        fn(done, e)
+          same = first(
+            filter(
+              fn(i)
+                k = done[i]
+                e["from"] == e["to"] and
+                  k["from"] == e["from"] and
+                  k["to"] == e["to"] and
+                  k["in"] == e["in"]
+              end,
+              range(count(done))
+            )
+          )
+          if same.nil?
+            append(done, [e])
+          else
+            map(
+              fn(i)
+                if i == same
+                  assoc(done[i], "new", "#{done[i]["new"]}#{e["new"]}")
+                else
+                  done[i]
+                end
+              end,
+              range(count(done))
+            )
+          end
+        end,
+        [],
+        distinct(fix["edits"])
+      )
+    )
+  end
+end
+
+test "a use is added in its place among the others"
+  text = unlines(["use(\"moji\")"])
+  facts = program(
+    text,
+    [list_at("use(\"moji\")", [sym_at("use"), str_at("moji")])]
+  )
+  file = assoc(facts, "cs", chars(text))
+  before = add_use(file, "jisho")
+  after = add_use(file, "retsu")
+  assert [before["from"], before["new"]] == [0, unlines(["use(\"jisho\")"])]
+  assert [after["from"], after["new"]] == [12, unlines(["use(\"retsu\")"])]
+end
+
+@doc """
 repairs: the fixes of each finding, each naming the finding it answers by its place in the list.
 
     repairs({"text" => "a", "forms" => [], "found" => [{"code" => "B0001"}], "levels" => {}, "package" => false}) #=> []
@@ -1368,7 +2571,10 @@ def repairs(facts)
           if fixer.nil?
             []
           else
-            map((f) -> assoc(f, "n", i), written(fixer, file, found[i]))
+            map(
+              (f) -> assoc(one_place(f), "n", i),
+              written(fixer, file, found[i])
+            )
           end
         end,
         range(count(found))
@@ -1488,4 +2694,722 @@ test "a fixer with no Bluefile to edit says so"
     {}
   )
   assert contains?(fix["raised"], "no Bluefile")
+end
+
+def leaf_at(kind, word)
+  {"src" => word, "k" => kind, "v" => word}
+end
+
+def sym_at(word)
+  leaf_at("sym", word)
+end
+
+def str_at(word)
+  {"src" => "\"#{word}\"", "k" => "str", "v" => word}
+end
+
+def key_at(word)
+  leaf_at("key", word)
+end
+
+def made(word)
+  {"src" => nil, "k" => "sym", "v" => word}
+end
+
+def list_at(src, kids)
+  {"src" => src, "kids" => kids}
+end
+
+@doc """
+placed: a shape of a program with each part's place in the text, found in order, as the check stage hands trees over.
+"""
+def placed(text, shape, at)
+  from = if shape["src"].nil?
+    at
+  else
+    text_index(text, shape["src"], at)
+  end
+  assert_found(from, shape)
+  to = if shape["src"].nil?
+    from
+  else
+    from + count(chars(shape["src"]))
+  end
+  if shape["kids"].nil?
+    {"from" => from, "to" => to, "k" => shape["k"], "v" => shape["v"]}
+  else
+    done = reduce(
+      fn(acc, kid)
+        tree = placed(text, kid, acc[1])
+        [append(acc[0], [tree]), tree["to"]]
+      end,
+      [[], from],
+      shape["kids"]
+    )
+    {"from" => from, "to" => to, "of" => done[0]}
+  end
+end
+
+def assert_found(from, shape)
+  if from < 0
+    raise(:bad_shape, "`#{shape["src"]}` is not in the text")
+  end
+end
+
+def program(text, shapes)
+  done = reduce(
+    fn(acc, shape)
+      tree = placed(text, shape, acc[1])
+      [append(acc[0], [tree]), tree["to"]]
+    end,
+    [[], 0],
+    shapes
+  )
+  {"text" => text, "forms" => done[0], "levels" => {}, "version" => "0.3.0"}
+end
+
+def finding(text, code, message, src)
+  from = text_index(text, src, 0)
+  {
+    "code" => code,
+    "message" => message,
+    "help" => nil,
+    "from" => from,
+    "to" => from + count(chars(src))
+  }
+end
+
+@doc """
+applied: a text after the edits of a fix, each edit once, the last place first.
+"""
+def applied(text, edits)
+  cs = chars(text)
+  kept = distinct(filter((e) -> e["in"].nil?, edits))
+  order = sort_keyed((i) -> kept[i]["from"] * 1000 + i, range(count(kept)))
+  parts = reduce(
+    fn(acc, i)
+      e = kept[i]
+      if e["from"] < acc[1]
+        raise(:overlap, "two edits meet at #{e["from"]}")
+      end
+      ["#{acc[0]}#{cut(cs, acc[1], e["from"])}#{e["new"]}", e["to"]]
+    end,
+    ["", 0],
+    order
+  )
+  "#{parts[0]}#{cut(cs, parts[1], count(cs))}"
+end
+
+def fixed(facts, found)
+  fixes = repairs({**facts, "found" => found})
+  if empty?(fixes) or fixes[0]["raised"] != nil
+    raise(:no_fix, "no fix: #{to_s(fixes)}")
+  end
+  applied(facts["text"], fixes[0]["edits"])
+end
+
+def value_def(src, name)
+  list_at(
+    src,
+    [made("define"), list_at("#{name}()", [sym_at(name)]), leaf_at("lit", "1")]
+  )
+end
+
+def legacy_of(src, since, what)
+  list_at(src, [sym_at("legacy_names"), str_at(since), what])
+end
+
+def pair_of(old, new)
+  list_at("[\"#{old}\", \"#{new}\"]", [made("list"), str_at(old), str_at(new)])
+end
+
+test "a prefixed definition loses its prefix in code and docs, and its old name stays a bridge"
+  text = unlines(
+    [
+      "@doc \"\"\"",
+      "kagi_x: one.",
+      "",
+      "    kagi_x #=> 1",
+      "\"\"\"",
+      "def kagi_x()",
+      "  1",
+      "end"
+    ]
+  )
+  whole = trim(text)
+  facts = {
+    **program(
+      text,
+      [
+        list_at(
+          whole,
+          [
+            made("define"),
+            list_at("kagi_x()", [sym_at("kagi_x")]),
+            leaf_at("lit", "1")
+          ]
+        )
+      ]
+    ),
+    "package" => "kagi"
+  }
+  message = "`kagi_x` spells its own bidama's name; the namespace already says it"
+  after = fixed(facts, [finding(text, "B0013", message, "kagi_x()")])
+  assert contains?(after, "def x()")
+  assert contains?(after, "    x #=> 1")
+  assert starts_with?(after, "legacy_names(\"0.3.0\", \"kagi\")")
+  assert not contains?(after, "kagi_x")
+end
+
+test "a stripped name that is taken becomes own_, and its old name says where it went"
+  text = unlines(["def kagi_x()", "  1", "end", "", "def x()", "  1", "end"])
+  facts = {
+    **program(
+      text,
+      [
+        value_def(join_lines(["def kagi_x()", "  1", "end"]), "kagi_x"),
+        value_def(join_lines(["def x()", "  1", "end"]), "x")
+      ]
+    ),
+    "package" => "kagi"
+  }
+  message = "`kagi_x` spells its own bidama's name; the namespace already says it"
+  after = fixed(facts, [finding(text, "B0013", message, "kagi_x")])
+  assert contains?(after, "def own_x()")
+  assert contains?(after, "[[\"kagi_x\", \"kagi::own_x\", \"\"]]")
+end
+
+test "a hand-made namespace loses its prefix on every definition, a builtin's name kept free"
+  text = unlines(["def mg_a()", "  1", "end", "", "def mg_end()", "  1", "end"])
+  facts = {
+    **program(
+      text,
+      [
+        value_def(join_lines(["def mg_a()", "  1", "end"]), "mg_a"),
+        value_def(join_lines(["def mg_end()", "  1", "end"]), "mg_end")
+      ]
+    ),
+    "package" => "mangled",
+    "kept" => ["end"]
+  }
+  message = "bidama `mangled` prefixes its definitions with `mg_` (`mg_a`, …): a hand-made namespace"
+  after = fixed(facts, [finding(text, "B0014", message, "mg_a")])
+  assert contains?(after, "def a()") and contains?(after, "def own_end()")
+  assert contains?(after, "legacy_names(\"0.3.0\", \"mg\")")
+  assert contains?(after, "[\"mg_end\", \"mangled::own_end\", \"\"]")
+end
+
+test "each misuse of a prefix declaration has its repair"
+  message = (m) -> [m]
+  run = fn(line, prefix, since, said_of)
+    text = unlines([line, "", "def hours()", "  1", "end"])
+    facts = {
+      **program(
+        text,
+        [
+          legacy_of(line, since, str_at(prefix)),
+          value_def(join_lines(["def hours()", "  1", "end"]), "hours")
+        ]
+      ),
+      "package" => "lg"
+    }
+    fixed(facts, [finding(text, "B0022", first(message(said_of)), line)])
+  end
+  dated = "legacy_names(\"9.0.0\", \"lg\")"
+  assert starts_with?(
+    run(
+      dated,
+      "lg",
+      "9.0.0",
+      "`legacy_names` dates the rename from 9.0.0, and bidama `lg` is at 0.3.0"
+    ),
+    "legacy_names(\"0.3.0\", \"lg\")"
+  )
+  letters = "the legacy prefix is the letters before the `_`: `legacy_names(\"0.1.1\", \"lc\")`"
+  assert starts_with?(
+    run("legacy_names(\"0.1.0\", \"l_\")", "l_", "0.1.0", letters),
+    "legacy_names(\"0.1.0\", \"l\")"
+  )
+  assert starts_with?(
+    run("legacy_names(\"0.1.0\", \"a_b\")", "a_b", "0.1.0", letters),
+    "legacy_names(\"0.1.0\", [[\"a_b_hours\", \"lg::hours\", \"\"]])"
+  )
+  assert starts_with?(
+    run(
+      "legacy_names(\"0.1.0\", \"lg\")",
+      "lg",
+      "0.1.0",
+      "`legacy_names` declares a bidama's old names, and this file is not in a bidama"
+    ),
+    join_lines(["", "def hours"])
+  )
+end
+
+test "a prefix that clashes with a definition becomes rows without the clash"
+  line = "legacy_names(\"0.1.0\", \"p\")"
+  text = unlines(
+    [
+      line,
+      "",
+      "def x()",
+      "  1",
+      "end",
+      "",
+      "def p_x()",
+      "  1",
+      "end",
+      "",
+      "def y()",
+      "  1",
+      "end"
+    ]
+  )
+  facts = {
+    **program(
+      text,
+      [
+        legacy_of(line, "0.1.0", str_at("p")),
+        value_def(join_lines(["def x()", "  1", "end"]), "x"),
+        value_def(join_lines(["def p_x()", "  1", "end"]), "p_x"),
+        value_def(join_lines(["def y()", "  1", "end"]), "y")
+      ]
+    ),
+    "package" => "lg"
+  }
+  after = fixed(
+    facts,
+    [
+      finding(
+        text,
+        "B0022",
+        "`p_x` and `x` are both defined in `lg`, so `p_x` cannot also be a second name of `x`",
+        line
+      )
+    ]
+  )
+  assert starts_with?(
+    after,
+    "legacy_names(\"0.1.0\", [[\"p_y\", \"lg::y\", \"\"]])"
+  )
+end
+
+test "a second declaration joins the first"
+  one = "legacy_names(\"0.1.0\", [[\"a\", \"retsu::b\"]])"
+  two = "legacy_names(\"0.2.0\", [[\"c\", \"retsu::d\"]])"
+  text = unlines([one, two])
+  rows_at = fn(old, new)
+    list_at("[[\"#{old}\", \"#{new}\"]]", [made("list"), pair_of(old, new)])
+  end
+  facts = {
+    **program(
+      text,
+      [
+        legacy_of(one, "0.1.0", rows_at("a", "retsu::b")),
+        legacy_of(two, "0.2.0", rows_at("c", "retsu::d"))
+      ]
+    ),
+    "package" => "lg"
+  }
+  after = fixed(
+    facts,
+    [finding(text, "B0022", "bidama `lg` declares its moved names twice", two)]
+  )
+  assert after ==
+    unlines(
+      ["legacy_names(\"0.1.0\", [[\"a\", \"retsu::b\"], [\"c\", \"retsu::d\"]])"]
+    )
+end
+
+test "each moved name that means nothing has its repair"
+  run = fn(old, new, levels, said_of)
+    line = "legacy_names(\"0.1.0\", [[\"#{old}\", \"#{new}\"]])"
+    text = unlines(
+      ["use(\"retsu\")", "", line, "", "def hours()", "  1", "end"]
+    )
+    facts = {
+      **program(
+        text,
+        [
+          list_at("use(\"retsu\")", [sym_at("use"), str_at("retsu")]),
+          legacy_of(
+            line,
+            "0.1.0",
+            list_at(
+              "[[\"#{old}\", \"#{new}\"]]",
+              [made("list"), pair_of(old, new)]
+            )
+          ),
+          value_def(join_lines(["def hours()", "  1", "end"]), "hours")
+        ]
+      ),
+      "package" => "lg",
+      "levels" => levels
+    }
+    fixed(facts, [finding(text, "B0022", said_of, line)])
+  end
+  retired = "[[\"h\", \"lg::hours\", \"\"]]"
+  assert contains?(
+    run(
+      "h",
+      "hours",
+      {},
+      "`h` moved to `hours`: write the new home `bidama::name`"
+    ),
+    retired
+  )
+  assert contains?(
+    run(
+      "h",
+      "lg::hours",
+      {},
+      "`h` moved within `lg` is a rename: declare the prefix, or rename its callers"
+    ),
+    retired
+  )
+  assert contains?(
+    run(
+      "h",
+      "retsu::firs",
+      {"retsu" => %w[first rest]},
+      "`h` moved to `retsu::firs`, and bidama `retsu` defines no `firs`"
+    ),
+    "[[\"h\", \"retsu::first\"]]"
+  )
+  assert contains?(
+    run(
+      "h",
+      "jisho::merge",
+      {"jisho" => ["merge"]},
+      "`h` moved to bidama `jisho`, which is not loaded: `lg`'s Bluefile must need it"
+    ),
+    "use(\"jisho\")"
+  )
+  assert not contains?(
+    run(
+      "hours",
+      "retsu::first",
+      {},
+      "`hours` is still defined in `lg`, so it cannot also have moved to `retsu::first`"
+    ),
+    "legacy_names"
+  )
+end
+
+test "a flat-era name that means nothing is left out"
+  line = "legacy_names(\"0.1.0\", %i[a zz])"
+  text = unlines([line])
+  facts = {
+    **program(
+      text,
+      [
+        legacy_of(
+          line,
+          "0.1.0",
+          list_at("%i[a zz]", [made("list"), key_at("a"), key_at("zz")])
+        )
+      ]
+    ),
+    "package" => "lg"
+  }
+  after = fixed(
+    facts,
+    [
+      finding(
+        text,
+        "B0022",
+        "bidama `lg` defines no `zz`, so no caller ever reached it bare",
+        "zz"
+      )
+    ]
+  )
+  assert after == unlines(["legacy_names(\"0.1.0\", [:a])"])
+end
+
+test "a list that mirrors an enum becomes its labels, and stays a list where it is read as one"
+  mirror = fn(more, reads)
+    text = unlines(append(["TONES = %i[WARM COOL]"], more))
+    items_at = [made("list"), key_at("WARM"), key_at("COOL")]
+    facts = program(
+      text,
+      append(
+        [
+          list_at(
+            "TONES = %i[WARM COOL]",
+            [
+              made("define"),
+              sym_at("TONES"),
+              list_at("%i[WARM COOL]", items_at)
+            ]
+          )
+        ],
+        reads
+      )
+    )
+    fixed(
+      facts,
+      [
+        finding(
+          text,
+          "B0051",
+          "this list mirrors enum `Tone` of the schema",
+          "%i[WARM COOL]"
+        )
+      ]
+    )
+  end
+  labels = "gamen::labels(:Tone, {WARM: \"Warm\", COOL: \"Cool\"})"
+  alone = mirror([], [])
+  assert contains?(alone, unlines(["TONES = #{labels}"]))
+  assert starts_with?(alone, "use(\"gamen\")")
+  read = mirror(
+    ["count(TONES)"],
+    [list_at("count(TONES)", [sym_at("count"), sym_at("TONES")])]
+  )
+  assert contains?(read, "map_entries(#{labels}[:entries])")
+end
+
+test "operation text becomes a fragment and a composition, and what a fragment cannot spell is red"
+  assert field_items(graph_words("id me { name } ...card")) ==
+    [":id", "{me: [:name]}", "\"...card\""]
+  red = field_items(graph_words("user(id: $id) { id } a: b on"))
+  assert count(red) == 3
+  assert starts_with?(red[0], "raise(:unwritten") and
+    contains?(red[0], "$id") and
+    starts_with?(red[1], "raise(:unwritten")
+  written = "\"query MyCards { me { id } }\""
+  text = unlines(["me = #{written}"])
+  facts = program(
+    text,
+    [
+      list_at(
+        "me = #{written}",
+        [made("define"), sym_at("me"), str_at("query MyCards { me { id } }")]
+      )
+    ]
+  )
+  after = fixed(
+    facts,
+    [
+      finding(
+        text,
+        "B0052",
+        "a view writes GraphQL `query` text; its operation is composed from fragments",
+        written
+      )
+    ]
+  )
+  assert after ==
+    unlines(
+      [
+        "use(\"toriyose/danpen\")",
+        "",
+        "my_cards_fragment = toriyose::danpen::fragment(:my_cards, {on: \"Query\", fields: [{me: [:id]}]})",
+        "",
+        "me = toriyose::danpen::compose(my_cards_fragment, [])"
+      ]
+    )
+end
+
+test "a definition and a bidama with no doc get one that is red until it is written"
+  text = unlines(["def kagi(n)", "  n", "end"])
+  shape = list_at(
+    trim(text),
+    [
+      made("define"),
+      list_at("kagi(n)", [sym_at("kagi"), sym_at("n")]),
+      sym_at("n")
+    ]
+  )
+  facts = {**program(text, [shape]), "package" => "kagi"}
+  own = fixed(
+    facts,
+    [finding(text, "B0056", "`kagi` is public and has no `@doc`", "kagi")]
+  )
+  assert starts_with?(
+    own,
+    join_lines(
+      [
+        "@doc \"\"\"",
+        "kagi: not written yet.",
+        "",
+        "    kagi(nil) #=> raise(:unwritten, "
+      ]
+    )
+  )
+  whole = fixed(
+    facts,
+    [
+      {
+        **finding(text, "B0058", "the bidama has no `@moduledoc`", "def"),
+        "to" => 0
+      }
+    ]
+  )
+  assert starts_with?(
+    whole,
+    join_lines(["@moduledoc \"\"\"", "kagi: not written yet."])
+  )
+  assert contains?(whole, "raise(:unwritten")
+end
+
+test "a doc is given its name, an example or an honest mark, and keeps the example it has"
+  run = fn(lines, code, message, src)
+    text = unlines(
+      append(cons("@doc \"\"\"", lines), ["\"\"\"", "def kagi()", "  1", "end"])
+    )
+    facts = {
+      **program(text, [value_def(trim(text), "kagi")]),
+      "package" => "kagi"
+    }
+    d = finding(text, code, message, src)
+    named = if code == "B0057"
+      at = text_index(text, "def kagi", 0) + 4
+      {**d, "from" => at, "to" => at + 4}
+    else
+      d
+    end
+    fixed(facts, [named])
+  end
+  block = (lines) -> trim(unlines(append(cons("\"\"\"", lines), ["\"\"\""])))
+  assert starts_with?(
+    run(
+      ["It is one."],
+      "B0056",
+      "`kagi`'s `@doc` does not start with its name",
+      block(["It is one."])
+    ),
+    unlines(["@doc \"\"\"", "kagi: It is one."])
+  )
+  example = run(
+    ["kagi is one."],
+    "B0057",
+    "`kagi`'s `@doc` has no example",
+    "kagi"
+  )
+  assert starts_with?(
+    example,
+    join_lines(
+      ["@doc \"\"\"", "kagi is one.", "", "    kagi #=> raise(:unwritten, "]
+    )
+  )
+  todo = ["kagi: TODO", "", "    kagi #=> 1"]
+  marked = run(
+    todo,
+    "B0059",
+    "`kagi`'s `@doc` is empty or a placeholder",
+    block(todo)
+  )
+  assert starts_with?(
+    marked,
+    unlines(["@doc \"\"\"", "kagi: not written yet.", "", "    kagi #=> 1"])
+  )
+  assert contains?(marked, "    kagi #=> raise(:unwritten")
+end
+
+test "a raw read of the environment becomes a knob read through settei, its name kept"
+  run = fn(call, kids)
+    text = unlines(["def kagi()", "  #{call}", "end"])
+    facts = {
+      **program(
+        text,
+        [
+          list_at(
+            trim(text),
+            [
+              made("define"),
+              list_at("kagi()", [sym_at("kagi")]),
+              list_at(call, kids)
+            ]
+          )
+        ]
+      ),
+      "package" => "kagi"
+    }
+    name = kids[1]["src"]
+    fixed(
+      facts,
+      [
+        finding(
+          text,
+          "B0098",
+          "`kagi` reads #{name} with `getenv`, outside a settei core model",
+          name
+        )
+      ]
+    )
+  end
+  port = run(
+    "getenv(\"KAGI_PORT\", \"80\")",
+    [sym_at("getenv"), str_at("KAGI_PORT"), str_at("80")]
+  )
+  assert starts_with?(port, "use(\"settei\")")
+  assert contains?(port, "settings = {port: settei::knob(\"80\", ")
+  assert contains?(port, "settei::defaults_of(settings) #=> {port: \"80\"}")
+  assert contains?(port, "  settei::settled(\"kagi\", settings)[:port]")
+  home = run("getenv(\"HOME\")", [sym_at("getenv"), str_at("HOME")])
+  assert contains?(home, "{\"KAGI_HOME\" => \"HOME\"}")
+  assert contains?(home, "settei::knob(nil, {type: :text, ")
+  key = run(
+    "env_required(\"KAGI_KEY\")",
+    [sym_at("env_required"), str_at("KAGI_KEY")]
+  )
+  assert contains?(key, "required: true") and contains?(key, "{mode: :enforce}")
+end
+
+test "a lock that lags is relocked, and a need nothing uses leaves the Bluefile"
+  late = read_as(
+    "x",
+    "B0019",
+    "bidama `kagi` uses `retsu`, and its Bluefile.lock does not record it",
+    nil,
+    [0, 1],
+    {}
+  )
+  assert late["sure"] and late["relock"] and late["edits"] == []
+  row_text = "needs(\"retsu\", \"^0.1\")"
+  manifest = unlines(["package(\"kagi\", \"0.1.0\")", row_text])
+  unused = read_as(
+    "x",
+    "B0019",
+    "bidama `kagi`'s Bluefile.lock needs `retsu`, and no file of it uses `retsu`",
+    nil,
+    [0, 1],
+    {
+      "bluefile" => program(
+        manifest,
+        [list_at(row_text, [sym_at("needs"), str_at("retsu"), str_at("^0.1")])]
+      )
+    }
+  )
+  e = unused["edits"][0]
+  assert unused["relock"] and e["in"] == "package" and e["new"] == ""
+  assert trim(cut(chars(manifest), e["from"], e["to"])) == row_text
+end
+
+test "a service with no access declares the network and what its code reaches"
+  row_text = "service(\"web\", {port: 80})"
+  message = "this file is the program of service(\"web\", …), whose row declares no `access`"
+  manifest = program(
+    row_text,
+    [
+      list_at(
+        row_text,
+        [
+          sym_at("service"),
+          str_at("web"),
+          list_at(
+            "{port: 80}",
+            [made("hash-map"), key_at("port"), leaf_at("lit", "80")]
+          )
+        ]
+      )
+    ]
+  )
+  fix = fn(more)
+    read_as("x", "B0099", message, nil, [0, 1], {"project" => manifest, **more})
+  end
+  done = fix({"effects" => ["clock"]})
+  assert not done["sure"]
+  assert done["edits"][0]["new"] == ", access: {effects: %i[network clock]}"
+  assert contains?(fix({})["raised"], "is not known")
 end

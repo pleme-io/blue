@@ -92,7 +92,7 @@ explored, bounds included. It does not cover the socket code around it.
 
 | Blood's choice | Why blue does not take it |
 |---|---|
-| ownership words in everyday code | the compiler can infer them; a zone that wants proof asks for it |
+| ownership words in everyday code | the compiler works them out, and `blue explain --memory` reports what it found; a zone that needs a guarantee asks for the proof ([ROADMAP.md](ROADMAP.md) R30) |
 | old paths deleted with no bridge | behaviour is configured off, and a retired word ships its fixer |
 | contracts that only trap at run time | blue names that tier `guarded` and counts it as debt |
 | its toolchain as a dependency | absorption is by row, never wholesale |

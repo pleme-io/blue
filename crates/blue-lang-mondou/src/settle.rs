@@ -364,6 +364,13 @@ struct Trial {
     facts: Json,
 }
 
+/// A fix a proof holds for. The copies that proved it are gone: each is a whole
+/// checked program, so a pass holds those of one finding at a time.
+struct Proved {
+    applied: Applied,
+    fix: Fix,
+}
+
 /// What a fix says and writes, before any copy measures it.
 fn written(fix: &Fix) -> Json {
     json!({
@@ -623,8 +630,10 @@ impl Site<'_> {
         let futile = self.futile(&all)?;
         let mut tried = 0;
         let mut untried = 0;
-        let mut trials: Vec<Vec<Trial>> = Vec::new();
-        for (i, (_, d, _)) in all.iter().enumerate() {
+        let mut proved = Vec::new();
+        let mut first = None;
+        let mut left = Vec::new();
+        for (i, (id, d, counted)) in all.iter().enumerate() {
             let mut of: Vec<Trial> = Vec::new();
             for (n, fix) in d.fixes.iter().enumerate() {
                 if futile[i][n] == json!(true) {
@@ -644,41 +653,31 @@ impl Site<'_> {
                     untried += 1;
                 }
             }
-            trials.push(of);
-        }
-        let asked: Vec<Json> = all
-            .iter()
-            .zip(&trials)
-            .map(|((_, d, _), of)| {
-                json!({
-                    "code": d.code.as_str(),
-                    "name": d.message.split('`').nth(1),
-                    "fixes": of.iter().map(|t| t.facts.clone()).collect::<Vec<_>>(),
-                })
-            })
-            .collect();
-        let said = self.loader.judged("judged", &Json::Array(asked))?;
-        let mut proved: Vec<(Applied, usize, usize)> = Vec::new();
-        let mut left = Vec::new();
-        for (i, (id, d, counted)) in all.iter().enumerate() {
-            let verdict = &said[i];
-            match self.proof(&before, &trials[i], verdict) {
-                Some((n, proof)) => proved.push((
-                    Applied {
-                        id: choice_id(id, d, &trials[i][n].fix),
-                        code: d.code,
-                        span: d.span,
-                        message: trials[i][n].fix.message.clone(),
-                        proof,
-                        why: why(verdict, n),
-                    },
-                    i,
-                    n,
-                )),
-                None => left.push(waiting(id, d, *counted, &trials[i], verdict)),
+            let asked = json!([{
+                "code": d.code.as_str(),
+                "name": d.message.split('`').nth(1),
+                "fixes": of.iter().map(|t| t.facts.clone()).collect::<Vec<_>>(),
+            }]);
+            let verdict = &self.loader.judged("judged", &asked)?[0];
+            let Some((n, proof)) = self.proof(&before, &of, verdict) else {
+                left.push(waiting(id, d, *counted, &of, verdict));
+                continue;
+            };
+            let Trial { fix, copy, .. } = of.swap_remove(n);
+            if proved.is_empty() {
+                first = copy.ok().map(|c| c.text);
             }
+            let applied = Applied {
+                id: choice_id(id, d, &fix),
+                code: d.code,
+                span: d.span,
+                message: fix.message.clone(),
+                proof,
+                why: why(verdict, n),
+            };
+            proved.push(Proved { applied, fix });
         }
-        let (text, applied) = self.together(&before, &trials, proved);
+        let (text, applied) = self.together(&before, first, proved);
         Ok(Settled {
             text,
             applied,
@@ -804,24 +803,25 @@ impl Site<'_> {
     }
 
     /// The text after the proved fixes: all that keep the program the same at
-    /// once when they still do together, and otherwise the first alone.
+    /// once when they still do together, and otherwise the first alone, whose
+    /// copy reads `first`.
     fn together(
         &self,
         before: &Before<'_>,
-        trials: &[Vec<Trial>],
-        mut proved: Vec<(Applied, usize, usize)>,
+        first: Option<String>,
+        mut proved: Vec<Proved>,
     ) -> (Option<String>, Vec<Applied>) {
-        let same: Vec<&(Applied, usize, usize)> = proved
+        let same: Vec<&Proved> = proved
             .iter()
-            .filter(|(a, _, _)| a.proof == Proof::Same)
+            .filter(|p| p.applied.proof == Proof::Same)
             .collect();
         if same.len() > 1 {
             let mut taken: Vec<&Fix> = Vec::new();
             let mut kept = Vec::new();
-            for (a, i, n) in &same {
-                taken.push(&trials[*i][*n].fix);
+            for p in &same {
+                taken.push(&p.fix);
                 if fixes::apply_each(before.text, &taken).is_ok() {
-                    kept.push(a.clone());
+                    kept.push(p.applied.clone());
                 } else {
                     taken.pop();
                 }
@@ -840,15 +840,13 @@ impl Site<'_> {
                 }
             }
         }
-        if let Some((text, kept)) = self.all_at_once(before, trials, &proved) {
+        if let Some((text, kept)) = self.all_at_once(before, &proved) {
             return (Some(text), kept);
         }
         if proved.is_empty() {
             return (None, Vec::new());
         }
-        let (a, i, n) = proved.remove(0);
-        let text = trials[i][n].copy.as_ref().ok().map(|c| c.text.clone());
-        (text, vec![a])
+        (first, vec![proved.remove(0).applied])
     }
 }
 
@@ -859,18 +857,17 @@ impl Site<'_> {
     fn all_at_once(
         &self,
         before: &Before<'_>,
-        trials: &[Vec<Trial>],
-        proved: &[(Applied, usize, usize)],
+        proved: &[Proved],
     ) -> Option<(String, Vec<Applied>)> {
         let mut taken: Vec<&Fix> = Vec::new();
         let mut kept = Vec::new();
-        for (a, i, n) in proved {
-            if matches!(a.proof, Proof::Same | Proof::Told(_)) {
+        for p in proved {
+            if matches!(p.applied.proof, Proof::Same | Proof::Told(_)) {
                 continue;
             }
-            taken.push(&trials[*i][*n].fix);
+            taken.push(&p.fix);
             if fixes::apply_each(before.text, &taken).is_ok() {
-                kept.push(a.clone());
+                kept.push(p.applied.clone());
             } else {
                 taken.pop();
             }

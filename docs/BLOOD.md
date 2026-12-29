@@ -121,7 +121,7 @@ its own, since it stops after n rounds, which is another meaning.
 | linearizability of a recorded history | `tesuto/tansaku::linearizable` | ✅ | exceeds in form: the search for an order is itself an `explore`, so the seen states are the memo and no second engine exists. `linearizable_by` orders each key alone, as Blood does: 12 overlapping writes over 4 keys take 53 states, not 28,561 |
 | symmetry folding in the explorer | none | ❌ | |
 | `@budget` on allocations, per function | steps, depth and bytes per project or run | ❌ | |
-| a prover that removes proved guards, with no `assume` and no SMT | RG.1, RG.2 | ❌ | the plan exceeds: engines emit certificates one small kernel checks |
+| a prover that removes proved guards, with no `assume` and no SMT | RG.1, RG.2: `zenbu/cli/prover.b` pays goals; nothing is removed from the code | ✅ proves, ➖ removes nothing | measured 2026-12-29 on plo: `bluec` with every overflow check taken out runs fib(38) in 2.8 % and the loop in 1.2 % fewer instructions, and in no less time, so a proof buys certainty here and not speed |
 | `needs {}` in each signature | the capabilities each definition reaches, worked out (`blue query '(reaches clock)'`); a declared row to hold it to is RG.16 | ✅ | exceeds: nobody writes the row, and a refusal names the word that reaches the host |
 | `scope`, `race`, `all`, `with_timeout` | [ASYNC.md](ASYNC.md) A2, unit L.AS2 | ❌ | |
 | virtual time for tasks in a test | the virtual clock ([ASYNC.md](ASYNC.md)) | ✅ | matches |

@@ -13,6 +13,9 @@ an Int can add. A constraint is `{of:, k:, strict:}`: the weighted values `of`
 plus `k` is at least zero, or above it when strict.
 """
 
+use("ran", [:next_seed])
+use("retsu", [:flat_map])
+
 # What a constraint is made of. ──────────────────────────────────────────
 
 LIMIT = 4_000_000_000_000_000_000
@@ -705,10 +708,6 @@ def const_of(n)
   {"op" => "const", "value" => n}
 end
 
-def draw(seed)
-  (1_664_525 * seed + 1_013_904_223) % 4_294_967_296
-end
-
 def roll(seed, n)
   floor(seed / 65536) % n
 end
@@ -718,11 +717,11 @@ def some_operand(seed)
   if k < 2
     ["param", k]
   elsif k == 2
-    ["+", roll(draw(seed), 7) - 3]
+    ["+", roll(next_seed(seed), 7) - 3]
   elsif k == 3
     ["-", nil]
   else
-    ["const", roll(draw(seed), 9) - 4]
+    ["const", roll(next_seed(seed), 9) - 4]
   end
 end
 
@@ -758,13 +757,16 @@ OPS = %w[< > <= >= equal? not=]
 
 def some_tree(seed, depth)
   if depth == 0
-    {goal: some_operand(draw(seed)), kind: roll(draw(draw(seed)), 2)}
+    {
+      goal: some_operand(next_seed(seed)),
+      kind: roll(next_seed(next_seed(seed)), 2)
+    }
   else
-    s = draw(seed)
+    s = next_seed(seed)
     {
       op: OPS[roll(s, 6)],
-      x: some_operand(draw(s)),
-      y: some_operand(draw(draw(draw(s)))),
+      x: some_operand(next_seed(s)),
+      y: some_operand(next_seed(next_seed(next_seed(s)))),
       yes: some_tree(s * 3 + 1, depth - 1),
       no: some_tree(s * 5 + 2, depth - 1)
     }
@@ -888,7 +890,7 @@ end
 def judged_goals(from, trees)
   walk = reduce(
     fn(acc, _i)
-      {seed: draw(acc[:seed]), seeds: append(acc[:seeds], [acc[:seed]])}
+      {seed: next_seed(acc[:seed]), seeds: append(acc[:seeds], [acc[:seed]])}
     end,
     {seed: from, seeds: []},
     range(0, trees)

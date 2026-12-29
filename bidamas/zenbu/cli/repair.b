@@ -1096,6 +1096,18 @@ FIXERS = {
 }
 
 @doc """
+written: what a rule's fixer answers for one finding, or what it raised, so a fixer that fails is named and never silent.
+
+    written((_f, _d) -> [], {}, {}) #=> []
+    written((_f, _d) -> raise(:lost, "no place"), {}, {}) #=> [{"raised" => "no place"}]
+"""
+def written(fixer, file, d)
+  fixer(file, d)
+rescue e
+  [{"raised" => to_s(e.message)}]
+end
+
+@doc """
 repairs: the fixes of each finding, each naming the finding it answers by its place in the list.
 
     repairs({"text" => "a", "forms" => [], "found" => [{"code" => "B0001"}], "levels" => {}, "package" => false}) #=> []
@@ -1112,7 +1124,7 @@ def repairs(facts)
           if fixer.nil?
             []
           else
-            map((f) -> assoc(f, "n", i), fixer(file, found[i]) rescue [])
+            map((f) -> assoc(f, "n", i), written(fixer, file, found[i]))
           end
         end,
         range(count(found))

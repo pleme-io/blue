@@ -57,6 +57,7 @@ pub mod load_path;
 pub mod lock;
 pub mod needs;
 /// The project pass of `blue check`: the rules a project writes in blue.
+pub mod programs;
 pub mod project_rules;
 pub mod registry;
 pub mod repairs;

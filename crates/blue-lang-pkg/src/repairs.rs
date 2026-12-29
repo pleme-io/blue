@@ -5,7 +5,9 @@
 //! suggestion.
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::path::Path;
+use std::sync::Mutex;
 
 use blue_lang_check::{Applicability, Code, Diagnostic, Edit, Fix};
 use blue_lang_runtime::hosted::{load_hosted_in_frame, Hosted};
@@ -24,13 +26,14 @@ fn budget() -> tatara_lisp_eval::vm::Budget {
 }
 
 fn load() -> Result<Hosted<()>, String> {
-    let text = crate::embedded::program("repair.b").ok_or("no zenbu/cli/repair.b")?;
+    let program = crate::programs::shipped("repair.b");
+    let text = program.text.map_err(|e| e.to_string())?;
     load_hosted_in_frame(
         Entry {
-            path: Some(Path::new("zenbu/cli/repair.b")),
+            path: Some(Path::new(&program.path)),
             text: &text,
         },
-        &crate::embedded::Standard,
+        &program.loader,
         &mut (),
         |_| {},
         &blue_lang_runtime::project_rules::permits,
@@ -128,13 +131,38 @@ fn fix_of(f: &Json, text: &str, at: &Places) -> Option<(usize, Fix)> {
     Some((usize::try_from(f["n"].as_u64()?).ok()?, fix))
 }
 
+/// Say `why` on stderr, once in a process: a fixer that fails leaves its
+/// findings with no fix, and a check of many files fails the same way in each.
+fn say_once(why: &str) {
+    static SAID: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+    let mut said = SAID
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if said.insert(why.to_string()) {
+        eprintln!("blue: {why}");
+    }
+}
+
 /// The fixes for `found`, findings in one file's `text`, each with the index
-/// of the finding it repairs.
-///
-/// # Errors
-///
-/// Why the program did not load, or what it raised.
+/// of the finding it repairs. A program that does not load, and a rule's
+/// fixer that raises, is said on stderr.
+#[must_use]
 pub fn repairs(
+    text: &str,
+    found: &[&Diagnostic],
+    package: bool,
+    loader: &dyn Loader,
+) -> Vec<(usize, Fix)> {
+    match written(text, found, package, loader) {
+        Ok(fixes) => fixes,
+        Err(why) => {
+            say_once(&format!("no rule's fix can be written: {why}"));
+            Vec::new()
+        }
+    }
+}
+
+fn written(
     text: &str,
     found: &[&Diagnostic],
     package: bool,
@@ -171,5 +199,25 @@ pub fn repairs(
     })?;
     let said = value_to_json(&said);
     let fixes = said.as_array().into_iter().flatten();
-    Ok(fixes.filter_map(|f| fix_of(f, text, &at)).collect())
+    let mut out = Vec::new();
+    for f in fixes {
+        let of = || {
+            let n = usize::try_from(f["n"].as_u64()?).ok()?;
+            found.get(n).map(|d| d.code.as_str())
+        };
+        if let Some(raised) = f["raised"].as_str() {
+            say_once(&format!(
+                "the fixer of {} raised: {raised}",
+                of().unwrap_or("a rule")
+            ));
+        } else if let Some(fix) = fix_of(f, text, &at) {
+            out.push(fix);
+        } else {
+            say_once(&format!(
+                "the fixer of {} answered a fix that does not fit the file",
+                of().unwrap_or("a rule")
+            ));
+        }
+    }
+    Ok(out)
 }

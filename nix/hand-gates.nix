@@ -95,6 +95,7 @@
     "blue-path-override"
     "blue-project-first"
     "blue-dist-glosses"
+    "blue-dist-repairs"
     "check-tiers"
     "core-inputs"
     "checks-on-stage0"

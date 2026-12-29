@@ -1114,6 +1114,12 @@
           blue-project-first = bl.mkProjectFirstCheck { inherit blue; inherit (repository.${system}) bidamas; };
 
           blue-dist-glosses = bl.mkGlossCheck { inherit blue; inherit (repository.${system}) bidamas; word = "websocket"; glossed = "eigyou::tsuushin::ws_open"; };
+          blue-dist-repairs = bl.mkRepairCheck {
+            inherit blue;
+            inherit (repository.${system}) bidamas;
+            inherit (pkgsFor system) jq;
+            owing = [ "B0013" "B0014" "B0019" "B0022" "B0051" "B0052" "B0056" "B0057" "B0058" "B0059" "B0062" "B0069" "B0092" "B0098" "B0099" ];
+          };
 
           # The distribution the wrapper ships is this binary's revision: the
           # overlay's wrapper must wrap the blue this flake builds.

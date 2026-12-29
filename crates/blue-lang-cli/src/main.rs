@@ -2971,30 +2971,13 @@ fn program(
     blue_lang_pkg::load_path::LoadPath,
     Result<String, CliError>,
 ) {
-    let path = format!("bidamas/{}/{name}", blue_lang_pkg::embed_rows::PROGRAMS);
-    let lp = blue_lang_pkg::load_path::Environment::from_env().load_path(
-        std::env::current_dir()
-            .ok()
-            .map(|cwd| cwd.join(&path))
-            .as_deref(),
-    );
-    let text = lp
-        .roots()
-        .iter()
-        .find_map(|r| {
-            std::fs::read_to_string(r.join(blue_lang_pkg::embed_rows::PROGRAMS).join(name)).ok()
-        })
-        .or_else(|| blue_lang_pkg::embedded::program(name))
-        .ok_or_else(|| CliError::Program {
-            name: format!("{}/{name}", blue_lang_pkg::embed_rows::PROGRAMS),
-            searched: lp
-                .roots()
-                .iter()
-                .map(|r| r.display().to_string())
-                .collect::<Vec<_>>()
-                .join(", "),
-        });
-    (path, lp, text)
+    let blue_lang_pkg::programs::Shipped { path, loader, text } =
+        blue_lang_pkg::programs::shipped(name);
+    let text = text.map_err(|m| CliError::Program {
+        name: m.name,
+        searched: m.searched,
+    });
+    (path, loader, text)
 }
 
 fn embedded(name: &str, args: Vec<String>) -> Result<ExitCode, CliError> {

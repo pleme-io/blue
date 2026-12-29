@@ -1017,7 +1017,7 @@ impl Loader for LoadPath {
         found: &[&blue_lang_check::Diagnostic],
         package: bool,
     ) -> Vec<(usize, blue_lang_check::Fix)> {
-        crate::repairs::repairs(text, found, package, self).unwrap_or_default()
+        crate::repairs::repairs(text, found, package, self)
     }
 
     fn moved(&self, name: &str) -> Option<blue_lang_runtime::uses::PackageMove> {

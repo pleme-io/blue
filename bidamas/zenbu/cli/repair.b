@@ -4359,16 +4359,18 @@ def all_name?(text)
 end
 
 def too_deep(file, d)
-  c = cut(file["cs"], d["from"], d["to"])
-  top = top_line(file, d["from"])
-  inner = if member?(c, ["(", "[", "{"])
-    [d["from"], partner(file, d["from"]) + 1]
+  blocks = blocks_around(file, d["from"])
+  top = top_line(file, last(blocks) or d["from"])
+  bracket = holder(file, d["from"]) or -1
+  block = first(blocks) or -1
+  from = later(bracket, block)
+  to = if bracket > block
+    partner(file, bracket) + 1
   else
-    start = line_start(file, d["from"])
-    from = start + blanks_at(file, start)
-    [from, block_from(file, from)]
+    block_from(file, block)
   end
-  name = "inner_part"
+  held = map(first, words_from(file, 0, count(file["cs"])))
+  name = fresh("inner_part", held, "_")
   [
     suggest(
       "give the inner part a name of its own; pass it the locals it reads",
@@ -4376,37 +4378,44 @@ def too_deep(file, d)
         edit(
           top,
           top,
-          unlines(
-            ["def #{name}()", cut(file["cs"], inner[0], inner[1]), "end", ""]
-          )
+          unlines(["def #{name}()", cut(file["cs"], from, to), "end", ""])
         ),
-        edit(inner[0], inner[1], name)
+        edit(from, to, name)
       ]
     )
   ]
 end
 
 @doc """
-block_from: where the block a word at a place opens ends, its `end` included.
+words_from: each word of the code between two places, with the place it ends.
 
-    block_from({"text" => "if a if b end end x"}, 0) #=> 17
+    words_from({"text" => "if a"}, 0, 4) #=> [["if", 2], ["a", 4]]
 """
-def block_from(file, at)
+def words_from(file, from, to)
   cs = append(chars(bare(file["text"])), [" "])
-  words = reduce(
+  found = reduce(
     fn(acc, i)
       c = cs[i]
-      if name_char?(c)
+      if name_char?(c) and i < to
         [acc[0], "#{acc[1]}#{c}"]
       elsif acc[1] != ""
-        [append(acc[0], [[acc[1], i]]), ""]
+        [cons([acc[1], i], acc[0]), ""]
       else
         acc
       end
     end,
     [[], ""],
-    range(at, count(cs))
+    range(from, to + 1)
   )
+  reverse(found[0])
+end
+
+@doc """
+block_from: where the block a word at a place opens ends, its `end` included.
+
+    block_from({"text" => "if a if b end end x", "cs" => chars("if a if b end end x")}, 0) #=> 17
+"""
+def block_from(file, at)
   done = reduce(
     fn(acc, w)
       if acc[1] != nil
@@ -4422,9 +4431,30 @@ def block_from(file, at)
       end
     end,
     [0, nil],
-    words[0]
+    words_from(file, at, count(file["cs"]))
   )
   done[1]
+end
+
+@doc """
+blocks_around: where each word that opens a block a place is inside starts, the nearest first.
+
+    blocks_around({"text" => "if a if b end if c"}, 18) #=> [14, 0]
+"""
+def blocks_around(file, at)
+  reduce(
+    fn(acc, w)
+      if member?(w[0], OPENERS)
+        cons(w[1] - count(chars(w[0])), acc)
+      elsif w[0] == "end"
+        drop(1, acc)
+      else
+        acc
+      end
+    end,
+    [],
+    words_from(file, 0, at)
+  )
 end
 
 def as_record(file, d)

@@ -305,15 +305,14 @@ def unlist(file, tree, name)
 end
 
 @doc """
-add_use: where a file brings in one more bidama, and the line that does it.
+use_line: the edit that puts one `use` line where its package sorts among the others.
 """
-def add_use(file, name)
-  line = unlines(["use(\"#{name}\")"])
-  after = first(filter((u) -> compare(name, u["of"][1]["v"]) < 0, uses(file)))
+def use_line(file, among, name, line)
+  after = first(filter((u) -> compare(name, path_text(u)) < 0, among))
   if after != nil
     edit(after["from"], after["from"], line)
-  elsif not empty?(uses(file))
-    at = line_end(file, last(uses(file))["to"] - 1)
+  elsif not empty?(among)
+    at = line_end(file, last(among)["to"] - 1)
     edit(at, at, line)
   else
     at = file["head"] or 0
@@ -326,6 +325,111 @@ def add_use(file, name)
         join_lines(["", "", trim(line)])
       end
     )
+  end
+end
+
+@doc """
+path_text: the path a `use` names, or "" when it is not written as one text.
+
+    path_text({"of" => [{"v" => "use"}, {"v" => "a"}]}) #=> "a"
+"""
+def path_text(tree)
+  tree["of"][1]["v"] or ""
+end
+
+@doc """
+add_use: where a file brings in one more bidama, and the line that does it.
+"""
+def add_use(file, name)
+  use_line(file, uses(file), name, unlines(["use(\"#{name}\")"]))
+end
+
+@doc """
+one_of_each: the fix of a `use` that is there twice, out of its place, or lists what it should not.
+"""
+def one_of_each(file, d)
+  message = d["message"]
+  tree = first(
+    filter((u) -> holds?(u, d) or u["from"] == d["from"], uses(file))
+  )
+  others = filter((u) -> u["from"] != tree["from"], uses(file))
+  name = first(quoted(message))
+  if contains?(message, "is used twice")
+    same = first(filter((u) -> path_text(u) == name, others))
+    more = listed(tree) or []
+    if same.nil? or empty?(more)
+      [suggest("say it once", [drop_lines(file, tree)])]
+    else
+      names = distinct(append(listed(same) or [], more))
+      [
+        settle(
+          "list the names of both in the first",
+          [
+            edit(
+              same["from"],
+              same["to"],
+              "use(\"#{name}\", #{keywords(names)})"
+            ),
+            drop_lines(file, tree)
+          ]
+        )
+      ]
+    end
+  elsif contains?(message, "names both")
+    key = first(
+      filter(
+        fn(n)
+          n["k"] == "key" and
+            n["v"] == name and
+            n["from"] >= tree["from"] and
+            n["to"] <= tree["to"]
+        end,
+        every_node(file)
+      )
+    )
+    held = map((n) -> n["v"], every_node(file))
+    own = fresh(name, held, "_")
+    [
+      suggest(
+        "name the second `#{own}`, and write `#{own}::` where it is meant",
+        [
+          edit(
+            key["from"],
+            key["to"],
+            replace(cut(file["cs"], key["from"], key["to"]), name, own)
+          )
+        ]
+      )
+    ]
+  elsif contains?(message, "lists nothing")
+    path = tree["of"][1]
+    [settle("leave the empty list out", [edit(path["to"], tree["to"], ")")])]
+  elsif contains?(message, "are not sorted")
+    list = tree["of"][2]
+    names = distinct(sort_keyed((n) -> n, listed(tree)))
+    [
+      settle(
+        "sort the list, each name once",
+        [edit(list["from"], list["to"], keywords(names))]
+      )
+    ]
+  else
+    start = first(filter((f) -> head(f) != "use", file["forms"]))
+    ahead = filter(
+      fn(u)
+        start.nil? or
+          u["from"] < start["from"] or
+          start["from"] < (file["head"] or 0)
+      end,
+      others
+    )
+    line = unlines([source(file, tree)])
+    [
+      settle(
+        "put it among the `use` lines at the top, in order",
+        [drop_lines(file, tree), use_line(file, ahead, path_text(tree), line)]
+      )
+    ]
   end
 end
 
@@ -1192,6 +1296,37 @@ def relocked(file, d)
         true
       )
     ]
+  end
+end
+
+@doc """
+moved_need: the Bluefile's `needs` row of a bidama that moved, written for the bidama it is in now.
+"""
+def moved_need(file, d)
+  if contains?(d["message"], "'s Bluefile needs `")
+    parts = quoted(d["message"])
+    old = parts[1]
+    new = parts[2]
+    manifest = manifest_of(file, "bluefile")
+    needed = filter((f) -> head(f) == "needs", manifest["forms"])
+    held = any?((f) -> f["of"][1]["v"] == new, needed)
+    edits = map(
+      fn(f)
+        name = f["of"][1]
+        in_file(
+          "package",
+          if held
+            drop_lines(manifest, f)
+          else
+            edit(name["from"], name["to"], "\"#{new}\"")
+          end
+        )
+      end,
+      filter((f) -> f["of"][1]["v"] == old, needed)
+    )
+    [assoc(settle("need `#{new}`, and lock it", edits), "relock", true)]
+  else
+    []
   end
 end
 
@@ -2525,7 +2660,10 @@ def not_a_definition(file, d)
   if contains?(message, "names no builtin")
     [unlisted_name(file, d, last(split(names[0], "::")))]
   elsif contains?(message, "is a level, not a definition")
-    inside = filter((n) -> n != "" and not contains?(n, " "), quoted(d["help"]))
+    inside = filter(
+      (n) -> n != "" and n != names[0] and not contains?(n, " "),
+      quoted(d["help"])
+    )
     if empty?(inside)
       [unlisted_name(file, d, last(split(names[0], "::")))]
     else
@@ -2839,6 +2977,15 @@ def in_schema(file, d)
     key_meant(file, d, old, known)
   elsif contains?(message, "is not an enum of the schema")
     key_near(file, d, old, map(first, map_entries(schema["enums"] or {})))
+  elsif contains?(message, "does not read")
+    command = between(d["help"], "`", "`")
+    [
+      assoc(
+        suggest("run `#{command}`: it writes the table again", []),
+        "run",
+        command
+      )
+    ]
   elsif contains?(message, "which the schema does not define")
     key_near(file, d, quoted(message)[1], map(first, map_entries(types)))
   else
@@ -4330,7 +4477,20 @@ def next_statement(file, d)
         [edit(start, start, "own_")]
       )
     ]
-  elsif found == "=" and all_name?(after)
+  elsif found == "=" and not all_name?(after)
+    [
+      suggest(
+        "say what the line means in blue; it stops until you do",
+        [
+          edit(
+            start,
+            stop,
+            unwritten("write in blue: #{quiet(cut(file["cs"], start, stop))}")
+          )
+        ]
+      )
+    ]
+  elsif found == "="
     [
       suggest(
         "the name comes first: `#{after} = #{quiet(before)}`",
@@ -4903,9 +5063,13 @@ def kind_meant(file, d)
   [suggest("write `#{new}`", [edit(d["from"], d["to"], new)])]
 end
 
-def as_text(file, d)
-  new = "\"#{replace(replace(said(file, d), ":", ""), "\"", "")}\""
-  [suggest("write `#{new}`", [edit(d["from"], d["to"], new)])]
+def owed_to(_file, d)
+  [
+    suggest(
+      "name the ledger unit: the census refuses `UNNAMED.0` until you do",
+      [edit(d["from"], d["to"], "\"UNNAMED.0\"")]
+    )
+  ]
 end
 
 def key_known(file, d)
@@ -5157,7 +5321,26 @@ def expected_mark(file, d)
   end
 end
 
+@doc """
+example_unread: an example that does not parse becomes one that stops, saying what was written, so its test is red until it is blue.
+"""
+def example_unread(file, d)
+  [
+    suggest(
+      "write the example in blue; it is red until you do",
+      [
+        edit(
+          d["from"],
+          d["to"],
+          unwritten("write in blue: #{quiet(said(file, d))}")
+        )
+      ]
+    )
+  ]
+end
+
 SYNTAX = [
+  ["does not parse", example_unread],
   ["end of the file", ended],
   ["is not legal in blue source", not_a_character],
   ["unexpected `;`", on_its_own_line],
@@ -5235,7 +5418,7 @@ SYNTAX = [
   ["is written twice", drop_key],
   ["names the definition the test verifies", as_target],
   ["`kind:` is one of", kind_meant],
-  ["`owes:` names", as_text],
+  ["`owes:` names", owed_to],
   ["is not one", key_known],
   ["takes a list of", as_list],
   ["leave the key out", drop_key],
@@ -5333,6 +5516,8 @@ end
 
 FIXERS = {
   "B0028" => sent,
+  "B0074" => moved_need,
+  "B0015" => one_of_each,
   "B0013" => unprefixed,
   "B0014" => unprefixed,
   "B0022" => misdeclared,

@@ -1687,7 +1687,7 @@ fn colour_diagnostics(
                 .at_top_level(d.top_level)
                 .with_help(format!("declare it: `{declaration}` after the definition"))
                 .with_fix(blue_lang_check::Fix {
-                    relock: false,
+                    then: blue_lang_check::Then::Nothing,
                     message: format!("declare `{declaration}`"),
                     edits: vec![blue_lang_check::Edit {
                         home: blue_lang_check::Home::Source,
@@ -1854,7 +1854,7 @@ fn forwarding_fix(
         ));
     }
     Some(blue_lang_check::Fix {
-        relock: false,
+        then: blue_lang_check::Then::Nothing,
         message: format!("forward to `{word}`"),
         edits,
         applicability: blue_lang_check::Applicability::MachineApplicable,
@@ -3134,10 +3134,14 @@ fn literal_diagnostics(text: &str) -> Vec<blue_lang_check::Diagnostic> {
 /// diagnostic, or a spelling the parser refuses as the rule it breaks
 /// (`x.f(y)` is [`B0028`](blue_lang_check::Code::B0028)), so a tool reading
 /// `--format json` gets a parse failure in the same shape as every other
-/// finding. `None` when `text` parses.
+/// finding. An example of a `@doc` is part of the file: one that does not
+/// parse is B0006 too. `None` when `text` parses.
 #[must_use]
 pub fn syntax_diagnostic(text: &str) -> Option<blue_lang_check::Diagnostic> {
-    let e = blue_lang_syntax::parse_program_tree(text).err()?;
+    let e = blue_lang_syntax::parse_program_tree(text)
+        .map(|_| ())
+        .and_then(|()| blue_lang_syntax::doc::doctests(text).map(|_| ()))
+        .err()?;
     Some(
         blue_lang_check::Diagnostic::new(
             e.code

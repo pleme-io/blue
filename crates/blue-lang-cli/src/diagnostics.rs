@@ -23,7 +23,7 @@ use std::path::Path;
 
 use blue_lang_check::names;
 use blue_lang_check::project::Finding;
-use blue_lang_check::{Diagnostic, Fix, Home, Outcome};
+use blue_lang_check::{Diagnostic, Fix, Home, Outcome, Then};
 use blue_lang_pkg::project_rules::{Failure, Outcome as ProjectOutcome};
 use blue_lang_runtime::project_rules::RuleFailure;
 use blue_lang_runtime::uses::{ResolvedProgram, SourceFile};
@@ -104,6 +104,9 @@ pub struct JsonFix {
     /// Set when `Bluefile.lock` follows the fix: run `blue lock` after it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub relock: bool,
+    /// The command that writes what no edit can: a generated file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub run: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -214,7 +217,11 @@ fn json_fixes(
                     replacement: e.replacement.clone(),
                 })
                 .collect(),
-            relock: f.relock,
+            relock: f.then == Then::Relock,
+            run: match &f.then {
+                Then::Run(command) => Some(command.clone()),
+                Then::Nothing | Then::Relock => None,
+            },
         })
         .collect()
 }

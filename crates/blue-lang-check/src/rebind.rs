@@ -781,7 +781,7 @@ fn cell_fix(
         });
     }
     Some(Fix {
-        relock: false,
+        then: crate::Then::Nothing,
         message: format!("hold `{name}` in a cell"),
         edits,
         applicability: Applicability::MachineApplicable,

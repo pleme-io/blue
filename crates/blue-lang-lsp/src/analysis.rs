@@ -411,7 +411,7 @@ fn lsp_diagnostic(
                 };
                 let edits: Vec<TextEdit> = f.edits.iter().map(edit).collect::<Option<_>>()?;
                 (!edits.is_empty()).then(|| QuickFix {
-                    title: if f.relock {
+                    title: if f.then == blue_lang_check::Then::Relock {
                         format!("{}, then run `blue lock`", f.message)
                     } else {
                         f.message.clone()

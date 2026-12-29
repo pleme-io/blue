@@ -33,7 +33,7 @@ use blue_lang_check::{Applicability, Diagnostic, Edit, Fix, Severity};
 use blue_lang_runtime::check_cache::{CheckCache, Pass};
 use blue_lang_runtime::def_hash::DefHash;
 use blue_lang_runtime::project_rules::{RawFinding, RuleFailure, RuleProgram};
-use blue_lang_runtime::uses::{Entry, Loader, ResolvedProgram};
+use blue_lang_runtime::uses::{self, Entry, Loader, ResolvedProgram};
 use tatara_lisp::{Sexp, Span, Spanned, SpannedForm};
 
 use crate::bluefile::{read_bluefile, BluefileError, MANIFEST_FILE};
@@ -421,6 +421,12 @@ pub fn check_cached(
     let (waived, reported) = apply_waivers(&mut out.findings, waivers, &declared, &ran);
     out.waived = waived;
     out.diagnostics.extend(reported);
+    let at = Entry {
+        path: entry.path.as_deref(),
+        text: &entry.text,
+    };
+    let package = entry.package.as_deref();
+    uses::repair(loader, at, package, out.diagnostics.iter_mut().collect());
     out.findings
         .sort_by(|a, b| (a.top_level, a.span.start).cmp(&(b.top_level, b.span.start)));
     out
@@ -503,7 +509,7 @@ fn fix_for(text: &str, entry_index: usize, path: &[usize], span: Span, tree: &Se
         (rendered, Applicability::MaybeIncorrect)
     };
     Fix {
-        relock: false,
+        then: blue_lang_check::Then::Nothing,
         message: format!("replace with `{replacement}`"),
         edits: vec![Edit {
             home: blue_lang_check::Home::Source,

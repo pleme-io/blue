@@ -341,9 +341,20 @@ pub struct Fix {
     pub message: String,
     pub edits: Vec<Edit>,
     pub applicability: Applicability,
-    /// The bidama's lock follows this fix: `blue check --fix` writes it, and
-    /// a person who applies the fix by hand runs `blue lock`.
-    pub relock: bool,
+    pub then: Then,
+}
+
+/// What follows a [`Fix`]'s edits.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum Then {
+    #[default]
+    Nothing,
+    /// The bidama's lock: `blue check --fix` writes it, and a person who
+    /// applies the fix by hand runs `blue lock`.
+    Relock,
+    /// A command a person runs: it writes a generated file, which an edit
+    /// would only change until it is generated again.
+    Run(String),
 }
 
 /// The file an [`Edit`] is in.
@@ -1155,7 +1166,7 @@ fn read_field(
     let edit = fragment_home(sel, cx).and_then(|home| sel.add_field(home, key));
     let d = match edit {
         Some(edit) => d.with_fix(Fix {
-            relock: false,
+            then: crate::Then::Nothing,
             message: format!("declare `{key}` in {}", sel.place()),
             edits: vec![edit],
             applicability: Applicability::MaybeIncorrect,
@@ -1211,7 +1222,7 @@ fn composed(
     let home = fragment_home(got, cx);
     let d = match home.and_then(|home| got.add_spread(home, &want.fragment)) {
         Some(edits) => d.with_fix(Fix {
-            relock: false,
+            then: crate::Then::Nothing,
             message: format!("spread `...{}` in {}", want.fragment, got.place()),
             edits,
             applicability: if home == Some(Home::Source) {

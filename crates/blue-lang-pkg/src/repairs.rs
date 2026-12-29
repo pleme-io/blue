@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::Mutex;
 
-use blue_lang_check::{Applicability, Code, Diagnostic, Edit, Fix, Home};
+use blue_lang_check::{Applicability, Code, Diagnostic, Edit, Fix, Home, Then};
 use blue_lang_runtime::hosted::{load_hosted_in_frame, Hosted};
 use blue_lang_runtime::json::{json_to_maps, value_to_json};
 use blue_lang_runtime::uses::{Asked, Entry, Loader};
@@ -17,9 +17,12 @@ use blue_lang_syntax::doc;
 use serde_json::{json, Value as Json};
 use tatara_lisp::{Atom, Span, Spanned, SpannedForm};
 
+/// Enough for a finding in a long file; a fixer past it is stopped and said.
+const REPAIR_STEPS: usize = 100_000_000;
+
 fn budget() -> tatara_lisp_eval::vm::Budget {
     tatara_lisp_eval::vm::Budget {
-        fuel: Some(blue_lang_runtime::project_rules::RULE_STEPS),
+        fuel: Some(REPAIR_STEPS),
         max_depth: Some(blue_lang_runtime::execution_bounds().max_call_depth),
         quantum: None,
     }
@@ -203,12 +206,17 @@ fn fix_of(f: &Json, files: &Files<'_>) -> Option<Fix> {
         .iter()
         .map(|e| edit_of(e, files))
         .collect::<Option<_>>()?;
-    let relock = f["relock"] == json!(true);
-    if edits.is_empty() && !relock {
+    let elsewhere = edits.iter().any(|e| e.home != Home::Source);
+    let then = match f["run"].as_str() {
+        Some(command) => Then::Run(command.to_string()),
+        None if elsewhere || f["relock"] == json!(true) => Then::Relock,
+        None => Then::Nothing,
+    };
+    if edits.is_empty() && then == Then::Nothing {
         return None;
     }
     Some(Fix {
-        relock: relock || edits.iter().any(|e| e.home != Home::Source),
+        then,
         message: f["say"].as_str()?.to_string(),
         edits,
         applicability: if f["sure"] == json!(true) {
@@ -238,6 +246,20 @@ fn say_once(why: &str) {
 pub fn repairs(asked: &Asked<'_>, loader: &dyn Loader) -> Vec<(usize, Fix)> {
     match written(asked, loader) {
         Ok(fixes) => fixes,
+        Err(_) if asked.found.len() > 1 => asked
+            .found
+            .iter()
+            .enumerate()
+            .flat_map(|(n, d)| {
+                let one = Asked {
+                    entry: asked.entry,
+                    text: asked.text,
+                    package: asked.package,
+                    found: &[*d],
+                };
+                repairs(&one, loader).into_iter().map(move |(_, f)| (n, f))
+            })
+            .collect(),
         Err(why) => {
             say_once(&format!("no rule's fix can be written: {why}"));
             Vec::new()
@@ -321,7 +343,7 @@ fn written(asked: &Asked<'_>, loader: &dyn Loader) -> Result<Vec<(usize, Fix)>, 
             .filter(|_| found.iter().any(|d| of(d.code)))
             .and_then(|e| loader.bluefile(e, home))
     };
-    let package = bluefile(Home::Package, &|c| matches!(c, Code::B0019 | Code::B0022));
+    let package = bluefile(Home::Package, &|c| matches!(c, Code::B0019 | Code::B0022 | Code::B0074));
     let project = bluefile(Home::Project, &|c| matches!(c, Code::B0092 | Code::B0099));
     let files = Files {
         source: Text::of(asked.text),

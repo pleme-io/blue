@@ -136,7 +136,7 @@ pub(crate) fn check(
         let mut d = diagnostic(b, table, headline(b), import.package_span);
         if let Some(edit) = use_edit(form, &import, b) {
             d = d.with_fix(Fix {
-                relock: false,
+                then: crate::Then::Nothing,
                 message: format!("write `{}`", edit.replacement),
                 edits: vec![edit],
                 applicability: Applicability::MachineApplicable,
@@ -180,7 +180,7 @@ pub(crate) fn check(
         )
         .at_top_level(r.top_level)
         .with_fix(Fix {
-            relock: false,
+            then: crate::Then::Nothing,
             message: format!("write `{replacement}`"),
             edits: vec![Edit {
                 home: crate::Home::Source,

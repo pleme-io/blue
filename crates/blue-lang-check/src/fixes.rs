@@ -124,7 +124,7 @@ pub fn apply_fixes<'a>(
 /// file's own edits.
 #[must_use]
 pub fn at_the_door(fix: &Fix) -> bool {
-    fix.relock || fix.edits.iter().any(|e| e.home != Home::Source)
+    fix.then == crate::Then::Relock || fix.edits.iter().any(|e| e.home != Home::Source)
 }
 
 /// What a rewrite fix says it does.
@@ -153,7 +153,7 @@ pub fn complete_with_rewrite(
             continue;
         }
         d.fixes.push(Fix {
-            relock: false,
+            then: crate::Then::Nothing,
             message: REWRITE.to_string(),
             edits: vec![Edit {
                 home: crate::Home::Source,

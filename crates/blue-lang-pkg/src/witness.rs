@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use blue_lang_check::fixes::apply_in;
-use blue_lang_check::{Applicability, Code, Fix, Home, Rule};
+use blue_lang_check::{Applicability, Code, Fix, Home, Rule, Then};
 use blue_lang_runtime::pipeline::{check_entry, form_diagnostics, syntax_diagnostic, Checking};
 use blue_lang_runtime::uses::{self, Asked, Entry, Frontend, Loader, PackageMove, Role};
 
@@ -319,7 +319,7 @@ pub fn repaired_in(code: Code, mut world: World, witness: &str) -> Result<Repair
         return Err("a diagnostic carries no fix".to_string());
     }
     let before = codes(witness, &world);
-    let relock = best.iter().any(|f| f.relock);
+    let relock = best.iter().any(|f| f.then == Then::Relock);
     let elsewhere = |f: &&Fix| f.edits.iter().all(|e| e.home != Home::Source);
     let mut out = if best.iter().all(elsewhere) {
         Repaired::told(&best, witness.to_string())
@@ -351,13 +351,13 @@ pub fn repaired_in(code: Code, mut world: World, witness: &str) -> Result<Repair
         if next.iter().any(|d| {
             d.fixes
                 .iter()
-                .any(|f| f.relock && f.applicability == Applicability::MachineApplicable)
+                .any(|f| f.then == Then::Relock && f.applicability == Applicability::MachineApplicable)
         }) {
             world.relocked(&out.after);
         }
         let (swept, _) = blue_lang_check::fixes::apply_machine_fixes(&next, &|_| true, &out.after);
-        raised = raised_in(&swept, &world);
-        out.after = swept;
+        out.after = crate::canonical::format_with(&world, path, &swept).unwrap_or(swept);
+        raised = raised_in(&out.after, &world);
     }
     if !raised.is_empty() {
         return Err(format!("its fix raises {raised:?}:\n{}", out.after));

@@ -497,3 +497,38 @@ fn the_vm_door_compiles_a_program_that_names_no_macro_without_expanding_it() {
     assert_eq!(run_on(pipeline::Executor::Vm), walked);
     assert_eq!(pipeline::program_expansions(), before);
 }
+
+#[test]
+fn a_hosted_program_is_recalled_and_its_frame_still_refuses() {
+    let _held = installed();
+    let budget = || tatara_lisp_eval::vm::Budget {
+        fuel: Some(1_000_000),
+        max_depth: None,
+        quantum: None,
+    };
+    let load = |text: &str, permits: &dyn Fn(&str) -> bool| {
+        blue_lang_runtime::hosted::load_hosted_in_frame(
+            Entry { path: None, text },
+            &blue_lang_runtime::uses::NoLoader,
+            &mut (),
+            |_| {},
+            permits,
+            budget(),
+        )
+        .map(|mut h| {
+            h.call_budgeted("answer", Vec::new(), &mut (), budget())
+                .map(|v| format!("{v:?}"))
+                .map_err(|e| e.to_string())
+        })
+        .map_err(|e| e.to_string())
+    };
+    let text = "def answer()\n  length([4, 5, 6])\nend\n";
+    let (first, hit) = recalled(|| load(text, &|_| true));
+    assert!(!hit, "nothing was kept yet");
+    let (second, hit) = recalled(|| load(text, &|_| true));
+    assert!(hit, "the same program is recalled");
+    assert_eq!(first, second);
+    assert_eq!(second, Ok(Ok("Int(3)".to_string())));
+    let (refused, _) = recalled(|| load(text, &|name| name != "length"));
+    assert!(refused.unwrap_err().contains("length"));
+}

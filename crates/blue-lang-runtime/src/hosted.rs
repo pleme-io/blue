@@ -300,6 +300,9 @@ pub enum CallError {
 /// [`load_hosted`], refusing a program that names anything `permits` does
 /// not admit, and running its top-level forms under `budget`.
 ///
+/// An unchanged program is recalled from the whole-program cache when the
+/// process has one, as `blue run` recalls its own.
+///
 /// The frame is checked over the whole resolved program, every imported
 /// bidama's forms included, after the check stage and before any form runs
 /// (`blue_lang_waku::free_names`, the reach check a Bluefile is read under).
@@ -321,7 +324,11 @@ pub fn load_hosted_in_frame<H: 'static>(
 ) -> Result<Hosted<H>, FramedError> {
     let mut interp = crate::interpreter(host);
     install(&mut interp);
-    let prepared = prepare(entry, loader, None, &builtin_names(&interp), false)?;
+    let builtins = builtin_names(&interp);
+    let prepared =
+        crate::program_cache::prepared(entry, loader, &builtins, false, true, |loader| {
+            prepare(entry, loader, None, &builtins, false)
+        })?;
     let escapes = blue_lang_waku::free_names(prepared.erased(), permits);
     if !escapes.is_empty() {
         return Err(FramedError::Escapes {

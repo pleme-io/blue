@@ -56,6 +56,7 @@
     "example-service"
     "example-service-factory"
     "example-service-workload-off"
+    "example-two-spaces"
     "example-zero-trust-edge-gateway"
     "examples"
     "image-gate-refuses"

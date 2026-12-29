@@ -1,0 +1,134 @@
+{
+  "schema": 1,
+  "bluefile_b3": "b3:93e1040348101c14094c91f978d3ad18d49d402bb6a119b4f98e1859c5bcdd28",
+  "manifest": {
+    "schema": 1,
+    "name": "blue-two-spaces",
+    "version": "0.1.0",
+    "needs": {},
+    "when": "anytime",
+    "sources": {},
+    "packages": [],
+    "runs": {},
+    "tools": [],
+    "checks": {
+      "lock": {
+        "file": "lock.b",
+        "inputs": [
+          "lock.b"
+        ],
+        "stage": "ci"
+      },
+      "proof": {
+        "file": "proof.b",
+        "inputs": [
+          "lock.b",
+          "Bluefile.lock"
+        ],
+        "stage": "ci"
+      }
+    },
+    "apps": {},
+    "catalog": null,
+    "allow": [
+      "process",
+      "filesystem",
+      "environment"
+    ]
+  },
+  "sources": {},
+  "capabilities": {
+    "ceiling": [
+      "process",
+      "filesystem",
+      "environment"
+    ],
+    "unit": "definition",
+    "floor": [
+      "process",
+      "filesystem",
+      "environment"
+    ],
+    "packages": {
+      "baito": [],
+      "blue-two-spaces": [
+        "process",
+        "filesystem",
+        "environment"
+      ],
+      "deeta": [],
+      "fairu": [],
+      "gurafu": [],
+      "hadome": [],
+      "hikisuu": [],
+      "jisho": [],
+      "junjo": [],
+      "kaaneru": [
+        "process",
+        "filesystem",
+        "environment"
+      ],
+      "kansuu": [],
+      "kazu": [],
+      "kousei": [],
+      "kyohi": [],
+      "moji": [],
+      "ran": [],
+      "retsu": [],
+      "ronri": [],
+      "settei": [
+        "filesystem",
+        "environment"
+      ],
+      "shisutemu": [
+        "environment"
+      ],
+      "shuugou": [],
+      "tesuto": []
+    },
+    "definitions": {
+      "blue-two-spaces::answered": [
+        "process",
+        "filesystem"
+      ],
+      "blue-two-spaces::held": [
+        "filesystem",
+        "environment"
+      ],
+      "blue-two-spaces::main": [
+        "environment"
+      ],
+      "blue-two-spaces::needs_native_doors": [
+        "process",
+        "filesystem"
+      ],
+      "kaaneru/bpf::compile": [
+        "process"
+      ],
+      "kaaneru/bpf::source_path": [
+        "environment"
+      ],
+      "kaaneru/bpf::source_path_in": [
+        "filesystem"
+      ],
+      "settei::discovered_path": [
+        "filesystem"
+      ],
+      "settei::file": [
+        "environment"
+      ],
+      "settei::file_doc": [
+        "filesystem"
+      ],
+      "settei::file_format": [
+        "environment"
+      ],
+      "settei::read": [
+        "environment"
+      ],
+      "shisutemu::blue_exe": [
+        "environment"
+      ]
+    }
+  }
+}

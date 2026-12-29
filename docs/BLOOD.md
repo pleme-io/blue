@@ -49,6 +49,29 @@ becomes a position. Neither one forks the language.
 | one heap discipline with one owner | counted, arena or static | each zone |
 | native code through LLVM | walker, VM, WASM, Cranelift, LLVM, eBPF | each placement |
 
+### One definition in every space, shown
+
+[`examples/two-spaces/lock.b`](../examples/two-spaces/lock.b) holds one
+decision, Peterson's lock, with no type, no ownership word and no memory regime.
+
+| Space | What it does with the same definition | Result |
+|---|---|---|
+| frontend | explores it: one holder, no deadlock, whoever asks is served | ✅ proved over every state |
+| walker, VM | runs it on the counted heap | ✅ 40 of 40 answers |
+| heapless | compiles it with no heap at all | ✅ the same 40, answered by native code |
+| Cranelift, LLVM | compiles it for the machine | ✅ the same 40, answered by native code |
+| kernel | compiles it to BPF, on the pure machine | ✅ the same 40 |
+
+The 40 are every question the lock is ever asked, listed by exploring it. So the
+doors are compared over all of them and not over a sample: the frontend space
+makes the backend comparison complete. A language with one memory model has
+nothing to compare. `proof.b` reads each native door's receipt, because a door
+that hands its calls to the walker agrees with it and proves nothing.
+
+Writing it found two forms that cost a function the heapless zone, where the
+walker then answers and only the receipt says so: `!=`, and a named constant
+(BD.7).
+
 ## The law: what Blood makes the author write, blue works out
 
 A word in a signature is a fact the author keeps true by hand. Where the
@@ -157,6 +180,7 @@ Blue is MIT too: a good idea that travels the other way is a good result.
 | BD.4 | an allocation budget per definition | a definition over its budget is refused by name, and its siblings run |
 | BD.5 | a benchmark verdict that can say `inconclusive` | an A/A run is never reported as a win |
 | BD.6 | the error kinds a definition can raise, its callees' included, worked out | `blue query '(raises timeout)'` names every definition that can |
+| BD.7 | `!=` and a named constant inside the heapless zone; a function that asked for the zone and lost it is told why | `lock.b` written with `!=` and constants is answered by heapless code |
 
 The prover, a declared effect row, tasks, linearity and interface cutoff keep
 the units they already have (RG.1, RG.2, RG.16, L.AS2, RG.8). RG.38 takes `tansaku` as its

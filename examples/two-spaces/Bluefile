@@ -1,0 +1,9 @@
+# One definition, proved in the frontend space and run in every backend space
+# (docs/BLOOD.md, "The two spaces"). `proof.b` holds every door and the kernel
+# to one answer over every step the machine can take.
+package("blue-two-spaces", "0.1.0")
+
+allow(%i[process filesystem environment])
+
+check("lock", "lock.b", ["lock.b"], {stage: :ci})
+check("proof", "proof.b", %w[lock.b Bluefile.lock], {stage: :ci})

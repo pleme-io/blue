@@ -1327,6 +1327,12 @@
               ${lib.concatMapStrings (d: "echo ${d} >> $out\n") (lib.attrValues ex.checks ++ lib.attrValues ex.packages)}
             '';
 
+          example-two-spaces =
+            let ex = engine.projectFor { inherit pkgs; blue = shippedHostFor "native" system; src = ./examples/two-spaces; };
+            in pkgs.runCommand "example-two-spaces" { } ''
+              ${lib.concatMapStrings (d: "echo ${d} >> $out\n") (lib.attrValues ex.checks ++ lib.attrValues ex.packages)}
+            '';
+
           example-kernel-agent =
             let ex = engine.projectFor { inherit pkgs blue moduleTrio chartLibraries; src = ./examples/kernel-agent; oci = ociFor system; };
             in pkgs.runCommand "example-kernel-agent" { } ''

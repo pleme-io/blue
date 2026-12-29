@@ -58,4 +58,5 @@
 # receipt: correctness: each edit of a syntax fix is offered once
 # receipt: correctness: each edit of a syntax fix is offered once, and a guess is offered only when the whole file parses
 # receipt: correctness: the editor offers the fixes blue check prints, from the same functions
-rust-lines: crates 173792
+# receipt: capability: RG.1 and RG.2, every word that can fail owes a typed goal, and the function is handed to the prover written in blue; != stays in the heapless zone; blue test leaves no crash trace behind
+rust-lines: crates 174104

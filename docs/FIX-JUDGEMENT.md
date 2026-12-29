@@ -94,7 +94,7 @@ One list, `CRITERIA`, beside the fixers in `bidamas/zenbu/cli`. Rust carries can
 Counted from `blue explain --list --json` of v0.0.313: 55 `maybe-incorrect`, 45 `machine-applicable`.
 🟢 applied when its proof holds · 🟡 left, with ranked choices or a question · 🔴 never applied.
 
-### 4.1 Applied when its proof holds: 30
+### 4.1 Applied when its proof holds: 29
 
 Without the proof each of them is a ranked choice, or a question.
 
@@ -108,11 +108,10 @@ Without the proof each of them is a ranked choice, or a question.
 | 🟢 B0009 ambiguous-name | `told` | a test tells the two definitions apart |
 | 🟢 B0011 no-such-definition | `told` | a test tells the names of the level apart |
 | 🟢 B0017 duplicate-definition | `same` | nothing calls the first definition before the second replaces it |
-| 🟢 B0020 package-as-value | `told` | a test passes with one name of the level alone |
+| 🟢 B0020 package-as-value | `told` | the import is used elsewhere, and a test passes with one name of the level alone |
 | 🟢 B0039 duplicate-test-name | `same` | always: a title is no name |
 | 🟢 B0040 identifier-case | `same` | the name is not one other files read |
 | 🟢 B0043 prefixed-program | `same` | the program is a file nothing imports |
-| 🟢 B0048 undeclared-field-read | `only` | one declared field alone is one slip from what was written |
 | 🟢 B0050 field-not-in-schema | `only` | one field of the type alone is one slip away |
 | 🟢 B0053 discarded-value | `told` | a test tells the bound value from the deleted line |
 | 🟢 B0061 undeclared-option | `only` | one key the function reads alone is one slip away |
@@ -133,7 +132,7 @@ Without the proof each of them is a ranked choice, or a question.
 
 `crates/blue-lang-cli/tests/settle.rs` holds a program for each: the rule's own witness, or a row of `PROVED`.
 
-### 4.2 Left to the person: 21
+### 4.2 Left to the person: 22
 
 | Rule | Group | Why no proof carries it |
 |---|---|---|
@@ -141,6 +140,7 @@ Without the proof each of them is a ranked choice, or a question.
 | 🟡 B0014 mangled-namespace | `pick` | it renames what other files can call |
 | 🟡 B0022 legacy-misuse | `pick` | which version renamed it is a fact |
 | 🟡 B0041 main-guard | `pick` | who runs the file with the variable unset is not in the file |
+| 🟡 B0048 undeclared-field-read | `pick` | a field to declare and a misspelled one look the same |
 | 🟡 B0051 enum-mirror | `pick` | it adds an import, and the texts of the labels are the author's |
 | 🟡 B0052 query-text | `pick` | it adds an import |
 | 🟡 B0056 undocumented-definition | `fact` | what the definition is for |

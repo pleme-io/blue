@@ -243,15 +243,9 @@ const PROVED: &[(Code, &str, &str, &str)] = &[
     ),
     (
         Code::B0020,
-        "use(\"kagi_a\")\n\ntest \"kagi\"\n  assert kagi_a + 1 == 2\nend\n",
+        "use(\"kagi_a\")\n\ntest \"kagi\"\n  assert kagi_a + 1 == kagi_a::kagi + 1\nend\n",
         "told",
         "assert kagi_a::kagi + 1 == 2",
-    ),
-    (
-        Code::B0048,
-        "use(\"danpen\")\n\ncard = danpen::fragment(:user_card, {on: \"User\", fields: %i[id name]})\n\ndef user_card(user: UserCard)\n  user.nmae\nend\n",
-        "only",
-        "user.name",
     ),
     (
         Code::B0061,

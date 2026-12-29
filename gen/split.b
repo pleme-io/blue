@@ -14,6 +14,7 @@ Each verb edits the git checkout the run starts in, never GEN_ROOT, so no `BLUE_
 """
 
 use("bunsho", [:parse])
+use("gurafu", [:reach])
 use("kazu", [:max])
 use("kueri", [:quote_str])
 use("moji", %i[after_first before_first strip_prefix take_chars trim])
@@ -161,17 +162,8 @@ closure: the names reached from `seeds` through `needs`, the seeds included.
     closure([{name: "a", needs: ["b"]}, {name: "b", needs: ["c"]}, {name: "c", needs: []}, {name: "d", needs: []}], ["a"]) #=> ["a", "b", "c"]
 """
 def closure(g, seeds)
-  grown = distinct(
-    concat_lists(
-      seeds,
-      flat_map(filter((r) -> member?(r.name, seeds), g), (r) -> r.needs)
-    )
-  )
-  if count(grown) == count(seeds)
-    sort_keyed((n) -> n, seeds)
-  else
-    closure(g, grown)
-  end
+  needs = (name) -> flat_map(filter((r) -> r.name == name, g), (r) -> r.needs)
+  sort_keyed((n) -> n, reach(seeds, needs))
 end
 
 @doc """

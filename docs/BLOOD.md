@@ -32,7 +32,7 @@ documents and its `verify` source. It was not run here.
 |---|---|
 | The verdict | the first peer LANGUAGE: it has the whole stack, where goose was an engine and rattle a verifier |
 | Why blue can absorb it | Blood holds one position for every program; blue declares a position per zone, so Blood's position is one of blue's |
-| Written from it, landing under BD.1 | `tesuto::smallest`, `tesuto::counterexample`, `tesuto/tansaku`, `gurafu::components` |
+| Written from it, landing under BD.1 | `tesuto::shrink`, `tesuto::counterexample`, `tesuto/tansaku`, `gurafu::scc` |
 | Where blue exceeds it | the explored machine is the shipped handler, not a second model |
 | Where Blood leads | native speed over the whole language, and check time on very large trees |
 
@@ -49,6 +49,39 @@ becomes a position. Neither one forks the language.
 | one heap discipline with one owner | counted, arena or static | each zone |
 | native code through LLVM | walker, VM, WASM, Cranelift, LLVM, eBPF | each placement |
 
+## The law: what Blood makes the author write, blue works out
+
+A word in a signature is a fact the author keeps true by hand. Where the
+program already holds that fact, blue reads it, reports it, and asks for nothing
+(operator, 2026-12-29; [ROADMAP.md](ROADMAP.md) R30 is the case of ownership).
+
+| The author writes in Blood | Blue works it out from | Where it shows | State |
+|---|---|---|---|
+| `mut`, `move`, `.clone()` | the last use of each name | `blue explain --memory` | ⏳ first slices |
+| `needs { Clock }` | the words a definition reaches | `blue query '(reaches clock)'` | ✅ |
+| `@derive(Json, Eq, Show)` | the value, which is data | `json_stringify`, `==`, `to_s` | ✅ |
+| a `Model` beside the code, and `conform` to tie them | the handler itself | `tansaku::explore` | ⏳ landing |
+| a type on every parameter | nothing: a type is asked for where a zone needs it | `blue shift` | ✅ |
+| `fails { E }` | the kinds a definition and its callees raise | B0091 reads a definition's own raises; its callees' are not joined | ❌ BD.6 |
+
+The cost of working it out is that the fact is not on the page. So each row
+names where it shows, and a row with no such place is not finished.
+
+## The refactor it paid for
+
+One new word, `gurafu::reach`, and the planned `gurafu::scc` replaced walks that
+bidamas had each written by hand.
+
+| Where | Before | After | Proof |
+|---|---|---|---|
+| `mokuroku::finds_cycle` | its own peel, adjacency and walk | `scc` | 2,000 random graphs, 0 differences; 133 tests |
+| `toriyose/danpen::reachable` | its own walk with a seen list | `reach` | 240 tests |
+| `gen/split.b` `closure` | a rescan until nothing grew | `reach` | its own tests, once the pin moves |
+
+`kuzushi` and `hashiru` keep theirs: they compile blue, and each dependency they
+take is one more thing that compiler must compile. `raifusaikuru::reach` keeps
+its own, since it stops after n rounds, which is another meaning.
+
 ## The map
 
 ✅ built · ⏳ in progress · ❌ not built
@@ -58,14 +91,14 @@ becomes a position. Neither one forks the language.
 | tests skipped when nothing they reach changed | tests kept by `def_hash` ([TESTING.md](TESTING.md)) | ✅ | matches |
 | a service replaced in a test | `virtualize` ([SAFETY.md](SAFETY.md)) | ✅ | exceeds: the lock records the provider, and no signature changes |
 | a dependency that gets no access until the root grants its chain | the ceiling lattice ([SAFETY.md](SAFETY.md)), which names the chain it refuses | ✅ | matches |
-| a failing input shrunk | `tesuto::smallest` | ⏳ | exceeds: any value shrinks as data, so a hand-written value does too. It trails in one way: Blood shrinks the generator's draws, so a small value is always one the generator could make; blue needs `valid` for that |
+| a failing input shrunk | `tesuto::shrink` | ⏳ | exceeds: any value shrinks as data, so a hand-written value does too. It trails in one way: Blood shrinks the generator's draws, so a small value is always one the generator could make; blue needs `valid` for that |
 | a model checker for safety, deadlock and liveness | `tesuto/tansaku` | ⏳ | exceeds: `step` has a server's handler shape, so the shipped handler is explored, and a machine that claims nothing is `:unknown` |
 | `conform` and `refine`, which hold real code to its model | not needed when the handler is the model | ➖ | exceeds, for a pure handler |
 | linearizability of a recorded history | `tesuto/tansaku::linearizable` | ⏳ | exceeds in form: the search for an order is itself an `explore`, so the seen states are the memo and no second engine exists. Blood's sets of keys checked apart are not here |
 | symmetry folding in the explorer | none | ❌ | |
 | `@budget` on allocations, per function | steps, depth and bytes per project or run | ❌ | |
 | a prover that removes proved guards, with no `assume` and no SMT | RG.1, RG.2 | ❌ | the plan exceeds: engines emit certificates one small kernel checks |
-| `needs {}` in each signature | capabilities held per program and per bidama; per definition is RG.16 | ❌ | the plan exceeds: inferred, so nobody writes the row |
+| `needs {}` in each signature | the capabilities each definition reaches, worked out (`blue query '(reaches clock)'`); a declared row to hold it to is RG.16 | ✅ | exceeds: nobody writes the row, and a refusal names the word that reaches the host |
 | `scope`, `race`, `all`, `with_timeout` | [ASYNC.md](ASYNC.md) A2, unit L.AS2 | ❌ | |
 | virtual time for tasks in a test | the virtual clock ([ASYNC.md](ASYNC.md)) | ✅ | matches |
 | ownership checked with no lifetime syntax | inferred ownership, first slices built ([PURE-BLUE.md](PURE-BLUE.md) §4) | ⏳ | exceeds: no `mut`, no `move`, no `clone` |
@@ -117,12 +150,13 @@ Blue is MIT too: a good idea that travels the other way is a good result.
 
 | Unit | Work | Done when |
 |---|---|---|
-| BD.1 | `smallest`, `counterexample`, `tansaku` and `components` on main and in the distribution | a blue release answers `blue arika word explore` |
+| BD.1 | `shrink`, `counterexample`, `tansaku`, `scc` and `reach` on main and in the distribution | a blue release answers `blue arika word explore` |
 | BD.2 | the machines that ship explored beside their own tests | `tajuu` and `kyoujin` each hold a `prove` test that a planted mutation turns red |
 | BD.3 | symmetry folding, and histories split by key (`linearizable` is written) | a folded walk agrees with the exact one, and a form that merges two different states is refused |
 | BD.4 | an allocation budget per definition | a definition over its budget is refused by name, and its siblings run |
 | BD.5 | a benchmark verdict that can say `inconclusive` | an A/A run is never reported as a win |
+| BD.6 | the error kinds a definition can raise, its callees' included, worked out | `blue query '(raises timeout)'` names every definition that can |
 
-The prover, per-definition effects, tasks, linearity and interface cutoff keep
+The prover, a declared effect row, tasks, linearity and interface cutoff keep
 the units they already have (RG.1, RG.2, RG.16, L.AS2, RG.8). RG.38 takes `tansaku` as its
 bounded engine, over a node's schedules.

@@ -298,6 +298,7 @@ tests and its acceptance check; edit the ledger, never this table.
 | BD.3 | tansaku's two missing judges: linearizability of a recorded history (Wing-Gong with Lowe's memo), and symmetry folding that is certified against the exact walk | planned | BD.1 |
 | BD.4 | an allocation budget per definition: a definition states the most live bytes or allocations one call may cost, judged by blue test and refused for that definition alone | planned | — |
 | BD.5 | a benchmark verdict that can say inconclusive: paired runs with a confidence interval, an A/A control, and the machine's load in the receipt | planned | — |
+| BD.6 | the error kinds a definition can raise, worked out: a definition's own raises joined with its callees', less what it rescues, shown by blue query and the LSP; no signature word | planned | — |
 <!-- kouteihyou:end -->
 
 **Next action:** the first `planned` step in the table whose dependencies are all `done`.

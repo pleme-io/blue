@@ -3673,26 +3673,37 @@ def always_true(file, d)
 end
 
 @doc """
-states_shown: the test of a flag's states that the examples of a definition give, one line for each state an example shows.
+sets_state?: whether a text sets a flag to a state.
+
+    sets_state?("f({enabled: true})", "true")  #=> true
+    sets_state?("f({enabled: true})", "false") #=> false
+"""
+def sets_state?(text, state)
+  contains?(text, "enabled: #{state}") or contains?(text, "enable: #{state}")
+end
+
+@doc """
+states_shown: the test of a flag's states that the examples of a definition give, one line for each state an example shows. None when a state is in no example and in no test, for that test would leave the finding.
 """
 def states_shown(file, d)
   name = said(file, d)
   own = filter((e) -> calls_it(e["expr"], name), shown(file))
-  told = map(
-    fn(state)
-      first(
-        filter(
-          fn(e)
-            contains?(e["expr"], "enabled: #{state}") or
-              contains?(e["expr"], "enable: #{state}")
-          end,
-          own
-        )
-      )
-    end,
-    %w[true false]
+  tests = map(
+    (n) -> source(file, n),
+    filter((n) -> head(n) == "deftest", every_node(file))
   )
-  tested_by(file, "#{name} on and off", filter((e) -> e != nil, told))
+  tested = filter((t) -> contains?(t, name), tests)
+  states = %w[true false]
+  told = map((s) -> find(own, (e) -> sets_state?(e["expr"], s)), states)
+  unknown = any?(
+    (i) -> told[i].nil? and not any?((t) -> sets_state?(t, states[i]), tested),
+    range(2)
+  )
+  if unknown
+    []
+  else
+    tested_by(file, "#{name} on and off", filter((e) -> e != nil, told))
+  end
 end
 
 def both_states(file, d)

@@ -286,7 +286,7 @@ rendered:
 <details>
 <summary>Every bidama, with the purpose its <code>@moduledoc</code> states</summary>
 
-85 packages, 7925 definitions, 3014 tests.
+85 packages, 7932 definitions, 3021 tests.
 
 - [angou](https://github.com/pleme-io/bidama-angou) (暗号) — number theory and the classical ciphers built on it.
 - [baito](https://github.com/pleme-io/bidama-baito) (バイト) — bytes as data: integers at a declared width and order, and record layouts that say where each field sits.

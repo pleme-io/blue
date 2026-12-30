@@ -192,6 +192,7 @@
 06db123fae1c43f0	isshou/nisshi::key_text	false
 06ddbfb876f7b2b9	eigyou/haibi::cache_env	false
 06e2fa8a27186c72	toriyose/outou::enum_names	false
+06ef0fb0da24c753	suugaku/toukei::percent_of	false
 06f1b61b2ac2f224	touei::sort_by_strength	false
 06f5d717a59f1bd9	kazu::int_sqrt	true
 06f8fbdccdd1691f	ukai::route_set	false
@@ -473,6 +474,7 @@
 10abb38c049716e5	gamen::paint	false
 10af50e32ba87fb8	koubou/kakou::wire_length	false
 10ca70682070e87b	kaaneru::map_put	false
+10d85df35aa57667	suugaku/toukei::ratio_interval	false
 10ef7184e417576f	isshou/anaritikusu::steps_model	false
 10f6f770d98a94e9	kaaneru/bpf::imm32_of	false
 1100b950b569944c	toriyose/kyasshu::response	false
@@ -1408,6 +1410,7 @@
 34602efe2036ffad	kousei::tuned	true
 3461a6cdbd004d49	suugaku/gyouretsu::normalize	false
 346ce30ce08ffd70	hikisuu::read_value	false
+34704a8f1e6cc03a	suugaku/toukei::rank_sum_row	false
 347d7f400746865b	mokuroku::pkg_legacy_prefix	false
 3488b0ca516ad98b	gurafu::graph	false
 348abba7632e54d1	mokuroku::quality_section	false
@@ -3006,6 +3009,7 @@
 70890e3f826c0429	kuzushi/front::node_sym	false
 7097e2faed3daf55	kansuu::until_stable	true
 70a4736ff9568ca5	kiwari::char_range	false
+70b661b72f5a3766	suugaku/toukei::run_verdict	false
 70c454f3b66d9332	todokede/empresa::site_refusals	false
 70c6b72de19f4ffb	khipu::read_end	false
 70cbe6d918b45365	kueri::nodes	false
@@ -3364,6 +3368,7 @@
 7e6696c81d84ad0b	kakehashi/kijun::relative_to	false
 7e7e0dd0ac185e3a	kakehashi/kijun::tree_of	false
 7ea137a9f1fc1c51	settei/presence/contract::problems_feature_gate_trust	false
+7ea16b583338a058	suugaku/toukei::ranks_out	false
 7ead31bcee134e96	eigyou/heddaa::size_updates	false
 7ed5cf5b7a9b6fe7	kakehashi/hyouka::resolve	false
 7ed8a9309bc70685	eigyou/tajuu::headers_payload	false
@@ -5326,6 +5331,7 @@ c7a8da3148eb0ae7	umu::and_then	true
 c7ac692329716df5	koubou/kikagaku::regular_polygon_area	false
 c7b2c3f0330f59b8	koubou/sunpou::timber	false
 c7bb7b41dd93a19e	tesuto/tansaku::wait_on	false
+c7bca2b30ea48eeb	suugaku/toukei::verdict_reason	false
 c7be39d5e0c648ca	kaaneru/erufu::map_of_var	false
 c7bfb86b218a0bc6	ongaku::transpose	false
 c7c1ad75e62a9c9d	kakehashi/kirikae::fast_forward	false
@@ -6297,6 +6303,7 @@ ecc2443520835fc7	gurafu::real_cycle?	false
 ecc93bcf9deef295	kansuu::iterate_n	true
 ecca3b067f462f03	kakehashi/kirikae::demo_lines	false
 eccd7f920811aeb8	settei/presence/contract::problems_refusal	false
+ecd4acbfacde8190	suugaku/toukei::noisy	false
 ecd8f0843f9dd894	ongaku::scale_triad_qualities	false
 ecdf465d908b014d	settei::form_run	false
 ece398e2f528189b	mitoshi/keisoku::tick	false

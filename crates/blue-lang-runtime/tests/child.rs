@@ -98,6 +98,19 @@ bytes_text(tcp_read(c.stdout, 64))
 }
 
 #[test]
+fn merged_streams_keep_the_order_they_were_written_in() {
+    let got = run(&format!(
+        "{UNTIL}
+c = exec_open({{merged: true}}, \"/bin/sh\", \"-c\", \"printf a; printf b >&2; printf c\")
+until_ended(c.child, 500)
+got = bytes_text(tcp_read(c.stdout, 64))
+\"#{{got}} #{{c.stderr.nil?}} #{{tcp_read(c.stdout, 1).nil?}}\"
+"
+    ));
+    assert_eq!(got, "abc true true");
+}
+
+#[test]
 fn a_command_that_cannot_start_says_the_machines_reason() {
     let e = blue_lang_runtime::run("exec_open(\"/nowhere/at/all\")")
         .err()

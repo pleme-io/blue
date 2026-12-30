@@ -92,7 +92,12 @@ fn row(name: &str, v: Value) -> Value {
 
 const OPEN: &str = "exec_open";
 
-fn command(args: &[Value], span: Span) -> Result<Command, EvalError> {
+struct Asked {
+    command: Command,
+    merged: bool,
+}
+
+fn asked(args: &[Value], span: Span) -> Result<Asked, EvalError> {
     let (opts, words) = match args {
         [opts @ Value::Map(_), words @ ..] => (Some(opts), words),
         words => (None, words),
@@ -114,38 +119,47 @@ fn command(args: &[Value], span: Span) -> Result<Command, EvalError> {
             ))
         }
     }
-    match opt("alone") {
-        None | Some(Value::Nil | Value::Bool(false)) => {}
-        Some(Value::Bool(true)) => {
-            c.env_clear();
-        }
-        Some(other) => {
-            return Err(bad_option(
-                OPEN,
-                format!("alone: is true or false, got {}", other.type_name()),
-                span,
-            ))
-        }
+    let set = |name: &str| match opt(name) {
+        None | Some(Value::Nil | Value::Bool(false)) => Ok(false),
+        Some(Value::Bool(true)) => Ok(true),
+        Some(other) => Err(bad_option(
+            OPEN,
+            format!("{name}: is true or false, got {}", other.type_name()),
+            span,
+        )),
+    };
+    if set("alone")? {
+        c.env_clear();
     }
     if let Some(env) = opt("env") {
         for (k, v) in env_pairs(env, OPEN, span)? {
             c.env(&*k, &*v);
         }
     }
-    Ok(c)
+    Ok(Asked {
+        command: c,
+        merged: set("merged")?,
+    })
 }
 
-fn open(mut c: Command) -> std::io::Result<Value> {
-    let mut child = c
-        .stdin(Stdio::piped())
+fn open(asked: Asked) -> std::io::Result<Value> {
+    let mut c = asked.command;
+    c.stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .process_group(0)
-        .spawn()?;
+        .process_group(0);
+    let mut both = None;
+    if asked.merged {
+        let (reads, writes) = std::io::pipe()?;
+        c.stdout(writes.try_clone()?).stderr(writes);
+        both = Some(OwnedFd::from(reads));
+    }
+    let mut child = c.spawn()?;
+    drop(c);
     let pid = Value::Int(i64::from(child.id()));
     let ends = [
         ("stdin", child.stdin.take().map(OwnedFd::from)),
-        ("stdout", child.stdout.take().map(OwnedFd::from)),
+        ("stdout", child.stdout.take().map(OwnedFd::from).or(both)),
         ("stderr", child.stderr.take().map(OwnedFd::from)),
     ];
     let mut out = vec![
@@ -188,7 +202,7 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
         OPEN,
         Arity::AtLeast(1),
         |args: &[Value], _h: &mut H, span| {
-            open(command(args, span)?).map_err(|e| EvalError::native_fn(OPEN, e.to_string(), span))
+            open(asked(args, span)?).map_err(|e| EvalError::native_fn(OPEN, e.to_string(), span))
         },
     );
     interp.register_fn(

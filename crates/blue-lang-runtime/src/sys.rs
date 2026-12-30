@@ -19,7 +19,7 @@
 //! sh_exec(script)            → capture form; script through `sh -c`
 //! exec_with_stdin(payload, cmd, arg…) → capture form
 //! exec_exchange(bytes, n, ms, cmd, arg…) → capture form, stdout as a list of bytes
-//! exec_open(cmd, arg…)      → ((:child C) (:pid N) (:stdin H) (:stdout H) (:stderr H)); the tcp words drive each H
+//! exec_open([opts,] cmd, arg…) → ((:child C) (:pid N) (:stdin H) (:stdout H) (:stderr H)); the tcp words drive each H
 //! exec_ended(child)         → nil while it runs, then ((:status N) (:signal N))
 //! exec_with_env(pairs, cmd, arg…)    → capture form
 //! exec_within(ms, cmd, arg…) → capture form plus (:timed_out B); the child's process group ends at ms

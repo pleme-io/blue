@@ -4,11 +4,12 @@ use tameshi::threshold::keygen::{self, dkg};
 use tameshi::threshold::signing;
 use tameshi::threshold::{GroupKey, KeyShare, ParticipantId, ThresholdError, ThresholdParams};
 use tatara_lisp_eval::ffi::Arity;
-use tatara_lisp_eval::{EvalError, Interpreter, MapKey, Value};
+use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
 use crate::crypto::{encode_hex, hex_vec, message_bytes};
 use crate::errors::{raise_kind, raise_kind_with};
 use crate::net::record;
+use crate::options::{bad_option, field};
 use crate::provide::Key;
 
 const SEEDED_CONTEXT: &str = "blue seeded-threshold 2026-10-31";
@@ -86,10 +87,6 @@ fn refused(fname: &'static str, message: String, span: Span) -> EvalError {
     raise_kind("refused", format!("{fname}: {message}"), span)
 }
 
-fn bad_option(fname: &'static str, message: String, span: Span) -> EvalError {
-    raise_kind("bad_option", format!("{fname}: {message}"), span)
-}
-
 fn undecodable(fname: &'static str, what: &str, e: ThresholdError, span: Span) -> EvalError {
     let why = match e {
         ThresholdError::Protocol(why) => why,
@@ -144,13 +141,6 @@ fn int(n: impl Into<i64>) -> Value {
 
 fn text(s: impl Into<String>) -> Value {
     Value::Str(Arc::from(s.into()))
-}
-
-fn field<'a>(v: &'a Value, name: &str) -> Option<&'a Value> {
-    match v {
-        Value::Map(m) => m.get(&MapKey::Keyword(Arc::from(name))),
-        _ => None,
-    }
 }
 
 fn need<'a>(

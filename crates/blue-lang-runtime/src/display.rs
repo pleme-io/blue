@@ -3,10 +3,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 use blue_lang_senses::canvas::{self, Canvas};
 use blue_lang_senses::display::Screen;
 use tatara_lisp_eval::ffi::Arity;
-use tatara_lisp_eval::value::MapKey;
 use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
 use crate::errors::raise_kind;
+use crate::options::{bad_option, field};
 use crate::provide::Key;
 
 type Span = tatara_lisp::Span;
@@ -23,10 +23,6 @@ struct Open {
 }
 
 struct Handle(Mutex<Option<Open>>, crate::handles::Counted);
-
-fn bad_option(word: &'static str, message: String, span: Span) -> EvalError {
-    raise_kind("bad_option", format!("{word}: {message}"), span)
-}
 
 fn int(v: &Value, what: &str, word: &'static str, span: Span) -> Result<i64, EvalError> {
     match v {
@@ -50,13 +46,6 @@ fn color(v: &Value, word: &'static str, span: Span) -> Result<u32, EvalError> {
             ),
             span,
         )),
-    }
-}
-
-fn field<'a>(v: &'a Value, name: &str) -> Option<&'a Value> {
-    match v {
-        Value::Map(m) => m.get(&MapKey::Keyword(Arc::from(name))),
-        _ => None,
     }
 }
 

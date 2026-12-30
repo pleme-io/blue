@@ -4,10 +4,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 use blue_lang_senses::audio::{self as device, Clip, Format};
 use blue_lang_senses::Refusal;
 use tatara_lisp_eval::ffi::Arity;
-use tatara_lisp_eval::value::MapKey;
 use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
 use crate::errors::raise_kind;
+use crate::options::{bad_option, field};
 use crate::net::record;
 use crate::provide::Key;
 
@@ -89,19 +89,8 @@ enum In {
     Monitor(Option<Arc<Sink>>),
 }
 
-fn bad_option(word: &'static str, message: String, span: Span) -> EvalError {
-    raise_kind("bad_option", format!("{word}: {message}"), span)
-}
-
 fn refused(word: &'static str, r: &Refusal, span: Span) -> EvalError {
     raise_kind(r.kind(), format!("{word}: {}", r.message()), span)
-}
-
-fn field<'a>(v: &'a Value, name: &str) -> Option<&'a Value> {
-    match v {
-        Value::Map(m) => m.get(&MapKey::Keyword(Arc::from(name))),
-        _ => None,
-    }
 }
 
 fn int_field(v: &Value, name: &str, word: &'static str, span: Span) -> Result<i64, EvalError> {

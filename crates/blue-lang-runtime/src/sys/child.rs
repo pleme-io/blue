@@ -5,11 +5,13 @@ use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::process::{Command, ExitStatus, Stdio};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use tatara_lisp::Span;
 use tatara_lisp_eval::ffi::Arity;
 use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
-use super::split_cmd;
+use super::{env_pairs, split_cmd};
 use crate::handles::Counted;
+use crate::options::{bad_option, field};
 
 pub struct Pipe {
     end: Mutex<Option<Arc<File>>>,
@@ -88,9 +90,53 @@ fn row(name: &str, v: Value) -> Value {
     Value::list(vec![Value::Keyword(Arc::from(name)), v])
 }
 
-fn open(cmd: &str, rest: &[Arc<str>]) -> std::io::Result<Value> {
-    let mut child = Command::new(cmd)
-        .args(rest.iter().map(|s| s.as_ref()))
+const OPEN: &str = "exec_open";
+
+fn command(args: &[Value], span: Span) -> Result<Command, EvalError> {
+    let (opts, words) = match args {
+        [opts @ Value::Map(_), words @ ..] => (Some(opts), words),
+        words => (None, words),
+    };
+    let (cmd, rest) = split_cmd(words, OPEN, span)?;
+    let mut c = Command::new(&*cmd);
+    c.args(rest.iter().map(|s| s.as_ref()));
+    let opt = |name: &str| opts.and_then(|o| field(o, name));
+    match opt("dir") {
+        None | Some(Value::Nil) => {}
+        Some(Value::Str(dir)) => {
+            c.current_dir(&*dir);
+        }
+        Some(other) => {
+            return Err(bad_option(
+                OPEN,
+                format!("dir: is a path, got {}", other.type_name()),
+                span,
+            ))
+        }
+    }
+    match opt("alone") {
+        None | Some(Value::Nil | Value::Bool(false)) => {}
+        Some(Value::Bool(true)) => {
+            c.env_clear();
+        }
+        Some(other) => {
+            return Err(bad_option(
+                OPEN,
+                format!("alone: is true or false, got {}", other.type_name()),
+                span,
+            ))
+        }
+    }
+    if let Some(env) = opt("env") {
+        for (k, v) in env_pairs(env, OPEN, span)? {
+            c.env(&*k, &*v);
+        }
+    }
+    Ok(c)
+}
+
+fn open(mut c: Command) -> std::io::Result<Value> {
+    let mut child = c
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -139,11 +185,10 @@ fn ended(c: &Child) -> std::io::Result<Value> {
 
 pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
     interp.register_fn(
-        "exec_open",
+        OPEN,
         Arity::AtLeast(1),
         |args: &[Value], _h: &mut H, span| {
-            let (cmd, rest) = split_cmd(args, "exec_open", span)?;
-            open(&cmd, &rest).map_err(|e| EvalError::native_fn("exec_open", e.to_string(), span))
+            open(command(args, span)?).map_err(|e| EvalError::native_fn(OPEN, e.to_string(), span))
         },
     );
     interp.register_fn(

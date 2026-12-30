@@ -81,6 +81,32 @@ exec_ok?(\"kill\", \"-0\", to_s(pid))
 }
 
 #[test]
+fn a_child_starts_in_its_folder_with_only_the_variables_it_is_given() {
+    let got = run(&format!(
+        "{UNTIL}
+c = exec_open({{dir: \"/\", alone: true, env: [[\"A\", \"1\"]]}}, \"/bin/sh\", \"-c\", \"pwd; echo $A$HOME\")
+until_ended(c.child, 500)
+bytes_text(tcp_read(c.stdout, 64))
+"
+    ));
+    assert_eq!(got, "/\n1\n");
+    let e = blue_lang_runtime::run("exec_open({dir: 1}, \"true\")")
+        .err()
+        .map(|e| e.to_string())
+        .unwrap_or_default();
+    assert!(e.contains("dir: is a path"), "{e}");
+}
+
+#[test]
+fn a_command_that_cannot_start_says_the_machines_reason() {
+    let e = blue_lang_runtime::run("exec_open(\"/nowhere/at/all\")")
+        .err()
+        .map(|e| e.to_string())
+        .unwrap_or_default();
+    assert!(e.contains("os error 2"), "{e}");
+}
+
+#[test]
 fn a_closed_stdin_refuses_a_write() {
     let e = blue_lang_runtime::run("c = exec_open(\"cat\")\ntcp_close(c.stdin)\ntcp_write(c.stdin, \"x\")")
         .err()

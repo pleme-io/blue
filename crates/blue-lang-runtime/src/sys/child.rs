@@ -109,7 +109,7 @@ fn asked(args: &[Value], span: Span) -> Result<Asked, EvalError> {
     match opt("dir") {
         None | Some(Value::Nil) => {}
         Some(Value::Str(dir)) => {
-            c.current_dir(&*dir);
+            c.current_dir(&**dir);
         }
         Some(other) => {
             return Err(bad_option(

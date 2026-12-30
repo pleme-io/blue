@@ -320,6 +320,55 @@ current rung; V2 waits on Track A's IR holding (A0/A1).
 Depends on: Track A (the IR), Track W (a new meaning lands through the
 concept merge — the proof vocabulary is one meaning, one table).
 
+## Track G — guest languages (operator ask, 2026-12-30)
+
+Blue runs another language's programs by absorbing its tree, never by calling
+its toolchain. Blood is the first
+([BLOOD.md](BLOOD.md)). Like Mega Man: each language beaten leaves blue one
+weapon, and one weapon is equipped at a time.
+
+```mermaid
+flowchart LR
+  L[a language's programs] --> T[its tree, in blue]
+  T --> P{positions on the blueshift<br/>one per axis}
+  P -->|blue's defaults| B[values · checked numbers · turns]
+  P -->|like: blood| G[addresses · native numbers · processes]
+```
+
+**One choice per axis.** A program takes blue's defaults, or a language's
+profile (`like`), and may set one axis by itself. Two positions on one axis
+cannot both hold. A position that is not built is refused by name.
+
+| Axis | Blue's default | The other position |
+|---|---|---|
+| `numbers` | `vm`: checked, on the VM | `native`: typed loops as machine words |
+| `memory` | `values` | `addressed`: one block of bytes, where an address is a place in it |
+| `tasks` | `turns`: one stack, in turn | `processes`: each task a blue process |
+| `text` | `utf8` | `bytes`: text that may hold any byte |
+
+| Rung | What | State | Depends on |
+|---|---|---|---|
+| G.0 | the axes and the profiles as reusable parts of `tsugiki`; `like` as a setting of `yuketsu` | ⏳ in progress | — |
+| G.1 | `numbers: native`: the assembler learns bits, unsigned and floats; typed loops compile in pure blue. Red until a Blood kernel gives the same bytes faster than the VM, measured | ⏳ in progress | G.0 |
+| G.2 | `memory: addressed`: reads, writes, atomics and layouts over one block | ❌ planned | G.0 |
+| G.3 | `tasks: processes`: two tasks may wait for each other in the middle of their work | ❌ planned | G.0 |
+| G.4 | `text: bytes` | ❌ planned | G.0 |
+
+**The order of the languages.** Rattle first, by the operator's word. The rest
+are ranked by what blue gains; the rank is a judgement, not a measurement.
+
+| # | Language | The weapon blue keeps | Needs |
+|---|---|---|---|
+| 1 | Rattle | contracts that a kernel checks; pays into RG.1 to RG.6 | G.0 |
+| 2 | WebAssembly | every language that compiles to it (C, Rust, Zig, Go) without a grammar for each | G.1, G.2 |
+| 3 | Koka | effects as handlers, a general form of `virtualize` | G.0 |
+| 4 | Lean 4 | proofs as programs, for the proof track | G.0 |
+| 5 | Gleam | small and typed: it measures how cheap a new language has become | G.3 |
+| 6 | Unison | code named by content, against `def_hash` | G.0 |
+| 7 | Zig | code run while compiling, layouts under control | G.1, G.2 |
+
+**Next action:** G.0, then G.1.
+
 ## Track T — typed test tiers (operator ask, 2026-12-19): enforcement per codebase kind
 
 **DESIGN.** Blue enforces test-beside for bidamas; the same enforcement
@@ -487,3 +536,4 @@ dated receipt.
 | R28 (U5) | after a VM raise, the auto door's second run on the walker: its outcome replaces the VM's, or only the VM's own raise is accepted | the second run is a witness (FACTS.md §1, C1): every output word of the run and its processes writes through one sink that holds the walker to the bytes the VM already wrote; when the walker writes them, its outcome stands, so `blue run` ends as `--door walker` does; when it writes other bytes, the run ends with `door_divergence`, naming both outcomes | keeping the walker's value after the VM's bytes (exit 0, output lost, a receipt naming an error that was not there); refusing every walker outcome but the VM's raise (wider than the fault: it fails programs the reference runs) | 2026-11-25, U5 (audit evaluators-2) |
 | R29 | Track L's deferral (L.CFG5 to L.CFG7, `deferred-until-revenue`) and the native position's rule ("a blueshift point, not a profile") vs the realtime pack | operator override for L.CFG5 to L.CFG7 only: they proceed as Track P's P4 and P1, the rest of Track L stays deferred. A profile bundles cost switches and may require a blueshift position, never replaces it. Every pack setting is a variant (cost, never results), so P1's gate is L.CFG3's equivalence; the arena (kitei R11, refused) returns only as an opt-in rule with a measured gain (R12) | a global speed mode (one semantics for all programs moves); un-deferring all of Track L | 2026-12-20, operator ("fully engage … a separate bluelang pack") |
 | R30 | ownership written by the author (Blood's `mut` and `move` in each signature, [BLOOD.md](BLOOD.md)) vs ownership the compiler works out ([PURE-BLUE.md](PURE-BLUE.md) §4) | blue infers ownership and borrowing; no surface word for either exists in any zone. What an author would read from the words is reported instead (`blue explain --memory`), and a zone that needs a guarantee asks for the proof, never for annotations | ownership words in the language, and ownership words only in a strict zone | 2026-12-29, operator |
+| R31 | [RATTLE.md](RATTLE.md) refuses Rattle's surface ("the row we refuse, not a model") vs Track G, which runs Rattle programs | both stand: blue's own surface takes nothing from it; its programs run as a guest, opt-in and off by default, in a package blue never loads | a Rattle form in blue | 2026-12-30, operator |

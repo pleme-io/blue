@@ -1,0 +1,2701 @@
+#### B0003 right
+def next(a: Int) -> Str
+  a + 1
+end
+
+test "next"
+  assert next(1) == 2
+end
+#### as
+def next(a: Int) -> Int
+  a + 1
+end
+
+test "next"
+  assert next(1) == 2
+end
+#### B0003 right
+def greet(name: Str) -> Int
+  name
+end
+
+test "greet"
+  assert greet("bo") == "bo"
+end
+#### as
+def greet(name: Str) -> Str
+  name
+end
+
+test "greet"
+  assert greet("bo") == "bo"
+end
+#### B0003 right
+def big(n: Int) -> Str
+  n > 10
+end
+
+test "big"
+  assert big(11) == true
+  assert big(3) == false
+end
+#### as
+def big(n: Int) -> Bool
+  n > 10
+end
+
+test "big"
+  assert big(11) == true
+  assert big(3) == false
+end
+#### B0003 left
+def total(a: Int, b: Int) -> Str
+  sum = a * b
+  sum
+end
+
+def label(n: Int) -> Str
+  "n is #{n}"
+end
+
+test "total"
+  assert total(2, 3) + 1 == 7
+end
+#### B0003 right
+def shown(n: Int) -> Str
+  n
+end
+
+test "shown"
+  assert shown(3) == "3"
+end
+#### as
+def shown(n: Int) -> Str
+  to_s(n)
+end
+
+test "shown"
+  assert shown(3) == "3"
+end
+#### B0003 right
+def less(n: Int) -> Str
+  n - 2
+end
+
+test "less"
+  assert less(9) + 1 == 8
+end
+#### as
+def less(n: Int) -> Int
+  n - 2
+end
+
+test "less"
+  assert less(9) + 1 == 8
+end
+#### B0003 left
+def next(a: Int) -> Str
+  a + 1
+end
+
+test "next"
+  assert next(1) != nil
+end
+#### B0004 right
+def after(s: Str) -> Int
+  s + 1
+end
+
+test "after"
+  assert after("2") == 3
+end
+#### as
+def after(s: Str) -> Int
+  to_int!(s) + 1
+end
+
+test "after"
+  assert after("2") == 3
+end
+#### B0004 right
+def big(s: Str) -> Bool
+  s > 10
+end
+
+test "big"
+  assert big("12") == true
+  assert big("9") == false
+end
+#### as
+def big(s: Str) -> Bool
+  to_int!(s) > 10
+end
+
+test "big"
+  assert big("12") == true
+  assert big("9") == false
+end
+#### B0004 right
+def sum(a: Int, b: Str) -> Int
+  a + b
+end
+
+test "sum"
+  assert sum(1, "2") == 3
+end
+#### as
+def sum(a: Int, b: Str) -> Int
+  a + to_int!(b)
+end
+
+test "sum"
+  assert sum(1, "2") == 3
+end
+#### B0004 right
+def grade(s: Str) -> Str
+  if s >= 50
+    "pass"
+  else
+    "fail"
+  end
+end
+
+test "grade"
+  assert grade("70") == "pass"
+  assert grade("20") == "fail"
+end
+#### as
+def grade(s: Str) -> Str
+  if to_int!(s) >= 50
+    "pass"
+  else
+    "fail"
+  end
+end
+
+test "grade"
+  assert grade("70") == "pass"
+  assert grade("20") == "fail"
+end
+#### B0004 left
+def twice(n: Str) -> Int
+  n * 2
+end
+
+test "twice"
+  assert map(twice, [4]) == [8]
+end
+#### B0004 right
+def spent(of: Int, s: Str) -> Int
+  of - s
+end
+
+test "spent"
+  assert spent(100, "30") == 70
+end
+#### as
+def spent(of: Int, s: Str) -> Int
+  of - to_int!(s)
+end
+
+test "spent"
+  assert spent(100, "30") == 70
+end
+#### B0004 left
+def after(s: Str) -> Int
+  s + 1
+end
+#### B0005 right
+def add(a: Int, b: Int) -> Int
+  a + b
+end
+
+test "add"
+  assert add(1, "2") == 3
+end
+#### as
+def add(a: Int, b: Int) -> Int
+  a + b
+end
+
+test "add"
+  assert add(1, to_int!("2")) == 3
+end
+#### B0005 right
+def add(a: Int, b: Int) -> Int
+  a + b
+end
+
+def more(p: Str) -> Int
+  add(10, p)
+end
+
+test "more"
+  assert more("5") == 15
+end
+#### as
+def add(a: Int, b: Int) -> Int
+  a + b
+end
+
+def more(p: Str) -> Int
+  add(10, to_int!(p))
+end
+
+test "more"
+  assert more("5") == 15
+end
+#### B0005 left
+def label(name: Str, of: Str) -> Str
+  "#{name}=#{of}"
+end
+
+test "label"
+  assert label("n", 3) == "n=3"
+end
+#### B0005 right
+def shout(s: Str) -> Str
+  upcase(s)
+end
+
+def loud(n: Int) -> Str
+  shout(n + 1)
+end
+
+test "loud"
+  assert loud(1) == "2"
+end
+#### as
+def shout(s: Str) -> Str
+  upcase(s)
+end
+
+def loud(n: Int) -> Str
+  shout(to_s(n + 1))
+end
+
+test "loud"
+  assert loud(1) == "2"
+end
+#### B0005 right
+def scaled(n: Int, by: Int) -> Int
+  n * by
+end
+
+def area(side: Str)
+  scaled(scaled(2, "3"), 4)
+end
+
+test "area"
+  assert area("x") == 24
+end
+#### as
+def scaled(n: Int, by: Int) -> Int
+  n * by
+end
+
+def area(side: Str)
+  scaled(scaled(2, to_int!("3")), 4)
+end
+
+test "area"
+  assert area("x") == 24
+end
+#### B0005 right
+def wide(s: Str) -> Int
+  count(chars(s))
+end
+
+test "wide"
+  assert wide(1200) == 4
+end
+#### as
+def wide(s: Str) -> Int
+  count(chars(s))
+end
+
+test "wide"
+  assert wide(to_s(1200)) == 4
+end
+#### B0005 left
+def add(a: Int, b: Int) -> Int
+  a + b
+end
+
+def more() -> Int
+  add(1, "two")
+end
+
+test "add"
+  assert add(1, 2) == 3
+end
+#### B0009 right world
+use("kagi_a", [:kagi])
+use("kagi_b", [:kagi])
+
+test "kagi"
+  assert kagi == 2
+end
+#### as
+use("kagi_b", [:kagi])
+
+test "kagi"
+  assert kagi == 2
+end
+#### B0009 right world
+use("kagi_a", [:kagi])
+use("kagi_b", [:kagi])
+
+test "kagi"
+  assert kagi == 1
+end
+#### as
+use("kagi_a", [:kagi])
+
+test "kagi"
+  assert kagi == 1
+end
+#### B0009 right world
+use("kagi_a", [:kagi])
+use("kagi_b", [:kagi])
+
+def more(n)
+  n + kagi
+end
+
+test "more"
+  assert more(3) == 5
+end
+#### as
+use("kagi_b", [:kagi])
+
+def more(n)
+  n + kagi
+end
+
+test "more"
+  assert more(3) == 5
+end
+#### B0009 right world
+use("kagi_a", [:kagi])
+use("kagi_b", [:kagi])
+
+def all(xs)
+  map((x) -> x * kagi, xs)
+end
+
+test "all"
+  assert all([5, 6]) == [5, 6]
+end
+#### as
+use("kagi_a", [:kagi])
+
+def all(xs)
+  map((x) -> x * kagi, xs)
+end
+
+test "all"
+  assert all([5, 6]) == [5, 6]
+end
+#### B0009 right world
+use("kagi_a", [:kagi])
+use("kagi_b", [:kagi])
+
+def named(on)
+  if on
+    "key #{kagi}"
+  else
+    "none"
+  end
+end
+
+test "named"
+  assert named(false) == "none"
+  assert named(true) == "key 2"
+end
+#### as
+use("kagi_b", [:kagi])
+
+def named(on)
+  if on
+    "key #{kagi}"
+  else
+    "none"
+  end
+end
+
+test "named"
+  assert named(false) == "none"
+  assert named(true) == "key 2"
+end
+#### B0009 left world
+use("kagi_a", [:kagi])
+use("kagi_b", [:kagi])
+
+test "kagi"
+  assert kagi > 0
+end
+#### B0020 right world
+use("kagi_a")
+
+test "kagi"
+  assert kagi_a + 1 == kagi_a::kagi + 1
+end
+#### as
+use("kagi_a")
+
+test "kagi"
+  assert kagi_a::kagi + 1 == kagi_a::kagi + 1
+end
+#### B0020 right world
+use("kagi_a")
+
+def more(n)
+  n + kagi_a
+end
+
+test "more"
+  assert more(2) == 2 + kagi_a::kagi
+end
+#### as
+use("kagi_a")
+
+def more(n)
+  n + kagi_a::kagi
+end
+
+test "more"
+  assert more(2) == 2 + kagi_a::kagi
+end
+#### B0020 right world
+use("kagi_a")
+
+def all(xs)
+  map((x) -> x + kagi_a, xs)
+end
+
+test "all"
+  assert all([1]) == [1 + kagi_a::kagi]
+end
+#### as
+use("kagi_a")
+
+def all(xs)
+  map((x) -> x + kagi_a::kagi, xs)
+end
+
+test "all"
+  assert all([1]) == [1 + kagi_a::kagi]
+end
+#### B0020 right world
+use("kagi_a")
+
+def picked(on)
+  if on
+    kagi_a
+  else
+    0
+  end
+end
+
+test "picked"
+  assert picked(true) == kagi_a::kagi
+  assert picked(false) == 0
+end
+#### as
+use("kagi_a")
+
+def picked(on)
+  if on
+    kagi_a::kagi
+  else
+    0
+  end
+end
+
+test "picked"
+  assert picked(true) == kagi_a::kagi
+  assert picked(false) == 0
+end
+#### B0020 right world
+use("kagi_a")
+
+def row(n)
+  {n:, key: kagi_a}
+end
+
+test "row"
+  assert row(2) == {n: 2, key: kagi_a::kagi}
+end
+#### as
+use("kagi_a")
+
+def row(n)
+  {n:, key: kagi_a::kagi}
+end
+
+test "row"
+  assert row(2) == {n: 2, key: kagi_a::kagi}
+end
+#### B0020 left world
+use("kagi_a")
+
+def more(n)
+  n + kagi_a
+end
+
+def less(n)
+  n - kagi_a::kagi
+end
+
+test "less"
+  assert less(2) == 1
+end
+#### B0043 right
+def ro_argv(xs)
+  map((x) -> x + 1, xs)
+end
+
+def ro_count(xs)
+  count(ro_argv(xs))
+end
+
+def ro_check()
+  ro_count([1, 2]) == 2
+end
+#### as
+def argv(xs)
+  map((x) -> x + 1, xs)
+end
+
+def own_count(xs)
+  count(argv(xs))
+end
+
+def check()
+  own_count([1, 2]) == 2
+end
+#### B0043 left
+def gx_one()
+  1
+end
+
+def gx_two()
+  gx_one + gx_one
+end
+
+def gx_three()
+  gx_two + gx_one
+end
+
+test "three"
+  assert gx_three == 3
+end
+#### B0043 left
+LIMIT = 4
+
+def pr_under(n)
+  n < LIMIT
+end
+
+def pr_picked(xs)
+  filter(pr_under, xs)
+end
+
+def pr_shown(xs)
+  "#{count(pr_picked(xs))} under #{LIMIT}"
+end
+
+test "shown"
+  assert pr_shown([1, 9]) == "1 under 4"
+end
+#### B0043 right
+def gx_one()
+  1
+end
+
+def gx_two()
+  gx_one + gx_one
+end
+
+def gx_three()
+  gx_two + gx_one
+end
+#### as
+def one()
+  1
+end
+
+def two()
+  one + one
+end
+
+def three()
+  two + one
+end
+#### B0043 right
+def ab_even(n)
+  if n == 0
+    true
+  else
+    ab_odd(n - 1)
+  end
+end
+
+def ab_odd(n)
+  if n == 0
+    false
+  else
+    ab_even(n - 1)
+  end
+end
+
+def ab_both(n)
+  [ab_even(n), ab_odd(n)]
+end
+#### as
+def even(n)
+  if n == 0
+    true
+  else
+    odd(n - 1)
+  end
+end
+
+def odd(n)
+  if n == 0
+    false
+  else
+    even(n - 1)
+  end
+end
+
+def both(n)
+  [even(n), odd(n)]
+end
+#### B0043 right
+def ro_euro_text(n)
+  "#{n} EUR"
+end
+
+def ro_all_of(xs)
+  map(ro_euro_text, xs)
+end
+
+def ro_line(xs)
+  join(ro_all_of(xs), ", ")
+end
+#### as
+def euro_text(n)
+  "#{n} EUR"
+end
+
+def all_of(xs)
+  map(euro_text, xs)
+end
+
+def line(xs)
+  join(all_of(xs), ", ")
+end
+#### B0043 right
+LIMIT = 4
+
+def pr_under(n)
+  n < LIMIT
+end
+
+def pr_picked(xs)
+  filter(pr_under, xs)
+end
+
+def pr_sorted(xs)
+  reduce((a, b) -> a + b, 0, pr_picked(xs))
+end
+
+pr_sorted([1, 9])
+#### as
+LIMIT = 4
+
+def under(n)
+  n < LIMIT
+end
+
+def picked(xs)
+  filter(under, xs)
+end
+
+def sorted(xs)
+  reduce((a, b) -> a + b, 0, picked(xs))
+end
+
+sorted([1, 9])
+#### B0043 left
+def ro_argv(argv)
+  argv
+end
+
+def ro_size(xs)
+  ro_argv(xs)
+end
+
+def ro_check(xs)
+  ro_size(xs)
+end
+
+test "check"
+  assert ro_check([1]) == [1]
+end
+#### B0050 right world
+use("danpen")
+
+card = danpen::fragment(:user_card, {on: "User", fields: %i[id nmae]})
+#### as
+use("danpen")
+
+card = danpen::fragment(:user_card, {on: "User", fields: %i[id name]})
+#### B0050 right world
+use("danpen")
+
+line = danpen::fragment(:order_line, {on: "Order", fields: %i[totl id]})
+
+head = danpen::fragment(:order_head, {on: "Order", fields: [:id]})
+#### as
+use("danpen")
+
+line = danpen::fragment(:order_line, {on: "Order", fields: %i[total id]})
+
+head = danpen::fragment(:order_head, {on: "Order", fields: [:id]})
+#### B0050 right world
+use("danpen")
+
+card = danpen::fragment(:user_card, {on: "Usre", fields: %i[id email]})
+#### as
+use("danpen")
+
+card = danpen::fragment(:user_card, {on: "User", fields: %i[id email]})
+#### B0050 right world
+use("danpen")
+
+page = danpen::fragment(
+  :order_page,
+  {on: "Order", fields: [:id, {buyr: [:id]}]}
+)
+#### as
+use("danpen")
+
+page = danpen::fragment(
+  :order_page,
+  {on: "Order", fields: [:id, {buyer: [:id]}]}
+)
+#### B0050 left world
+use("danpen")
+
+card = danpen::fragment(:user_card, {on: "User", fields: %i[id phone]})
+#### B0050 right world
+use("danpen")
+
+card = danpen::fragment(:user_card, {on: "User", fields: [:id]})
+
+line = danpen::fragment(:order_line, {on: "Order", fields: %i[id totall]})
+#### as
+use("danpen")
+
+card = danpen::fragment(:user_card, {on: "User", fields: [:id]})
+
+line = danpen::fragment(:order_line, {on: "Order", fields: %i[id total]})
+#### B0050 left world
+use("danpen")
+
+card = danpen::fragment(:user_card, {on: "Order", fields: %i[id coda]})
+#### B0053 right
+def put(m)
+  assoc(m, :a, 1)
+  m
+end
+
+test "put"
+  assert put({b: 2}) == {b: 2, a: 1}
+end
+#### as
+def put(m)
+  m = assoc(m, :a, 1)
+  m
+end
+
+test "put"
+  assert put({b: 2}) == {b: 2, a: 1}
+end
+#### B0053 right
+def grown(xs)
+  append(xs, [9])
+  count(xs)
+end
+
+test "grown"
+  assert grown([1, 2]) == 3
+end
+#### as
+def grown(xs)
+  xs = append(xs, [9])
+  count(xs)
+end
+
+test "grown"
+  assert grown([1, 2]) == 3
+end
+#### B0053 right
+def clean(s)
+  trim(s)
+  "<#{s}>"
+end
+
+test "clean"
+  assert clean(" a ") == "<a>"
+end
+#### as
+def clean(s)
+  s = trim(s)
+  "<#{s}>"
+end
+
+test "clean"
+  assert clean(" a ") == "<a>"
+end
+#### B0053 right
+def tail(xs, n)
+  if n > 0
+    drop(n, xs)
+    first(xs)
+  else
+    0
+  end
+end
+
+test "tail"
+  assert tail([1, 2, 3], 1) == 2
+  assert tail([1], 0) == 0
+end
+#### as
+def tail(xs, n)
+  if n > 0
+    xs = drop(n, xs)
+    first(xs)
+  else
+    0
+  end
+end
+
+test "tail"
+  assert tail([1, 2, 3], 1) == 2
+  assert tail([1], 0) == 0
+end
+#### B0053 right
+def loud(row)
+  name = row[:name]
+  upcase(name)
+  {name:}
+end
+
+test "loud"
+  assert loud({name: "bo"}) == {name: "BO"}
+end
+#### as
+def loud(row)
+  name = row[:name]
+  name = upcase(name)
+  {name:}
+end
+
+test "loud"
+  assert loud({name: "bo"}) == {name: "BO"}
+end
+#### B0053 left
+def put(m)
+  assoc(m, :a, 1)
+  m
+end
+
+test "put"
+  assert put({b: 2})[:b] == 2
+end
+#### B0063 right
+def pin()
+  1
+end
+
+def gate(f)
+  f()
+end
+
+gate(pin)
+#### as
+def pin()
+  1
+end
+
+def gate(f)
+  f()
+end
+
+gate(() -> pin)
+#### B0063 right
+def pin()
+  "x"
+end
+
+def twice(f)
+  "#{f()}#{f()}"
+end
+
+test "twice"
+  assert twice(pin) == "xx"
+end
+#### as
+def pin()
+  "x"
+end
+
+def twice(f)
+  "#{f()}#{f()}"
+end
+
+test "twice"
+  assert twice(() -> pin) == "xx"
+end
+#### B0063 right
+def now()
+  7
+end
+
+def gated(name, f)
+  if name == "on"
+    f()
+  else
+    0
+  end
+end
+
+def run(name)
+  gated(name, now)
+end
+
+test "run"
+  assert run("off") == 0
+end
+#### as
+def now()
+  7
+end
+
+def gated(name, f)
+  if name == "on"
+    f()
+  else
+    0
+  end
+end
+
+def run(name)
+  gated(name, () -> now)
+end
+
+test "run"
+  assert run("off") == 0
+end
+#### B0063 right
+def names()
+  %w[a b]
+end
+
+def sized(f)
+  count(f())
+end
+
+test "sized"
+  assert sized(names) == 2
+end
+#### as
+def names()
+  %w[a b]
+end
+
+def sized(f)
+  count(f())
+end
+
+test "sized"
+  assert sized(() -> names) == 2
+end
+#### B0063 right
+def seed()
+  {n: 1}
+end
+
+def built(f, by)
+  made = f()
+  made[:n] + by
+end
+
+test "built"
+  assert built(seed, 2) == 3
+end
+#### as
+def seed()
+  {n: 1}
+end
+
+def built(f, by)
+  made = f()
+  made[:n] + by
+end
+
+test "built"
+  assert built(() -> seed, 2) == 3
+end
+#### B0063 left
+def pin()
+  1
+end
+
+def all(f, xs)
+  map(f, xs)
+end
+
+test "all"
+  assert all(pin, []) == []
+end
+#### B0064 right
+write_file("gate.b", "x=1")
+#### as
+write_program("gate.b", "x=1")
+#### B0064 right
+def made(dir)
+  write_file(path_join(dir, "gate.b"), "f = (x) -> x+1")
+end
+#### as
+def made(dir)
+  write_program(path_join(dir, "gate.b"), "f = (x) -> x+1")
+end
+#### B0064 right
+def made(name)
+  write_file("#{name}.b", "y = [1,2]")
+end
+#### as
+def made(name)
+  write_program("#{name}.b", "y = [1,2]")
+end
+#### B0064 right
+def made()
+  at = "out.b"
+  write_file(at, "z = {a: 1}")
+end
+#### as
+def made()
+  at = "out.b"
+  write_program(at, "z = {a: 1}")
+end
+#### B0064 right
+def both(on)
+  if on
+    write_file("a.b", "a = 1")
+  else
+    write_file("a.txt", "a = 1")
+  end
+end
+#### as
+def both(on)
+  if on
+    write_program("a.b", "a = 1")
+  else
+    write_file("a.txt", "a = 1")
+  end
+end
+#### B0064 left
+def made(text)
+  write_file("gate.b", text)
+end
+#### B0064 left
+write_file("gate.b", "def f(")
+#### B0071 right
+def apply()
+  1
+end
+#### as
+def own_apply()
+  1
+end
+#### B0071 right
+def concat(a, b)
+  "#{a}#{b}"
+end
+
+def joined(xs)
+  append(xs, [1])
+end
+
+test "joined"
+  assert joined([2]) == [2, 1]
+end
+#### as
+def own_concat(a, b)
+  "#{a}#{b}"
+end
+
+def joined(xs)
+  append(xs, [1])
+end
+
+test "joined"
+  assert joined([2]) == [2, 1]
+end
+#### B0071 right
+def mod(n)
+  n
+end
+
+def odd(n)
+  n % 2 == 1
+end
+
+test "odd"
+  assert odd(3)
+end
+#### as
+def own_mod(n)
+  n
+end
+
+def odd(n)
+  n % 2 == 1
+end
+
+test "odd"
+  assert odd(3)
+end
+#### B0071 right
+def list(a)
+  {of: a}
+end
+
+def one(a)
+  [a]
+end
+
+test "one"
+  assert one(1) == [1]
+end
+#### as
+def own_list(a)
+  {of: a}
+end
+
+def one(a)
+  [a]
+end
+
+test "one"
+  assert one(1) == [1]
+end
+#### B0071 right
+def unlines(xs)
+  join(xs, "-")
+end
+
+def page(xs)
+  unlines(xs)
+end
+
+test "page"
+  assert count(chars(page(["a"]))) == 2
+end
+#### as
+def own_unlines(xs)
+  join(xs, "-")
+end
+
+def page(xs)
+  unlines(xs)
+end
+
+test "page"
+  assert count(chars(page(["a"]))) == 2
+end
+#### B0073 right
+path = "retsu"
+use(path, [:size])
+
+size([1])
+#### as
+use("retsu", [:size])
+
+path = "retsu"
+
+size([1])
+#### B0073 right
+rows = [[2], [1]]
+order = "junjo"
+use(order, [:sort_lists])
+
+{least: sort_lists(rows)[0], from: order}
+#### as
+use("junjo", [:sort_lists])
+
+rows = [[2], [1]]
+order = "junjo"
+
+{least: sort_lists(rows)[0], from: order}
+#### B0073 right
+def twice(n)
+  n * 2
+end
+
+from = "retsu"
+use(from, [:size])
+
+twice(size([1]))
+#### as
+use("retsu", [:size])
+
+def twice(n)
+  n * 2
+end
+
+from = "retsu"
+
+twice(size([1]))
+#### B0073 left
+path = "retsu"
+use(path)
+
+def n(xs)
+  retsu::size(xs)
+end
+
+test "n"
+  assert n([1, 2]) == 2
+end
+#### B0073 left
+use("junjo")
+
+from = "retsu"
+use(from)
+
+def n(xs)
+  retsu::size(junjo::sort_lists(xs))
+end
+
+test "n"
+  assert n([[2], [1]]) == 2
+end
+#### B0073 right
+NAME = "retsu"
+use(NAME, [:size])
+
+def shown(xs)
+  "#{NAME} #{size(xs)}"
+end
+
+test "shown"
+  assert shown([1]) == "retsu 1"
+end
+#### as
+use("retsu", [:size])
+
+NAME = "retsu"
+
+def shown(xs)
+  "#{NAME} #{size(xs)}"
+end
+
+test "shown"
+  assert shown([1]) == "retsu 1"
+end
+#### B0073 right
+other = 3
+path = "junjo"
+use(path, [:sort_lists])
+
+def least(xs)
+  sort_lists(xs)[0][0] + other
+end
+
+test "least"
+  assert least([[2], [1]]) == 4
+end
+#### as
+use("junjo", [:sort_lists])
+
+other = 3
+path = "junjo"
+
+def least(xs)
+  sort_lists(xs)[0][0] + other
+end
+
+test "least"
+  assert least([[2], [1]]) == 4
+end
+#### B0073 left
+path = "retsu"
+path = "junjo"
+use(path)
+#### B0073 left
+path = getenv("WHICH", "retsu")
+use(path)
+#### B0080 right
+def f(xs)
+  map((x) -> return x, xs)
+end
+
+test "f"
+  assert f([1, 2]) == [1, 2]
+end
+#### as
+def f(xs)
+  map((x) -> x, xs)
+end
+
+test "f"
+  assert f([1, 2]) == [1, 2]
+end
+#### B0080 right
+def kept(xs)
+  filter((x) -> return x > 1, xs)
+end
+
+test "kept"
+  assert kept([1, 2]) == [2]
+end
+#### as
+def kept(xs)
+  filter((x) -> x > 1, xs)
+end
+
+test "kept"
+  assert kept([1, 2]) == [2]
+end
+#### B0080 right
+def named(n)
+  s = return upcase(n)
+  s
+end
+
+test "named"
+  assert named("a") == "A"
+end
+#### as
+def named(n)
+  s = upcase(n)
+  s
+end
+
+test "named"
+  assert named("a") == "A"
+end
+#### B0080 right
+def sum(xs)
+  reduce(
+    fn(a, x)
+      b = a + x
+      return b
+    end,
+    0,
+    xs
+  )
+end
+
+test "sum"
+  assert sum([1, 2, 3]) == 6
+end
+#### as
+def sum(xs)
+  reduce(
+    fn(a, x)
+      b = a + x
+      b
+    end,
+    0,
+    xs
+  )
+end
+
+test "sum"
+  assert sum([1, 2, 3]) == 6
+end
+#### B0080 right
+def safe(f)
+  got = begin
+    return f()
+  rescue _e
+    0
+  end
+  got
+end
+
+test "safe"
+  assert safe(() -> 3) == 3
+end
+#### as
+def safe(f)
+  got = begin
+    f()
+  rescue _e
+    0
+  end
+  got
+end
+
+test "safe"
+  assert safe(() -> 3) == 3
+end
+#### B0080 left
+def f(xs)
+  map((x) -> return x, xs)
+end
+#### B0082 left
+blueshift(:strict)
+
+def twice(n)
+  n * 2
+end
+#### B0082 left
+blueshift(:strict)
+
+def shown(xs)
+  first(xs)
+end
+#### B0082 right
+blueshift(:strict)
+
+def answer()
+  40 + 2
+end
+#### as
+blueshift(:strict)
+
+def answer() -> Int
+  40 + 2
+end
+#### B0082 right
+blueshift(:strict)
+
+def version()
+  "v1"
+end
+#### as
+blueshift(:strict)
+
+def version() -> Str
+  "v1"
+end
+#### B0082 right
+blueshift(:strict)
+
+def sound()
+  3 > 2
+end
+#### as
+blueshift(:strict)
+
+def sound() -> Bool
+  3 > 2
+end
+#### B0082 right
+blueshift(:strict)
+
+def rate()
+  1.5
+end
+#### as
+blueshift(:strict)
+
+def rate() -> Float
+  1.5
+end
+#### B0082 right
+blueshift(:strict)
+
+def left_over()
+  10 - 3 * 2
+end
+#### as
+blueshift(:strict)
+
+def left_over() -> Int
+  10 - 3 * 2
+end
+#### B0082 left
+blueshift(:strict)
+
+def base() -> Int
+  2
+end
+
+def more()
+  base + 3
+end
+
+test "more"
+  assert more == 5
+end
+#### B0091 right world
+@moduledoc """
+kagi refuses.
+
+    kagi(2) #=> 2
+"""
+
+@doc """
+kagi gives back a value.
+
+    kagi(2) #=> 2
+    refused(() -> kagi(-1)) #=> :negative
+"""
+def kagi(n)
+  if n < 0
+    raise(:negative, "no")
+  end
+  n
+end
+
+@doc """
+refused: the kind of the error a call raises.
+
+    refused(() -> 1) #=> 1
+"""
+def refused(f)
+  f()
+rescue e
+  e.kind
+end
+
+test "kagi"
+  assert kagi(2) == 2
+end
+
+test "refused"
+  assert refused(() -> 4) == 4
+end
+#### as
+@moduledoc """
+kagi refuses.
+
+    kagi(2) #=> 2
+"""
+
+@doc """
+kagi gives back a value.
+
+    kagi(2) #=> 2
+    refused(() -> kagi(-1)) #=> :negative
+"""
+def kagi(n)
+  if n < 0
+    raise(:negative, "no")
+  end
+  n
+end
+
+@doc """
+refused: the kind of the error a call raises.
+
+    refused(() -> 1) #=> 1
+"""
+def refused(f)
+  f()
+rescue e
+  e.kind
+end
+
+test "kagi"
+  assert kagi(2) == 2
+end
+
+test "refused"
+  assert refused(() -> 4) == 4
+end
+
+test "kagi refuses with negative"
+  assert refused(() -> kagi(-1)) == :negative
+end
+#### B0091 right world
+@moduledoc """
+kagi refuses.
+
+    kagi("a") #=> "A"
+"""
+
+@doc """
+kagi gives back a value.
+
+    kagi("a") #=> "A"
+    refused(() -> kagi("")) #=> :empty
+"""
+def kagi(s)
+  if s == ""
+    raise(:empty, "no text")
+  end
+  upcase(s)
+end
+
+@doc """
+refused: the kind of the error a call raises.
+
+    refused(() -> 1) #=> 1
+"""
+def refused(f)
+  f()
+rescue e
+  e.kind
+end
+
+test "kagi"
+  assert kagi("a") == "A"
+end
+
+test "refused"
+  assert refused(() -> 4) == 4
+end
+#### as
+@moduledoc """
+kagi refuses.
+
+    kagi("a") #=> "A"
+"""
+
+@doc """
+kagi gives back a value.
+
+    kagi("a") #=> "A"
+    refused(() -> kagi("")) #=> :empty
+"""
+def kagi(s)
+  if s == ""
+    raise(:empty, "no text")
+  end
+  upcase(s)
+end
+
+@doc """
+refused: the kind of the error a call raises.
+
+    refused(() -> 1) #=> 1
+"""
+def refused(f)
+  f()
+rescue e
+  e.kind
+end
+
+test "kagi"
+  assert kagi("a") == "A"
+end
+
+test "refused"
+  assert refused(() -> 4) == 4
+end
+
+test "kagi refuses with empty"
+  assert refused(() -> kagi("")) == :empty
+end
+#### B0091 right world
+@moduledoc """
+kagi refuses.
+
+    halved(4) #=> 2
+"""
+
+@doc """
+halved gives back a value.
+
+    halved(4) #=> 2
+    refused(() -> halved(3)) #=> :odd
+"""
+def halved(n)
+  case n % 2
+  when 0
+    n / 2
+  else
+    raise(:odd, "not even")
+  end
+end
+
+@doc """
+refused: the kind of the error a call raises.
+
+    refused(() -> 1) #=> 1
+"""
+def refused(f)
+  f()
+rescue e
+  e.kind
+end
+
+test "halved"
+  assert halved(4) == 2
+end
+
+test "refused"
+  assert refused(() -> 4) == 4
+end
+#### as
+@moduledoc """
+kagi refuses.
+
+    halved(4) #=> 2
+"""
+
+@doc """
+halved gives back a value.
+
+    halved(4) #=> 2
+    refused(() -> halved(3)) #=> :odd
+"""
+def halved(n)
+  case n % 2
+  when 0
+    n / 2
+  else
+    raise(:odd, "not even")
+  end
+end
+
+@doc """
+refused: the kind of the error a call raises.
+
+    refused(() -> 1) #=> 1
+"""
+def refused(f)
+  f()
+rescue e
+  e.kind
+end
+
+test "halved"
+  assert halved(4) == 2
+end
+
+test "refused"
+  assert refused(() -> 4) == 4
+end
+
+test "halved refuses with odd"
+  assert refused(() -> halved(3)) == :odd
+end
+#### B0091 right world
+@moduledoc """
+kagi refuses.
+
+    total([1, 2]) #=> 3
+"""
+
+@doc """
+total gives back a value.
+
+    total([1, 2]) #=> 3
+    refused(() -> total([1, -1])) #=> :debt
+"""
+def total(xs)
+  if any?((x) -> x < 0, xs)
+    raise(:debt, "a negative row")
+  end
+  reduce((a, b) -> a + b, 0, xs)
+end
+
+@doc """
+refused: the kind of the error a call raises.
+
+    refused(() -> 1) #=> 1
+"""
+def refused(f)
+  f()
+rescue e
+  e.kind
+end
+
+test "total"
+  assert total([1, 2]) == 3
+end
+
+test "refused"
+  assert refused(() -> 4) == 4
+end
+#### as
+@moduledoc """
+kagi refuses.
+
+    total([1, 2]) #=> 3
+"""
+
+@doc """
+total gives back a value.
+
+    total([1, 2]) #=> 3
+    refused(() -> total([1, -1])) #=> :debt
+"""
+def total(xs)
+  if any?((x) -> x < 0, xs)
+    raise(:debt, "a negative row")
+  end
+  reduce((a, b) -> a + b, 0, xs)
+end
+
+@doc """
+refused: the kind of the error a call raises.
+
+    refused(() -> 1) #=> 1
+"""
+def refused(f)
+  f()
+rescue e
+  e.kind
+end
+
+test "total"
+  assert total([1, 2]) == 3
+end
+
+test "refused"
+  assert refused(() -> 4) == 4
+end
+
+test "total refuses with debt"
+  assert refused(() -> total([1, -1])) == :debt
+end
+#### B0091 left world
+@moduledoc """
+kagi refuses.
+
+    kagi(1) #=> 1
+"""
+
+@doc """
+kagi gives back a count.
+
+    kagi(1) #=> 1
+"""
+def kagi(n)
+  if n < 0
+    raise(:negative, "no")
+  end
+  n
+end
+
+test "kagi"
+  assert kagi(2) == 2
+end
+#### B0091 right world
+@moduledoc """
+kagi refuses.
+
+    kagi(3) #=> 3
+"""
+
+@doc """
+kagi gives back a value.
+
+    kagi(3) #=> 3
+    refused(() -> kagi(99)) #=> :large
+"""
+def kagi(n)
+  if n > 9
+    raise(:large, "more than nine")
+  else
+    n
+  end
+end
+
+@doc """
+refused: the kind of the error a call raises.
+
+    refused(() -> 1) #=> 1
+"""
+def refused(f)
+  f()
+rescue e
+  e.kind
+end
+
+test "kagi"
+  assert kagi(3) == 3
+end
+
+test "refused"
+  assert refused(() -> 4) == 4
+end
+#### as
+@moduledoc """
+kagi refuses.
+
+    kagi(3) #=> 3
+"""
+
+@doc """
+kagi gives back a value.
+
+    kagi(3) #=> 3
+    refused(() -> kagi(99)) #=> :large
+"""
+def kagi(n)
+  if n > 9
+    raise(:large, "more than nine")
+  else
+    n
+  end
+end
+
+@doc """
+refused: the kind of the error a call raises.
+
+    refused(() -> 1) #=> 1
+"""
+def refused(f)
+  f()
+rescue e
+  e.kind
+end
+
+test "kagi"
+  assert kagi(3) == 3
+end
+
+test "refused"
+  assert refused(() -> 4) == 4
+end
+
+test "kagi refuses with large"
+  assert refused(() -> kagi(99)) == :large
+end
+#### B0091 left world
+@moduledoc """
+kagi refuses.
+
+    kagi(1) #=> 1
+"""
+
+@doc """
+kagi gives back a count.
+
+    kagi(1) #=> 1
+    refused(() -> kagi(1)) #=> :negative
+"""
+def kagi(n)
+  if n < 0
+    raise(:negative, "no")
+  end
+  n
+end
+
+@doc """
+refused: the kind of the error a call raises.
+
+    refused(() -> 1) #=> 1
+"""
+def refused(f)
+  f()
+rescue e
+  e.kind
+end
+
+test "kagi"
+  assert kagi(2) == 2
+end
+
+test "refused"
+  assert refused(() -> 4) == 4
+end
+#### B0094 left world
+@moduledoc """
+kagi holds a shape.
+
+    circle(1).r #=> 1
+"""
+
+@doc """
+shape is a circle or a square.
+
+    circle(1).r #=> 1
+"""
+union shape = circle(r) | square(s)
+
+test "kagi"
+  assert circle(1).r == 1
+end
+#### B0094 left world
+@moduledoc """
+kagi holds a shape.
+
+    circle(1).r #=> 1
+"""
+
+@doc """
+shape is a circle or a square.
+
+    square(1).s #=> 9
+"""
+union shape = circle(r) | square(s)
+
+test "kagi"
+  assert circle(1).r == 1
+end
+#### B0095 right world
+@moduledoc """
+kagi adds.
+
+    kagi(1, 5) #=> 6
+"""
+
+@doc """
+kagi: a value, and more when given.
+
+    kagi(1, 5) #=> 6
+"""
+def kagi(a, b?)
+  if b.nil?
+    a
+  else
+    a + b
+  end
+end
+
+test "kagi"
+  assert kagi(1) == 1
+end
+#### as
+@moduledoc """
+kagi adds.
+
+    kagi(1, 5) #=> 6
+"""
+
+@doc """
+kagi: a value, and more when given.
+
+    kagi(1, 5) #=> 6
+"""
+def kagi(a, b?)
+  if b.nil?
+    a
+  else
+    a + b
+  end
+end
+
+test "kagi"
+  assert kagi(1) == 1
+end
+
+test "kagi, 2 given"
+  assert kagi(1, 5) == 6
+end
+#### B0095 right world
+@moduledoc """
+kagi adds.
+
+    kagi(7) #=> 7
+"""
+
+@doc """
+kagi: a value, and more when given.
+
+    kagi(7) #=> 7
+"""
+def kagi(a, b?)
+  if b.nil?
+    a
+  else
+    a + b
+  end
+end
+
+test "kagi"
+  assert kagi(1, 1) == 2
+end
+#### as
+@moduledoc """
+kagi adds.
+
+    kagi(7) #=> 7
+"""
+
+@doc """
+kagi: a value, and more when given.
+
+    kagi(7) #=> 7
+"""
+def kagi(a, b?)
+  if b.nil?
+    a
+  else
+    a + b
+  end
+end
+
+test "kagi"
+  assert kagi(1, 1) == 2
+end
+
+test "kagi, 1 given"
+  assert kagi(7) == 7
+end
+#### B0095 right world
+@moduledoc """
+kagi adds.
+
+    label("w", "kg") #=> "w (kg)"
+"""
+
+@doc """
+label: a value, and more when given.
+
+    label("w", "kg") #=> "w (kg)"
+"""
+def label(name, unit?)
+  if unit.nil?
+    name
+  else
+    "#{name} (#{unit})"
+  end
+end
+
+test "label"
+  assert label("w") == "w"
+end
+#### as
+@moduledoc """
+kagi adds.
+
+    label("w", "kg") #=> "w (kg)"
+"""
+
+@doc """
+label: a value, and more when given.
+
+    label("w", "kg") #=> "w (kg)"
+"""
+def label(name, unit?)
+  if unit.nil?
+    name
+  else
+    "#{name} (#{unit})"
+  end
+end
+
+test "label"
+  assert label("w") == "w"
+end
+
+test "label, 2 given"
+  assert label("w", "kg") == "w (kg)"
+end
+#### B0095 right world
+@moduledoc """
+kagi adds.
+
+    cut_to([1, 2, 3], 2, 1) #=> [2, 3]
+"""
+
+@doc """
+cut_to: a value, and more when given.
+
+    cut_to([1, 2, 3], 2, 1) #=> [2, 3]
+"""
+def cut_to(xs, n?, from?)
+  take(n or 1, drop(from or 0, xs))
+end
+
+test "cut_to"
+  assert cut_to([1, 2]) == [1]
+end
+#### as
+@moduledoc """
+kagi adds.
+
+    cut_to([1, 2, 3], 2, 1) #=> [2, 3]
+"""
+
+@doc """
+cut_to: a value, and more when given.
+
+    cut_to([1, 2, 3], 2, 1) #=> [2, 3]
+"""
+def cut_to(xs, n?, from?)
+  take(n or 1, drop(from or 0, xs))
+end
+
+test "cut_to"
+  assert cut_to([1, 2]) == [1]
+end
+
+test "cut_to, 3 given"
+  assert cut_to([1, 2, 3], 2, 1) == [2, 3]
+end
+#### B0095 left world
+@moduledoc """
+kagi adds.
+
+    opened(9)[:at] #=> 9
+"""
+
+@doc """
+opened: a value, and more when given.
+
+    opened(9)[:at] #=> 9
+"""
+def opened(at?)
+  {at: at or 80}
+end
+
+test "opened"
+  assert opened()[:at] == 80
+end
+#### B0095 left world
+@moduledoc """
+kagi adds.
+
+    kagi(1) #=> 1
+"""
+
+@doc """
+kagi adds b when given.
+
+    kagi(1) #=> 1
+"""
+def kagi(a, b?)
+  if b.nil?
+    a
+  else
+    a + b
+  end
+end
+
+test "kagi"
+  assert kagi(1) == 1
+end
+#### B0095 right world
+@moduledoc """
+kagi adds.
+
+    opened(9) #=> {at: 9}
+"""
+
+@doc """
+opened: a value, and more when given.
+
+    opened(9) #=> {at: 9}
+"""
+def opened(at?)
+  {at: at or 80}
+end
+
+test "opened"
+  assert opened()[:at] == 80
+end
+#### as
+@moduledoc """
+kagi adds.
+
+    opened(9) #=> {at: 9}
+"""
+
+@doc """
+opened: a value, and more when given.
+
+    opened(9) #=> {at: 9}
+"""
+def opened(at?)
+  {at: at or 80}
+end
+
+test "opened"
+  assert opened()[:at] == 80
+end
+
+test "opened, 1 given"
+  assert opened(9) == {at: 9}
+end
+#### B0095 left world
+@moduledoc """
+kagi adds.
+
+    kagi(1) #=> 1
+"""
+
+@doc """
+kagi adds b when given.
+
+    kagi(1, 5) #=> 7
+"""
+def kagi(a, b?)
+  if b.nil?
+    a
+  else
+    a + b
+  end
+end
+
+test "kagi"
+  assert kagi(1) == 1
+end
+#### B0096 right world
+@moduledoc """
+kagi runs when enabled.
+
+    kagi({enabled: false}) #=> 0
+"""
+
+@doc """
+kagi is on or off.
+
+    kagi({enabled: false}) #=> 0
+"""
+def kagi(cfg)
+  if cfg[:enabled]
+    1
+  else
+    0
+  end
+end
+
+test "kagi"
+  assert kagi({enabled: true}) == 1
+end
+#### as
+@moduledoc """
+kagi runs when enabled.
+
+    kagi({enabled: false}) #=> 0
+"""
+
+@doc """
+kagi is on or off.
+
+    kagi({enabled: false}) #=> 0
+"""
+def kagi(cfg)
+  if cfg[:enabled]
+    1
+  else
+    0
+  end
+end
+
+test "kagi"
+  assert kagi({enabled: true}) == 1
+end
+
+test "kagi on and off"
+  assert kagi({enabled: false}) == 0
+end
+#### B0096 right world
+@moduledoc """
+kagi runs when enabled.
+
+    kagi({enabled: true}) #=> 1
+"""
+
+@doc """
+kagi is on or off.
+
+    kagi({enabled: true}) #=> 1
+"""
+def kagi(cfg)
+  if cfg[:enabled]
+    1
+  else
+    0
+  end
+end
+
+test "kagi"
+  assert kagi({enabled: false}) == 0
+end
+#### as
+@moduledoc """
+kagi runs when enabled.
+
+    kagi({enabled: true}) #=> 1
+"""
+
+@doc """
+kagi is on or off.
+
+    kagi({enabled: true}) #=> 1
+"""
+def kagi(cfg)
+  if cfg[:enabled]
+    1
+  else
+    0
+  end
+end
+
+test "kagi"
+  assert kagi({enabled: false}) == 0
+end
+
+test "kagi on and off"
+  assert kagi({enabled: true}) == 1
+end
+#### B0096 right world
+@moduledoc """
+kagi runs when enabled.
+
+    rows([1], {enable: false}) #=> []
+"""
+
+@doc """
+rows is on or off.
+
+    rows([1], {enable: false}) #=> []
+"""
+def rows(of, cfg)
+  if cfg[:enable]
+    of
+  else
+    []
+  end
+end
+
+test "rows"
+  assert rows([1], {enable: true}) == [1]
+end
+#### as
+@moduledoc """
+kagi runs when enabled.
+
+    rows([1], {enable: false}) #=> []
+"""
+
+@doc """
+rows is on or off.
+
+    rows([1], {enable: false}) #=> []
+"""
+def rows(of, cfg)
+  if cfg[:enable]
+    of
+  else
+    []
+  end
+end
+
+test "rows"
+  assert rows([1], {enable: true}) == [1]
+end
+
+test "rows on and off"
+  assert rows([1], {enable: false}) == []
+end
+#### B0096 right world
+@moduledoc """
+kagi runs when enabled.
+
+    port({enabled: false, port: 8}) #=> nil
+"""
+
+@doc """
+port is on or off.
+
+    port({enabled: false, port: 8}) #=> nil
+"""
+def port(cfg)
+  if cfg[:enabled] == true and cfg[:port] != nil
+    cfg[:port]
+  end
+end
+
+test "port"
+  assert port({enabled: true, port: 8}) == 8
+end
+#### as
+@moduledoc """
+kagi runs when enabled.
+
+    port({enabled: false, port: 8}) #=> nil
+"""
+
+@doc """
+port is on or off.
+
+    port({enabled: false, port: 8}) #=> nil
+"""
+def port(cfg)
+  if cfg[:enabled] == true and cfg[:port] != nil
+    cfg[:port]
+  end
+end
+
+test "port"
+  assert port({enabled: true, port: 8}) == 8
+end
+
+test "port on and off"
+  assert port({enabled: false, port: 8}).nil?
+end
+#### B0096 right world
+@moduledoc """
+kagi runs when enabled.
+
+    shown({name: "a", enabled: false}) #=> "a: off"
+"""
+
+@doc """
+shown is on or off.
+
+    shown({name: "a", enabled: false}) #=> "a: off"
+"""
+def shown(cfg)
+  state = if cfg[:enabled]
+    "on"
+  else
+    "off"
+  end
+  "#{cfg[:name]}: #{state}"
+end
+
+test "shown"
+  assert shown({name: "a", enabled: true}) == "a: on"
+end
+#### as
+@moduledoc """
+kagi runs when enabled.
+
+    shown({name: "a", enabled: false}) #=> "a: off"
+"""
+
+@doc """
+shown is on or off.
+
+    shown({name: "a", enabled: false}) #=> "a: off"
+"""
+def shown(cfg)
+  state = if cfg[:enabled]
+    "on"
+  else
+    "off"
+  end
+  "#{cfg[:name]}: #{state}"
+end
+
+test "shown"
+  assert shown({name: "a", enabled: true}) == "a: on"
+end
+
+test "shown on and off"
+  assert shown({name: "a", enabled: false}) == "a: off"
+end
+#### B0096 left world
+@moduledoc """
+kagi runs when enabled.
+
+    kagi({enabled: true}) #=> 1
+"""
+
+@doc """
+kagi answers 1 when enabled.
+
+    kagi({enabled: true}) #=> 1
+"""
+def kagi(cfg)
+  if cfg[:enabled]
+    1
+  else
+    0
+  end
+end
+
+test "kagi"
+  assert kagi({enabled: true}) == 1
+end
+#### B0096 left world
+@moduledoc """
+kagi runs when enabled.
+
+    kagi({enabled: true}) #=> 1
+"""
+
+@doc """
+kagi answers 1 when enabled.
+
+    kagi({enabled: false}) #=> 5
+"""
+def kagi(cfg)
+  if cfg[:enabled]
+    1
+  else
+    0
+  end
+end
+
+test "kagi"
+  assert kagi({enabled: true}) == 1
+end
+#### B0071 left world package
+@moduledoc """
+kagi applies.
+
+    apply(1) #=> 1
+"""
+
+@doc """
+apply gives back what it is given.
+
+    apply(1) #=> 1
+"""
+def apply(n)
+  n
+end
+
+test "apply"
+  assert apply(1) == 1
+end
+#### B0090 right world package
+@moduledoc """
+kagi runs when enabled.
+
+    kagi({enabled: true}) #=> 1
+"""
+
+@doc """
+kagi answers 1 when enabled.
+
+    kagi({enabled: true})  #=> 1
+    kagi({enabled: false}) #=> 0
+"""
+def kagi(cfg)
+  if cfg[:enabled]
+    1
+  else
+    0
+  end
+end
+#### as
+@moduledoc """
+kagi runs when enabled.
+
+    kagi({enabled: true}) #=> 1
+"""
+
+@doc """
+kagi answers 1 when enabled.
+
+    kagi({enabled: true})  #=> 1
+    kagi({enabled: false}) #=> 0
+"""
+def kagi(cfg)
+  if cfg[:enabled]
+    1
+  else
+    0
+  end
+end
+
+test "kagi"
+  assert kagi({enabled: true}) == 1
+end
+
+test "kagi on and off"
+  assert kagi({enabled: true}) == 1
+  assert kagi({enabled: false}) == 0
+end

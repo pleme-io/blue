@@ -261,12 +261,6 @@ const PROVED: &[(Code, &str, &str, &str)] = &[
         "== :negative",
     ),
     (
-        Code::B0094,
-        "@doc \"\"\"\nshape is a circle or a square.\n\n    square(3).s #=> 3\n\"\"\"\nunion shape = circle(r) | square(s)\n\ntest \"kagi\"\n  assert circle(1).r == 1\nend\n",
-        "fact",
-        "assert square(3).s == 3",
-    ),
-    (
         Code::B0095,
         "@doc \"\"\"\nkagi adds b when given.\n\n    kagi(1, 5) #=> 6\n\"\"\"\ndef kagi(a, b?)\n  if b.nil?\n    a\n  else\n    a + b\n  end\nend\n\ntest \"kagi\"\n  assert kagi(1) == 1\nend\n",
         "fact",
@@ -936,4 +930,125 @@ fn a_long_file_gets_fewer_copies() {
 
     let text = untested(6, 0);
     assert_eq!(one_pass(&text, 4).0, 4, "past the limit a fix is left");
+}
+
+/// Programs of different shapes for the rules no seeded fault reaches: `right`
+/// is a program with a fault and, under `as`, the program it was; `left` is one
+/// whose fault holds no proof, so nothing may be written.
+const SHAPES: &str = include_str!("settle_shapes.txt");
+
+const SHAPED: &[Code] = &[
+    Code::B0003,
+    Code::B0004,
+    Code::B0005,
+    Code::B0009,
+    Code::B0020,
+    Code::B0043,
+    Code::B0050,
+    Code::B0053,
+    Code::B0063,
+    Code::B0064,
+    Code::B0071,
+    Code::B0073,
+    Code::B0080,
+    Code::B0082,
+    Code::B0091,
+    Code::B0095,
+    Code::B0096,
+];
+
+/// The schema the shapes of B0050 select from.
+const SCHEMA: &str = "{types: {\"User\" => {\"id\" => \"ID\", \"name\" => \"String\", \"email\" => \"String\"}, \"Order\" => {\"id\" => \"ID\", \"total\" => \"Int\", \"code\" => \"String\", \"cods\" => \"String\", \"buyer\" => \"User\"}}, enums: {\"Status\" => [\"OPEN\", \"CLOSED\"]}}\n";
+
+/// Each rule `--fix` applies is right on five programs of different shape, wrong
+/// on none, and leaves the one that holds no proof as it is.
+#[test]
+fn a_fix_gives_back_the_program_the_fault_was_put_in() {
+    let near = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../gen/shaped.b");
+    let mut sums: BTreeMap<&str, [usize; 4]> = BTreeMap::new();
+    let mut wrong = Vec::new();
+    let mut sections = SHAPES.split("#### ").skip(1).peekable();
+    while let Some(section) = sections.next() {
+        let (head, text) = section.split_once('\n').expect("a head and a program");
+        let words: Vec<&str> = head.split(' ').collect();
+        let rule = RULES
+            .iter()
+            .find(|r| r.code.as_str() == words[0])
+            .expect("a rule");
+        let was = sections
+            .next_if(|s| s.starts_with("as\n"))
+            .map(|s| &s["as\n".len()..]);
+        let mut world = World::of(rule);
+        world.frontend = world.frontend.map(|_| SCHEMA);
+        if words.contains(&"package") {
+            world.package = Some("kagi");
+        }
+        let real = LoadPath::for_entry(&near);
+        let (loader, path): (&dyn Loader, &Path) = if words.contains(&"world") {
+            (&world, Path::new("witness.b"))
+        } else {
+            (&real, &near)
+        };
+        let sum = sums.entry(words[0]).or_default();
+        let mut say = |what: &str, end: &End| {
+            wrong.push(format!(
+                "{} {what}\n{text}--- became\n{}--- by {:?}\n--- left {:?}",
+                words[0],
+                end.text,
+                end.applied,
+                end.left
+                    .iter()
+                    .map(|l| (
+                        l.finding.code,
+                        &l.finding.message,
+                        l.choices
+                            .iter()
+                            .map(|c| (&c.fix.message, &c.reason))
+                            .collect::<Vec<_>>()
+                    ))
+                    .collect::<Vec<_>>()
+            ));
+        };
+        let end = fixed(text, loader, path);
+        if !codes(text, loader, path).contains(&rule.code) {
+            say("is not found", &end);
+            continue;
+        }
+        let applied = end.applied.iter().any(|a| a.code == rule.code);
+        let c = checked(&end.text, loader, path).expect("it reads");
+        match was {
+            Some(was) if applied && end.text == was => {
+                sum[0] += 1;
+                let red = ran(&c, 2_000_000).failed;
+                if !red.is_empty() {
+                    say("has a red test", &end);
+                }
+            }
+            Some(_) if applied => {
+                sum[1] += 1;
+                say("is wrong", &end);
+            }
+            Some(_) => say("is not applied", &end),
+            None if !end.applied.is_empty() => {
+                sum[2] += 1;
+                say("is applied with no proof", &end);
+            }
+            None => sum[3] += 1,
+        }
+    }
+    for (code, [right, bad, taken, left]) in &sums {
+        println!(
+            "SHAPED {code} right {right} wrong {bad} refused {left} of {}",
+            left + taken
+        );
+    }
+    for code in SHAPED {
+        let [right, _, _, left] = sums.get(code.as_str()).copied().unwrap_or_default();
+        if right < 5 || left == 0 {
+            wrong.push(format!(
+                "{code}: {right} right and {left} refused, of 5 and 1"
+            ));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
 }

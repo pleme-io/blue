@@ -707,7 +707,7 @@ def return_type(file, d)
           [edit(from, from + count(chars(declared)), found)]
         )
       ],
-      if contains?(turned, ":unwritten")
+      if contains?(turned, ":unwritten") or contains?(turned, line_break)
         []
       else
         [suggest("answer #{declared}", [edit(d["from"], d["to"], turned)])]
@@ -945,7 +945,11 @@ end
 def discarded(file, d)
   call = node_at(file, d)
   subject = if call != nil and count(call["of"] or []) > 1
-    call["of"][1]
+    if member?(head(call), %w[drop take])
+      last(call["of"])
+    else
+      call["of"][1]
+    end
   end
   if subject.nil? or subject["k"] != "sym"
     []
@@ -1334,8 +1338,12 @@ def unbuilt(file, d)
     "#{name}(#{join(repeatedly(() -> "nil", fields), ", ")})"
   end
   built = filter((e) -> calls_it(e["expr"], name), shown(file))
+  shown_so = map(
+    (f) -> dissoc(f, "from"),
+    tested_by(file, "a #{name}", take(1, built))
+  )
   append(
-    tested_by(file, "a #{name}", take(1, built)),
+    shown_so,
     [scaffold(file, "a #{name}", "", [answers("a #{name}", call)])]
   )
 end
@@ -3210,7 +3218,7 @@ def script_prefix(file, d)
   held = filter((n) -> starts_with?(n, prefix) and n != prefix, top_names(file))
   given = reduce(
     fn(done, old)
-      bare = replace(old, prefix, "")
+      bare = join(drop(count(chars(prefix)), chars(old)), "")
       taken = append(top_names(file), map(last, done))
       new = if free?(file, old, bare) and not member?(bare, taken)
         bare

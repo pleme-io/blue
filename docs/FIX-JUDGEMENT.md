@@ -1,11 +1,11 @@
 ---
 kind: explanation
-summary: "which suggested fixes `blue check --fix` may decide itself: a fix is applied when a proof holds on that file, the criteria choose between fixes proved equal, and a missing fact stays with the author (design, 2026-12-29)"
+summary: "which suggested fixes `blue check --fix` may decide itself: a fix is applied when a proof holds on that file, the criteria choose between fixes proved equal, and a missing fact stays with the author (2026-12-29)"
 ---
 
 # Fix judgement: when `--fix` decides
 
-🟡 **DESIGN, ruled 2026-12-29 (§9), nothing built.** Read at `ca875017` (v0.0.313). Up: [DIAGNOSTICS.md](DIAGNOSTICS.md) · Across:
+🟢 **BUILT**, ruled 2026-12-29 (§9). Read at `ca875017` (v0.0.313). Up: [DIAGNOSTICS.md](DIAGNOSTICS.md) · Across:
 [OBLIGATION-ENGINES.md](OBLIGATION-ENGINES.md) (who pays a claim, who checks it), [BIDAMA-COHESION.md](BIDAMA-COHESION.md)
 (one word per meaning), [MODEL-EFFICIENCY.md](MODEL-EFFICIENCY.md) (token cost).
 
@@ -94,7 +94,7 @@ One list, `CRITERIA`, beside the fixers in `bidamas/zenbu/cli`. Rust carries can
 Counted from `blue explain --list --json` of v0.0.313: 55 `maybe-incorrect`, 45 `machine-applicable`.
 🟢 applied when its proof holds · 🟡 left, with ranked choices or a question · 🔴 never applied.
 
-### 4.1 Applied when its proof holds: 29
+### 4.1 Applied when its proof holds: 28
 
 Without the proof each of them is a ranked choice, or a question.
 
@@ -125,14 +125,15 @@ Without the proof each of them is a ranked choice, or a question.
 | 🟢 B0089 tautological-assertion | `fact` | an example says what the call answers |
 | 🟢 B0090 untargeted-definition | `fact` | the definition has an example |
 | 🟢 B0091 unexpected-raise | `fact` | an example shows the refusal |
-| 🟢 B0094 unbuilt-variant | `fact` | an example builds the arm |
 | 🟢 B0095 optional-shape-untested | `fact` | an example gives the arguments no test does |
 | 🟢 B0096 flag-one-state | `fact` | an example shows the state no test does |
 | 🟢 B0097 fake-without-seam | `only` | always: the test reaches no point a fake stands in for |
 
-`crates/blue-lang-cli/tests/settle.rs` holds a program for each: the rule's own witness, or a row of `PROVED`.
+`crates/blue-lang-cli/tests/settle.rs` holds a program for each: the rule's own witness, or a row of `PROVED`. `settle_shapes.txt` beside it holds, for
+each rule no seeded fault reaches, five programs of different shape with the program they were, and at least one
+that must be left as it is.
 
-### 4.2 Left to the person: 22
+### 4.2 Left to the person: 23
 
 | Rule | Group | Why no proof carries it |
 |---|---|---|
@@ -157,6 +158,7 @@ Without the proof each of them is a ranked choice, or a question.
 | 🟡 B0086 untested-service | `fact` | what comes out |
 | 🟡 B0087 untested-binding | `fact` | what comes out |
 | 🟡 B0093 unsliced-assertion | `fact` | which call the assertion is about |
+| 🟡 B0094 unbuilt-variant | `pick` | the test its example gives is already written for B0090; no program reaches B0094 alone, so it has no proof of its own |
 | 🟡 B0098 raw-environment-read | `pick` | it adds an import |
 
 ### 4.3 Never applied: 4
@@ -193,6 +195,7 @@ Each is seen red once, on a fault planted in the judge's own subject.
 |---|---|
 | tests hold | a corpus file's test result changes after an applied fix |
 | settled | a second `--fix` changes a byte |
+| shapes | a rule no seed reaches is not right on five programs, or writes where no proof holds |
 | seeded faults | one applied fix is not the original. It counts right, wrong and left to the person, per rule |
 | repeatable | two runs, or two orders of the same candidates, choose differently |
 | reasons | an applied fix prints no proof, or names a source line that does not hold the fact |

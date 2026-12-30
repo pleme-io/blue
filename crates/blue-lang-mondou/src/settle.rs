@@ -947,9 +947,12 @@ impl Site<'_> {
         proved: &[Proved],
     ) -> Option<(String, Vec<Applied>)> {
         let mut taken: Vec<&Fix> = Vec::new();
-        let mut kept = Vec::new();
+        let mut kept: Vec<Applied> = Vec::new();
         for p in proved {
-            if !rests_on_all(p) {
+            // Two rules can ask for the test one example gives: it is written
+            // once, and the next pass says whether the other still asks.
+            let written = kept.iter().any(|k| one_source(&k.proof, &p.applied.proof));
+            if !rests_on_all(p) || written {
                 continue;
             }
             taken.push(&p.fix);
@@ -972,6 +975,15 @@ impl Site<'_> {
         (!grew && fell && told && (self.rules)(&c.checked) <= before.rules)
             .then_some((c.text, kept))
     }
+}
+
+/// Do two fixes take their fact from the same line of the author?
+fn one_source(a: &Proof, b: &Proof) -> bool {
+    let (Proof::Fact(a), Proof::Fact(b)) = (a, b) else {
+        return false;
+    };
+    a.split(" and ")
+        .any(|line| b.split(" and ").any(|l| l == line))
 }
 
 /// Is the fix proved by its rule or its source, so that the tests only have to

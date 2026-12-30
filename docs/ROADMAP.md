@@ -348,9 +348,9 @@ cannot both hold. A position that is not built is refused by name.
 
 | Rung | What | State | Depends on |
 |---|---|---|---|
-| G.0 | the axes and the profiles as reusable parts of `tsugiki`; `like` as a setting of `yuketsu` | ⏳ in progress | — |
-| G.1 | `numbers: native`: the assembler learns bits, unsigned and floats; typed loops compile in pure blue. Red until a Blood kernel gives the same bytes faster than the VM, measured | ⏳ in progress | G.0 |
-| G.2 | `memory: addressed`: reads, writes, atomics and layouts over one block | ❌ planned | G.0 |
+| G.0 | the axes and the profiles as reusable parts of `tsugiki`; `like` as a setting of `yuketsu` | ✅ built, on a branch | — |
+| G.1 | `numbers: native`: the assembler learns bits, unsigned and floats; typed loops compile in pure blue. Red until a Blood kernel gives the same bytes faster than the VM, measured | ✅ built, on a branch: 160 s to 1.3 s on four loops; 1.4 to 4.1 times Blood's own optimised build, blue's start included (rio, 2026-12-30). x86-64 Linux; scalars only, no lists | G.0 |
+| G.2 | `memory: addressed`: reads, writes, atomics and layouts over one block | ✅ built, on a branch: about 170 more of the runtime's own tests pass (2026-12-30) | G.0 |
 | G.3 | `tasks: processes`: two tasks may wait for each other in the middle of their work | ❌ planned | G.0 |
 | G.4 | `text: bytes` | ❌ planned | G.0 |
 
@@ -367,7 +367,7 @@ are ranked by what blue gains; the rank is a judgement, not a measurement.
 | 6 | Unison | code named by content, against `def_hash` | G.0 |
 | 7 | Zig | code run while compiling, layouts under control | G.1, G.2 |
 
-**Next action:** G.0, then G.1.
+**Next action:** G.3, then G.4.
 
 ## Track T — typed test tiers (operator ask, 2026-12-19): enforcement per codebase kind
 

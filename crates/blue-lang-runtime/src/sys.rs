@@ -1040,7 +1040,7 @@ fn install_fs<H: 'static>(interp: &mut Interpreter<H>) {
             if Path::new(&*path).is_dir() {
                 remove_tree(Path::new(&*path))
                     .map_err(|e| EvalError::native_fn("rm_rf", format!("{path}: {e}"), span))?;
-            } else if Path::new(&*path).exists() {
+            } else if std::fs::symlink_metadata(&*path).is_ok() {
                 std::fs::remove_file(&*path)
                     .map_err(|e| EvalError::native_fn("rm_rf", format!("{path}: {e}"), span))?;
             }

@@ -28,3 +28,21 @@ fn a_link_is_followed_unless_asked_and_the_mode_is_the_permission_bits() {
     let why = refused.err().map(|e| e.to_string()).unwrap_or_default();
     assert!(why.contains("follow is true or false"), "{why}");
 }
+
+#[test]
+fn rm_rf_removes_a_link_that_points_nowhere_and_never_what_a_link_points_to() {
+    let dir = std::env::temp_dir().join(format!("blue-rm-link-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("real")).expect("a scratch folder");
+    std::fs::write(dir.join("real/f"), "keep").expect("a file");
+    std::os::unix::fs::symlink(dir.join("gone"), dir.join("dead")).expect("a dead link");
+    std::os::unix::fs::symlink(dir.join("real"), dir.join("live")).expect("a live link");
+    let ran = blue_lang_runtime::run(&format!(
+        "rm_rf(\"{0}/dead\")\nrm_rf(\"{0}/live\")",
+        dir.display()
+    ));
+    let left = |name: &str| std::fs::symlink_metadata(dir.join(name)).is_ok();
+    let seen = (left("dead"), left("live"), left("real/f"));
+    std::fs::remove_dir_all(&dir).expect("the folder goes");
+    ran.expect("runs");
+    assert_eq!(seen, (false, false, true));
+}

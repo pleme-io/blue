@@ -343,7 +343,7 @@ flowchart LR
 | strict is the position of a def that says nothing | a new goal refuses its def by name, an old one is counted debt | ❌ `IMPLICIT` is `off` (`bidamas/zenbu/cli/rigor.b`); RG.0f turns it |
 | a belief of the prover is run before it is held | drawn programs run at the edges of each kind of value | ⏳ numbers: `bidamas/zenbu/cli/prover.b`; the rest: RG.51 |
 | each guard of the prover is one that a test misses | `heni` removes them in turn, on every land's post-merge run | ✅ `bidamas/heni/mutations/zenbu/cli/prover.json` |
-| a def is compiled without being asked | R7 in [PERFORMANCE.md](PERFORMANCE.md) §1.4.0, off with `BLUE_NATIVE=off` | ⏳ a def the tier refuses runs on the VM |
+| a def is compiled without being asked | PERFORMANCE R7, [PERFORMANCE.md](PERFORMANCE.md) §1.4.0, off with `BLUE_NATIVE=off` | ⏳ a def the tier refuses runs on the VM |
 | a faster body is kept only when it answers the same | the parity check today, a proof with RG.46 | ⏳ RG.13, RG.46 |
 | a proved goal takes its guard out | RG.27, from tier `checked` only | ❌ |
 | a proof costs the check, never the run | paid once by goal hash | ❌ the goal cache is RG.22 |

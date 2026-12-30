@@ -73,10 +73,41 @@ pub const fn float_word(x: f64) -> i64 {
 }
 
 /// An Int widened to a Float, as the interpreter widens one that meets a
-/// Float in arithmetic or a comparison.
+/// Float in arithmetic.
 #[inline(always)]
 pub const fn to_float(n: i64) -> f64 {
     n as f64
+}
+
+/// Where `n` stands beside `f`, never through a rounding: 1.0 above, 0.0
+/// equal, -1.0 below, and a NaN when `f` is one.
+#[inline(always)]
+pub fn beside(n: i64, f: f64) -> f64 {
+    const PAST_I64: f64 = 9_223_372_036_854_775_808.0;
+    if f.is_nan() {
+        return f;
+    }
+    if f >= PAST_I64 {
+        return -1.0;
+    }
+    if f < -PAST_I64 {
+        return 1.0;
+    }
+    let whole = f as i64;
+    if n > whole {
+        1.0
+    } else if n < whole {
+        -1.0
+    } else {
+        let rest = whole as f64 - f;
+        if rest > 0.0 {
+            1.0
+        } else if rest < 0.0 {
+            -1.0
+        } else {
+            0.0
+        }
+    }
 }
 
 /// `a / b` on Floats. A zero divisor is a fault, as the interpreter raises

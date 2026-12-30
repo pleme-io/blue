@@ -1769,7 +1769,7 @@ end
 
 @doc """
 cz_flt: `n` as an f64: a Float as it is, an Int widened, as the interpreter widens an
-Int that meets a Float in arithmetic or a comparison.
+Int that meets a Float in arithmetic.
 
     cz_flt(2, {word: 64})[:func] #=> ["kiban_io", "to_float"]
 """
@@ -1781,6 +1781,28 @@ def cz_flt(n, ctx)
     rs_call(%w[kiban_io to_float], [cz_expr(n, ctx)])
   else
     cz_refuse("#{cz_ty_text(t)} cannot stand where a number is expected")
+  end
+end
+
+@doc """
+cz_beside: a comparison with a Float in it. An Int beside a Float is never rounded:
+`beside` says where the Int stands, and that is compared with zero.
+
+    cz_beside("lt", tree_read("2 2.5"), {word: 64})[:lhs][:func] #=> ["kiban_io", "beside"]
+    cz_beside("lt", tree_read("2.5 2"), {word: 64})[:rhs][:func] #=> ["kiban_io", "beside"]
+"""
+def cz_beside(cmp, args, ctx)
+  [a, b] = args
+  int = (n) -> cz_ty(n, ctx) == :word
+  beside = fn(n, f)
+    rs_call(%w[kiban_io beside], [cz_expr(n, ctx), cz_expr(f, ctx)])
+  end
+  if int(a)
+    rs_binary(cmp, beside(a, b), rs_float(0.0))
+  elsif int(b)
+    rs_binary(cmp, rs_float(0.0), beside(b, a))
+  else
+    rs_binary(cmp, cz_expr(a, ctx), cz_expr(b, ctx))
   end
 end
 
@@ -1980,7 +2002,7 @@ def cz_call(n, ctx)
     if ta == :word and tb == :word
       rs_binary(cmp, cz_expr(first(args), ctx), cz_expr(second(args), ctx))
     elsif member?(ta, %i[word float]) and member?(tb, %i[word float])
-      rs_binary(cmp, cz_flt(first(args), ctx), cz_flt(second(args), ctx))
+      cz_beside(cmp, args, ctx)
     elsif member?(h, %w[equal? not=])
       t = cz_unify(ta, tb)
       rs_binary(cmp, cz_as(first(args), t, ctx), cz_as(second(args), t, ctx))

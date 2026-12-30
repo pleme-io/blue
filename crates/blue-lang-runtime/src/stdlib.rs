@@ -33,6 +33,7 @@
 //! values. `a_combining_sequence_counts_scalars_not_graphemes` pins it.
 
 use tatara_lisp_eval::ffi::Arity;
+use tatara_lisp_eval::number::float_as_int;
 use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
 const TRIM_OPTIONS: &[&str] = &["side", "chars"];
@@ -117,7 +118,9 @@ pub fn blue_equal(a: &Value, b: &Value) -> bool {
         (Value::Bool(x), Value::Bool(y)) => x == y,
         (Value::Int(x), Value::Int(y)) => x == y,
         (Value::Float(x), Value::Float(y)) => x == y,
-        (Value::Int(x), Value::Float(y)) | (Value::Float(y), Value::Int(x)) => (*x as f64) == *y,
+        (Value::Int(x), Value::Float(y)) | (Value::Float(y), Value::Int(x)) => {
+            float_as_int(*y) == Some(*x)
+        }
         (Value::Str(x), Value::Str(y))
         | (Value::Symbol(x), Value::Symbol(y))
         | (Value::Keyword(x), Value::Keyword(y)) => x == y,
@@ -167,22 +170,26 @@ pub fn member(x: &Value, xs: &Value, sp: tatara_lisp::Span) -> Result<bool, Eval
 enum EqualKey<'a> {
     Nil,
     Bool(bool),
-    Number(u64),
+    Int(i64),
+    Float(u64),
     Str(&'a str),
     Symbol(&'a str),
     Keyword(&'a str),
 }
 
-fn number_key(n: f64) -> Option<EqualKey<'static>> {
-    (!n.is_nan()).then(|| EqualKey::Number(if n == 0.0 { 0 } else { n.to_bits() }))
+fn float_key(n: f64) -> Option<EqualKey<'static>> {
+    match float_as_int(n) {
+        Some(i) => Some(EqualKey::Int(i)),
+        None => (!n.is_nan()).then(|| EqualKey::Float(n.to_bits())),
+    }
 }
 
 fn equal_key(v: &Value) -> Option<EqualKey<'_>> {
     match v {
         Value::Nil => Some(EqualKey::Nil),
         Value::Bool(b) => Some(EqualKey::Bool(*b)),
-        Value::Int(i) => number_key(*i as f64),
-        Value::Float(f) => number_key(*f),
+        Value::Int(i) => Some(EqualKey::Int(*i)),
+        Value::Float(f) => float_key(*f),
         Value::Str(s) => Some(EqualKey::Str(s)),
         Value::Symbol(s) => Some(EqualKey::Symbol(s)),
         Value::Keyword(s) => Some(EqualKey::Keyword(s)),

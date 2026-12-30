@@ -36,4 +36,21 @@ put_byte(32)
 put_int(count(scaled(none, 2.0)))
 put_byte(32)
 put_int(one_if(total(append(XS, [0.125, first(XS)])) == 7.0))
+put_byte(32)
+
+def exact_order(n: Int, f: Float) -> Int
+  one_if(n > f) +
+    2 * one_if(f < n) +
+    4 * one_if(n == f) +
+    8 * one_if(n <= f) +
+    16 * one_if(f != n)
+end
+
+put_int(exact_order(9_007_199_254_740_993, 9007199254740992.0))
+put_byte(32)
+put_int(exact_order(9_007_199_254_740_992, 9007199254740992.0))
+put_byte(32)
+put_int(exact_order(9_223_372_036_854_775_807, 9223372036854776000.0))
+put_byte(32)
+put_int(exact_order(-2, -2.5))
 put_byte(10)

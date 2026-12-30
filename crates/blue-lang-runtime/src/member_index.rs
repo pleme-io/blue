@@ -26,6 +26,7 @@ use std::sync::{Arc, OnceLock};
 use blue_lang_syntax::scope::{BinderKind, HeadKind, Scopes};
 use tatara_lisp::{Atom, Span, Spanned, SpannedForm};
 use tatara_lisp_eval::ffi::Arity;
+use tatara_lisp_eval::number::float_as_int;
 use tatara_lisp_eval::special::SpecialForm;
 use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
@@ -49,23 +50,26 @@ pub fn enabled() -> bool {
 enum Key {
     Nil,
     Bool(bool),
-    Number(u64),
+    Int(i64),
+    Float(u64),
     Str(Arc<str>),
     Symbol(Arc<str>),
     Keyword(Arc<str>),
 }
 
-fn number(n: f64) -> Option<Key> {
-    (!n.is_nan()).then(|| Key::Number(if n == 0.0 { 0 } else { n.to_bits() }))
+fn float(n: f64) -> Option<Key> {
+    match float_as_int(n) {
+        Some(i) => Some(Key::Int(i)),
+        None => (!n.is_nan()).then(|| Key::Float(n.to_bits())),
+    }
 }
 
-#[allow(clippy::cast_precision_loss)]
 fn key(v: &Value) -> Option<Key> {
     match v {
         Value::Nil => Some(Key::Nil),
         Value::Bool(b) => Some(Key::Bool(*b)),
-        Value::Int(i) => number(*i as f64),
-        Value::Float(f) => number(*f),
+        Value::Int(i) => Some(Key::Int(*i)),
+        Value::Float(f) => float(*f),
         Value::Str(s) => Some(Key::Str(Arc::clone(s))),
         Value::Symbol(s) => Some(Key::Symbol(Arc::clone(s))),
         Value::Keyword(s) => Some(Key::Keyword(Arc::clone(s))),

@@ -18,6 +18,7 @@
 
 use std::collections::VecDeque;
 
+use tatara_lisp_eval::number::float_as_int;
 use tatara_lisp_eval::{MapKey, Value};
 
 /// The wildcard keyword's name.
@@ -58,8 +59,9 @@ pub fn data_eq(a: &Value, b: &Value) -> bool {
         (Value::Bool(x), Value::Bool(y)) => x == y,
         (Value::Int(x), Value::Int(y)) => x == y,
         (Value::Float(x), Value::Float(y)) => x == y,
-        #[allow(clippy::cast_precision_loss)]
-        (Value::Int(x), Value::Float(y)) | (Value::Float(y), Value::Int(x)) => (*x as f64) == *y,
+        (Value::Int(x), Value::Float(y)) | (Value::Float(y), Value::Int(x)) => {
+            float_as_int(*y) == Some(*x)
+        }
         (Value::Str(x), Value::Str(y))
         | (Value::Symbol(x), Value::Symbol(y))
         | (Value::Keyword(x), Value::Keyword(y)) => x == y,

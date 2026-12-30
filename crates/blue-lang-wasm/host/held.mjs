@@ -29,6 +29,16 @@ const cases = {
     for (let i = 0; i < 5000; i++) send('blue_ask', 'x'.repeat(1000));
     return ex.memory.buffer.byteLength === before;
   },
+  'a value one ask keeps is gone at the next': () => {
+    send('blue_open', bundle('seen = cell("nobody")\n\ndef answer(text)\n  before = cell_get(seen)\n  cell_put(seen, text)\n  before\nend\n'));
+    return send('blue_ask', 'one').value === 'nobody' && send('blue_ask', 'two').value === 'nobody';
+  },
+  'memory does not grow with asks that keep a value': () => {
+    for (let i = 0; i < 50; i++) send('blue_ask', 'x'.repeat(1000));
+    const before = ex.memory.buffer.byteLength;
+    for (let i = 0; i < 300; i++) send('blue_ask', 'x'.repeat(1000));
+    return ex.memory.buffer.byteLength === before;
+  },
   'a program with no door is refused, and closes the last': () =>
     send('blue_open', bundle('def main()\n  1\nend\n')).state === 'refused' && send('blue_ask', 'x').state === 'refused',
 };

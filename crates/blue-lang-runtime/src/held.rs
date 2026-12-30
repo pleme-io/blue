@@ -1,7 +1,10 @@
+use std::collections::HashSet;
+
 use tatara_lisp::{Atom, Span, Spanned, SpannedForm};
 use tatara_lisp_eval::{Interpreter, Value};
 
 use crate::bundle::SourceBundle;
+use crate::docs::{doc_of, Topic};
 use crate::pipeline::{compile, namespace_of, runtime_held, Compiled, RunError};
 use crate::uses::{Entry, ResolvedProgram};
 use crate::Hold;
@@ -11,6 +14,48 @@ pub const DOOR: &str = "answer";
 pub struct Held {
     base: Interpreter<()>,
     key: String,
+    afresh: Option<(Hold, Vec<Spanned>)>,
+}
+
+fn loaded(hold: &Hold, forms: &[Spanned]) -> Result<Interpreter<()>, String> {
+    let mut interp = runtime_held(hold, "this program");
+    for form in forms {
+        interp
+            .eval_top_form(form, &mut ())
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(interp)
+}
+
+fn defined(form: &Spanned) -> Option<&str> {
+    let items = form.as_list()?;
+    let head = items.first()?.as_symbol()?;
+    let target = items.get(1)?;
+    matches!(head, "define" | "define-typed")
+        .then(|| {
+            target
+                .as_symbol()
+                .or_else(|| target.as_list()?.first()?.as_symbol())
+        })
+        .flatten()
+}
+
+fn keeps_state(form: &Spanned, top: &HashSet<&str>) -> bool {
+    if let Some(name) = form.as_symbol() {
+        return !top.contains(name)
+            && doc_of(name).is_some_and(|d| {
+                matches!(d.topic, Topic::Cell | Topic::Concurrency | Topic::Actor)
+            });
+    }
+    let Some(items) = form.as_list() else {
+        return false;
+    };
+    let writes_top = items.first().and_then(Spanned::as_symbol) == Some("set!")
+        && items
+            .get(1)
+            .and_then(Spanned::as_symbol)
+            .is_some_and(|name| top.contains(name));
+    writes_top || items.iter().any(|item| keeps_state(item, top))
 }
 
 fn door_key(compiled: &Compiled) -> Option<String> {
@@ -52,12 +97,11 @@ impl Held {
             compile(entry, &bundle, None, Some(&hold)).map_err(|e: RunError| e.to_string())?;
         let key = door_key(&compiled)
             .ok_or_else(|| format!("{} defines no {DOOR}(text)", bundle.path))?;
-        let mut base = runtime_held(&hold, "this program");
-        for form in &compiled.erased {
-            base.eval_top_form(form, &mut ())
-                .map_err(|e| e.to_string())?;
-        }
-        Ok(Self { base, key })
+        let base = loaded(&hold, &compiled.erased)?;
+        let top: HashSet<&str> = compiled.erased.iter().filter_map(defined).collect();
+        let stateful = compiled.erased.iter().any(|form| keeps_state(form, &top));
+        let afresh = stateful.then(|| (hold, compiled.erased.clone()));
+        Ok(Self { base, key, afresh })
     }
 
     /// # Errors
@@ -73,9 +117,10 @@ impl Held {
                 atom(Atom::Str(text.to_string())),
             ]),
         );
-        self.base
-            .fork()
-            .eval_top_form(&call, &mut ())
-            .map_err(|e| e.to_string())
+        let mut own = match &self.afresh {
+            Some((hold, forms)) => loaded(hold, forms)?,
+            None => self.base.fork(),
+        };
+        own.eval_top_form(&call, &mut ()).map_err(|e| e.to_string())
     }
 }

@@ -34,6 +34,7 @@
     "rust-test-blue-lang-syntax"
     "rust-test-blue-lang-test"
     "rust-test-blue-lang-waku"
+    "rust-test-blue-lang-wasm"
     "rust-test-blue-lang-worker"
     "rust-test-blue-lang-yaml-diff"
     "rust-test-blue-seam"
@@ -41,6 +42,7 @@
   programs = [
     "bench-ratchet"
     "blue-fmt"
+    "blue-wasm-held"
     "namespace-census"
     "native-bench"
     "script-standard"

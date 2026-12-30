@@ -187,7 +187,7 @@ mod tests {
 
     #[test]
     fn a_host_word_is_a_breach_and_a_held_run_refuses_it_before_it_runs() {
-        let open = ran("def main()\n  write_stdout(\"x\")\n  now()\nend\n", &[]);
+        let open = ran("def main()\n  write_stdout(\"x\")\n  now\nend\n", &[]);
         assert_eq!(open["exit"], 1, "{open}");
         assert!(
             open["stderr"]
@@ -197,7 +197,7 @@ mod tests {
             "{open}"
         );
         let held = ran(
-            "def main()\n  write_stdout(\"x\")\n  now()\nend\n",
+            "def main()\n  write_stdout(\"x\")\n  now\nend\n",
             &["none"],
         );
         assert_eq!(held["exit"], 1, "{held}");

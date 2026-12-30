@@ -72,15 +72,27 @@ mod tests {
         assert_eq!(ask("good")["value"], "fine");
     }
 
+    fn asked_twice(entry: &str) {
+        let opened = open(&bundle(entry));
+        assert_eq!(opened["state"], "open", "{opened}");
+        let first = ask("first");
+        assert_eq!(first["state"], "ran", "{first}");
+        assert_eq!(first["value"], "nobody", "{first}");
+        assert_eq!(ask("second"), first);
+    }
+
     #[test]
     fn one_ask_leaves_nothing_for_the_next() {
-        let opened = open(&bundle(
+        asked_twice(
             "seen = \"nobody\"\n\ndef answer(text)\n  before = seen\n  set!(seen, text)\n  before\nend\n",
-        ));
-        if opened["state"] == "open" {
-            ask("first");
-            assert_ne!(ask("second")["value"], "first");
-        }
+        );
+    }
+
+    #[test]
+    fn one_ask_leaves_nothing_in_a_cell_for_the_next() {
+        asked_twice(
+            "seen = cell(\"nobody\")\n\ndef answer(text)\n  before = cell_get(seen)\n  cell_put(seen, text)\n  before\nend\n",
+        );
     }
 
     #[test]

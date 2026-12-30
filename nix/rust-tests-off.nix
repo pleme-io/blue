@@ -1,11 +1,14 @@
 {
-  membersOff = [
-    {
-      crate = "blue-lang-wasm";
-      why = "its engine tests need the wasm32 target and lld, which the test seed's toolchain does not carry; gen/proof.b names it unproven for the same reason, and cargo test runs it in the dev shell";
-    }
-  ];
+  membersOff = [ ];
   testsOff = {
+    blue-lang-wasm = map (test: {
+      inherit test;
+      why = "it builds the module for wasm32, and the test seed's toolchain carries neither the wasm32 target nor lld; the check blue-wasm-held runs host/held.mjs on the module the release builds, and cargo test runs all three in the dev shell";
+    }) [
+      "an_open_program_answers_many_texts_in_an_engine"
+      "blue_runs_inside_a_wasm_engine_with_zero_imports"
+      "a_blue_instances_linear_memory_round_trips_through_a_fresh_instance"
+    ];
     blue-lang-pkg = [
       {
         test = "every_bidama_passes_its_own_tests";
@@ -39,7 +42,7 @@
     ] ++ [
       {
         test = "one_program_in_the_cli_and_in_a_page_served_by_blue_gives_one_receipt";
-        why = "it builds blue-lang-wasm for wasm32 through that crate's test harness, and the test seed's toolchain carries neither the wasm32 target nor lld (linker `lld` not found), the reason blue-lang-wasm is a member off; it runs in the dev shell";
+        why = "it builds blue-lang-wasm for wasm32 through that crate's test harness, and the test seed's toolchain carries neither the wasm32 target nor lld (linker `lld` not found), the reason three blue-lang-wasm tests are off; it runs in the dev shell";
       }
     ];
     blue-lang-runtime = [

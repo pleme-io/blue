@@ -1025,6 +1025,10 @@
             ${blue}/bin/blue census ${./.} > $out
           '';
 
+          blue-wasm-held = pkgs.runCommand "blue-wasm-held" { } ''
+            ${pkgs.nodejs}/bin/node ${./crates/blue-lang-wasm/host/held.mjs} ${wasmModuleFor system} > $out || { cat $out; exit 1; }
+          '';
+
           bench-ratchet = pkgs.runCommand "bench-ratchet" { } ''
             cd ${./.}
             ${blue}/bin/blue bench/bench.b cost ${blue}/bin/blue "$TMPDIR/bench" > $out || { cat $out; exit 1; }

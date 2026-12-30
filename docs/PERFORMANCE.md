@@ -685,9 +685,9 @@ check → erase → run). Each item below names its expected gain. A gain marked
 measured comes from section 1 or 4; every other gain is an estimate from the
 sample shares in section 2. The items are in order of gain over risk.
 
-### 3.0.1 Five rules for speed work
+### 3.0.1 Six rules for speed work
 
-Blue wins speed by doing less work, from what it knows (section 3.0). Five rules follow:
+Blue wins speed by doing less work, from what it knows (section 3.0). Six rules follow:
 
 - **Measure the term before the lever.** A run costs build, start, front end, dispatch,
   name lookup and the program's own work; profile which one leads (`blue run --timings`,
@@ -709,6 +709,9 @@ Blue wins speed by doing less work, from what it knows (section 3.0). Five rules
   [FACTS.md](FACTS.md) §2 before it ships.
 - **A cache is keyed by a fact that only grows**, so it has a miss path and no
   invalidation: content hashes, frame versions, store paths.
+- **A faster body is kept only when it answers the same.** The parity check holds that
+  today; a proof of equality (RG.46) lets an author or a model try any body. The whole
+  loop is [OBLIGATION-ENGINES.md](OBLIGATION-ENGINES.md) §10.
 - **Rust is for what blue cannot reach**: the evaluator and its seams. Every decision,
   plan, rule and library word is blue. A word moved to Rust for a measured speed-up
   goes back to blue once chuuzou compiles it to native code, and the road ends with

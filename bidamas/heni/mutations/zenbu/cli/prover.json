@@ -1,0 +1,140 @@
+[
+  {
+    "name": "a weight below zero is taken",
+    "find": "integer?(e[1]) and e[1] > 0 and e[0] >= 0",
+    "replace": "integer?(e[1]) and e[0] >= 0",
+    "file": "prover.b"
+  },
+  {
+    "name": "a sum that still holds a value is taken for impossible",
+    "find": "total[:of] == {} and (sign == -1 or strict and sign == 0)",
+    "replace": "(sign == -1 or strict and sign == 0)",
+    "file": "prover.b"
+  },
+  {
+    "name": "zero is impossible with no strict part",
+    "find": "(sign == -1 or strict and sign == 0)",
+    "replace": "(sign == -1 or sign == 0)",
+    "file": "prover.b"
+  },
+  {
+    "name": "a certificate may leave a case out",
+    "find": "    length(open) == length(certificate) and\n    every?(\n      (at) -> impossible?(open[at], certificate[at]),\n      range(0, length(open))\n    )",
+    "replace": "    every?(\n      (at) -> impossible?(open[at], certificate[at]),\n      range(0, min(length(open), length(certificate)))\n    )",
+    "file": "prover.b"
+  },
+  {
+    "name": "one impossible case is enough",
+    "find": "    every?(\n      (at) -> impossible?(open[at], certificate[at]),",
+    "replace": "    any?(\n      (at) -> impossible?(open[at], certificate[at]),",
+    "file": "prover.b"
+  },
+  {
+    "name": "a value that is not zero is only ever above it",
+    "find": "(s) -> [append(s, [above(x, zero)]), append(s, [above(zero, x)])]",
+    "replace": "(s) -> [append(s, [above(x, zero)])]",
+    "file": "prover.b"
+  },
+  {
+    "name": "a denial is one side of a range only",
+    "find": "      [at_least(sum(constant(low), constant(-1)), x)],\n",
+    "replace": "      ",
+    "file": "prover.b"
+  },
+  {
+    "name": "a failed test speaks of a value that may be a NaN",
+    "find": "elsif not sharp or not taken and not both",
+    "replace": "elsif not sharp",
+    "file": "prover.b"
+  },
+  {
+    "name": "a comparison that rounds is taken as exact",
+    "find": "elsif not sharp or not taken and not both",
+    "replace": "elsif not taken and not both",
+    "file": "prover.b"
+  },
+  {
+    "name": "an equality that rounds is taken as exact",
+    "find": "      if sharp\n        {all: [at_least(x, y), at_least(y, x)], apart: []}",
+    "replace": "      if true\n        {all: [at_least(x, y), at_least(y, x)], apart: []}",
+    "file": "prover.b"
+  },
+  {
+    "name": "a float holds every whole number",
+    "find": "EXACT = 9_007_199_254_740_992",
+    "replace": "EXACT = 9_007_199_254_740_993",
+    "file": "prover.b"
+  },
+  {
+    "name": "a value unlike itself is above or below itself",
+    "find": "    apart: filter(split?, flat_map(said, (s) -> s[:apart]))",
+    "replace": "    apart: flat_map(said, (s) -> s[:apart])",
+    "file": "prover.b"
+  },
+  {
+    "name": "a strict test moves a number that may be a fraction by one",
+    "find": "  if strict and both",
+    "replace": "  if strict",
+    "file": "prover.b"
+  },
+  {
+    "name": "a declared Int is one",
+    "find": "  elsif i.nil?\n    false\n  elsif i[\"op\"] == \"const\"\n    integer?(i[\"value\"])",
+    "replace": "  elsif i.nil?\n    get(f[\"types\"], to_s(v)) == \"Int\"\n  elsif i[\"op\"] == \"const\"\n    integer?(i[\"value\"])",
+    "file": "prover.b"
+  },
+  {
+    "name": "a failed integer? shows an Int",
+    "find": "      if t[1] and i != nil and i[\"op\"] == \"integer?\"",
+    "replace": "      if i != nil and i[\"op\"] == \"integer?\"",
+    "file": "prover.b"
+  },
+  {
+    "name": "arithmetic with one Int is over Ints",
+    "find": "    every?((a) -> int?(f, made, ints, a), i[\"args\"])",
+    "replace": "    any?((a) -> int?(f, made, ints, a), i[\"args\"])",
+    "file": "prover.b"
+  },
+  {
+    "name": "a test holds in a block others also reach",
+    "find": "if b != 0 and length(into) == 1 and into[0][2] != nil",
+    "replace": "if b != 0 and into != [] and into[0][2] != nil",
+    "file": "prover.b"
+  },
+  {
+    "name": "both ways out of a branch say the test passed",
+    "find": "[at, t[\"otherwise\"], t[\"test\"], false]",
+    "replace": "[at, t[\"otherwise\"], t[\"test\"], true]",
+    "file": "prover.b"
+  },
+  {
+    "name": "a not says what it holds",
+    "find": "said_by(f, made, ints, i[\"args\"][0], not taken)",
+    "replace": "said_by(f, made, ints, i[\"args\"][0], taken)",
+    "file": "prover.b"
+  },
+  {
+    "name": "an overflow goal may assume its answer",
+    "find": "  ranged = if not asked and int?(f, made, ints, v)",
+    "replace": "  ranged = if int?(f, made, ints, v)",
+    "file": "prover.b"
+  },
+  {
+    "name": "a remainder by a number below zero is read as one above it",
+    "find": "  if by[:of] == {} and k_sign(by[:k]) == 1",
+    "replace": "  if by[:of] == {} and k_sign(by[:k]) != 0",
+    "file": "prover.b"
+  },
+  {
+    "name": "a remainder may be one less than it may be",
+    "find": "at_least(minus(by, constant(1)), value(\"v#{v}\"))",
+    "replace": "at_least(minus(by, constant(2)), value(\"v#{v}\"))",
+    "file": "prover.b"
+  },
+  {
+    "name": "an empty list holds something",
+    "find": "{all: [at_least(constant(0), held)], apart: []}",
+    "replace": "{all: [at_least(held, constant(1))], apart: []}",
+    "file": "prover.b"
+  }
+]

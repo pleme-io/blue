@@ -149,23 +149,25 @@ def made_by(f)
 end
 
 @doc """
-int?: whether a value is an Int wherever it exists: said by its type, a constant, a length, or arithmetic over Ints. `ints` are values the goal itself may take for Ints.
+int?: whether a value is an Int wherever it exists: a constant, a length, a remainder, a word that answers one, or arithmetic over Ints. `ints` are the values a test has shown to be Ints, or the goal may take for them. A declared type is not enough: nothing holds a caller to it when the program runs.
 
-    int?({"types" => {"1" => "Int"}}, {}, [], 1) #=> true
+    int?({"types" => {}}, {}, [1], 1) #=> true
+    int?({"types" => {"1" => "Int"}}, {}, [], 1) #=> false
 """
 def int?(f, made, ints, v)
   i = get(made, v)
-  if member?(v, ints) or get(f["types"], to_s(v)) == "Int"
+  if member?(v, ints)
     true
   elsif i.nil?
     false
   elsif i["op"] == "const"
     integer?(i["value"])
-  elsif i["op"] == "length"
+  elsif member?(i["op"], %w[length mod])
     true
+  elsif member?(i["op"], %w[+ - *])
+    every?((a) -> int?(f, made, ints, a), i["args"])
   else
-    member?(i["op"], %w[+ - * mod]) and
-      every?((a) -> int?(f, made, ints, a), i["args"])
+    get(f["types"], to_s(v)) == "Int"
   end
 end
 
@@ -307,7 +309,7 @@ end
 # What may be assumed where a goal stands. ───────────────────────────────
 
 @doc """
-said_by: what a test that came out `taken` says, as `{all:, apart:}`: constraints that hold, and forms that are not zero. A test that failed says nothing about a value that may be a NaN, which is below, above and equal to nothing.
+said_by: what a test that came out `taken` says, as `{all:, apart:}`: constraints that hold, and forms that are not zero. A test that failed says nothing about a value that may be a NaN, which is below, above and equal to nothing. A test that passed says nothing either when it may have rounded: blue compares an Int with a float as floats, so 2^53 + 1 is equal to 2^53 there.
 """
 def said_by(f, made, ints, asked, taken)
   i = get(made, asked)
@@ -329,26 +331,38 @@ def said_by(f, made, ints, asked, taken)
   end
 end
 
+EXACT = 9_007_199_254_740_992
+
+@doc """
+exact?: whether a form is a whole number a float holds exactly, so a comparison with it never rounds.
+
+    exact?(constant(9_007_199_254_740_992)) #=> true
+    exact?(constant(9_007_199_254_740_993)) #=> false
+    exact?(value("a")) #=> false
+"""
+def exact?(x)
+  x[:of] == {} and x[:k][0] == 0 and x[:k][1] <= EXACT and x[:k][1] >= -EXACT
+end
+
 def compared(f, made, ints, i, taken)
   a = i["args"][0]
   b = i["args"][1]
   x = form(f, made, ints, a)
   y = form(f, made, ints, b)
-  a_int = int?(f, made, ints, a)
-  b_int = int?(f, made, ints, b)
-  both = a_int and b_int
+  both = int?(f, made, ints, a) and int?(f, made, ints, b)
+  sharp = both or exact?(x) or exact?(y)
   op = i["op"]
   if op == "equal?" or op == "not="
     if op == "equal?" == taken
-      if a_int or b_int
+      if sharp
         {all: [at_least(x, y), at_least(y, x)], apart: []}
       else
         {all: [], apart: []}
       end
     else
-      {all: [], apart: [minus(x, y)]}
+      {all: [], apart: [assoc(minus(x, y), :whole, both)]}
     end
-  elsif not taken and not both
+  elsif not sharp or not taken and not both
     {all: [], apart: []}
   else
     low_high = if (op == "<" or op == "<=") == taken
@@ -450,11 +464,48 @@ def taken_for_ints(made, goal)
 end
 
 @doc """
+shown_ints: the values the tests before a goal have shown to be Ints: `integer?` that passed.
+
+    shown_ints({3 => {"op" => "integer?", "args" => [0]}}, [[3, true]]) #=> [0]
+    shown_ints({3 => {"op" => "integer?", "args" => [0]}}, [[3, false]]) #=> []
+"""
+def shown_ints(made, tests)
+  flat_map(
+    tests,
+    fn(t)
+      i = get(made, t[0])
+      if t[1] and i != nil and i["op"] == "integer?"
+        i["args"]
+      else
+        []
+      end
+    end
+  )
+end
+
+def ints_at(f, made, goal)
+  append(
+    taken_for_ints(made, goal),
+    shown_ints(made, tests_before(f, goal["block"]))
+  )
+end
+
+@doc """
+split?: whether a form that is not zero lies above it or below it. A NaN does neither, and `a != a` is true of one, so a form that holds no value says nothing unless it was made of Ints. A form that holds a value may be split: a proof needs that value bounded by a test that passed, which no NaN passes, or by a goal that a NaN meets.
+
+    split?({of: {}, k: [0, 0], whole: false}) #=> false
+    split?({of: {"v0" => 1}, k: [0, 0], whole: false}) #=> true
+"""
+def split?(x)
+  x[:whole] or x[:of] != {}
+end
+
+@doc """
 assumptions: everything that holds where a goal stands, as `{all:, apart:}`. The checker trusts this and the sum, and nothing else.
 """
 def assumptions(f, goal)
   made = made_by(f)
-  ints = taken_for_ints(made, goal)
+  ints = ints_at(f, made, goal)
   tests = tests_before(f, goal["block"])
   said = map((t) -> said_by(f, made, ints, t[0], t[1]), tests)
   values = reduce(
@@ -467,7 +518,7 @@ def assumptions(f, goal)
       flat_map(said, (s) -> s[:all]),
       flat_map(reverse(values), (v) -> about(f, made, ints, goal, v))
     ),
-    apart: flat_map(said, (s) -> s[:apart])
+    apart: filter(split?, flat_map(said, (s) -> s[:apart]))
   }
 end
 
@@ -476,7 +527,7 @@ denials: the ways a goal could be false, each one constraint list; the goal hold
 """
 def denials(f, goal)
   made = made_by(f)
-  ints = taken_for_ints(made, goal)
+  ints = ints_at(f, made, goal)
   kind = goal["kind"]
   x = form(f, made, ints, goal["value"])
   if kind == "unreached"
@@ -545,7 +596,7 @@ def impossible?(constraints, weights)
     end,
     used
   )
-  if not fair or used == []
+  if not fair
     false
   else
     total = reduce(
@@ -841,11 +892,11 @@ def laid(code, tree, path)
 end
 
 def built(tree)
-  code = laid(
-    {insts: [], blocks: {}, next: 2, at: 0, count: 1, goals: []},
-    tree,
-    []
-  )
+  built_on({insts: [], blocks: {}, next: 2, at: 0, count: 1, goals: []}, tree)
+end
+
+def built_on(start, tree)
+  code = laid(start, tree, [])
   {
     f: {
       "types" => {"0" => "Int", "1" => "Int"},
@@ -855,55 +906,123 @@ def built(tree)
   }
 end
 
-SPAN = [-7, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 8]
+def asks(op, args, then, otherwise)
+  {
+    "insts" => [{"to" => then + 1, "op" => op, "args" => args}],
+    "term" => {
+      "kind" => "branch",
+      "test" => then + 1,
+      "then" => then,
+      "otherwise" => otherwise
+    },
+    "catch" => nil
+  }
+end
 
-def broken_somewhere?(g)
-  any?(
-    fn(a)
-      any?(
-        fn(b)
-          here = every?(
-            fn(step)
-              holds_between(
-                step[0][:op],
-                worth(step[0][:x], a, b),
-                worth(step[0][:y], a, b)
-              ) == step[1]
-            end,
-            g[:path]
-          )
-          n = worth(g[:tree][:goal], a, b)
-          held = if g[:tree][:kind] == 0
-            n != 0
-          else
-            n >= 0 and n <= 5
-          end
-          here and not held
-        end,
-        SPAN
-      )
-    end,
-    SPAN
+LEAVES = {"insts" => [], "term" => {"kind" => "leaves"}, "catch" => nil}
+
+@doc """
+built_for_ints: a tree behind two tests, that each parameter is an Int.
+"""
+def built_for_ints(tree)
+  built_on(
+    {
+      insts: [],
+      blocks: {
+        0 => asks("integer?", [0], 1, 2),
+        1 => asks("integer?", [1], 3, 2),
+        2 => LEAVES
+      },
+      next: 5,
+      at: 3,
+      count: 4,
+      goals: []
+    },
+    tree
   )
 end
 
-def judged_goals(from, trees)
-  walk = reduce(
-    fn(acc, _i)
-      {seed: next_seed(acc[:seed]), seeds: append(acc[:seeds], [acc[:seed]])}
-    end,
-    {seed: from, seeds: []},
-    range(0, trees)
+SPAN = [-7, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 8]
+
+WHOLE_EDGES = [
+  -9_223_372_036_854_775_807,
+  -9_007_199_254_740_993,
+  -1,
+  0,
+  1,
+  5,
+  9_007_199_254_740_992,
+  9_007_199_254_740_993,
+  9_223_372_036_854_775_807
+]
+
+def edges_of_numbers()
+  huge = 1.0e308 * 10
+  append(
+    WHOLE_EDGES,
+    [-0.5, -0.0, 0.0, 0.5, 1.5, 4.5, 9007199254740992.0, huge, huge - huge]
   )
+end
+
+@doc """
+broken_by?: whether a run with these two values reaches the goal and finds it false. A run that raises on the way never gets there.
+"""
+def broken_by?(g, a, b)
+  here = every?(
+    fn(step)
+      holds_between(
+        step[0][:op],
+        worth(step[0][:x], a, b),
+        worth(step[0][:y], a, b)
+      ) == step[1]
+    end,
+    g[:path]
+  )
+  n = worth(g[:tree][:goal], a, b)
+  held = if g[:tree][:kind] == 0
+    n != 0
+  else
+    n >= 0 and n <= 5
+  end
+  here and not held
+rescue _
+  false
+end
+
+def broken_in?(g, firsts, seconds)
+  any?((a) -> any?((b) -> broken_by?(g, a, b), seconds), firsts)
+end
+
+def broken_somewhere?(g)
+  broken_in?(g, SPAN, SPAN)
+end
+
+def seeds_from(from, n)
+  get(
+    reduce(
+      fn(acc, _i)
+        {seed: next_seed(acc[:seed]), seeds: append(acc[:seeds], [acc[:seed]])}
+      end,
+      {seed: from, seeds: []},
+      range(0, n)
+    ),
+    :seeds
+  )
+end
+
+@doc """
+judged_goals: every goal of the trees drawn from the seeds, beside what the prover says of it and whether a run over the two spans breaks it.
+"""
+def judged_goals(seeds, tree_of, build, firsts, seconds)
   flat_map(
-    walk[:seeds],
+    seeds,
     fn(s)
-      b = built(some_tree(s, 2))
+      b = build(tree_of(s))
       map(
         fn(g)
           {
             proved: certificate(b[:f], g[:goal]) != nil,
-            broken: broken_somewhere?(g),
+            broken: broken_in?(g, firsts, seconds),
             g:
           }
         end,
@@ -914,13 +1033,202 @@ def judged_goals(from, trees)
 end
 
 test "no goal is proved that some run breaks, over 1,200 generated goals, and many true ones are proved"
-  js = judged_goals(41, 300)
+  js = judged_goals(
+    seeds_from(41, 300),
+    (s) -> some_tree(s, 2),
+    built_for_ints,
+    SPAN,
+    SPAN
+  )
   assert length(js) == 1200
   assert filter((j) -> j[:proved] and j[:broken], js) == []
   proved = length(filter((j) -> j[:proved], js))
   sound = length(filter((j) -> not j[:broken], js))
   assert proved * 10 > sound * 9
   assert length(filter((j) -> j[:broken], js)) > 300
+end
+
+@doc """
+at_the_edges: a tree with its constants moved to where floats stop holding every whole number.
+"""
+def at_the_edges(tree)
+  moved = fn(o)
+    if o[0] == "const" or o[0] == "+"
+      [o[0], WHOLE_EDGES[(o[1] + 4) % length(WHOLE_EDGES)]]
+    else
+      o
+    end
+  end
+  if tree[:goal] != nil
+    assoc(tree, :goal, moved(tree[:goal]))
+  else
+    {
+      **tree,
+      x: moved(tree[:x]),
+      y: moved(tree[:y]),
+      yes: at_the_edges(tree[:yes]),
+      no: at_the_edges(tree[:no])
+    }
+  end
+end
+
+def built_for_one_int(tree)
+  built_on(
+    {
+      insts: [],
+      blocks: {0 => asks("integer?", [0], 1, 2), 1 => jumps(3), 2 => LEAVES},
+      next: 3,
+      at: 3,
+      count: 4,
+      goals: []
+    },
+    tree
+  )
+end
+
+def jumps(to)
+  {"insts" => [], "term" => {"kind" => "jump", "to" => to}, "catch" => nil}
+end
+
+test "no goal is proved that a run over the edges of Ints and floats breaks, whatever was tested to be an Int"
+  numbers = edges_of_numbers
+  seeds = seeds_from(97, 60)
+  js = append(
+    judged_goals(
+      seeds,
+      (s) -> at_the_edges(some_tree(s, 2)),
+      built,
+      numbers,
+      numbers
+    ),
+    judged_goals(
+      seeds,
+      (s) -> at_the_edges(some_tree(s, 2)),
+      built_for_one_int,
+      WHOLE_EDGES,
+      numbers
+    ),
+    judged_goals(
+      seeds,
+      (s) -> at_the_edges(some_tree(s, 2)),
+      built_for_ints,
+      WHOLE_EDGES,
+      WHOLE_EDGES
+    )
+  )
+  assert length(js) == 720
+  assert filter((j) -> j[:proved] and j[:broken], js) == []
+  assert length(filter((j) -> j[:proved], js)) > 50
+  assert length(filter((j) -> j[:broken], js)) > 100
+end
+
+def a_run(f)
+  f()
+  "held"
+rescue e
+  to_s(e.kind)
+end
+
+@doc """
+through_a_float: `a <= b`, `b <= 2^53`, then a division by `2^53 + 1 - a`, with `a` tested to be an Int.
+"""
+def through_a_float(a, b)
+  if integer?(a) and a <= b and b <= 9_007_199_254_740_992
+    1 / (9_007_199_254_740_993 - a)
+  end
+end
+
+test "a comparison that rounds proves nothing: an Int above 2^53 is at most a float below it"
+  tree = {
+    op: "<=",
+    x: ["param", 0],
+    y: ["param", 1],
+    yes: {
+      op: "<=",
+      x: ["param", 1],
+      y: ["const", 9_007_199_254_740_992],
+      yes: {goal: ["+", -9_007_199_254_740_993], kind: 0},
+      no: {goal: ["param", 0], kind: 0}
+    },
+    no: {goal: ["param", 0], kind: 0}
+  }
+  g = (b) -> b[:goals][0][:goal]
+  loose = built_for_one_int(tree)
+  whole = built_for_ints(tree)
+  assert a_run(
+    () -> through_a_float(9_007_199_254_740_993, 9007199254740992.0)
+  ) == "division_by_zero"
+  assert certificate(loose[:f], g(loose)).nil?
+  assert certificate(whole[:f], g(whole)) != nil
+end
+
+def unlike_itself(a, b)
+  if a != a
+    1 / b
+  end
+end
+
+test "a value unlike itself is a NaN, and what follows is reached"
+  huge = 1.0e308 * 10
+  tree = {
+    op: "not=",
+    x: ["param", 0],
+    y: ["param", 0],
+    yes: {goal: ["param", 1], kind: 0},
+    no: {goal: ["param", 0], kind: 0}
+  }
+  g = (b) -> b[:goals][0][:goal]
+  loose = built(tree)
+  whole = built_for_ints(tree)
+  assert a_run(() -> unlike_itself(huge - huge, 0)) == "division_by_zero"
+  assert certificate(loose[:f], g(loose)).nil?
+  assert certificate(whole[:f], g(whole)) != nil
+  plain = built({**tree, y: ["const", 0], yes: {goal: ["param", 0], kind: 0}})
+  assert certificate(plain[:f], g(plain)) != nil
+end
+
+@doc """
+declared_only: says its parameter is an Int, and divides by a number no Int makes zero.
+"""
+def declared_only(n: Int)
+  if n > 0
+    1 / (2 * n - 1)
+  end
+end
+
+test "a declared Int that no test has shown proves nothing: a caller may hand over a half"
+  half = retsu::first(json_parse("[0.5]"))
+  f = {
+    "types" => {"0" => "Int"},
+    "blocks" => [
+      {
+        "insts" => [
+          assoc(const_of(0), "to", 1),
+          {"to" => 2, "op" => ">", "args" => [0, 1]}
+        ],
+        "term" => {
+          "kind" => "branch",
+          "test" => 2,
+          "then" => 1,
+          "otherwise" => 2
+        },
+        "catch" => nil
+      },
+      {
+        "insts" => [
+          assoc(const_of(2), "to", 3),
+          {"to" => 4, "op" => "*", "args" => [3, 0]},
+          assoc(const_of(1), "to", 5),
+          {"to" => 6, "op" => "-", "args" => [4, 5]}
+        ],
+        "term" => {"kind" => "ret"},
+        "catch" => nil
+      },
+      LEAVES
+    ]
+  }
+  assert a_run(() -> declared_only(half)) == "division_by_zero"
+  assert certificate(f, {"kind" => "nonzero", "value" => 6, "block" => 1}).nil?
 end
 
 def only_block(types, insts)
@@ -976,9 +1284,9 @@ test "a remainder is below its divisor, and a list literal is as long as it is w
 end
 
 test "a failed test says nothing about a value that may be a NaN"
-  branch = fn(types, op)
+  branch = fn(op)
     {
-      "types" => types,
+      "types" => {},
       "blocks" => [
         {
           "insts" => [
@@ -1006,29 +1314,15 @@ test "a failed test says nothing about a value that may be a NaN"
     "block" => 2
   }
   small = {"kind" => "nonzero", "value" => 0, "block" => 1}
-  assert certificate(branch({}, "<"), small) != nil
-  assert certificate(branch({"0" => "Int"}, "<"), small) != nil
-  assert get(
-    said_by(branch({}, "<"), made_by(branch({}, "<")), [], 2, false),
-    :all
-  ) == []
-  assert length(
-    get(
-      said_by(
-        branch({"0" => "Int"}, "<"),
-        made_by(branch({"0" => "Int"}, "<")),
-        [],
-        2,
-        false
-      ),
-      :all
-    )
-  ) == 1
-  assert certificate(branch({}, "<"), low).nil?
+  below = branch("<")
+  assert certificate(below, small) != nil
+  assert said_by(below, made_by(below), [], 2, false)[:all] == []
+  assert length(said_by(below, made_by(below), [0], 2, false)[:all]) == 1
+  assert certificate(below, low).nil?
 end
 
 test "the checker trusts no search: a made-up, empty, negative or misplaced certificate is refused"
-  b = built(some_tree(41, 2))
+  b = built_for_ints(some_tree(41, 2))
   real = find(b[:goals], (g) -> certificate(b[:f], g[:goal]) != nil)
   proof = certificate(b[:f], real[:goal])
   assert accepts?(b[:f], real[:goal], proof)
@@ -1037,6 +1331,9 @@ test "the checker trusts no search: a made-up, empty, negative or misplaced cert
   assert not accepts?(b[:f], real[:goal], map((_c) -> {0 => -1}, proof))
   assert not accepts?(b[:f], real[:goal], map((_c) -> {999 => 1}, proof))
   over = (n) -> at_least(value("a"), constant(n))
+  under = (n) -> at_least(constant(n), value("a"))
+  assert impossible?([over(2), under(1)], {0 => 1, 1 => 1})
+  assert not impossible?([over(1), under(1)], {0 => 1, 1 => 1})
   assert not impossible?([over(1), over(5)], {0 => -1, 1 => 1})
   false_goal = find(b[:goals], broken_somewhere?)
   assert not accepts?(b[:f], false_goal[:goal], proof)
@@ -1110,4 +1407,125 @@ test "a raise behind tests that cannot both hold is unreached, and one behind a 
   raised = (block) -> {"kind" => "unreached", "value" => nil, "block" => block}
   assert certificate(f, raised(2)) != nil
   assert certificate(f, raised(1)).nil?
+end
+
+@doc """
+branched: three blocks: `insts`, then block 1 when the value `asked` holds and block 2 when it does not.
+"""
+def branched(insts, asked)
+  {
+    "types" => {},
+    "blocks" => [
+      {
+        "insts" => insts,
+        "term" => {
+          "kind" => "branch",
+          "test" => asked,
+          "then" => 1,
+          "otherwise" => 2
+        },
+        "catch" => nil
+      },
+      LEAVES,
+      LEAVES
+    ]
+  }
+end
+
+def nonzero_in(block)
+  {"kind" => "nonzero", "value" => 0, "block" => block}
+end
+
+test "a block a passed test leads to, and another block too, learns nothing from the test"
+  f = branched(
+    [assoc(const_of(0), "to", 1), {"to" => 2, "op" => ">", "args" => [0, 1]}],
+    2
+  )
+  joined = assoc(f, "blocks", [f["blocks"][0], LEAVES, jumps(1)])
+  assert certificate(f, nonzero_in(1)) != nil
+  assert certificate(joined, nonzero_in(1)).nil?
+end
+
+test "a test turned round by not says the other thing"
+  f = branched(
+    [
+      assoc(const_of(0), "to", 1),
+      {"to" => 2, "op" => ">", "args" => [0, 1]},
+      {"to" => 3, "op" => "not", "args" => [2]}
+    ],
+    3
+  )
+  assert certificate(f, nonzero_in(1)).nil?
+  assert certificate(f, nonzero_in(2)) != nil
+end
+
+test "a list shown empty holds nothing, and one shown not empty holds an item"
+  f = branched([{"to" => 1, "op" => "empty?", "args" => [0]}], 1)
+  held = fn(block)
+    {"kind" => "at_least", "value" => 0, "items" => 1, "block" => block}
+  end
+  assert certificate(f, held(1)).nil?
+  assert certificate(f, held(2)) != nil
+end
+
+test "a remainder by a number below zero proves nothing it does not say"
+  f = only_block(
+    {},
+    [assoc(const_of(-8), "to", 1), {"to" => 2, "op" => "mod", "args" => [0, 1]}]
+  )
+  within = {
+    "kind" => "within",
+    "value" => 2,
+    "low" => 3,
+    "high" => 4,
+    "block" => 0
+  }
+  assert -7 % -8 == 1
+  assert certificate(f, within).nil?
+end
+
+def between(a)
+  if a > 0 and a < 1
+    1 / 0
+  end
+end
+
+def through_an_equal(a, b)
+  if integer?(a) and a == b and b == 9_007_199_254_740_992
+    1 / (9_007_199_254_740_993 - a)
+  end
+end
+
+test "a number not shown to be an Int may lie between two Ints, and an equality with it may have rounded"
+  step = fn(op, x, y, yes)
+    {op:, x:, y:, yes:, no: {goal: ["param", 0], kind: 0}}
+  end
+  tree = step(
+    ">",
+    ["param", 0],
+    ["const", 0],
+    step("<", ["param", 0], ["const", 1], {goal: ["const", 0], kind: 0})
+  )
+  g = (b) -> b[:goals][0][:goal]
+  loose = built(tree)
+  whole = built_for_ints(tree)
+  assert a_run(() -> between(0.5)) == "division_by_zero"
+  assert certificate(loose[:f], g(loose)).nil?
+  assert certificate(whole[:f], g(whole)) != nil
+  same = step(
+    "equal?",
+    ["param", 0],
+    ["param", 1],
+    step(
+      "equal?",
+      ["param", 1],
+      ["const", 9_007_199_254_740_992],
+      {goal: ["+", -9_007_199_254_740_993], kind: 0}
+    )
+  )
+  rounded = built_for_one_int(same)
+  assert a_run(
+    () -> through_an_equal(9_007_199_254_740_993, 9007199254740992.0)
+  ) == "division_by_zero"
+  assert certificate(rounded[:f], g(rounded)).nil?
 end

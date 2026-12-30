@@ -30,7 +30,9 @@ flowchart TB
 ## 1. The pipeline (the one order)
 
 **parse → resolve → check → erase → run**, owned by `blue-lang-runtime::pipeline`, never
-assembled by a caller ([agents.md](agents.md), "The pipeline is the architecture"). Erase
+assembled by a caller ([agents.md](agents.md), "The pipeline is the architecture"). What a
+def owes is judged at check, and a proof may take code out of what is compiled
+([OBLIGATION-ENGINES.md](OBLIGATION-ENGINES.md) §10). Erase
 also fuses, folds and indexes when the program allows it. Stage costs are in
 [PERFORMANCE.md](PERFORMANCE.md) §1.2; read them with `blue run --timings`.
 

@@ -305,17 +305,17 @@ loop (plan, build, test, ancestry, DuckDB analysis, promote) is the `blue-develo
 
 ### Strict by default: every level owes its evidence
 
-Rigor is on from values to delivery ([OBLIGATION-ENGINES.md](docs/OBLIGATION-ENGINES.md)): engines pay
-obligations, one kernel re-checks, debt only shrinks, a weaker posture says why. Plan tests as
-obligations before the code; keep paid ones green.
+Proved, compiled and fast is one default ([OBLIGATION-ENGINES.md](docs/OBLIGATION-ENGINES.md) §10); until
+RG.0f a def asks: `@proof :strict`. Plan tests as obligations before the code; debt only shrinks; a
+weaker posture says why. Run a belief before the prover holds it: 2^53 + 1, 0.5, NaN, nil.
 
 ### Speed: blue decides, Rust carries
 
-Blue wins speed by doing less work: measure first (`blue run --timings`); each lever
-is a default with a receipt and an off switch (`BLUE_MEMO`, `BLUE_FUSE`, `BLUE_FOLD`,
-`BLUE_NATIVE`, `BLUE_PROGRAM_CACHE` `=off`, `BLUE_DOOR=walker`). Rules: [PERFORMANCE.md](docs/PERFORMANCE.md)
-§3.0.1, [FACTS.md](docs/FACTS.md) §2. How blue compiles, each layer that saves time, and the
-blueshift dial (cost per definition, max context is max speed): [COMPILATION.md](docs/COMPILATION.md).
+Blue does less work: measure first (`blue run --timings`); keep a faster body only when it answers
+the same; each lever is a default with a receipt and an off switch (`BLUE_MEMO`, `BLUE_FUSE`,
+`BLUE_FOLD`, `BLUE_NATIVE`, `BLUE_PROGRAM_CACHE` `=off`, `BLUE_DOOR=walker`). Rules:
+[PERFORMANCE.md](docs/PERFORMANCE.md) §3.0.1, [FACTS.md](docs/FACTS.md) §2; the layers and the blueshift
+dial: [COMPILATION.md](docs/COMPILATION.md).
 
 ### Blue builds blue: stage0, and pure blue as the configurable default
 

@@ -81,8 +81,21 @@ def chosen(all, want)
   end
 end
 
+@doc """
+target_of: What a mutation file mutates, as `{package:, test:}`: the package of its name, or, when its name is one file of a package, that file's directory with the file as the test to run.
+"""
+def target_of(spec_path)
+  at = path_join(bidamas_root, key_of(spec_path))
+  if path_exists(at) or not path_exists("#{at}.b")
+    {package: at, test: nil}
+  else
+    parts = split(at, "/")
+    {package: join(butlast(parts), "/"), test: "#{last(parts)}.b"}
+  end
+end
+
 def package_of(spec_path)
-  path_join(bidamas_root, key_of(spec_path))
+  target_of(spec_path)[:package]
 end
 
 def baseline_path()
@@ -90,12 +103,13 @@ def baseline_path()
 end
 
 def report(spec_path)
+  target = target_of(spec_path)
   run(
     {
-      package: package_of(spec_path),
+      package: target[:package],
       mutations: mutations(json_parse(read_file(spec_path))),
       blue: self_exe,
-      test: nil,
+      test: target[:test],
       tmp: temp_dir("heni")
     }
   )
@@ -139,7 +153,7 @@ def problems(rows, key, r)
         "#{key}: caught #{ratio_text(now)}, below its recorded #{ratio_text(was)}; #{survived_text(r)}"
       ]
     elsif strict_refusal(rows, key, now) != nil
-      ["#{strict_refusal(rows, key, now)}; #{survived_text(r)}"]
+      [named_refusal(rows, {key:, r:})]
     else
       []
     end
@@ -162,6 +176,18 @@ def strict_refusal(rows, key, q)
   now = q[:total] - q[:caught]
   if now > held
     "#{key}: #{to_s(now)} survivor(s), and the strict profile holds #{to_s(held)} for it"
+  end
+end
+
+@doc """
+named_refusal: strict_refusal for one measured package, with its survivors by name.
+
+    named_refusal([], {key: "kazu", r: {results: [], caught: 0, survived: 0}}) #=> nil
+"""
+def named_refusal(rows, m)
+  why = strict_refusal(rows, m[:key], score(m[:r]))
+  if why != nil
+    "#{why}; #{survived_text(m[:r])}"
   end
 end
 
@@ -307,10 +333,7 @@ def record(receipt)
     end,
     measured
   )
-  strict = filter(
-    (x) -> x != nil,
-    map((m) -> strict_refusal(rows, m[:key], score(m[:r])), measured)
-  )
+  strict = filter((x) -> x != nil, map((m) -> named_refusal(rows, m), measured))
   if not is_empty(unsound)
     write_stderr(unlines(judge([], unsound)))
     write_stderr(unlines(["refused: a run that is not sound records nothing"]))
@@ -342,12 +365,14 @@ touched?: whether a change to these repository paths can strand a mutation of th
 
     touched?("bidamas/heni/mutations/toride.json", ["bidamas/toride/toride.b"]) #=> true
     touched?("bidamas/heni/mutations/toride.json", ["bidamas/ukai/ukai.b"]) #=> false
+    touched?("bidamas/heni/mutations/zenbu/cli/prover.json", ["bidamas/zenbu/cli/prover.b"]) #=> true
 """
 def touched?(spec_path, changed)
   key = key_of(spec_path)
   any?(
     fn(p)
       starts_with?(p, "bidamas/#{key}/") or
+        p == "bidamas/#{key}.b" or
         p == "bidamas/heni/mutations/#{key}.json"
     end,
     changed
@@ -455,6 +480,12 @@ test "a mutation file names the package it mutates"
     path_join(bidamas_root, "mitoshi/keisoku")
   assert key_of("bidamas/heni/mutations/mitoshi/keisoku.json") ==
     "mitoshi/keisoku"
+end
+
+test "a mutation file may name one file of a package, and that file's own tests judge it"
+  assert target_of("bidamas/heni/mutations/zenbu/cli/prover.json") ==
+    {package: path_join(bidamas_root, "zenbu/cli"), test: "prover.b"}
+  assert target_of("bidamas/heni/mutations/shuusei.json")[:test].nil?
 end
 
 def fixture_run(verdicts)

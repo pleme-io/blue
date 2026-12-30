@@ -291,9 +291,24 @@ does not yet prove that an answer is the right one: tests carry that.
 | a bounded list of what a person must read | ❌ was not planned | RG.47 |
 | a weaker spec needs the person's word | ❌ was not planned | RG.48 |
 | a spec checked for empty, echo and unused parts before the proof | ❌ was not planned | RG.49 |
-| attacks on the verifier as a standing check | ⚠️ made-up certificates are refused in one test | RG.50 |
-| its model of the language held to other implementations | ⚠️ the spec rows do it for evaluators, not for the prover's facts | RG.51 |
+| attacks on the verifier as a standing check | ⏳ each guard of the prover is removed in turn by `heni`, and a test must catch it (`bidamas/heni/mutations/zenbu/cli/prover.json`); the slots for an attacker are not built | RG.50 |
+| its model of the language held to other implementations | ⏳ comparisons and arithmetic are held to real runs at the edges of Ints and floats (`bidamas/zenbu/cli/prover.b`); the other goal kinds are not | RG.51 |
 | proofs replayed by a second kernel | ❌ was not planned | RG.52 |
+| watched cases, so that "cannot read this" never hides a fault | ❌ was not planned | RG.53 |
+| a hole closed the same day, its cause fixed later | ❌ was not planned | RG.54 |
+| a proof bound to the configuration it was made for | ❌ was not planned | RG.55 |
+| a fresh reader who audits what the proof leaves out | ❌ was not planned | RG.56 |
+| a budget for proving, and a floor under what is proved | ❌ was not planned | RG.57 |
+
+The first day of RG.51 found three goals the prover paid and a run broke. The 1,200
+drawn goals had used small Ints only. After the fix, 28,800 new goals gave 10,118 proofs
+and no wrong one (2026-12-30).
+
+| What the prover believed | What blue does | Now |
+|---|---|---|
+| a comparison is exact | an Int and a float compare as floats, so 2^53 + 1 is at most 2^53 | such a test proves nothing unless one side is a whole number of 2^53 or less |
+| `n: Int` makes `n` an Int | nothing holds a caller to it when the program runs | only a value the program made or tested with `integer?` is one; RG.3 gives the declared type back as the caller's debt |
+| two unequal numbers lie one above the other | a NaN is unequal to itself and lies nowhere | the split is taken for Ints, and for a goal that the same value is not zero |
 
 RG.46 is the one that makes code faster. A model may try any body, and the proof
 decides which one stays. Taking guards out does not do it: with every overflow
@@ -305,3 +320,33 @@ check removed, `bluec` runs fib(38) in 2.8 % fewer instructions and in no less t
 | Lean as the daily checker | proofs cost minutes and gigabytes; it stays one engine, off by default (RG.30) |
 | a sandbox around proof code | our certificates are data that a checker adds up, so no proof runs as a program |
 | a search for contracts that are too weak, used as a defence | an attacker passes it; RG.49 helps an honest writer, and RG.48 asks a person |
+
+## 10. The default way: proved, compiled, fast (operator, 2026-12-30)
+
+Rigor and speed are one loop. What blue proves, it may compile with less code; what it
+compiles, it must answer as before.
+
+```mermaid
+flowchart LR
+  W[a def] --> G[goals it owes]
+  G -->|prover, then a checker| P{paid?}
+  P -->|yes| C[compiled, that guard gone]
+  P -->|no| D[compiled, guard kept, debt counted]
+  C --> E[same answers as the walker]
+  D --> E
+  E -->|measured faster| K[kept, with a receipt]
+  R[real runs at the edges] -->|a wrong yes| G
+```
+
+| Rule | Holds because | State |
+|---|---|---|
+| strict is the position of a def that says nothing | a new goal refuses its def by name, an old one is counted debt | ❌ `IMPLICIT` is `off` (`bidamas/zenbu/cli/rigor.b`); RG.0f turns it |
+| a belief of the prover is run before it is held | drawn programs run at the edges of each kind of value | ⏳ numbers: `bidamas/zenbu/cli/prover.b`; the rest: RG.51 |
+| each guard of the prover is one that a test misses | `heni` removes them in turn, on every land's post-merge run | ✅ `bidamas/heni/mutations/zenbu/cli/prover.json` |
+| a def is compiled without being asked | R7 in [PERFORMANCE.md](PERFORMANCE.md) §1.4.0, off with `BLUE_NATIVE=off` | ⏳ a def the tier refuses runs on the VM |
+| a faster body is kept only when it answers the same | the parity check today, a proof with RG.46 | ⏳ RG.13, RG.46 |
+| a proved goal takes its guard out | RG.27, from tier `checked` only | ❌ |
+| a proof costs the check, never the run | paid once by goal hash | ❌ the goal cache is RG.22 |
+
+**A proof does not make every program faster.** With every overflow check gone, fib(38) took
+2.8 % fewer instructions and no less time. The gain is in the bodies a proof lets us try.

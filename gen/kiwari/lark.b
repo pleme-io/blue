@@ -40,16 +40,47 @@ def corpus()
 end
 
 @doc """
+pooled: The Python that runs its own `judge` over the files it is given, the
+largest first, one process per core the build may use, and prints each answer
+that is not empty. A process the machine ends fails the run; a `Pool` waits
+for it for ever.
+"""
+def pooled()
+  join_lines(
+    [
+      "files = sorted(sys.argv[2:], key=lambda f: -os.path.getsize(f))",
+      "n = int(os.environ.get('NIX_BUILD_CORES') or 0) or os.cpu_count()",
+      "with ProcessPoolExecutor(n, mp.get_context('fork')) as pool:",
+      "    for r in pool.map(judge, files):",
+      "        if r:",
+      "            print(r, flush=True)"
+    ]
+  )
+end
+
+@doc """
+imported: The Python libraries `pooled` reads.
+"""
+def imported()
+  join_lines(
+    [
+      "import sys, os, multiprocessing as mp",
+      "from concurrent.futures import ProcessPoolExecutor"
+    ]
+  )
+end
+
+@doc """
 judge: The Python that hands each file to Lark's Earley parser under the
 grammar and prints each one it refuses, with why, one per line. Lark is a
 Python library, so this is its whole host. An Earley parser in Python
-reads blue at about 20 lines a second, so the files go to one process per
-core, the largest first.
+reads blue at about 20 lines a second, so the files go to `pooled`.
 """
 def judge()
   join_lines(
     [
-      "import sys, os, lark, multiprocessing as mp",
+      imported,
+      "import lark",
       "g = lark.Lark(open(sys.argv[1], encoding='utf-8').read(), parser='earley', lexer='dynamic')",
       "def judge(f):",
       "    try:",
@@ -57,11 +88,7 @@ def judge()
       "        return ''",
       "    except Exception as e:",
       "        return f + ': ' + ' '.join(str(e).split())[:300]",
-      "files = sorted(sys.argv[2:], key=lambda f: -os.path.getsize(f))",
-      "with mp.get_context('fork').Pool() as pool:",
-      "    for r in pool.imap_unordered(judge, files):",
-      "        if r:",
-      "            print(r, flush=True)"
+      pooled
     ]
   )
 end
@@ -102,4 +129,13 @@ test "the Lark grammar refuses `a && b` and reads `a and b`", {kind: :rendering}
   symbols = program("ampersands.b", unlines(["a && b"]))
   assert refused_by_lark([words]) == []
   assert size(refused_by_lark([symbols])) == 1
+end
+
+test "a judge the machine kills fails the run", {kind: :rendering}
+  killed = join_lines(
+    [imported, "def judge(f): os.kill(os.getpid(), 9)", pooled]
+  )
+  file = program("any.b", "1")
+  r = exec_capture("python3", "-c", killed, "", file)
+  assert r.status != 0
 end

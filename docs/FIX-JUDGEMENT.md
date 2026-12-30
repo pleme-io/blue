@@ -217,9 +217,19 @@ call misspelled in a test, the definition looks untested. Such findings wait unt
 output says how many wait. The first seeded run added two tests this way (2 of 43 applied fixes), and
 `a_counted_finding_waits_for_what_refuses_the_file` holds the repair.
 
-One proof is at least one more check of the file and one run of its host-free tests. Not measured yet:
-the first unit measures it on an ordinary file and on `gen/land.b`, then sets the budget for candidates
-and steps. Over budget means a suggestion, said aloud.
+**What one run costs.** A fix is tried on a copy of the file, and a copy costs what the file is long. Fixes the
+tests only have to agree with share one run of the tests; a fix a test must decide runs them for each candidate.
+
+| File, release build | Fixes tried | Whole `check --fix` | Was |
+|---|---|---|---|
+| 214 KB, no fault | 0 | 1.0 s | 1.5 s |
+| 214 KB, 40 misspelled calls | 18 | 7.5 s | 23.9 s |
+| 488 KB, 399 tests, one misspelled call a test decides | 2 | 9.6 s | 10.8 s |
+| 488 KB, 40 misspelled calls | 8 | 11.3 s | 81.3 s |
+| 488 KB, 40 untested definitions with an example | 8 | 21.9 s, 8 applied, 32 named as untried | 57.2 s, 40 applied |
+
+A run tries 4,000,000 bytes of copies in all, at least 4 fixes and at most 256; `--proofs N` names another number. What is past the limit stays a suggestion, and the output counts it: `not tried in this run`, or
+`"left":"untried"` in JSON.
 
 ## 8. Units, in order
 
@@ -238,3 +248,24 @@ and steps. Over budget means a suggestion, said aloud.
 | Q2 | Rename a public name of a published package? | ❌ no, unless every caller is in this repository and moves in the same run; the `legacy_names` row stays too |
 | Q3 | Delete the waiver B0100 names? | ❌ no: offered, never applied |
 | Q4 | Run the file's host-free tests? | ✅ yes, under the step budget, on the copy in memory. A declared flag turns it off, and the output says when tests decided |
+
+## 10. Follow-ups, in order
+
+| | What | Why it is not in yet |
+|---|---|---|
+| F1 | the joint copy: every fix a test must decide, judged together | below |
+| F2 | what a run of a large file's tests keeps in memory | about 33 MB stay after each run on a file of 399 tests; the holder is not found |
+
+**F1. Two typos hide each other.** One misspelled call in a file is applied when a test decides it. With a second
+one in another function, the copy that repairs the first still does not check, so its tests cannot run, and
+both are left:
+
+| Faults in the file | Today |
+|---|---|
+| one typo, a test covers it | 🟢 applied |
+| two typos in two functions, a test covers each | 🟡 both left |
+
+The repair is one copy that holds the first choice of every such fix, then one copy for each other candidate.
+
+- **Cost:** about 80 lines of Rust, and 1 + Σ(1 + alternatives) copies, each with a run of the tests. It needs a limit of its own.
+- **Judge:** a seeded mode with two faults at once, 0 wrong applied. One fault at a time cannot show an error here.

@@ -940,6 +940,7 @@ pub const HAND: &[&[&str]] = &[
     &["help", "run"],
     &["run", "x.b", "--", "a", "-b"],
     &["run", "--allow", "filesystem", "--allow", "network", "x.b"],
+    &["explain", "--raises", "x.b", "--kind", "s"],
     &["nope"],
 ];
 

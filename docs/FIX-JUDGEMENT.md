@@ -5,7 +5,7 @@ summary: "which suggested fixes `blue check --fix` may decide itself: a fix is a
 
 # Fix judgement: when `--fix` decides
 
-🟢 **BUILT**, ruled 2026-12-29 (§9). Read at `ca875017` (v0.0.313). Up: [DIAGNOSTICS.md](DIAGNOSTICS.md) · Across:
+🟢 **BUILT**, ruled 2026-12-29 (§9). Read at `ca875017` (v0.0.313), rebased on `65484929`: still 100 rules, 45 + 55. Up: [DIAGNOSTICS.md](DIAGNOSTICS.md) · Across:
 [OBLIGATION-ENGINES.md](OBLIGATION-ENGINES.md) (who pays a claim, who checks it), [BIDAMA-COHESION.md](BIDAMA-COHESION.md)
 (one word per meaning), [MODEL-EFFICIENCY.md](MODEL-EFFICIENCY.md) (token cost).
 

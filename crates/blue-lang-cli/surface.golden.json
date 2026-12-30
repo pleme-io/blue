@@ -1977,19 +1977,19 @@
   {
     "argv": [
       "explain",
-      "--raises=x.b"
+      "--raises",
+      "x.b",
+      "--raises",
+      "x.b"
     ],
-    "answer": "ok Cli { cmd: Explain { code: None, list: false, memory: None, hints: false, raises: Some(\"x.b\"), kind: None, json: false } }"
+    "answer": "refused"
   },
   {
     "argv": [
       "explain",
-      "--raises",
-      "x.b",
-      "--kind",
-      "s"
+      "--raises=x.b"
     ],
-    "answer": "ok Cli { cmd: Explain { code: None, list: false, memory: None, hints: false, raises: Some(\"x.b\"), kind: Some(\"s\"), json: false } }"
+    "answer": "ok Cli { cmd: Explain { code: None, list: false, memory: None, hints: false, raises: Some(\"x.b\"), kind: None, json: false } }"
   },
   {
     "argv": [
@@ -2009,10 +2009,24 @@
   {
     "argv": [
       "explain",
-      "--raises",
-      "x.b",
-      "--raises",
-      "x.b"
+      "--kind",
+      "s",
+      "--kind",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain",
+      "--kind=s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "explain",
+      "--kind"
     ],
     "answer": "refused"
   },
@@ -8527,6 +8541,16 @@
       "x.b"
     ],
     "answer": "ok Cli { cmd: Run { file: \"x.b\", inputs: [], allow: [\"filesystem\", \"network\"], receipts: None, receipt_steps: false, record: false, quiet: false, literal: false, format: Text, timings: false, no_memo: false, vm: false, door: None, door_receipt: None, args: [] } }"
+  },
+  {
+    "argv": [
+      "explain",
+      "--raises",
+      "x.b",
+      "--kind",
+      "s"
+    ],
+    "answer": "ok Cli { cmd: Explain { code: None, list: false, memory: None, hints: false, raises: Some(\"x.b\"), kind: Some(\"s\"), json: false } }"
   },
   {
     "argv": [

@@ -63,4 +63,5 @@
 # receipt: capability: check --fix proves a suggestion on a copy of the file: the copies, the tests' runs and the limits are the engine's, the choice is blue
 # receipt: correctness: one example is written as one test, though two rules ask for it
 # receipt: correctness: a proof runs the file's tests with a sink that drops their prints, so they are not inside the answer of blue check --fix
-rust-lines: crates 175969
+# receipt: correctness: the command that writes the stored answers also writes the row for explain --raises with --kind
+rust-lines: crates 175970

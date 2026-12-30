@@ -133,6 +133,16 @@ Without the proof each of them is a ranked choice, or a question.
 each rule no seeded fault reaches, five programs of different shape with the program they were, and at least one
 that must be left as it is.
 
+**What each proof was seen on** (0 wrong in every run):
+
+| Applied rules | Seen on programs people wrote | Seen on seeded faults, witnesses and shapes |
+|---|---|---|
+| B0090, B0091 | ✅ 2,234 and 6 fixes in a copy of 1,262 programs | ✅ |
+| the other 26 | ➖ no fix in that copy: its programs already pass these rules, or no proof held | ✅ |
+
+88 of the 1,262 were not read in that run. 77 import a bidama that is not in the copy. The other 11 pin a source that
+was not on the machine: `blue check` fetches it, the test does not. Judged after the fetch, they had 0 fixes and 0 wrong.
+
 ### 4.2 Left to the person: 23
 
 | Rule | Group | Why no proof carries it |

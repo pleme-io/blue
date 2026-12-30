@@ -581,6 +581,11 @@ fn fix_on_a_level_relocks_the_root_it_lives_under() {
     let _ = std::fs::remove_dir_all(&root);
     let dist = root.join("bidamas");
     kroot(&dist, "0.2.0");
+    let lock = dist.join("kroot/Bluefile.lock");
+    let fresh = std::fs::read_to_string(&lock).expect("the root's lock");
+    let stale = fresh.replace("\"since\": \"0.2.0\"", "\"since\": \"0.1.9\"");
+    assert_ne!(stale, fresh);
+    write(&lock, &stale);
     let level = dist.join("kroot/kc/kc.b");
     let doc = moduledoc!("kc adds one to what kb compiles.", "two #=> 8");
     write(
@@ -592,10 +597,10 @@ fn fix_on_a_level_relocks_the_root_it_lives_under() {
     assert_eq!(code, 0, "{json}");
     assert_eq!(
         std::fs::read_to_string(&level).expect("read"),
-        format!("{doc}use(\"kroot/kb\")\n\ndef two()\n  kroot::kb::compile + 1\nend\n")
+        format!("{doc}use(\"kroot/kb\")\n\ndef two()\n  kroot::kb::compile + 1\nend\n\ntest \"two\"\n  assert two == 8\nend\n")
     );
     assert!(!dist.join("kroot/kc/Bluefile.lock").exists());
-    assert!(dist.join("kroot/Bluefile.lock").is_file());
+    assert_eq!(std::fs::read_to_string(&lock).expect("read"), fresh);
     let _ = std::fs::remove_dir_all(&root);
 }
 

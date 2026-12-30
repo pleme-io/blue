@@ -364,7 +364,7 @@ rec {
       paths = lib.concatMap (b: lib.optional (b ? analysis) b.analysis) (lib.attrValues bidamas);
     };
 
-  mkBlueWithBidamas = { blue, bidamas, name ? "blue-with-bidamas", bin ? "blue", tools ? [ ], analysis ? true, roots ? [ ], launch ? (blue.readsLaunchFile or false), catalog ? (bidamas ? mokuroku) }:
+  mkBlueWithBidamas = { blue, bidamas, name ? "blue-with-bidamas", bin ? "blue", tools ? [ ], analysis ? true, roots ? [ ], build ? null, launch ? (blue.readsLaunchFile or false), catalog ? (bidamas ? mokuroku) }:
     assert wrapperGiven "mkBlueWithBidamas";
     let
       distribution = if catalog then mkCataloguedPath { inherit blue bidamas; } else mkBluePath { inherit bidamas; };
@@ -372,6 +372,7 @@ rec {
       suffixes =
         [ { name = "BLUE_DIST"; value = lib.concatStringsSep ":" dist; } ]
         ++ lib.optional analysis { name = "BLUE_CACHE_SHARED"; value = "${mkAnalysis { inherit bidamas; }}"; }
+        ++ lib.optional (build != null) { name = "BLUE_BUILD"; value = build; }
         ++ lib.optional (tools != [ ]) { name = "PATH"; value = lib.makeBinPath tools; };
       launchLines = lib.concatMapStrings (x: "suffix\t${x.name}\t:\t${x.value}\n") suffixes;
     in

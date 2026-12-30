@@ -709,7 +709,7 @@ fn required_name(cmd: &Command, id: &str) -> String {
 }
 
 fn version() -> String {
-    format!("blue {}\n", env!("CARGO_PKG_VERSION"))
+    format!("blue {}\n", blue_lang_lsp::version())
 }
 
 pub fn usage(path: &[String], cmd: &Command) -> String {

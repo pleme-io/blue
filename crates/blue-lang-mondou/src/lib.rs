@@ -65,7 +65,7 @@ pub use memo::Stats;
 pub use navigate::{Located, Refusal, Symbol, WorkspaceSymbol};
 pub use query::{Hit, Query, QueryError, Reaches, MATCH_STEPS};
 pub use reach::{HostReach, Reach, Volatility};
-pub use signature::Signature;
+pub use signature::{parameters_of, Signature};
 
 /// A parse: the spanned tree, or why there is none.
 pub type Parsed = Result<Vec<Spanned>, ParseError>;

@@ -379,6 +379,9 @@ fn quick_fix(
     }
 }
 
+/// Said of a finding the run stopped before: nothing is known of its fixes.
+const UNTRIED: &str = "no fix was looked for here yet: mend the findings above it, then ask again";
+
 /// A check-stage diagnostic in editor coordinates.
 fn lsp_diagnostic(
     d: &blue_lang_check::Diagnostic,
@@ -401,11 +404,19 @@ fn lsp_diagnostic(
         }
         _ => "names",
     };
-    let fixes: Vec<QuickFix> = d
+    let mut fixes: Vec<QuickFix> = d
         .fixes
         .iter()
         .map(|f| quick_fix(f, index, bluefile))
         .collect();
+    if d.untried && fixes.is_empty() {
+        fixes.push(QuickFix {
+            title: UNTRIED.to_string(),
+            edits: Vec::new(),
+            told: Some(UNTRIED.to_string()),
+            preferred: false,
+        });
+    }
     let told = fixes.iter().find_map(|f| f.told.as_deref());
     let help: Vec<&str> = d.help.as_deref().into_iter().chain(told).collect();
     Diagnostic {

@@ -1,5 +1,12 @@
+use std::io::{BufReader, Read};
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
 use blue_lang_lsp::{Response, Server};
-use blue_lang_runtime::uses::Loader;
+use blue_lang_pkg::load_path::LoadPath;
+use blue_lang_runtime::uses::{Asked, Loader};
 use serde_json::{json, Value};
 
 const URI: &str = "file:///fluid.b";
@@ -20,7 +27,10 @@ impl Page {
     fn open(marked: &str, options: &Value) -> (Self, usize) {
         let at = marked.find('|').expect("a cursor");
         let text = format!("{}{}", &marked[..at], &marked[at + 1..]);
-        let mut server = Server::new();
+        let here = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let here = here.canonicalize().expect("the checkout");
+        let mut server = Server::with_loader(Box::new(LoadPath::for_dir(&here)))
+            .with_editor(Box::new(blue_lang_pkg::repairs::editor));
         server.handle_value(&json!({
             "jsonrpc": "2.0",
             "id": 0,
@@ -244,10 +254,14 @@ fn a_selection_grows_from_the_name_to_the_call_to_the_definition() {
     }
 }
 
-struct Shelf;
+#[derive(Default)]
+struct Shelf {
+    read: Arc<AtomicBool>,
+}
 
 impl Loader for Shelf {
     fn load(&self, name: &str) -> Result<Vec<(String, String)>, String> {
+        self.read.store(true, Ordering::SeqCst);
         match name {
             "junjo" => Ok(vec![(
                 "junjo.b".to_string(),
@@ -260,20 +274,25 @@ impl Loader for Shelf {
     fn available(&self) -> Vec<String> {
         vec!["junjo".to_string()]
     }
+
+    fn repairs(&self, _: &Asked<'_>) -> (Vec<(usize, blue_lang_check::Fix)>, usize) {
+        (Vec::new(), 0)
+    }
+}
+
+fn opened(text: &str) -> Value {
+    json!({
+        "jsonrpc": "2.0",
+        "method": "textDocument/didOpen",
+        "params": { "textDocument": { "uri": URI, "text": text } },
+    })
 }
 
 #[test]
 fn the_first_menu_of_a_session_reads_no_package_the_reader_waits_for() {
-    let mut server = Server::with_loader(Box::new(Shelf));
-    let text = "def f(xs)\n  sorte\nend\n";
-    server.handle_value(&json!({
-        "jsonrpc": "2.0",
-        "method": "textDocument/didOpen",
-        "params": { "textDocument": { "uri": URI, "text": text } },
-    }));
-    server.handle_value(&json!({
-        "jsonrpc": "2.0", "method": "initialized", "params": {},
-    }));
+    let mut server = Server::with_loader(Box::new(Shelf::default()));
+    server.handle_value(&opened("def f(xs)\n  sorte\nend\n"));
+    while server.warm() {}
     let before = server.engine().stats().package_loads;
     assert!(before.contains_key("junjo"), "{before:?}");
     let offered = server.handle_value(&json!({
@@ -291,4 +310,99 @@ fn the_first_menu_of_a_session_reads_no_package_the_reader_waits_for() {
     let rows = offered["result"]["items"].as_array().cloned();
     assert_eq!(row(&rows.unwrap_or_default(), "sorted")["label"], "sorted");
     assert_eq!(server.engine().stats().package_loads, before);
+}
+
+struct Pause {
+    said: std::io::Cursor<Vec<u8>>,
+    most: Duration,
+    read: Arc<AtomicBool>,
+}
+
+impl Read for Pause {
+    fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+        let got = self.said.read(into)?;
+        let start = Instant::now();
+        while got == 0 && !self.read.load(Ordering::SeqCst) && start.elapsed() < self.most {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        Ok(got)
+    }
+}
+
+fn read_while_nobody_types(options: &Value, most: u64) -> bool {
+    let read = Arc::new(AtomicBool::new(false));
+    let hello = json!({
+        "jsonrpc": "2.0", "id": 0, "method": "initialize",
+        "params": { "initializationOptions": options },
+    });
+    let mut said = Vec::new();
+    for m in [hello, opened("x = 1\n")] {
+        blue_lang_lsp::frame::write_message(&mut said, &m).expect("a message");
+    }
+    let shelf = Shelf { read: read.clone() };
+    let quiet = Pause {
+        said: std::io::Cursor::new(said),
+        most: Duration::from_secs(most),
+        read: read.clone(),
+    };
+    Server::with_loader(Box::new(shelf))
+        .serve(BufReader::new(quiet), Vec::new())
+        .expect("a session");
+    read.load(Ordering::SeqCst)
+}
+
+#[test]
+fn a_quiet_server_reads_the_packages_by_itself_unless_told_not_to() {
+    assert!(read_while_nobody_types(&json!({ "liveEval": false }), 60));
+    let off = json!({ "liveEval": false, "completion": { "warm": false } });
+    assert!(!read_while_nobody_types(&off, 1));
+}
+
+fn severity_of_an_empty_line(options: &Value) -> Value {
+    let mut server = Server::new();
+    server.handle_value(&json!({
+        "jsonrpc": "2.0", "id": 0, "method": "initialize",
+        "params": { "initializationOptions": options },
+    }));
+    let pushed = server.handle_value(&opened("def f(x)\n  y = x\n  \n  y\nend\n"));
+    let Response::Messages(pushed) = pushed else {
+        panic!("no findings: {pushed:?}");
+    };
+    let found = &pushed[0]["params"]["diagnostics"][0];
+    assert_eq!(found["code"], "B0024", "{pushed:?}");
+    found["severity"].clone()
+}
+
+#[test]
+fn an_empty_line_being_written_is_a_hint_and_not_a_red_error() {
+    assert_eq!(severity_of_an_empty_line(&json!({})), 4);
+    let error = json!({ "diagnostics": { "layout": "error" } });
+    assert_eq!(severity_of_an_empty_line(&error), 1);
+}
+
+#[test]
+fn a_finding_no_fix_was_looked_for_says_so_in_the_list() {
+    let mut server = Server::with_loader(Box::new(Shelf::default()));
+    server.handle_value(&opened("def f(xs)\n  zzqqxx(xs)\nend\n"));
+    let answer = server.handle_value(&json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "textDocument/codeAction",
+        "params": {
+            "textDocument": { "uri": URI },
+            "range": {
+                "start": { "line": 1, "character": 2 },
+                "end": { "line": 1, "character": 2 },
+            },
+            "context": { "diagnostics": [], "only": ["quickfix"] },
+        },
+    }));
+    let Response::Reply(answer) = answer else {
+        panic!("no reply: {answer:?}");
+    };
+    let title = answer["result"][0]["title"].as_str().unwrap_or_default();
+    assert!(
+        title.starts_with("no fix was looked for here yet"),
+        "{answer}"
+    );
 }

@@ -42,7 +42,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io::{BufRead, Write};
 use std::path::PathBuf;
-use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 
 use blue_lang_mondou::store::Identity;
 use blue_lang_mondou::witness::{Observation, Witnessed, Witnesses};
@@ -52,7 +52,7 @@ use serde_json::{json, Value};
 
 use crate::analysis::{diagnostics, hover_of, repaired, LineIndex, Position};
 use crate::frame::{read_message, write_message};
-use crate::{live, lock, tokens};
+use crate::{live, lock, page, tokens};
 
 /// What the server produced for one incoming message.
 #[derive(Clone, Debug, PartialEq)]
@@ -83,6 +83,66 @@ pub struct Server {
     /// read, from its text, without running it. Served as inlay hints when live
     /// evaluation is off.
     memory_hints: Option<MemoryHints>,
+    editor: Option<page::Editor>,
+    taste: Taste,
+    folds: HashMap<String, page::Folded>,
+    cold: Vec<Cold>,
+    warmed: BTreeSet<Vec<PathBuf>>,
+}
+
+/// What the client can take and what its settings turn off
+/// (`initializationOptions`).
+#[derive(Clone, Copy)]
+struct Taste {
+    /// The client fills in a text step by step.
+    snippets: bool,
+    /// `completion.arguments`
+    arguments: bool,
+    /// `completion.forms`
+    forms: bool,
+    /// `completion.warm`
+    warm: bool,
+    /// `diagnostics.layout`: `"error"` shows a line laid out another way as
+    /// the error `blue check` makes of it; else it is a hint, because a save
+    /// mends it and a person is still writing the line.
+    layout_is_error: bool,
+}
+
+impl Default for Taste {
+    fn default() -> Self {
+        Self {
+            snippets: false,
+            arguments: true,
+            forms: true,
+            warm: true,
+            layout_is_error: false,
+        }
+    }
+}
+
+impl Taste {
+    fn of(params: &Value) -> Self {
+        let on = |at: &str| {
+            let said = params.pointer(&format!("/initializationOptions/{at}"));
+            said.and_then(Value::as_bool).unwrap_or(true)
+        };
+        let snippets = "/capabilities/textDocument/completion/completionItem/snippetSupport";
+        Self {
+            snippets: params.pointer(snippets) == Some(&json!(true)),
+            arguments: on("completion/arguments"),
+            forms: on("completion/forms"),
+            warm: on("completion/warm"),
+            layout_is_error: params.pointer("/initializationOptions/diagnostics/layout")
+                == Some(&json!("error")),
+        }
+    }
+}
+
+/// One thing the first menu needs, read before anyone waits for it.
+enum Cold {
+    Editor,
+    Scope(Vec<PathBuf>),
+    Package(Vec<PathBuf>, String),
 }
 
 /// A document's static memory hints from its text; see
@@ -205,6 +265,14 @@ impl Server {
         self
     }
 
+    /// The same server, deciding what to answer about a page being written
+    /// with `editor` (`zenbu/cli/editor.b`).
+    #[must_use]
+    pub fn with_editor(mut self, editor: page::Editor) -> Self {
+        self.editor = Some(editor);
+        self
+    }
+
     /// A server whose documents resolve `use(...)` through `loader`.
     #[must_use]
     pub fn with_loader(loader: Box<dyn blue_lang_runtime::uses::Loader>) -> Self {
@@ -214,6 +282,11 @@ impl Server {
             live: Live::default(),
             witnesses: None,
             memory_hints: None,
+            editor: None,
+            taste: Taste::default(),
+            folds: HashMap::new(),
+            cold: Vec::new(),
+            warmed: BTreeSet::new(),
         }
     }
 
@@ -225,6 +298,11 @@ impl Server {
             live: Live::default(),
             witnesses: None,
             memory_hints: None,
+            editor: None,
+            taste: Taste::default(),
+            folds: HashMap::new(),
+            cold: Vec::new(),
+            warmed: BTreeSet::new(),
         }
     }
 
@@ -253,6 +331,7 @@ impl Server {
         match req.method.as_str() {
             "initialize" => {
                 self.engine.set_workspace(workspace_folders(&req.params));
+                self.taste = Taste::of(&req.params);
                 self.live.enabled = req
                     .params
                     .pointer("/initializationOptions/liveEval")
@@ -286,6 +365,7 @@ impl Server {
                 let text = str_at(&req.params, &["textDocument", "text"]).unwrap_or_default();
                 self.engine.set_document(&uri, path_of(&uri), &text);
                 self.engine.prepare_doc_views(&uri);
+                self.chill(&uri);
                 let pushes = Response::Messages(vec![
                     self.diagnostics_notification(&uri),
                     self.shift_notification(&uri),
@@ -320,6 +400,7 @@ impl Server {
 
             "textDocument/didClose" => {
                 let answered = self.close_live(&uri);
+                self.folds.remove(&uri);
                 if self.engine.document_text(&uri).is_some() {
                     self.engine.close_document(&uri);
                     // Clear the client's squiggles; a closed file's diagnostics
@@ -477,15 +558,83 @@ impl Server {
                     return reply(&id, Value::Null);
                 };
                 let text = self.engine.document_text(&uri).unwrap_or_default();
-                let index = LineIndex::new(&text);
-                let items: Vec<Value> = self
-                    .engine
-                    .completions(&uri, offset)
-                    .into_iter()
-                    .enumerate()
-                    .map(|(rank, c)| completion_json(rank, c, &index))
-                    .collect();
+                let items = self.menu(&uri, &text, offset);
                 reply(&id, json!({ "isIncomplete": false, "items": items }))
+            }
+
+            "textDocument/onTypeFormatting" => {
+                let Some(offset) = self.offset_of(&uri, &req.params) else {
+                    return reply(&id, Value::Null);
+                };
+                let text = self.engine.document_text(&uri).unwrap_or_default();
+                let (lines, line, _) = page::above(&text, offset);
+                let at = lines.len() - 1;
+                let wanted = self
+                    .decided("stepped", &[json!(lines), json!(at)])
+                    .and_then(|w| usize::try_from(w.as_u64()?).ok());
+                let edits = wanted.map(|w| {
+                    let here = lines[at].len() - lines[at].trim_start_matches(' ').len();
+                    json!({
+                        "range": {
+                            "start": { "line": line, "character": 0 },
+                            "end": { "line": line, "character": here },
+                        },
+                        "newText": " ".repeat(w),
+                    })
+                });
+                reply(&id, json!(edits.into_iter().collect::<Vec<_>>()))
+            }
+
+            "textDocument/documentHighlight" => {
+                let Some(offset) = self.offset_of(&uri, &req.params) else {
+                    return reply(&id, Value::Null);
+                };
+                let text = self.engine.document_text(&uri).unwrap_or_default();
+                let index = LineIndex::new(&text);
+                let lit: Vec<Value> = self
+                    .engine
+                    .references(&uri, offset, true)
+                    .iter()
+                    .filter(|l| l.file == FileRef::Document(uri.clone()))
+                    .map(|l| json!({ "range": range_json(index.range(l.span)) }))
+                    .collect();
+                reply(&id, Value::Array(lit))
+            }
+
+            "textDocument/foldingRange" => {
+                let Some(text) = self.engine.document_text(&uri) else {
+                    return reply(&id, Value::Null);
+                };
+                let ask = |word: &str, asked: &[Value]| self.decided(word, asked);
+                let Some(found) = page::folds(self.folds.get(&uri), &text, &ask) else {
+                    return reply(&id, Value::Null);
+                };
+                let ranges = page::folding_ranges(&found);
+                self.folds.insert(uri, (text, found));
+                reply(&id, Value::Array(ranges))
+            }
+
+            "textDocument/selectionRange" => {
+                let Some(a) = self.engine.analysis(&uri) else {
+                    return reply(&id, Value::Null);
+                };
+                let index = LineIndex::new(&a.text);
+                let forms = a.parsed.as_ref().as_ref().map_or(&[][..], Vec::as_slice);
+                let positions = req.params.get("positions").and_then(Value::as_array);
+                let chains: Vec<Value> = positions
+                    .into_iter()
+                    .flatten()
+                    .map(|p| {
+                        let offset = index.offset(Position {
+                            line: u32_at(p, &["line"]).unwrap_or(0),
+                            character: u32_at(p, &["character"]).unwrap_or(0),
+                        });
+                        let asked = [json!(page::form_at(forms, offset)), json!(offset)];
+                        let grown = self.decided("grown", &asked).unwrap_or_default();
+                        page::chain(&grown, offset, &index)
+                    })
+                    .collect();
+                reply(&id, Value::Array(chains))
             }
 
             "textDocument/definition" => {
@@ -665,7 +814,15 @@ impl Server {
     }
 
     fn pump<W: Write>(&mut self, inbox: &Receiver<Event>, output: &mut W) -> std::io::Result<()> {
-        while let Ok(event) = inbox.recv() {
+        loop {
+            let event = match inbox.try_recv() {
+                Err(TryRecvError::Empty) if self.warm() => continue,
+                Err(TryRecvError::Empty) => inbox.recv().ok(),
+                got => got.ok(),
+            };
+            let Some(event) = event else {
+                break;
+            };
             match event {
                 Event::Message(msg) => {
                     let response = self.handle_value(&msg);
@@ -696,6 +853,99 @@ impl Server {
             }
         }
         Ok(())
+    }
+
+    /// What `editor.b` answers to `word`, or nothing when there is no such
+    /// program here or it failed; why it failed goes to the log.
+    fn decided(&self, word: &str, asked: &[Value]) -> Option<Value> {
+        match self.editor.as_ref()?(word, asked) {
+            Ok(said) => Some(said).filter(|s| !s.is_null()),
+            Err(why) => {
+                eprintln!("blue lsp: editor.b, {word}: {why}");
+                None
+            }
+        }
+    }
+
+    fn menu(&self, uri: &str, text: &str, offset: usize) -> Vec<Value> {
+        let (lines, _, column) = page::above(text, offset);
+        let ask = |more: Value| {
+            let mut facts = more;
+            facts["lines"] = json!(lines);
+            facts["column"] = json!(column);
+            self.decided("menu", &[facts]).unwrap_or_default()
+        };
+        if page::after_dot(text, offset) {
+            let said = ask(json!({ "records": self.engine.records(uri) }));
+            if let Some(fields) = said["fields"].as_array() {
+                return page::field_rows(fields);
+            }
+        }
+        let found = self.engine.completions(uri, offset);
+        let taste = self.taste;
+        let said = if taste.snippets && (taste.arguments || taste.forms) {
+            ask(json!({ "words": page::words(&found) }))
+        } else {
+            Value::Null
+        };
+        let forms = said["forms"].as_array().filter(|_| taste.forms);
+        let mut rows = forms.map_or_else(Vec::new, |f| page::form_rows(f));
+        let starts: Vec<Value> = rows.iter().map(|r| r["label"].clone()).collect();
+        let index = LineIndex::new(text);
+        for (rank, c) in found.into_iter().enumerate() {
+            if c.kind == blue_lang_mondou::CompletionKind::Keyword
+                && starts.iter().any(|s| *s == c.label)
+            {
+                continue;
+            }
+            let mut row = completion_json(rank, c, &index);
+            if let Some(call) = said["calls"][rank].as_str().filter(|_| taste.arguments) {
+                row["insertText"] = json!(call);
+                row["insertTextFormat"] = json!(2);
+            }
+            rows.push(row);
+        }
+        rows
+    }
+
+    /// Note what the first menu on `uri` would read, for [`Self::warm`].
+    fn chill(&mut self, uri: &str) {
+        let scope = self.engine.scope_of(path_of(uri).as_deref());
+        if self.taste.warm && self.warmed.insert(scope.clone()) {
+            self.cold.push(Cold::Scope(scope));
+            self.cold.push(Cold::Editor);
+        }
+    }
+
+    /// Read one thing the first menu needs, and say whether there was one.
+    /// [`Self::serve`] does this whenever no message waits.
+    pub fn warm(&mut self) -> bool {
+        match self.cold.pop() {
+            None => return false,
+            Some(Cold::Editor) => {
+                self.decided("menu", &[json!({ "lines": [""], "column": 0 })]);
+            }
+            Some(Cold::Scope(scope)) => {
+                let named = self.engine.available(&scope).into_iter();
+                self.cold
+                    .extend(named.map(|name| Cold::Package(scope.clone(), name)));
+            }
+            Some(Cold::Package(scope, name)) => self.engine.warm(&scope, &name),
+        }
+        true
+    }
+
+    /// The findings of a document as the editor shows them.
+    fn shown(&self, uri: &str) -> Vec<Value> {
+        let layout = blue_lang_check::Code::B0024.as_str();
+        let quiet = |mut d: crate::Diagnostic| {
+            if d.code == Some(layout) && !self.taste.layout_is_error {
+                d.severity = crate::Severity::Hint;
+            }
+            diagnostic_json(&d)
+        };
+        let found = diagnostics(&self.engine, uri);
+        found.into_iter().map(quiet).collect()
     }
 
     fn start_live(&mut self, uri: &str) -> Vec<Value> {
@@ -918,10 +1168,7 @@ impl Server {
         }
         let mut out = Vec::new();
         if !doc.diagnostics.is_empty() {
-            let mut all: Vec<Value> = diagnostics(&self.engine, uri)
-                .iter()
-                .map(diagnostic_json)
-                .collect();
+            let mut all = self.shown(uri);
             all.extend(doc.diagnostics.iter().map(diagnostic_json));
             out.push(publish(uri, all));
         }
@@ -960,11 +1207,7 @@ impl Server {
     }
 
     fn diagnostics_notification(&self, uri: &str) -> Value {
-        let diags = diagnostics(&self.engine, uri)
-            .iter()
-            .map(diagnostic_json)
-            .collect();
-        publish(uri, diags)
+        publish(uri, self.shown(uri))
     }
 
     /// The reading, from the tree the engine parsed this revision into.
@@ -1058,9 +1301,11 @@ fn capabilities(live: bool) -> Value {
             "hoverProvider": true,
             "executeCommandProvider": { "commands": [SHOW] },
             "codeActionProvider": { "codeActionKinds": ["quickfix", "source.fixAll", lock::KIND] },
-            // `:` completes after a qualifier (`kueri::`); a send's method
-            // name is any function in scope anyway, so `.` is not one.
-            "completionProvider": { "resolveProvider": false, "triggerCharacters": [":"] },
+            "completionProvider": { "resolveProvider": false, "triggerCharacters": [":", "."] },
+            "documentOnTypeFormattingProvider": { "firstTriggerCharacter": "d" },
+            "documentHighlightProvider": true,
+            "foldingRangeProvider": true,
+            "selectionRangeProvider": true,
             "definitionProvider": true,
             "referencesProvider": true,
             "renameProvider": { "prepareProvider": true },
@@ -1083,7 +1328,7 @@ fn capabilities(live: bool) -> Value {
                 "full": true,
             },
         },
-        "serverInfo": { "name": "blue-lsp", "version": env!("CARGO_PKG_VERSION") },
+        "serverInfo": { "name": "blue-lsp", "version": crate::version() },
     });
     if live {
         caps["capabilities"]["inlayHintProvider"] = json!(true);
@@ -1268,7 +1513,7 @@ fn shift_json(s: &crate::Shift) -> Value {
     })
 }
 
-fn range_json(r: crate::Range) -> Value {
+pub(crate) fn range_json(r: crate::Range) -> Value {
     json!({
         "start": { "line": r.start.line, "character": r.start.character },
         "end": { "line": r.end.line, "character": r.end.character },
@@ -1445,6 +1690,16 @@ mod tests {
         ("semanticTokensProvider", "textDocument/semanticTokens/full"),
         ("inlayHintProvider", "textDocument/inlayHint"),
         ("executeCommandProvider", "workspace/executeCommand"),
+        (
+            "documentHighlightProvider",
+            "textDocument/documentHighlight",
+        ),
+        (
+            "documentOnTypeFormattingProvider",
+            "textDocument/onTypeFormatting",
+        ),
+        ("foldingRangeProvider", "textDocument/foldingRange"),
+        ("selectionRangeProvider", "textDocument/selectionRange"),
     ];
 
     /// Requests a client may send that this server does not answer, so it
@@ -1454,19 +1709,9 @@ mod tests {
         ("implementationProvider", "textDocument/implementation"),
         ("declarationProvider", "textDocument/declaration"),
         (
-            "documentHighlightProvider",
-            "textDocument/documentHighlight",
-        ),
-        (
             "documentRangeFormattingProvider",
             "textDocument/rangeFormatting",
         ),
-        (
-            "documentOnTypeFormattingProvider",
-            "textDocument/onTypeFormatting",
-        ),
-        ("foldingRangeProvider", "textDocument/foldingRange"),
-        ("selectionRangeProvider", "textDocument/selectionRange"),
         ("codeLensProvider", "textDocument/codeLens"),
         ("documentLinkProvider", "textDocument/documentLink"),
         ("callHierarchyProvider", "textDocument/prepareCallHierarchy"),

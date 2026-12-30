@@ -83,6 +83,18 @@ fn prefix_at(text: &str, offset: usize) -> (Option<String>, String) {
     (qualifier.filter(|q| !q.is_empty()), prefix)
 }
 
+fn records_in(text: &str) -> Vec<(String, Vec<String>)> {
+    let starts = text.match_indices("record ");
+    starts
+        .filter(|(at, _)| *at == 0 || text[..*at].ends_with('\n'))
+        .filter_map(|(at, word)| {
+            let rest = &text[at + word.len()..];
+            let name = rest.split('(').next()?.trim();
+            spellable(name).then(|| (name.to_string(), crate::parameters_of(rest)))
+        })
+        .collect()
+}
+
 fn spellable(name: &str) -> bool {
     name.chars()
         .next()
@@ -146,6 +158,34 @@ impl Engine {
             }
         }
         finish(out)
+    }
+
+    /// The records document `id` can name, each with its fields as written:
+    /// its own, then those of the bidamas it uses. Read from the text, so a
+    /// page that does not parse yet has them.
+    #[must_use]
+    pub fn records(&self, id: &str) -> Vec<(String, Vec<String>)> {
+        let Some(current) = self.analysis(id) else {
+            return Vec::new();
+        };
+        let mut out = records_in(&current.text);
+        let good = self.last_good(id).unwrap_or(current);
+        for import in good.imports() {
+            if let Ok(package) = self.package(&good.scope, &import.package) {
+                out.extend(package.files.iter().flat_map(|(_, text)| records_in(text)));
+            }
+        }
+        out
+    }
+
+    /// Read bidama `name` of `scope` and its items, so that no menu waits for
+    /// them.
+    pub fn warm(&self, scope: &[std::path::PathBuf], name: &str) {
+        if let Ok(package) = self.package(scope, name) {
+            for (_, text) in &package.files {
+                self.memo.items(text);
+            }
+        }
     }
 
     /// Own definitions, listed imports and builtins, in that order.

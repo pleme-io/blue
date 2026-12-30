@@ -43,14 +43,36 @@ fn budget() -> tatara_lisp_eval::vm::Budget {
 ///
 /// It does not load, or it raised.
 pub fn judged(word: &str, facts: &Json) -> Result<Json, String> {
-    thread_local!(static JUDGE: RefCell<Option<Result<Hosted<()>, String>>> = const { RefCell::new(None) });
-    JUDGE.with_borrow_mut(|j| {
-        let judge = j
-            .get_or_insert_with(|| load("judge.b"))
+    thread_local!(static JUDGE: Program = const { RefCell::new(None) });
+    answer(&JUDGE, "judge.b", word, std::slice::from_ref(facts))
+}
+
+/// What `zenbu/cli/editor.b` answers to `word`, for a page being written.
+///
+/// # Errors
+///
+/// It does not load, or it raised.
+pub fn editor(word: &str, asked: &[Json]) -> Result<Json, String> {
+    thread_local!(static EDITOR: Program = const { RefCell::new(None) });
+    answer(&EDITOR, "editor.b", word, asked)
+}
+
+type Program = RefCell<Option<Result<Hosted<()>, String>>>;
+
+fn answer(
+    held: &'static std::thread::LocalKey<Program>,
+    name: &str,
+    word: &str,
+    asked: &[Json],
+) -> Result<Json, String> {
+    held.with_borrow_mut(|p| {
+        let program = p
+            .get_or_insert_with(|| load(name))
             .as_mut()
             .map_err(|e| e.clone())?;
-        judge
-            .call_budgeted(word, vec![json_to_maps(facts)], &mut (), budget())
+        let asked = asked.iter().map(json_to_maps).collect();
+        program
+            .call_budgeted(word, asked, &mut (), budget())
             .map(|v| value_to_json(&v))
             .map_err(|e| e.to_string())
     })

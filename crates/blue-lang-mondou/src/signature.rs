@@ -105,7 +105,10 @@ fn lex_prefix(src: &str) -> Vec<(TokenKind, usize)> {
 }
 
 /// `def add(a: Int, b) -> Int` → `["a: Int", "b"]`.
-fn parameters_of(signature: &str) -> Vec<String> {
+/// The parameters between the first parentheses of `signature`, each as it is
+/// written.
+#[must_use]
+pub fn parameters_of(signature: &str) -> Vec<String> {
     let Some(open) = signature.find('(') else {
         return Vec::new();
     };

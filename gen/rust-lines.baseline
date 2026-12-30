@@ -70,4 +70,5 @@
 # receipt: capability: a program can name the authorities it trusts, in place of the Mozilla set (8906bb6f, landed without its row)
 # receipt: correctness: the HTTP server survives too many callers and its deadlines count only a caller's own time (3760c28c, landed without its row)
 # receipt: correctness: the HTTP server's callers are one table of states with one rule for who gives way, and an answer no longer blocks the loop (55ab864e, landed without its row, and the commit that carries this one); 596 of the 1,092 lines are the tests in callers.rs
-rust-lines: crates 178734
+# receipt: capability: the editor's answers about a page being written: the bridge that asks editor.b (blue), the LSP requests for fields, forms, filled calls, a stepping end, lit names, folds and a growing selection, packages read while nobody types, and the build a version names; what to answer is decided in blue
+rust-lines: crates 179257

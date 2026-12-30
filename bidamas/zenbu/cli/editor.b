@@ -4,7 +4,7 @@ editor: what the language server answers about a page while a person writes it, 
     stepped(["def f(x)", "  x", "  end"], 2) #=> 0
 """
 
-use("retsu", %i[drop_while enumerate first last rest])
+use("retsu", %i[drop_while enumerate first last rest take_while])
 
 CLOSING = ["end", ")", "]", "}"]
 
@@ -288,7 +288,7 @@ grown: the places around a cursor, from the smallest to the whole form, each lar
     grown([{"from" => 0, "of" => [{"from" => 2, "to" => 4}], "to" => 9}], 3) #=> [[2, 4], [0, 9]]
 """
 def grown(forms, at)
-  around = first(filter((f) -> f["from"] <= at and at <= f["to"], forms))
+  around = narrowest(filter((f) -> f["from"] <= at and at <= f["to"], forms))
   if around.nil?
     []
   else
@@ -300,6 +300,21 @@ def grown(forms, at)
       append(inside, [here])
     end
   end
+end
+
+def narrowest(forms)
+  size = (f) -> f["to"] - f["from"]
+  reduce(
+    fn(best, f)
+      if best.nil? or size(f) < size(best)
+        f
+      else
+        best
+      end
+    end,
+    nil,
+    forms
+  )
 end
 
 @doc """
@@ -360,6 +375,165 @@ def filled(name, parameters)
     )
     "#{name}(#{join(steps, ", ")})"
   end
+end
+
+@doc """
+menu: what a menu shows beyond the words in reach, at a column of the last of these lines. After a dot only the fields of the value before it, else nil; the forms that can start here; and for each word its call to fill in, or nil where a call would be wrong. A word is `[name, parameters]`, or nil for one that is no function; a record `[name, fields]`.
+
+    menu({"column" => 5, "lines" => ["  now"], "words" => [["now", []]]})["calls"] #=> ["now()$0"]
+"""
+def menu(ask)
+  lines = ask["lines"]
+  line = last(lines)
+  column = ask["column"]
+  before = join(take(column, chars(line)), "")
+  name = trailing(before)
+  left = drop_last(before, count(chars(name)))
+  after = join(drop(column, chars(line)), "")
+  quoted = count(split(before, "\"")) % 2 == 0
+  words = ask["words"] or []
+  shown = if ends_with?(left, ".") and not ends_with?(left, "..")
+    receiver = trailing(drop_last(left, 1))
+    fields(receiver, name, lines, ask["records"] or [])
+  end
+  calls = if quoted or not callable?(left, after)
+    map((_) -> nil, words)
+  else
+    map((w) -> w and filled(w[0], w[1]), words)
+  end
+  forms = if quoted or after != ""
+    []
+  else
+    offered(lines, count(lines) - 1)
+  end
+  {"calls" => calls, "fields" => shown, "forms" => forms}
+end
+
+def drop_last(text, n)
+  cs = chars(text)
+  join(take(count(cs) - n, cs), "")
+end
+
+@doc """
+trailing: the name a text ends in, empty when it ends in something else.
+
+    trailing("f(x.wor") #=> "wor"
+    trailing("f(") #=> ""
+"""
+def trailing(text)
+  join(reverse(take_while(word_part?, reverse(chars(text)))), "")
+end
+
+@doc """
+callable?: whether a name between these two texts can be a call: not one that is being defined, imported or already called.
+
+    callable?("  x = ", "") #=> true
+    callable?("def ", "") #=> false
+    callable?("use(\"retsu\", [:", "") #=> false
+"""
+def callable?(left, after)
+  not (
+    starts_with?(after, "(") or
+    member?(trim(left), %w[def record union]) or
+    ends_with?(left, ":") and not ends_with?(left, "::") or
+    starts_with?(trim(left), "use(")
+  )
+end
+
+@doc """
+fields: the fields of a name that begin with what is typed, when the lines above say which record it holds.
+
+    fields("t", "co", ["def f(t: tally)"], [["tally", ["word: Str", "count: Int"]]]) #=> [{"label" => "count", "says" => "count: Int"}]
+    fields("t", "", ["def f(t)"], [["tally", ["word: Str"]]]) #=> []
+"""
+def fields(name, typed, lines, records)
+  shape = shape_of(name, form_above(lines, count(lines) - 1, []))
+  held = filter((r) -> r[0] == shape, records)
+  if empty?(held)
+    []
+  else
+    rows = map(
+      (f) -> {"label" => trim(first(split(f, ":"))), "says" => f},
+      held[0][1]
+    )
+    filter((r) -> starts_with?(r["label"], typed), rows)
+  end
+end
+
+@doc """
+shape_of: the record a name holds, from the nearest line that writes its type or makes it, or nil.
+
+    shape_of("t", ["def f(t: tally)", "  1"]) #=> "tally"
+    shape_of("t", ["  t = kueri::tally(1)"]) #=> "tally"
+    shape_of("t", ["  start: tally"]) #=> nil
+"""
+def shape_of(name, lines)
+  last(filter((s) -> s != nil, map((l) -> shape_in(name, l), lines)))
+end
+
+def shape_in(name, line)
+  typed = after_name("#{name}: ", line)
+  made = after_name("#{name} = ", line)
+  shape = if typed != nil
+    leading(typed)
+  elsif made != nil and starts_with?(made, "#{leading(made)}(")
+    leading(made)
+  end
+  if shape != nil and shape != ""
+    last(split(shape, "::"))
+  end
+end
+
+def after_name(mark, line)
+  parts = split(line, mark)
+  left = first(parts)
+  if count(parts) > 1 and (left == "" or not word_part?(left))
+    join(rest(parts), mark)
+  end
+end
+
+def leading(text)
+  join(
+    take_while((c) -> c == ":" or c != "?" and word_part?(c), chars(text)),
+    ""
+  )
+end
+
+test "a menu fills a call, and leaves a name alone where a call would be wrong"
+  words = [["split", %w[s sep]]]
+  at = fn(line, column)
+    ask = {"column" => column, "lines" => [line], "words" => words}
+    first(menu(ask)["calls"])
+  end
+  assert at("  spli", 6) == "split(${1:s}, ${2:sep})"
+  assert at("  moji::spli", 12) == "split(${1:s}, ${2:sep})"
+  assert at("  spli(x)", 6).nil?
+  assert at("def spli", 8).nil?
+  assert at("use(\"moji\", [:spli", 18).nil?
+  assert at("  say(\"spli", 11).nil?
+  assert menu({"column" => 0, "lines" => [""], "words" => [nil]})["calls"] ==
+    [nil]
+end
+
+test "after a dot the menu has the fields and only them, and nothing where the shape is not said"
+  records = [["tally", ["word: Str", "count: Int"]]]
+  at = fn(head, line)
+    ask = {
+      "column" => count(chars(line)),
+      "lines" => [head, line],
+      "records" => records
+    }
+    shown = menu(ask)["fields"]
+    if shown != nil
+      map((f) -> f["label"], shown)
+    end
+  end
+  assert at("def f(t: tally)", "  t.") == %w[word count]
+  assert at("def f(t: tally)", "  g(t.co") == ["count"]
+  assert at("def f(t)", "  t.") == []
+  assert at("def f(part: tally)", "  t.") == []
+  assert at("def f(t: tally)", "  t").nil?
+  assert at("def f(t: tally)", "  1..").nil?
 end
 
 test "an end steps back over what is already closed, and stays where nothing says better"
@@ -447,6 +621,8 @@ test "a selection grows once for each larger thing, and is empty between forms"
   forms = [{"from" => 0, "of" => [{**same, "of" => [same]}], "to" => 9}]
   assert grown(forms, 3) == [[2, 4], [0, 9]]
   assert grown(forms, 7) == [[0, 9]]
+  whole = {"from" => 0, "to" => 9}
+  assert grown([{**whole, "of" => [whole, same]}], 3) == [[2, 4], [0, 9]]
   assert grown(forms, 12) == []
 end
 

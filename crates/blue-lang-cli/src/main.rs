@@ -2180,6 +2180,7 @@ fn dispatch(cli: Cli) -> Result<ExitCode, CliError> {
                 blue_lang_pkg::load_path::Environment::from_env(),
             ))
             .with_memory_hints(Box::new(memory_hints))
+            .with_editor(Box::new(blue_lang_pkg::repairs::editor))
             .serve(std::io::BufReader::new(std::io::stdin()), stdout.lock())
             .map_err(|source| CliError::Write {
                 path: "<stdio>".to_string(),

@@ -52,6 +52,7 @@ pub mod analysis;
 pub mod frame;
 pub mod live;
 pub mod lock;
+pub mod page;
 pub mod server;
 pub mod shift;
 pub mod tokens;
@@ -63,6 +64,40 @@ pub use analysis::{
 };
 pub use blue_lang_mondou::docview;
 pub use server::{handle, Response, Server};
+
+/// Where a distribution writes which commit it was built from, and when.
+pub const BUILD: &str = "BLUE_BUILD";
+
+/// This blue's version, with the commit and date of its distribution when
+/// that says them: two builds of one version differ only there.
+#[must_use]
+pub fn version() -> String {
+    versioned(std::env::var(BUILD).ok().as_deref())
+}
+
+fn versioned(build: Option<&str>) -> String {
+    let own = build.and_then(|b| b.rsplit(':').next()).map(str::trim);
+    match own.filter(|b| !b.is_empty()) {
+        Some(b) => format!("{} ({b})", env!("CARGO_PKG_VERSION")),
+        None => env!("CARGO_PKG_VERSION").to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::versioned;
+
+    #[test]
+    fn a_version_says_the_last_build_named_and_nothing_when_none_is() {
+        let v = env!("CARGO_PKG_VERSION");
+        assert_eq!(versioned(None), v);
+        assert_eq!(versioned(Some("")), v);
+        assert_eq!(
+            versioned(Some("0ld 2026-01-01:167b61e7 2026-12-29")),
+            format!("{v} (167b61e7 2026-12-29)")
+        );
+    }
+}
 pub use shift::{shift_of, shift_of_tree, Factor, FactorKind, Rung, Shift};
 pub use tokens::{
     encode, legend_modifiers, legend_types, semantic_tokens, SemanticToken, SemanticTokenModifier,

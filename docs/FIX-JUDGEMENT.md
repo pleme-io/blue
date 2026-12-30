@@ -266,9 +266,9 @@ stdout. So the top level, the tests and the processes they start write to nothin
 | Q3 | Delete the waiver B0100 names? | ❌ no: offered, never applied |
 | Q4 | Run the file's host-free tests? | ✅ yes, under the step budget, on the copy in memory. A declared flag turns it off, and the output says when tests decided |
 
-## Wrong suggestions of v0.0.313, repaired here
+## Wrong suggestions of v0.0.313 and v0.0.314, repaired here
 
-v0.0.313 offers these two in `blue check --format json`, which an editor reads, marked `maybe-incorrect`. Its `--fix` writes neither.
+v0.0.313 (measured) and v0.0.314 (inferred: the code of both rules is byte for byte the same) offer these two in `blue check --format json`, which an editor reads, marked `maybe-incorrect`. Their `--fix` writes neither.
 
 | Rule | It offers | Right |
 |---|---|---|
@@ -291,20 +291,29 @@ Read on `91cb449c`, on Linux x86_64, crate by crate with two test threads. "Main
 | 5 | `every_bidama_passes_its_own_tests`: 10 problems in `fuuin` | the build has no `threshold`: 1 of 11 tests passes without it, 11 of 11 with it (measured) | ❌ red too, the same lines |
 | 6 | the same test: 1 problem in `kakehashi/tehai`, "a run end to end, with a machine that cannot answer" | the test takes the loopback address for a machine that is down, so the host decides the result. With an `ssh` that answers: 134 of 135. With an `ssh` that refuses: 135 of 135 (measured, at the pinned `2d77a5a`) | ❌ red too, the same two lines |
 
-All six fail on main with the same message, so this work does not cause them. Reds 5 and 6 were run with fresh
+All six fail on main with the same message, so this work does not cause them. What became of them:
+
+| | Now | By |
+|---|---|---|
+| 1, 2 | 🔴 not repaired here | the repair is on branch `held/asks-apart` and waits for the leak below: it loads some programs again for each question, and a program that leaks would then keep a whole copy for each |
+| 3, 4, 5 | ➖ as before | the build, not the product |
+| 6 | ✅ repaired | the lock pins `f6d468c` |
+
+Reds 5 and 6 were run with fresh
 builds of both commits, on the bidamas that blue's lock pins. Red 6 is repaired in the bidama's own repository
-([`f6d468c`](https://github.com/pleme-io/bidama-kakehashi/commit/f6d468c)), but the lock still pins `2d77a5a`:
-the red can come back on any host that answers until the lock moves, and this landing does not move it.
+([`f6d468c`](https://github.com/pleme-io/bidama-kakehashi/commit/f6d468c)), and the lock pins that revision.
 
 ### What no check runs
 
 | | Not run by the checks of a landing | What we know |
 |---|---|---|
-| 🔴 | the tests of `blue-lang-wasm`, all of them | the checks build its module and never run its tests. The gate leaves them to CI's `cargo test`, and that step is off (`nix/ship-tier.json` says `"tests": "nix"`). So reds 1 and 2 stay invisible in a green landing. The repair of both reds and of this gap is on branch `fix/known-reds`, tested, and lands after this work |
+| 🔴 | the tests of `blue-lang-wasm`, all of them | the checks build its module and never run its tests. The gate leaves them to CI's `cargo test`, and that step is off (`nix/ship-tier.json` says `"tests": "nix"`). So reds 1 and 2 stay invisible in a green landing. The checks that run them are on branch `held/asks-apart`, with the repair |
 | ➖ | `blue-lang-pkg`: `every_bidama_passes_its_own_tests` | off for its cost. Run here: reds 5 and 6 |
 | ➖ | `blue-lang-runtime`: red 3 | off by name |
 | ➖ | `blue-lang-cli`, 9 tests on every system: `a_program_slow_only_by_cheap_calls_records_once_then_runs_without_the_store`, `one_program_in_the_cli_and_in_a_page_served_by_blue_gives_one_receipt`, and the 7 on line one of a script | off by name, 8 for the build sandbox and 1 for wall-clock time. All 9 passed in our run (on `63d864eb`, the same product code) |
 | ➖ | `blue-lang-cli`, 3 tests on macOS: the ones on ctrl-c | off on macOS only, where they fail in the build sandbox. On Linux the gate runs them, and they passed in our run |
+| 🔴 | `purity-ledger` (`gen/purity.b`) | red on `167b61e7` (measured): 17 crates hold more hand-written Rust bytes than recorded, and 2 have no row. In quarantine since 2026-12-07 (`nix/check-tiers.nix`), so no landing runs it. |
+| 🔴 | `mutation-census` (`gen/mutation-census.b`) | red on `167b61e7` (measured): it wants 500 blue files to read and finds 296, since the bidamas moved to their own repositories. In quarantine too |
 
 The list and its reasons: `nix/rust-tests-off.nix`. This work adds no row to it and takes none out.
 
@@ -317,10 +326,29 @@ The list and its reasons: `nix/rust-tests-off.nix`. This work adds no row to it 
 - **Tests behind a feature were not in our crate runs.** They used no features; the gate builds `blue-lang-cli` with `threshold` and `heapless`, and `blue-lang-runtime` with `threshold`. `tests/synod.rs` is one that only the gate runs.
 - **macOS was not run.** Every number here is from Linux.
 
-### What the released version gets wrong, and this work repairs
+### What the released versions get wrong, and this work repairs
 
-⚠️ **v0.0.313 suggests a wrong fix for B0043 and for B0053.** Its `--fix` writes neither, but an editor offers them.
-The table is in "Wrong suggestions of v0.0.313, repaired here".
+⚠️ **v0.0.313 and v0.0.314 suggest a wrong fix for B0043 and for B0053.** Their `--fix` writes neither, but an editor offers them.
+The table is in "Wrong suggestions of v0.0.313 and v0.0.314, repaired here".
+
+### What a run keeps in memory
+
+🔴 **v0.0.315 and earlier keep a whole program in memory after a run when one function of it has one of these shapes.** Not repaired here.
+Measured on macOS, on a program of 400 small definitions, by the peak memory of many runs in one process
+(`blue test --rerun`). The first, second and last row, and a map under a top-level name, were run on a build of `973efe37`; the other
+top-level shapes on an older build. That build pins `tatara-lisp-eval` 0.4.33, as v0.0.313 to v0.0.315 do, so for those three it is
+inferred from the same evaluator.
+
+| | Shape | Kept for each run |
+|---|---|---|
+| 🔴 | a local function, and a lambda handed to another blue function in the last call: `owner = (i) -> i + 1`, then `flat_map(xs, (s) -> [owner(s)])` | about 700 to 880 KB |
+| 🔴 | a map or a cell of functions inside a function | about 700 KB |
+| 🔴 | a map, a list or a cell of functions under a top-level name, or `partial`, `memoize` or `compose` there | about 310 to 350 KB |
+| ✅ | the same call, but not the last one | no growth seen |
+
+It grows inside one run too: about 1.2 KB for each call of the first shape. The evaluator (`tatara-lisp`) frees a scope only when it
+can prove that nothing reaches it, and in these shapes the proof fails or is never tried again. In `gen/split.b` the function
+is `names_rows`.
 
 ### What `--fix` leaves, on purpose
 
@@ -356,8 +384,9 @@ B0062 and B0072 were never applied here, so this sample says nothing about their
 | | What | Why it is not in yet |
 |---|---|---|
 | F1 | the joint copy: every fix a test must decide, judged together | below |
-| F2 | what a run of a large file's tests keeps in memory | about 33 MB stay after each run on a file of 399 tests; the holder is not found |
+| F2 | what a run of a file's tests keeps in memory | found: the leak in "What a run keeps in memory". The 33 MB for each run on a file of 399 tests, measured before, are not yet tied to it |
 | F3 | the editor's live evaluation gives its run no place to print either (`sink: None` in `crates/blue-lang-lsp/src/live.rs`) | read in the code, not seen to break the editor's protocol; it was so before this work |
+| F4 | an "end this program" call in `tatara-lisp`, which frees the frames of a run that is over | the last part of the repair of the leak above; blue then calls it after each run, failed and stopped ones too |
 
 **F1. Two typos hide each other.** One misspelled call in a file is applied when a test decides it. With a second
 one in another function, the copy that repairs the first still does not check, so its tests cannot run, and

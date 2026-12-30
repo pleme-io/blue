@@ -207,14 +207,15 @@ def over_budget(budgets, rows)
 end
 
 @doc """
-called?: whether a profile's row is of the definition a budget names: by its name alone, or by its whole path.
+called?: whether a profile's row is of the definition a budget names: by its name alone, or by its whole path. A function written inside it has a row of its own, `fn in NAME`, which the budget does not name.
 
     called?("walk::total", "total") #=> true
     called?("walk::total", "walk::total") #=> true
     called?("walk::subtotal", "total") #=> false
+    called?("fn in walk::total", "total") #=> false
 """
 def called?(row, name)
-  row == name or ends_with?(row, "::#{name}")
+  row == name or ends_with?(row, "::#{name}") and not contains?(row, " ")
 end
 
 def a_call(row)

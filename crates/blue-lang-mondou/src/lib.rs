@@ -488,6 +488,7 @@ impl Engine {
         let original = a.text.to_string();
         let mut text = original.clone();
         let mut current = a;
+        let mut limits = settle::Limits::of(&text);
         for _ in 0..if proofs.is_some() { settle::ROUNDS } else { 4 } {
             let Some(Ok(checked)) = &current.checked else {
                 break;
@@ -506,7 +507,7 @@ impl Engine {
             );
             text = if applied > 0 {
                 blue_lang_fmt::format_source_lossless(&fixed).unwrap_or(fixed)
-            } else if let Some(proved) = self.proved(&current, checked, proofs) {
+            } else if let Some(proved) = self.proved(&current, checked, proofs, &mut limits) {
                 proved
             } else {
                 break;
@@ -529,6 +530,7 @@ impl Engine {
         a: &Analysis,
         checked: &Checked,
         tests: Option<settle::Tests<'_>>,
+        limits: &mut settle::Limits,
     ) -> Option<String> {
         let loader = memo::MemoLoader {
             engine: self,
@@ -539,10 +541,12 @@ impl Engine {
             path: a.path.as_deref(),
             loader: &loader,
             tests: Some(tests?),
-            limits: settle::Limits::default(),
+            limits: *limits,
             rules: &|_| 0,
         };
-        site.settle(&a.text, Some(checked), None).ok()?.text
+        let pass = site.settle(&a.text, Some(checked), None).ok()?;
+        *limits = limits.after(&pass);
+        pass.text
     }
 
     fn analyses_of_open_documents(&self) -> Vec<Rc<Analysis>> {

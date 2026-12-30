@@ -873,3 +873,67 @@ fn a_finding_no_fixer_was_asked_about_is_said_to_be_untried() {
     }
     assert_eq!(waits(&c), vec!["untried"; was.len()]);
 }
+
+/// `n` documented definitions with no test, the first `false_ones` of them with
+/// an example that says what the code does not answer.
+fn untested(n: usize, false_ones: usize) -> String {
+    (0..n)
+        .map(|i| {
+            let says = if i < false_ones { 0 } else { 2 };
+            format!("@doc \"\"\"\nup{i}: one more.\n\n    up{i}(1) #=> {says}\n\"\"\"\ndef up{i}(n)\n  n + 1\nend\n\n")
+        })
+        .collect()
+}
+
+/// One pass over `text`: the fixes it applied, and how often it ran the tests.
+fn one_pass(text: &str, proofs: usize) -> (usize, usize) {
+    let rule = RULES
+        .iter()
+        .find(|r| r.code == Code::B0090)
+        .expect("a rule");
+    let world = World::of(rule);
+    let path = Path::new("witness.b");
+    let c = checked(text, &world, path).expect("it reads");
+    let runs = std::cell::Cell::new(0);
+    let tests = |c: &Checked, steps: usize| {
+        runs.set(runs.get() + 1);
+        ran(c, steps)
+    };
+    let site = Site {
+        path: Some(path),
+        loader: &world,
+        tests: Some(&tests),
+        limits: Limits {
+            proofs,
+            ..Limits::default()
+        },
+        rules: &|_| 0,
+    };
+    let pass = site
+        .settle(text, Some(&c), None)
+        .expect("the judge answers");
+    (pass.applied.len(), runs.get())
+}
+
+/// The tests of a large file take seconds, so a pass asks them once of the
+/// program as written and once of the copy with every fix they only have to
+/// agree with. One such fix they refuse holds back itself alone.
+#[test]
+fn the_tests_run_once_for_all_the_fixes_they_only_have_to_agree_with() {
+    assert_eq!(one_pass(&untested(12, 0), 256), (12, 2));
+    assert_eq!(one_pass(&untested(12, 1), 256).0, 11);
+    assert_eq!(one_pass(&untested(12, 0), 0), (0, 0), "no copy, no run");
+}
+
+/// A copy costs what the file is long, so a long file gets fewer of them, no
+/// file gets none, and what a pass tried is not tried again for free.
+#[test]
+fn a_long_file_gets_fewer_copies() {
+    let of = |bytes: usize| Limits::of(&" ".repeat(bytes)).proofs;
+    assert_eq!(of(0), Limits::default().proofs);
+    assert_eq!(of(4_000), Limits::default().proofs);
+    assert_eq!((of(200_000), of(500_000), of(9_000_000)), (20, 8, 4));
+
+    let text = untested(6, 0);
+    assert_eq!(one_pass(&text, 4).0, 4, "past the limit a fix is left");
+}

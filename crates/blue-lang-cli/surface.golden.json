@@ -894,7 +894,7 @@
       "check",
       "x.b"
     ],
-    "answer": "ok Cli { cmd: Check { file: Some(\"x.b\"), reuse: false, hook: false, format: Text, fix: false, only: [], no_cache: false } }"
+    "answer": "ok Cli { cmd: Check { file: Some(\"x.b\"), reuse: false, hook: false, format: Text, fix: false, only: [], pick: None, no_tests: false, proofs: None, no_cache: false } }"
   },
   {
     "argv": [
@@ -1010,6 +1010,93 @@
     "argv": [
       "check",
       "--only"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--pick",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--pick",
+      "s",
+      "--pick",
+      "s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--pick=s"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--pick"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--no-tests"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--no-tests",
+      "--no-tests"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--proofs",
+      "3"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--proofs",
+      "3",
+      "--proofs",
+      "3"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--proofs=3"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--proofs"
+    ],
+    "answer": "refused"
+  },
+  {
+    "argv": [
+      "check",
+      "--proofs",
+      "not-a-value"
     ],
     "answer": "refused"
   },

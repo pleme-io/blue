@@ -19,7 +19,18 @@ use crate::{CliError, Format};
 pub struct Asked {
     pub pick: Option<String>,
     pub tests: bool,
-    pub proofs: usize,
+    pub proofs: Option<usize>,
+}
+
+impl Asked {
+    /// What a run on `text` may spend.
+    pub fn limits(&self, text: &str) -> Limits {
+        let of = Limits::of(text);
+        Limits {
+            proofs: self.proofs.unwrap_or(of.proofs),
+            ..of
+        }
+    }
 }
 
 fn ran(checked: &Checked, steps: usize) -> Ran {
@@ -31,16 +42,14 @@ fn site<'a>(
     file: &'a Path,
     loader: &'a LoadPath,
     asked: &Asked,
+    limits: Limits,
     rules: &'a dyn Fn(&Checked) -> usize,
 ) -> Site<'a> {
     Site {
         path: Some(file),
         loader,
         tests: if asked.tests { Some(&ran) } else { None },
-        limits: Limits {
-            proofs: asked.proofs,
-            ..Limits::default()
-        },
+        limits,
         rules,
     }
 }
@@ -59,9 +68,10 @@ pub fn pass(
     text: &str,
     checked: &Checked,
     asked: &Asked,
+    limits: Limits,
     rules: &dyn Fn(&Checked) -> usize,
 ) -> Result<Settled, CliError> {
-    site(file, loader, asked, rules)
+    site(file, loader, asked, limits, rules)
         .settle(text, Some(checked), None)
         .or_else(undecided)
 }
@@ -88,7 +98,7 @@ pub fn unparsed(
     let Some(d) = syntax_finding(entry, loader) else {
         return Ok(None);
     };
-    let pass = site(file, loader, asked, &|_| 0)
+    let pass = site(file, loader, asked, asked.limits(text), &|_| 0)
         .settle(text, None, Some(&d))
         .or_else(undecided)?;
     let Some(fixed) = pass.text else {
@@ -114,9 +124,9 @@ pub fn pick(file: &Path, loader: &LoadPath, id: &str) -> Result<(), CliError> {
     let asked = Asked {
         pick: None,
         tests: false,
-        proofs: 0,
+        proofs: Some(0),
     };
-    let fix = site(file, loader, &asked, &|_| 0)
+    let fix = site(file, loader, &asked, Limits::default(), &|_| 0)
         .pick(&text, checked.as_ref(), syntax.as_ref(), id)
         .map_err(CliError::Pkg)?;
     if let Then::Run(command) = &fix.then {
@@ -236,6 +246,7 @@ pub fn show(
     file: &Path,
     text: &str,
     left: &[Left],
+    asked: &Asked,
     (untried, later): (usize, usize),
     format: Format,
 ) -> Result<(), CliError> {
@@ -301,7 +312,10 @@ pub fn show(
         println!("counted, judged once the file checks: {later}");
     }
     if untried > 0 {
-        println!("{untried} suggestion(s) were not tried: raise `--proofs`");
+        println!(
+            "{untried} suggestion(s) were not tried in this run: it tries {} on a file this long, and `--proofs N` tries more",
+            asked.limits(text).proofs
+        );
     }
     Ok(())
 }

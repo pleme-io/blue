@@ -241,3 +241,30 @@ fn a_test_decides_a_fix_unless_no_test_may_run() {
         text.replace("totl", "total")
     );
 }
+
+/// Six misspelled calls in a file of a megabyte: four are tried over all the
+/// rounds of the run, and the rest are said to be untried. A number the person
+/// names replaces the limit.
+#[test]
+fn a_long_file_says_what_it_did_not_try() {
+    let calls: String = (0..6)
+        .map(|i| format!("def f{i}(xs)\n  lengt(xs) + {i}\nend\n\n"))
+        .collect();
+    let filler = format!("# {}\n", "x".repeat(97)).repeat(11_000);
+    let file = loose("long", &format!("{calls}{filler}"));
+    let path = file.to_str().expect("utf-8");
+    let short = said(&blue(&["check", "--fix", path]));
+    assert!(
+        short.contains(
+            "not tried in this run: it tries 4 on a file this long, and `--proofs N` tries more"
+        ),
+        "{}",
+        &short[..short.len().min(4000)]
+    );
+    let all = said(&blue(&["check", "--fix", "--proofs", "99", path]));
+    assert!(
+        !all.contains("on a file this long"),
+        "{}",
+        &all[..all.len().min(4000)]
+    );
+}

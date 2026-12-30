@@ -300,8 +300,8 @@ enum Cmd {
         /// left to you. The tests it runs reach no host.
         no_tests: bool,
         /// With `--fix`: how many suggestions are tried on a copy of the file
-        /// before the rest are left.
-        proofs: usize,
+        /// before the rest are left. With no number, a long file gets fewer.
+        proofs: Option<usize>,
         no_cache: bool,
     },
     /// Every definition under PATH (files, or directories of `.b` files; `.`
@@ -2278,7 +2278,7 @@ fn check(
         text: &raw,
     };
     if let Some(d) = pipeline::syntax_finding(at, &loader) {
-        settled::show(file, &raw, &left, (0, 0), format)?;
+        settled::show(file, &raw, &left, asked, (0, 0), format)?;
         match format {
             Format::Json => print!("{}", diagnostics::syntax_json(file, &raw, &d)?),
             Format::Text => {
@@ -2334,6 +2334,7 @@ fn check(
     let mut checked = check_entry(entry(file, &src), &loader, None, Checking::WithTests)?;
     let mut project = project_pass(&checked);
     let (mut untried, mut later) = (0, 0);
+    let mut limits = asked.limits(&src);
     // A fix can expose the next one (a moved name's fix leaves the old
     // package's `use` unreached), so fix until nothing applies, bounded.
     let mut rounds = 0;
@@ -2351,7 +2352,8 @@ fn check(
                 break;
             }
             let rules = |c: &pipeline::Checked| project_pass(c).findings.len();
-            let pass = settled::pass(file, &loader, &src, &checked, asked, &rules)?;
+            let pass = settled::pass(file, &loader, &src, &checked, asked, limits, &rules)?;
+            limits = limits.after(&pass);
             left = pass.left;
             untried = pass.untried;
             later = pass.later;
@@ -2476,7 +2478,7 @@ fn check(
     }
     let outcome = &with_form;
     if fix {
-        settled::show(file, &src, &left, (untried, later), format)?;
+        settled::show(file, &src, &left, asked, (untried, later), format)?;
     }
     match format {
         Format::Json => {

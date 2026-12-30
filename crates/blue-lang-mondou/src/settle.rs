@@ -6,6 +6,7 @@
 //! (`zenbu/cli/judge.b`, through [`Loader::judged`]); this module proves,
 //! measures and writes the copy. It never writes a file.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -131,6 +132,8 @@ pub struct Settled {
     pub left: Vec<Left>,
     /// Fixes no proof was tried for, past [`Limits::proofs`].
     pub untried: usize,
+    /// Fixes tried on a copy.
+    pub tried: usize,
     /// Findings a rule only counts, not judged yet: while the file is refused
     /// for something else, that fault may be the only reason for them.
     pub later: usize,
@@ -177,6 +180,36 @@ impl Default for Limits {
         Self {
             proofs: 256,
             steps: 2_000_000,
+        }
+    }
+}
+
+/// The text one run may check on copies, all of them together: a copy costs
+/// what the file is long, so a long file gets fewer, and the rest is said to be
+/// untried.
+const COPIED: usize = 4_000_000;
+
+/// The copies any file gets, or no choice between two could be made.
+const LEAST: usize = 4;
+
+impl Limits {
+    /// What a run on `text` may spend when the person names no number.
+    #[must_use]
+    pub fn of(text: &str) -> Self {
+        let most = Self::default();
+        let proofs = COPIED / text.len().max(1);
+        Self {
+            proofs: proofs.clamp(LEAST, most.proofs),
+            ..most
+        }
+    }
+
+    /// What is left after a pass.
+    #[must_use]
+    pub fn after(self, pass: &Settled) -> Self {
+        Self {
+            proofs: self.proofs.saturating_sub(pass.tried),
+            ..self
         }
     }
 }
@@ -408,7 +441,17 @@ struct Before<'a> {
     said: Said,
     reached: BTreeSet<String>,
     shapes: BTreeSet<blue_lang_runtime::def_hash::DefHash>,
-    ran: Option<Ran>,
+    /// What its tests said, once a proof asked: they run once for a pass.
+    ran: OnceCell<Ran>,
+}
+
+/// When the tests judge a fix whose proof does not rest on them.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kept {
+    /// Once, on the copy with all such fixes.
+    Together,
+    /// On the copy of each, because the one with all of them did not hold.
+    Alone,
 }
 
 impl Site<'_> {
@@ -628,9 +671,28 @@ impl Site<'_> {
             shapes: checked.map_or_else(BTreeSet::new, |c| {
                 c.entry_shapes().iter().map(|s| s.hash).collect()
             }),
-            ran: checked.and_then(|c| self.ran(c)),
+            ran: OnceCell::new(),
         };
         let futile = self.futile(&all)?;
+        let (mut pass, settled) = self.decided(&before, &all, &futile, Kept::Together)?;
+        if !settled {
+            let tried = pass.tried;
+            pass = self.decided(&before, &all, &futile, Kept::Alone)?.0;
+            pass.tried += tried;
+        }
+        pass.later = later;
+        Ok(pass)
+    }
+
+    /// Every finding judged, and whether what was proved is also applied: not
+    /// when the fixes the tests were to judge together do not hold together.
+    fn decided(
+        &self,
+        before: &Before<'_>,
+        all: &[(String, Diagnostic, bool)],
+        futile: &Json,
+        kept: Kept,
+    ) -> Result<(Settled, bool), String> {
         let mut tried = 0;
         let mut untried = 0;
         let mut proved = Vec::new();
@@ -645,7 +707,7 @@ impl Site<'_> {
                     }
                 } else if tried < self.limits.proofs {
                     tried += 1;
-                    let one = self.trial(&before, d.code, fix);
+                    let one = self.trial(before, d.code, fix);
                     let writes = |t: &Trial| t.copy.as_ref().ok().map(|c| c.text.clone());
                     let twin = writes(&one)
                         .is_some_and(|w| of.iter().any(|t| writes(t).as_ref() == Some(&w)));
@@ -662,7 +724,7 @@ impl Site<'_> {
                 "fixes": of.iter().map(|t| t.facts.clone()).collect::<Vec<_>>(),
             }]);
             let verdict = &self.loader.judged("judged", &asked)?[0];
-            let Some((n, proof)) = self.proof(&before, &of, verdict) else {
+            let Some((n, proof)) = self.proof(before, &of, verdict, kept) else {
                 left.push(waiting(id, d, *counted, &of, verdict));
                 continue;
             };
@@ -680,14 +742,17 @@ impl Site<'_> {
             };
             proved.push(Proved { applied, fix });
         }
-        let (text, applied) = self.together(&before, first, proved);
-        Ok(Settled {
+        let (text, applied) = self.together(before, first, proved, kept);
+        let settled = kept == Kept::Alone || text.is_some() || applied.is_empty();
+        let pass = Settled {
             text,
             applied,
             left,
             untried,
-            later,
-        })
+            tried,
+            later: 0,
+        };
+        Ok((pass, settled))
     }
 
     /// For each finding, which of its fixes no proof can ever take: checking
@@ -706,7 +771,13 @@ impl Site<'_> {
     }
 
     /// The fix of one finding a proof holds for, by its place.
-    fn proof(&self, before: &Before<'_>, of: &[Trial], verdict: &Json) -> Option<(usize, Proof)> {
+    fn proof(
+        &self,
+        before: &Before<'_>,
+        of: &[Trial],
+        verdict: &Json,
+        when: Kept,
+    ) -> Option<(usize, Proof)> {
         if verdict["never"].is_string() {
             return None;
         }
@@ -728,6 +799,9 @@ impl Site<'_> {
             return Some((n, Proof::Same));
         }
         let kept = |n: usize| {
+            if when == Kept::Together {
+                return self.tests.is_some();
+            }
             let copy = of[n].copy.as_ref();
             copy.is_ok_and(|c| self.keeps(before, &c.checked) == Some(true))
         };
@@ -765,22 +839,30 @@ impl Site<'_> {
     /// `None` when no test may run.
     fn keeps(&self, before: &Before<'_>, after: &Checked) -> Option<bool> {
         let tests = self.tests?;
-        let was = before
-            .checked
-            .map(|c| tests(c, self.limits.steps))
-            .unwrap_or_default();
+        let was = before.checked.and_then(|c| self.as_written(before, c));
+        let was = was.cloned().unwrap_or_default();
         let now = tests(after, self.limits.steps);
         Some(now.failed.is_subset(&was.failed) && was.passed.is_subset(&now.passed))
     }
 
+    /// What the tests of the program as written say.
+    fn as_written<'b>(&self, before: &'b Before<'_>, checked: &Checked) -> Option<&'b Ran> {
+        let tests = self.tests?;
+        Some(before.ran.get_or_init(|| tests(checked, self.limits.steps)))
+    }
+
     fn told(&self, before: &Before<'_>, of: &[Trial], right: &[usize]) -> Option<(usize, Proof)> {
-        if before.ran.as_ref().is_some_and(|r| !r.failed.is_empty()) {
+        if right.is_empty() {
             return None;
         }
         let as_written = match before.checked {
-            Some(c) => Some(self.tests?(c, self.limits.steps)),
+            Some(c) => Some(self.as_written(before, c)?),
             None => None,
         };
+        let red = as_written.is_some_and(|r| !r.failed.is_empty());
+        if red && !before.checked.is_some_and(refused) {
+            return None;
+        }
         let mut ran = Vec::new();
         for n in right {
             let copy = of[*n].copy.as_ref().ok()?;
@@ -794,7 +876,7 @@ impl Site<'_> {
             .iter()
             .filter(|(m, _)| m != n)
             .map(|(_, o)| o)
-            .chain(as_written.iter().filter(|_| ran.len() == 1))
+            .chain(as_written.filter(|_| ran.len() == 1))
             .collect();
         let telling: Vec<String> = r
             .passed
@@ -813,6 +895,7 @@ impl Site<'_> {
         before: &Before<'_>,
         first: Option<String>,
         mut proved: Vec<Proved>,
+        when: Kept,
     ) -> (Option<String>, Vec<Applied>) {
         let same: Vec<&Proved> = proved
             .iter()
@@ -849,6 +932,7 @@ impl Site<'_> {
         if proved.is_empty() {
             return (None, Vec::new());
         }
+        let first = first.filter(|_| when == Kept::Alone || !rests_on_all(&proved[0]));
         (first, vec![proved.remove(0).applied])
     }
 }
@@ -865,7 +949,7 @@ impl Site<'_> {
         let mut taken: Vec<&Fix> = Vec::new();
         let mut kept = Vec::new();
         for p in proved {
-            if matches!(p.applied.proof, Proof::Same | Proof::Told(_)) {
+            if !rests_on_all(p) {
                 continue;
             }
             taken.push(&p.fix);
@@ -875,7 +959,7 @@ impl Site<'_> {
                 taken.pop();
             }
         }
-        if kept.len() < 2 {
+        if kept.is_empty() {
             return None;
         }
         let text = fixes::apply_each(before.text, &taken).ok()?;
@@ -888,6 +972,12 @@ impl Site<'_> {
         (!grew && fell && told && (self.rules)(&c.checked) <= before.rules)
             .then_some((c.text, kept))
     }
+}
+
+/// Is the fix proved by its rule or its source, so that the tests only have to
+/// keep saying what they said?
+fn rests_on_all(p: &Proved) -> bool {
+    matches!(p.applied.proof, Proof::Only(_) | Proof::Fact(_))
 }
 
 /// The first of `right` when all of them mean the same.

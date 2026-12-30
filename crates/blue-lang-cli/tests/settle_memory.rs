@@ -99,3 +99,23 @@ fn a_pass_holds_no_copy_of_a_finding_it_has_judged() {
     println!("HELD {said}");
     assert!(each < many.copy / 4, "{said}");
 }
+
+/// A run of the tests gives its memory back: a pass runs them on many copies.
+#[test]
+fn a_run_of_the_tests_leaves_nothing_behind() {
+    let text = program(0);
+    let path = Path::new("one.b");
+    let loader = LoadPath::for_entry(path);
+    let entry = Entry {
+        path: Some(path),
+        text: &text,
+    };
+    let checked = check_entry(entry, &loader, None, Checking::WithTests).expect("it reads");
+    let run = || drop(blue_lang_test::shown_hostless(&checked, 2_000_000));
+    run();
+    let began = live();
+    (0..20).for_each(|_| run());
+    let each = (live() - began) / 20;
+    println!("KEPT {each} bytes by each run");
+    assert!(each < 10_000, "each run keeps {each} bytes");
+}

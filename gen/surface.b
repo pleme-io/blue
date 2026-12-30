@@ -409,8 +409,7 @@ def surface()
             value_name: "NO_TESTS"
           },
           {
-            default: ["256"],
-            help: "With `--fix`: how many suggestions are tried on a copy of the file before the rest are left",
+            help: "With `--fix`: how many suggestions are tried on a copy of the file before the rest are left. With no number, a long file gets fewer",
             id: "proofs",
             long: "proofs",
             takes: "one",

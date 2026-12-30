@@ -259,3 +259,49 @@ Order: RG.0 (the wire) → RG.0f (on by default) → RG.31 (owed tests) → RG.1
 RG.22 (the engine table and the kernel's certificate forms) → RG.23
 (blueshift's proof axis) → engines and families as rows. Each is one
 ledger unit in track `rigor`, theory `roadmap/ledger/ledger.b`.
+
+## 9. What Anneal teaches us (read 2026-12-30, commit `67c96c4`)
+
+[Anneal](https://github.com/google/anneal) is Google's verifier for Rust, with the
+proofs in Lean 4. It has our law of §1: the author of a proof is trusted with
+nothing. It is ahead of us in what comes after that law. It makes no claim about
+speed or about the cost of a model.
+
+```mermaid
+flowchart LR
+  A[author<br/>person or model] -->|contract| P[a person reads this]
+  A -->|body, proof| K[checkers]
+  K -->|accepts| R[receipt: what it rests on]
+  R --> P
+  X[attacker] -->|wrong defs, bad proofs| K
+  K -->|a wrong yes| L[soundness ledger]
+```
+
+What blue proves today (read in main at `167b61e7`): with `@proof :strict`, that a def
+cannot fail on division, bounds, absence or overflow. It is off unless a def, file
+or project asks (`IMPLICIT` in `zenbu/cli/rigor.b`). There are no contracts, so blue
+does not yet prove that an answer is the right one: tests carry that.
+
+| Anneal has | Blue | Unit |
+|---|---|---|
+| specs a proof is held to | ❌ not built | RG.3 |
+| a list of all that is trusted without proof | ❌ not built | RG.6 |
+| holes and goals a model can work from | ❌ not built | RG.5, RG.28 |
+| an optimized body proved equal to a simple one | ❌ was not planned | RG.46 |
+| a bounded list of what a person must read | ❌ was not planned | RG.47 |
+| a weaker spec needs the person's word | ❌ was not planned | RG.48 |
+| a spec checked for empty, echo and unused parts before the proof | ❌ was not planned | RG.49 |
+| attacks on the verifier as a standing check | ⚠️ made-up certificates are refused in one test | RG.50 |
+| its model of the language held to other implementations | ⚠️ the spec rows do it for evaluators, not for the prover's facts | RG.51 |
+| proofs replayed by a second kernel | ❌ was not planned | RG.52 |
+
+RG.46 is the one that makes code faster. A model may try any body, and the proof
+decides which one stays. Taking guards out does not do it: with every overflow
+check removed, `bluec` runs fib(38) in 2.8 % fewer instructions and in no less time
+([BLOOD.md](BLOOD.md)).
+
+| Not taken | Why |
+|---|---|
+| Lean as the daily checker | proofs cost minutes and gigabytes; it stays one engine, off by default (RG.30) |
+| a sandbox around proof code | our certificates are data that a checker adds up, so no proof runs as a program |
+| a search for contracts that are too weak, used as a defence | an attacker passes it; RG.49 helps an honest writer, and RG.48 asks a person |

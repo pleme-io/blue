@@ -29,6 +29,7 @@
 //! append_file(path, contents)→ nil
 //! file_size(path)            → bytes
 //! file_mtime_ms(path)        → unix milliseconds of last modification
+//! file_status(path[, follow])→ {kind size mode links inode device owner group accessed modified changed}
 //! is_dir?(path)              → bool
 //! is_file?(path)             → bool
 //! path_exists(path)          → bool
@@ -58,6 +59,7 @@
 
 #[cfg(unix)]
 pub(crate) mod child;
+pub(crate) mod status;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -695,6 +697,7 @@ pub(crate) fn writable(
 // ── filesystem ───────────────────────────────────────────────────────────
 
 fn install_fs<H: 'static>(interp: &mut Interpreter<H>) {
+    status::install(interp);
     interp.register_fn(
         "read_file",
         Arity::Exact(1),

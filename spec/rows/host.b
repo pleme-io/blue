@@ -130,6 +130,33 @@ row(
 )
 
 row(
+  "host.file_status",
+  join_lines(
+    [
+      "d = path_join(getenv(\"TMPDIR\", \"/tmp\"), \"blue-spec-status\")",
+      "mkdir_p(d)",
+      "f = path_join(d, \"a\")",
+      "write_file(f, \"abc\")",
+      "s = file_status(f)",
+      "t = file_status(d, false)",
+      "rm_rf(d)",
+      "[s.kind, s.size, s.links, s.modified > 0, t.kind]"
+    ]
+  ),
+  value("[:file, 3, 1, true, :dir]"),
+  covers("builtin:file_status"),
+  host()
+)
+
+row(
+  "host.file_status.nothing_there",
+  "file_status(\"/nowhere/at/all\")",
+  fails(:eval, "os error 2"),
+  covers("builtin:file_status"),
+  host()
+)
+
+row(
   "host.ls",
   join_lines(
     [

@@ -389,6 +389,7 @@ pub const READS: &[&str] = &[
     "read_u32s",
     "file_size",
     "file_mtime_ms",
+    "file_status",
     "is_dir?",
     "is_file?",
     "path_exists",

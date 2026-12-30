@@ -501,6 +501,7 @@ pub const NAMES: &[NameDoc] = names! {
     File: "is_dir?" "is_dir?(path)" "Whether path is a directory.";
     File: "file_size" "file_size(path)" "The size in bytes.";
     File: "file_mtime_ms" "file_mtime_ms(path)" "The last modification time, in Unix milliseconds.";
+    File: "file_status" "file_status(path[, follow])" "What the machine keeps about a path: {kind:, size:, mode:, links:, inode:, device:, owner:, group:, accessed:, modified:, changed:}. kind is :file, :dir, :link, :pipe, :socket, :char_device, :block_device or :other, mode is the permission bits, and the times are Unix nanoseconds. A link is followed unless follow is false. Raises when nothing is there.";
     File: "ls" "ls(dir)" "The entries of a directory as full paths, sorted.";
     File: "walk_dir" "walk_dir(root)" "Every file under root, as paths, in no fixed order: sort before comparing.";
     File: "glob" "glob(pattern)" "Paths matching * and ** relative to the current directory. An absolute pattern finds nothing; walk_dir and filter instead.";

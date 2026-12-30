@@ -14,7 +14,7 @@ use blue_lang_waku::{Provision, Provisions};
 use tatara_lisp_eval::ffi::Arity;
 use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
-use crate::sys::{arg_int, arg_str};
+use crate::sys::{arg_int, arg_str, status};
 
 /// The name a provider binds one of its capability's words under.
 pub(crate) type Key = fn(&'static str) -> String;
@@ -445,6 +445,28 @@ fn filesystem<H: 'static>(interp: &mut Interpreter<H>, key: Key, keep: bool) {
             } else {
                 Err(absent("file_mtime_ms", &p, span))
             }
+        },
+    );
+    let t = Arc::clone(&tree);
+    interp.register_fn(
+        key(status::WORD),
+        Arity::Range(1, 2),
+        move |a: &[Value], _: &mut H, span| {
+            let p = path_of(&a[0], status::WORD, span)?;
+            status::follows(a, span)?;
+            let g = locked(&t);
+            let (kind, size, mode) = match g.files.get(&p) {
+                Some(text) => ("file", text.len() as u64, 0o644),
+                None if g.is_dir(&p) => ("dir", 0, 0o755),
+                None => return Err(absent(status::WORD, &p, span)),
+            };
+            Ok(status::record(&status::Status {
+                kind,
+                size,
+                mode,
+                links: 1,
+                ..Default::default()
+            }))
         },
     );
     let t = Arc::clone(&tree);

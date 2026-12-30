@@ -269,6 +269,7 @@ const FILESYSTEM_NAMES: &[&str] = &[
     "append_file",
     "file_size",
     "file_mtime_ms",
+    "file_status",
     "is_dir?",
     "is_file?",
     "path_exists",

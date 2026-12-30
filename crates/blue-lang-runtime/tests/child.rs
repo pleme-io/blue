@@ -121,9 +121,11 @@ fn a_command_that_cannot_start_says_the_machines_reason() {
 
 #[test]
 fn a_closed_stdin_refuses_a_write() {
-    let e = blue_lang_runtime::run("c = exec_open(\"cat\")\ntcp_close(c.stdin)\ntcp_write(c.stdin, \"x\")")
-        .err()
-        .map(|e| e.to_string())
-        .unwrap_or_default();
+    let e = blue_lang_runtime::run(
+        "c = exec_open(\"cat\")\ntcp_close(c.stdin)\ntcp_write(c.stdin, \"x\")",
+    )
+    .err()
+    .map(|e| e.to_string())
+    .unwrap_or_default();
     assert!(e.contains("the connection is closed"), "{e}");
 }

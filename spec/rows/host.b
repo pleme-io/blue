@@ -157,6 +157,39 @@ row(
 )
 
 row(
+  "host.write_bytes.from_an_offset",
+  join_lines(
+    [
+      "d = path_join(getenv(\"TMPDIR\", \"/tmp\"), \"blue-spec-offset\")",
+      "mkdir_p(d)",
+      "f = path_join(d, \"a\")",
+      "write_bytes(f, [1, 2, 3])",
+      "write_bytes(f, [9], 1)",
+      "a = read_bytes(f)",
+      "write_bytes(f, [7], 4)",
+      "b = read_bytes(f)",
+      "resize_file(f, 2)",
+      "c = read_bytes(f)",
+      "resize_file(f, 3)",
+      "e = read_bytes(f)",
+      "rm_rf(d)",
+      "[a, b, c, e]"
+    ]
+  ),
+  value("[[1, 9, 3], [1, 9, 3, 0, 7], [1, 9], [1, 9, 0]]"),
+  covers("builtin:write_bytes", "builtin:resize_file"),
+  host()
+)
+
+row(
+  "host.resize_file.nothing_there",
+  "resize_file(\"/nowhere/at/all\", 1)",
+  fails(:eval, "os error 2"),
+  covers("builtin:resize_file"),
+  host()
+)
+
+row(
   "host.ls",
   join_lines(
     [

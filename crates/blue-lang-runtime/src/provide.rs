@@ -14,7 +14,7 @@ use blue_lang_waku::{Provision, Provisions};
 use tatara_lisp_eval::ffi::Arity;
 use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
-use crate::sys::{arg_int, arg_str, status};
+use crate::sys::{RESIZE, arg_int, arg_str, size_of, status};
 
 /// The name a provider binds one of its capability's words under.
 pub(crate) type Key = fn(&'static str) -> String;
@@ -363,9 +363,16 @@ fn filesystem<H: 'static>(interp: &mut Interpreter<H>, key: Key, keep: bool) {
     let w = Arc::clone(&write);
     interp.register_fn(
         key("write_bytes"),
-        Arity::Exact(2),
+        Arity::Range(2, 3),
         move |a: &[Value], _: &mut H, span| {
             let p = path_of(&a[0], "write_bytes", span)?;
+            if a.len() == 3 {
+                return Err(crate::errors::raise_kind(
+                    "bad_option",
+                    format!("write_bytes: {p}: this provider writes a whole file, never from an offset"),
+                    span,
+                ));
+            }
             let bytes = crate::crypto::message_bytes(&a[1])
                 .map_err(|e| EvalError::native_fn("write_bytes", e.to_string(), span))?;
             let text = String::from_utf8(bytes).map_err(|_| {
@@ -445,6 +452,40 @@ fn filesystem<H: 'static>(interp: &mut Interpreter<H>, key: Key, keep: bool) {
             } else {
                 Err(absent("file_mtime_ms", &p, span))
             }
+        },
+    );
+    let t = Arc::clone(&tree);
+    interp.register_fn(
+        key(RESIZE),
+        Arity::Exact(2),
+        move |a: &[Value], _: &mut H, span| {
+            let p = path_of(&a[0], RESIZE, span)?;
+            let size = size_of(&a[1], RESIZE, span)?;
+            let mut g = locked(&t);
+            let text = g
+                .files
+                .get_mut(&p)
+                .ok_or_else(|| absent(RESIZE, &p, span))?;
+            let cut = usize::try_from(size)
+                .ok()
+                .filter(|n| *n >= text.len() || text.is_char_boundary(*n))
+                .ok_or_else(|| {
+                    crate::errors::raise_kind(
+                        "bad_option",
+                        format!("{RESIZE}: {p}: {size} is inside a character"),
+                        span,
+                    )
+                })?;
+            if !keep {
+                return Ok(Value::Nil);
+            }
+            if cut < text.len() {
+                text.truncate(cut);
+            } else {
+                let gap = cut - text.len();
+                text.extend(std::iter::repeat_n('\0', gap));
+            }
+            Ok(Value::Nil)
         },
     );
     let t = Arc::clone(&tree);

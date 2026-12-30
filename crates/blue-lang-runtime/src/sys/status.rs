@@ -46,10 +46,7 @@ pub(crate) fn follows(args: &[Value], span: tatara_lisp::Span) -> Result<bool, E
         Some(Value::Bool(false)) => Ok(false),
         Some(other) => Err(raise_kind(
             "bad_option",
-            format!(
-                "{WORD}: follow is true or false, got {}",
-                other.type_name()
-            ),
+            format!("{WORD}: follow is true or false, got {}", other.type_name()),
             span,
         )),
     }

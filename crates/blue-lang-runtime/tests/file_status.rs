@@ -8,11 +8,8 @@ fn a_link_is_followed_unless_asked_and_the_mode_is_the_permission_bits() {
     std::fs::create_dir_all(&dir).expect("a scratch folder");
     let file = dir.join("a");
     std::fs::write(&file, "abc").expect("a file");
-    std::fs::set_permissions(
-        &file,
-        std::os::unix::fs::PermissionsExt::from_mode(0o4751),
-    )
-    .expect("its bits");
+    std::fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o4751))
+        .expect("its bits");
     std::os::unix::fs::symlink(&file, dir.join("l")).expect("a link");
     let src = format!(
         "a = file_status(\"{0}/l\")\nb = file_status(\"{0}/l\", false)\n\"#{{a.kind}} #{{a.size}} #{{a.mode}} #{{a.inode == b.inode}} #{{b.kind}}\"",

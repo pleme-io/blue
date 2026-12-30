@@ -116,7 +116,7 @@ fn asked(args: &[Value], span: Span) -> Result<Asked, EvalError> {
                 OPEN,
                 format!("dir: is a path, got {}", other.type_name()),
                 span,
-            ))
+            ));
         }
     }
     let set = |name: &str| match opt(name) {
@@ -173,10 +173,7 @@ fn open(asked: Asked) -> std::io::Result<Value> {
         row("pid", pid),
     ];
     for (name, end) in ends {
-        out.push(row(
-            name,
-            end.map_or(Ok(Value::Nil), Pipe::opened)?,
-        ));
+        out.push(row(name, end.map_or(Ok(Value::Nil), Pipe::opened)?));
     }
     Ok(Value::list(out))
 }
@@ -216,7 +213,10 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
             .ok_or_else(|| {
                 EvalError::native_fn(
                     "exec_ended",
-                    format!("expected the child of exec_open, got {}", args[0].type_name()),
+                    format!(
+                        "expected the child of exec_open, got {}",
+                        args[0].type_name()
+                    ),
                     span,
                 )
             })?;

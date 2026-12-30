@@ -485,7 +485,8 @@ pub const NAMES: &[NameDoc] = names! {
     // ── files ─────────────────────────────────────────────────────────────
     File: "read_bytes" "read_bytes(path[, offset, length])" "The file's bytes as a list of integers 0..255, or the length bytes from offset. Past the end there are fewer, or none. Raises when it cannot be read.";
     File: "read_u32s" "read_u32s(path, offset, count)" "count little-endian 32-bit integers from offset, as a list; fewer past the end. Raises when the file cannot be read.";
-    File: "write_bytes" "write_bytes(path, bytes)" "Write a byte list or string to path, replacing what is there. Nil.";
+    File: "write_bytes" "write_bytes(path, bytes[, at])" "Write a byte list or string to path, replacing what is there; with at, only the bytes from that offset on are replaced, and a gap past the end reads as zeros. Nil.";
+    File: "resize_file" "resize_file(path, size)" "Cut a file to size bytes, or extend it with zeros. Nil; raises when nothing is there.";
     File: "read_file" "read_file(path)" "The file's text. Raises when it cannot be read; shisutemu's read_or(path, default) does not.";
     File: "write_file" "write_file(path, text)" "Replace the file's contents with text; nil.";
     File: "write_program" "write_program(path, text)" "Write a blue program in its canonical form: text through the formatter, then to the file; raises when text does not parse. Every producer of a .b file writes with it (B0064).";

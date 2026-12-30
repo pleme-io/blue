@@ -265,6 +265,7 @@ const FILESYSTEM_NAMES: &[&str] = &[
     "read_u32s",
     "write_file",
     "write_bytes",
+    "resize_file",
     "write_program",
     "append_file",
     "file_size",

@@ -414,6 +414,7 @@ pub const READS: &[&str] = &[
 pub const WRITES: &[&str] = &[
     "write_file",
     "write_bytes",
+    "resize_file",
     "write_program",
     "append_file",
     "mkdir",

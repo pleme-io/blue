@@ -668,6 +668,33 @@ fn resolved(path: &std::path::Path) -> std::path::PathBuf {
     out
 }
 
+pub(crate) const RESIZE: &str = "resize_file";
+
+pub(crate) fn size_of(
+    v: &Value,
+    word: &'static str,
+    span: tatara_lisp::Span,
+) -> Result<u64, EvalError> {
+    u64::try_from(arg_int(v, word, span)?).map_err(|_| {
+        EvalError::native_fn(
+            word,
+            String::from("an offset or length is not negative"),
+            span,
+        )
+    })
+}
+
+fn write_at(path: &str, bytes: &[u8], at: u64) -> std::io::Result<()> {
+    use std::io::{Seek, SeekFrom, Write};
+    let mut file = std::fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(path)?;
+    file.seek(SeekFrom::Start(at))?;
+    file.write_all(bytes)
+}
+
 pub(crate) fn writable(
     path: &str,
     name: &'static str,
@@ -720,16 +747,7 @@ fn install_fs<H: 'static>(interp: &mut Interpreter<H>) {
             let window = match args {
                 [_] => None,
                 [_, offset, length] => {
-                    let bound = |v: &Value| {
-                        u64::try_from(arg_int(v, W, span)?).map_err(|_| {
-                            EvalError::native_fn(
-                                W,
-                                String::from("an offset or length is not negative"),
-                                span,
-                            )
-                        })
-                    };
-                    Some((bound(offset)?, bound(length)?))
+                    Some((size_of(offset, W, span)?, size_of(length, W, span)?))
                 }
                 _ => {
                     return Err(EvalError::native_fn(
@@ -785,17 +803,8 @@ fn install_fs<H: 'static>(interp: &mut Interpreter<H>) {
             const W: &str = "read_u32s";
             let path = arg_str(&args[0], W, span)?;
             let fail = |e: std::io::Error| EvalError::native_fn(W, format!("{path}: {e}"), span);
-            let bound = |v: &Value| {
-                u64::try_from(arg_int(v, W, span)?).map_err(|_| {
-                    EvalError::native_fn(
-                        W,
-                        String::from("an offset or count is not negative"),
-                        span,
-                    )
-                })
-            };
-            let offset = bound(&args[1])?;
-            let count = bound(&args[2])?;
+            let offset = size_of(&args[1], W, span)?;
+            let count = size_of(&args[2], W, span)?;
             let mut file = std::fs::File::open(&*path).map_err(fail)?;
             file.seek(SeekFrom::Start(offset)).map_err(fail)?;
             let mut raw = Vec::new();
@@ -810,15 +819,34 @@ fn install_fs<H: 'static>(interp: &mut Interpreter<H>) {
 
     interp.register_fn(
         "write_bytes",
-        Arity::Exact(2),
+        Arity::Range(2, 3),
         |args: &[Value], _h: &mut H, span| {
             const W: &str = "write_bytes";
             let path = arg_str(&args[0], W, span)?;
             writable(&path, W, span)?;
             let bytes = crate::crypto::message_bytes(&args[1])
                 .map_err(|e| EvalError::native_fn(W, e.to_string(), span))?;
-            std::fs::write(&*path, bytes)
-                .map_err(|e| EvalError::native_fn(W, format!("{path}: {e}"), span))?;
+            match args.get(2) {
+                None => std::fs::write(&*path, bytes),
+                Some(at) => write_at(&path, &bytes, size_of(at, W, span)?),
+            }
+            .map_err(|e| EvalError::native_fn(W, format!("{path}: {e}"), span))?;
+            Ok(Value::Nil)
+        },
+    );
+
+    interp.register_fn(
+        RESIZE,
+        Arity::Exact(2),
+        |args: &[Value], _h: &mut H, span| {
+            let path = arg_str(&args[0], RESIZE, span)?;
+            writable(&path, RESIZE, span)?;
+            let size = size_of(&args[1], RESIZE, span)?;
+            std::fs::OpenOptions::new()
+                .write(true)
+                .open(&*path)
+                .and_then(|file| file.set_len(size))
+                .map_err(|e| EvalError::native_fn(RESIZE, format!("{path}: {e}"), span))?;
             Ok(Value::Nil)
         },
     );

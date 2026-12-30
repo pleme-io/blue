@@ -295,13 +295,7 @@ end_of_text: where the last thing a file says ends.
     end_of_text({"text" => "a\n\n", "cs" => ["a", "\n", "\n"]}) #=> 1
 """
 def end_of_text(file)
-  cs = file["cs"]
-  said_at = filter((i) -> trim(cs[i]) != "", range(count(cs)))
-  if empty?(said_at)
-    0
-  else
-    last(said_at) + 1
-  end
+  file["end"] or count(chars(trim("x#{file["text"]}"))) - 1
 end
 
 def drop_lines(file, d)
@@ -323,10 +317,11 @@ def fresh(name, taken, mark)
 end
 
 def titles(file)
-  map(
-    (n) -> n["of"][1]["v"],
-    filter((n) -> head(n) == "deftest", every_node(file))
-  )
+  file["titles"] or
+    map(
+      (n) -> n["of"][1]["v"],
+      filter((n) -> head(n) == "deftest", every_node(file))
+    )
 end
 
 @doc """
@@ -352,9 +347,8 @@ def stands_alone(lines, i)
   end
 end
 
-def shown_in(file, span)
+def shown_in(file, span, above)
   lines = split(cut(file["cs"], span[0], span[1]), line_break)
-  above = count(split(cut(file["cs"], 0, span[0]), line_break))
   told = filter(
     fn(i)
       starts_with?(lines[i], " ") and
@@ -380,7 +374,39 @@ end
 shown: every example of the docs of a file that one line says whole: the call, what it answers, and where that is written.
 """
 def shown(file)
-  append(*cons([], map((s) -> shown_in(file, s), doc_spans(file))))
+  file["shown"] or
+    append(
+      *cons(
+        [],
+        map(
+          (p) -> shown_in(file, p[0], p[1]),
+          with_lines(file, doc_spans(file))
+        )
+      )
+    )
+end
+
+@doc """
+with_lines: each span with the number of the line it starts on. The text between a span and the one before it is read once, so a file of many docs costs its length.
+
+    with_lines({"cs" => chars("a\nb\nc")}, [[2, 3], [4, 5], [0, 1]]) #=> [[[2, 3], 2], [[4, 5], 3], [[0, 1], 1]]
+"""
+def with_lines(file, spans)
+  reverse(
+    reduce(
+      fn(done, span)
+        [at, line] = if empty?(done) or done[0][0][0] > span[0]
+          [0, 1]
+        else
+          [done[0][0][0], done[0][1]]
+        end
+        breaks = count(split(cut(file["cs"], at, span[0]), line_break)) - 1
+        cons([span, line + breaks], done)
+      end,
+      [],
+      spans
+    )
+  )
 end
 
 @doc """
@@ -1739,11 +1765,14 @@ doc_spans: where each `@doc` and `@moduledoc` text of a file stands, its quotes 
     doc_spans({"text" => "@doc \"\"\"a\"\"\"", "cs" => chars("@doc \"\"\"a\"\"\"")}) #=> [[8, 9]]
 """
 def doc_spans(file)
-  found = append(
-    marks_from(file, "@doc ", 0),
-    marks_from(file, "@moduledoc ", 0)
-  )
-  filter((s) -> s != nil, map((at) -> quoted_span(file, at), found))
+  file["spans"] or
+    filter(
+      (s) -> s != nil,
+      map(
+        (at) -> quoted_span(file, at),
+        append(marks_from(file, "@doc ", 0), marks_from(file, "@moduledoc ", 0))
+      )
+    )
 end
 
 def marks_from(file, mark, at)
@@ -7100,6 +7129,25 @@ test "a use is added in its place among the others"
 end
 
 @doc """
+read_once: a file with what the fixers of many findings each ask of all of it, so a second finding costs nothing of the length of the file.
+
+    read_once({"text" => "a\n", "cs" => ["a", "\n"], "forms" => []})["end"] #=> 1
+"""
+def read_once(file)
+  reduce(
+    (known, fact) -> assoc(known, fact[0], fact[1](known)),
+    file,
+    [
+      ["nodes", every_node],
+      ["titles", titles],
+      ["end", end_of_text],
+      ["spans", doc_spans],
+      ["shown", shown]
+    ]
+  )
+end
+
+@doc """
 repairs: the fixes of each finding, each naming the finding it answers by its place in the list.
 
     repairs({"text" => "a", "forms" => [], "found" => [{"code" => "B9999"}], "levels" => {}, "package" => false}) #=> []
@@ -7109,7 +7157,7 @@ def repairs(facts)
   found = facts["found"]
   named = {**read, "uses" => uses(read), "tops" => top_names(read)}
   file = if count(found) > 1
-    assoc(named, "nodes", every_node(read))
+    read_once(named)
   else
     named
   end

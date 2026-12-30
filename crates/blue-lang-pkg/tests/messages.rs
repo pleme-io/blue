@@ -234,6 +234,28 @@ fn a_file_of_many_findings_is_answered_in_a_few_calls() {
     assert!(started.elapsed().as_secs() < 60, "{:?}", started.elapsed());
 }
 
+/// What a fixer asks of a whole file is asked once for all its findings, so
+/// each definition without a test in a long file has its fix in one run.
+#[test]
+fn a_long_file_is_read_once_for_all_its_findings() {
+    let shown: String = (0..300)
+        .map(|i| {
+            format!("@doc \"\"\"\nd{i}: one.\n\n    d{i}(1) #=> 2\n\"\"\"\ndef d{i}(n)\n  n + 1\nend\n\n")
+        })
+        .collect();
+    let long = format!("# {}\n", "word ".repeat(15)).repeat(2500);
+    let bare: String = (0..40)
+        .map(|i| format!("def bare{i}(n)\n  n + {i}\nend\n\n"))
+        .collect();
+    let src = format!("{shown}{long}{bare}");
+    let found = all_diagnostics(&src, &World::of(Code::B0090.rule()));
+    let untested: Vec<_> = found.iter().filter(|d| d.code == Code::B0090).collect();
+    assert!(untested.len() >= 40, "{} of B0090", untested.len());
+    let bare = untested.iter().filter(|d| d.fixes.is_empty()).count();
+    let untried = found.iter().filter(|d| d.untried).count();
+    assert_eq!((bare, untried), (0, 0), "of {} findings", found.len());
+}
+
 struct Place {
     at: String,
     said: Option<String>,

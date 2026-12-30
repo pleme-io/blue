@@ -234,6 +234,10 @@ tests only have to agree with share one run of the tests; a fix a test must deci
 A run tries 4,000,000 bytes of copies in all, at least 4 fixes and at most 256; `--proofs N` names another number. What is past the limit stays a suggestion, and the output counts it: `not tried in this run`, or
 `"left":"untried"` in JSON.
 
+**What the program prints is dropped.** A proof runs the file's tests, and the answer of `--fix` is on the same
+stdout. So the top level, the tests and the processes they start write to nothing while a proof runs.
+`what_the_program_prints_is_not_in_the_answer` holds it: the corpus run found two files whose prints sat inside the JSON.
+
 ## 8. Units, in order
 
 | | Unit | Done when |
@@ -267,6 +271,7 @@ v0.0.313 offers these two in `blue check --format json`, which an editor reads, 
 |---|---|---|
 | F1 | the joint copy: every fix a test must decide, judged together | below |
 | F2 | what a run of a large file's tests keeps in memory | about 33 MB stay after each run on a file of 399 tests; the holder is not found |
+| F3 | the editor's live evaluation gives its run no place to print either (`sink: None` in `crates/blue-lang-lsp/src/live.rs`) | read in the code, not seen to break the editor's protocol; it was so before this work |
 
 **F1. Two typos hide each other.** One misspelled call in a file is applied when a test decides it. With a second
 one in another function, the copy that repairs the first still does not check, so its tests cannot run, and

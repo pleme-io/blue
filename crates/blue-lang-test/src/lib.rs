@@ -928,6 +928,9 @@ pub struct Guard {
     /// The arms of the entry file's definitions, when the run records which
     /// a test took (`blue test --coverage`).
     pub arms: Option<Arc<Arms>>,
+    /// Where the preamble, every test and every process they start write.
+    /// `None` is this process's own stdout and stderr.
+    pub sink: Option<Arc<blue_lang_runtime::door::Sink>>,
 }
 
 /// `f` on `interp`, held to `bound` live bytes through its interrupt flag;
@@ -969,7 +972,8 @@ pub fn run_checked(
 /// What the tests of a program show with no host: the titles of those that
 /// passed and of those that failed. A test that declares what it reaches,
 /// that reached for the host all the same, that ran past `steps` or that
-/// asserted nothing shows nothing and is in neither.
+/// asserted nothing shows nothing and is in neither. What the program prints
+/// is dropped: a caller's stdout holds its own answer.
 #[must_use]
 pub fn shown_hostless(
     checked: &blue_lang_runtime::pipeline::Checked,
@@ -978,7 +982,10 @@ pub fn shown_hostless(
     std::collections::BTreeSet<String>,
     std::collections::BTreeSet<String>,
 ) {
+    let silent = blue_lang_runtime::door::Sink::to(|_, _, _| Ok(()));
+    silent.record();
     let guard = Guard {
+        sink: Some(Arc::new(silent)),
         hold: Some(blue_lang_runtime::Hold::from(
             blue_lang_runtime::session::pure_frame(),
         )),
@@ -1056,8 +1063,12 @@ pub fn run_guarded(
     let account = blue_lang_runtime::Account {
         identify: guard.identify,
         clock: Some(guard.clock),
+        sink: guard.sink.clone(),
         ..blue_lang_runtime::Account::default()
     };
+    if let Some(sink) = &guard.sink {
+        blue_lang_runtime::door::gate(sink, &mut prototype);
+    }
     account.defer_identities(program, lowered, None);
     let hold = guard.hold.as_ref().map(|h| blue_lang_runtime::Hold {
         bounds: match (h.bounds, guard.bounds) {

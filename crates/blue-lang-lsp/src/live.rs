@@ -308,6 +308,7 @@ pub fn witness(
         cached: std::collections::BTreeSet::new(),
         clock: blue_lang_runtime::ClockKind::Virtual,
         arms: None,
+        sink: None,
     };
     let seen = catch_unwind(AssertUnwindSafe(|| {
         let witness = Arc::new(Witness::of_checked(&checked, None));

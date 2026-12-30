@@ -834,6 +834,14 @@ fn to_os(stream: Stream, bytes: &[u8], flush: bool) -> std::io::Result<()> {
     }
 }
 
+impl std::fmt::Debug for Sink {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Sink")
+            .field("witnessing", &self.witnessing())
+            .finish_non_exhaustive()
+    }
+}
+
 impl Default for Sink {
     fn default() -> Self {
         Self::to(to_os)

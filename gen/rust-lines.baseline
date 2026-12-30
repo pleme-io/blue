@@ -62,4 +62,5 @@
 # receipt: capability: blue explain --raises, blue bounds --budget and named constants in the heapless zone (BD.4, BD.6, BD.7)
 # receipt: capability: check --fix proves a suggestion on a copy of the file: the copies, the tests' runs and the limits are the engine's, the choice is blue
 # receipt: correctness: one example is written as one test, though two rules ask for it
-rust-lines: crates 175949
+# receipt: correctness: a proof runs the file's tests with a sink that drops their prints, so they are not inside the answer of blue check --fix
+rust-lines: crates 175969

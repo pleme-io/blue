@@ -268,3 +268,41 @@ fn a_long_file_says_what_it_did_not_try() {
         &all[..all.len().min(4000)]
     );
 }
+
+/// A file that prints from its top level, from its test and from a process its
+/// test starts. The proof runs all three, and the answer holds none of it.
+#[test]
+fn what_the_program_prints_is_not_in_the_answer() {
+    let text = r#"print("said-top")
+
+def doubled(n)
+  n * 2
+end
+
+test "doubled"
+  print("said-test")
+  me = self
+  spawn(
+    fn()
+      print("said-child")
+      send(me, 4)
+    end
+  )
+  got = receive()
+  assert douled(2) == got
+end
+"#;
+    let file = loose("prints", text);
+    let path = file.to_str().expect("utf-8");
+    let out = blue(&["check", "--fix", "--format", "json", path]);
+    let shown = said(&out);
+    assert!(shown.contains("decided by your tests"), "{shown}");
+    assert!(!shown.contains("said-"), "{shown}");
+    for line in String::from_utf8_lossy(&out.stdout).lines() {
+        assert!(line.starts_with('{') && line.ends_with('}'), "{line}");
+    }
+    let ran = said(&blue(&["test", path]));
+    for part in ["said-top", "said-test", "said-child"] {
+        assert!(ran.contains(part), "{part} in {ran}");
+    }
+}

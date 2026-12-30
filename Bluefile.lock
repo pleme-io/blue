@@ -1046,9 +1046,9 @@
     },
     "bidama-eigyou": {
       "url": "github:pleme-io/bidama-eigyou",
-      "rev": "d5d1dc8318192ba42ce7dc779a6b5039a32baf76",
-      "narHash": "sha256-N9nUv1xKGaLrNRSC3kUZd/lrSMALoypvE330QpMmi9M=",
-      "storePath": "/nix/store/adj8cvjyxn49la62n1jna86hn4xb254s-source"
+      "rev": "ff2cfc1bb8d75cfad026bad100844c9caa2b21ed",
+      "narHash": "sha256-xuOQSyh2BEGR6d2sa5mhV88havrdt/MUvoaZmMzYvQY=",
+      "storePath": "/nix/store/rninr0mrq1jq774acik6iwx19dprs0a6-source"
     },
     "bidama-fairu": {
       "url": "github:pleme-io/bidama-fairu",

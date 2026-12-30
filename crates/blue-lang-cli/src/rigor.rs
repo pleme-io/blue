@@ -143,12 +143,14 @@ fn function(f: &Function) -> Json {
 
 /// Which goals the prover (`zenbu/cli/prover.b`) pays, asked one function at
 /// a time under its own budget: a function the prover fails on pays none of
-/// its goals, and no other function loses by it.
-fn paid(modules: &[blue_lang_ir::Module], goals: &[blue_lang_ir::Goal]) -> Vec<bool> {
+/// its goals, and no other function loses by it. A prover that does not load is
+/// said, never read as a prover that paid nothing.
+fn paid(
+    modules: &[blue_lang_ir::Module],
+    goals: &[blue_lang_ir::Goal],
+) -> Result<Vec<bool>, String> {
     let mut out = vec![false; goals.len()];
-    let Ok(mut prover) = load(Program::Prover) else {
-        return out;
-    };
+    let mut prover = load("prover.b")?;
     for f in modules.iter().flat_map(|m| &m.functions) {
         let own: Vec<usize> = (0..goals.len())
             .filter(|i| goals[*i].function == f.name && !claim(&goals[*i]).is_null())
@@ -169,13 +171,13 @@ fn paid(modules: &[blue_lang_ir::Module], goals: &[blue_lang_ir::Goal]) -> Vec<b
             }
         }
     }
-    out
+    Ok(out)
 }
 
-fn gather(facts: &mut Json, checked: &Checked) {
+fn gather(facts: &mut Json, checked: &Checked) -> Result<(), String> {
     let (modules, refused) = blue_lang_ir::lower_each(checked);
     let goals = blue_lang_ir::goals(&modules);
-    let paid = paid(&modules, &goals);
+    let paid = paid(&modules, &goals)?;
     facts["gathered"] = json!(true);
     facts["unlowered"] = refused
         .iter()
@@ -193,6 +195,7 @@ fn gather(facts: &mut Json, checked: &Checked) {
             })
         })
         .collect();
+    Ok(())
 }
 
 type Judge = blue_lang_runtime::hosted::Hosted<()>;
@@ -205,25 +208,16 @@ fn budget() -> tatara_lisp_eval::vm::Budget {
     }
 }
 
-/// The judge and the prover: programs of the distribution that load nothing.
-#[derive(Clone, Copy)]
-enum Program {
-    Judge,
-    Prover,
-}
-
-fn load(program: Program) -> Result<Judge, String> {
-    let (name, text) = match program {
-        Program::Judge => ("rigor.b", crate::program("rigor.b").2),
-        Program::Prover => ("prover.b", crate::program("prover.b").2),
-    };
+/// The judge or the prover, with the packages it uses.
+fn load(name: &str) -> Result<Judge, String> {
+    let (path, packages, text) = crate::program(name);
     let text = text.map_err(|e| e.to_string())?;
     blue_lang_runtime::hosted::load_hosted_in_frame(
         uses::Entry {
-            path: Some(&Path::new("zenbu/cli").join(name)),
+            path: Some(Path::new(&path)),
             text: &text,
         },
-        &uses::NoLoader,
+        &packages,
         &mut (),
         |_| {},
         &blue_lang_runtime::project_rules::permits,
@@ -268,10 +262,10 @@ pub fn verdict(file: &Path, src: &str, checked: &Checked) -> Verdict {
     if !declares(&facts) {
         return Verdict::default();
     }
-    let said = load(Program::Judge).and_then(|mut j| {
+    let said = load("rigor.b").and_then(|mut j| {
         let said = judge(&mut j, &facts)?;
         if said["lower"] == json!(true) {
-            gather(&mut facts, checked);
+            gather(&mut facts, checked)?;
             return judge(&mut j, &facts);
         }
         Ok(said)

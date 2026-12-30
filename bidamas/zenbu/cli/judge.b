@@ -222,3 +222,10 @@ test "the order of the fixes given changes nothing about which is best"
   assert best([one, two]) == one
   assert best([two, one]) == one
 end
+
+test "the fix of these four rules is always a person's, whatever it writes"
+  held = %w[B0007 B0069 B0099 B0100]
+  sure = {"writes" => ["x"], "cuts" => [], "proved" => true}
+  assert map((row) -> row[0], map_entries(NEVER)) == held
+  assert filter((c) -> barred(c, sure).nil?, held) == []
+end

@@ -199,7 +199,7 @@ Each is seen red once, on a fault planted in the judge's own subject.
 | seeded faults | one applied fix is not the original. It counts right, wrong and left to the person, per rule |
 | repeatable | two runs, or two orders of the same candidates, choose differently |
 | reasons | an applied fix prints no proof, or names a source line that does not hold the fact |
-| never | a fix on the `NEVER` list is applied |
+| never | a fix on the `NEVER` list is applied, or a signature of `dyn`, though its fixer claims a proof |
 
 **0 wrong is a sample, not a law.** 0 wrong in *n* seeded faults means a true rate up to about 3 in *n*, at
 95% confidence. A rule seeded fewer than 300 times prints its *n* beside its 0.
@@ -251,6 +251,15 @@ A run tries 4,000,000 bytes of copies in all, at least 4 fixes and at most 256; 
 | Q2 | Rename a public name of a published package? | ❌ no, unless every caller is in this repository and moves in the same run; the `legacy_names` row stays too |
 | Q3 | Delete the waiver B0100 names? | ❌ no: offered, never applied |
 | Q4 | Run the file's host-free tests? | ✅ yes, under the step budget, on the copy in memory. A declared flag turns it off, and the output says when tests decided |
+
+## Wrong suggestions of v0.0.313, repaired here
+
+v0.0.313 offers these two in `blue check --format json`, which an editor reads, marked `maybe-incorrect`. Its `--fix` writes neither.
+
+| Rule | It offers | Right |
+|---|---|---|
+| B0043 | `ro_euro_text` becomes `eutext`: the prefix is cut wherever it stands | `euro_text` |
+| B0053 | `drop(n, xs)` or `take(n, xs)` as a statement: `n = drop(n, xs)` | `xs = drop(n, xs)` |
 
 ## 10. Follow-ups, in order
 

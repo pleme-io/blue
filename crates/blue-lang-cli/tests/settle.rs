@@ -1052,3 +1052,55 @@ fn a_fix_gives_back_the_program_the_fault_was_put_in() {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
 }
+
+/// The most a fixer can claim for a fix is a fact the author wrote. Even with
+/// that claim forged on its first fix, a rule on the never list stays with the
+/// person, and so does a signature of `dyn`.
+#[test]
+fn a_claimed_proof_never_applies_what_is_a_persons() {
+    let path = Path::new("witness.b");
+    let mut wrong = Vec::new();
+    for code in [
+        Code::B0007,
+        Code::B0069,
+        Code::B0082,
+        Code::B0099,
+        Code::B0100,
+    ] {
+        let rule = RULES.iter().find(|r| r.code == code).expect("a rule");
+        let world = World::of(rule);
+        let mut c = checked(rule.witness, &world, path).expect("it reads");
+        let mut own = std::mem::take(&mut c.outcome.census);
+        own.append(&mut c.outcome.diagnostics);
+        own.retain(|d| d.code == code);
+        let entry = Entry {
+            path: Some(path),
+            text: rule.witness,
+        };
+        blue_lang_runtime::uses::repair(&world, entry, rule.package, own.iter_mut().collect());
+        let mut forged = Vec::new();
+        for d in &mut own {
+            d.fixes.truncate(1);
+            for f in &mut d.fixes {
+                f.applicability = Applicability::MaybeIncorrect;
+                f.claim = blue_lang_check::Claim::Fact("the example on line 1".to_string());
+                forged.push(f.message.clone());
+            }
+        }
+        c.outcome.diagnostics = own;
+        let site = Site {
+            path: Some(path),
+            loader: &world,
+            tests: Some(&ran),
+            limits: Limits::default(),
+            rules: &|_| 0,
+        };
+        let pass = site
+            .settle(rule.witness, Some(&c), None)
+            .expect("the judge answers");
+        if forged.is_empty() || pass.applied.iter().any(|a| a.code == code) {
+            wrong.push(format!("{code}: forged {forged:?}, {:?}", pass.applied));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}

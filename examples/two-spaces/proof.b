@@ -87,7 +87,7 @@ end
 test "the comparison can say no: a lock that skips the wait answers differently"
   broken = path_join(temp_dir("two-spaces"), "broken.b")
   text = read_file(held("lock.b"))
-  rude = replace(text, "other == idle or turn == me", "other == other")
+  rude = replace(text, "other == IDLE or turn == me", "other == other")
   assert rude != text
   write_program(broken, rude)
   assert answered("walker", broken)[:said] !=

@@ -182,13 +182,14 @@ end
 over_budget: what each budget finds in the rows of `blue profile --json`: a line for each definition over it or never called, and none for one within it.
 
     over_budget([["f", 10]], [{"name" => "f", "line" => 1, "file" => "a.b", "calls" => 2, "inclusive_bytes" => 20}]) #=> []
+    over_budget([["f", 5]], [{"name" => "p::f", "line" => 1, "file" => "a.b", "calls" => 2, "inclusive_bytes" => 20}]) #=> ["a.b:1: f allocates 10 bytes a call, over its budget of 5"]
     over_budget([["g", 10]], []) #=> ["g never ran, so its budget of 10 bytes a call measured nothing"]
 """
 def over_budget(budgets, rows)
   retsu::flat_map(
     budgets,
     fn(b)
-      mine = filter((r) -> r["name"] == b[0], rows)
+      mine = filter((r) -> called?(r["name"], b[0]), rows)
       if is_empty(mine)
         [
           "#{b[0]} never ran, so its budget of #{b[1]} bytes a call measured nothing"
@@ -203,6 +204,17 @@ def over_budget(budgets, rows)
       end
     end
   )
+end
+
+@doc """
+called?: whether a profile's row is of the definition a budget names: by its name alone, or by its whole path.
+
+    called?("walk::total", "total") #=> true
+    called?("walk::total", "walk::total") #=> true
+    called?("walk::subtotal", "total") #=> false
+"""
+def called?(row, name)
+  row == name or ends_with?(row, "::#{name}")
 end
 
 def a_call(row)

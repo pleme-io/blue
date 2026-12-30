@@ -24,7 +24,8 @@ flowchart LR
 [Blood](https://github.com/anomalyco/blood) is a general-purpose language from
 Anomaly, the team behind OpenCode. Its compiler is written in Blood, it targets
 native code and WebAssembly, and its licence is MIT. Read at `63957438`, by its
-documents and its `verify` source. It was not run here.
+documents and its `verify` source. Release 0.0.26 was run beside blue on
+2026-12-29 ([Blue runs Blood](#blue-runs-blood)).
 
 ## TL;DR
 
@@ -34,6 +35,7 @@ documents and its `verify` source. It was not run here.
 | Why blue can absorb it | Blood holds one position for every program; blue declares a position per zone, so Blood's position is one of blue's |
 | Built from it | `tesuto::shrink`, `tesuto::counterexample`, `tesuto/tansaku`, `gurafu::scc` |
 | Where blue exceeds it | the explored machine is the shipped handler, not a second model |
+| Can blue run Blood | yes, by an opt-in package: 61 % of its library's tests pass, and six benchmark programs give the same bytes |
 | Where Blood leads | native speed over the whole language, and check time on very large trees |
 
 ## The two spaces
@@ -146,6 +148,88 @@ The refutation is the race the state exists for: one peer resets the stream
 while a frame of the other is still in flight. A proof here covers the machine
 explored, bounds included. It does not cover the socket code around it.
 
+## Blue runs Blood
+
+`yuketsu` (輸血, a transfusion) reads Blood source and makes it blue. It uses
+Blood's library as text and nothing of its toolchain: no compiler, no linker, no
+LLVM. It is a package built with blue, not a part of blue, and it is not
+published yet.
+
+```mermaid
+flowchart LR
+  S[a .blood file] --> P[parsed<br/>a tree]
+  P --> L[lowered<br/>the forms blue itself compiles to]
+  L -->|live| W[run at once,<br/>each definition at its first call]
+  L -->|freeze| F[a blue macro expands the forms]
+  F --> D[a door: walker, VM]
+  O[a layer written in Blood] -->|answers a service| L
+  B[a word written in blue] -->|answers an intrinsic| L
+```
+
+| Question | Answer |
+|---|---|
+| Is it on by default? | ➖ no: blue never loads it |
+| What is a Blood program after freezing? | ✅ a blue program: one macro call and `def main()` |
+| Can blue replace a part of Blood's library? | ✅ by name: a layer on the shelf wins over the library's own |
+| Does blue repeat Blood's checker? | ❌ no: a program that Blood refuses may run here |
+| Do its machine tests pass? | ❌ no: a test of heap addresses, thread blocks or sockets asks for a machine that blue does not have |
+
+### How much of it runs
+
+Blood's repository at `63957438`, 2026-12-30, on one Mac.
+
+| Measured | Result |
+|---|---|
+| files that parse | 6,636 of 6,643; 3 of the other 7 are data, not programs |
+| six benchmark kernels, output against Blood 0.0.26 | ✅ the same bytes: nbody, fannkuch-redux, spectral-norm, mandelbrot, binary-trees, binary-trees-arena |
+| a program on Blood's SQLite rewrite | ✅ the same answer; 4.2 to 4.9 s frozen, under 1 s in Blood once built |
+
+| Tests of its standard library | Count |
+|---|---|
+| ✅ pass | 3,479 of 5,697 (61 %) |
+| ➖ ask for Blood's own machine | 1,268 |
+| ❌ real gaps | 497 |
+| ⚠️ not reached in the 4 minutes given to a file | 445 |
+| ➖ skipped by Blood | 8 |
+
+The machine row is sorted by the reason each test gives, so its edge is a
+judgement; the pass row is not.
+
+### Speed against Blood 0.0.26
+
+One Mac, 2026-12-29, under load from other work.
+
+| Program | Blood, first run | Blood, tests run again | blue, freeze | blue, frozen, run again |
+|---|---|---|---|---|
+| `std/gen_tests`, 17 tests | 4.0 s | 0.9 s | 5.1 s | 0.09 s |
+| `std/json/writer_tests`, 13 tests | 3.6 s | 1.1 s | 18.3 s; 5.4 s with the library kept | 0.37 s; 0.68 s with blue's caches off |
+
+| Raw work | Blood, native | Blood's own VM | blue, VM |
+|---|---|---|---|
+| one step of a hashing loop | ≈3 ns | ≈144 ns | ≈650 ns |
+
+- 🟢 **Tests run again:** blue is ahead on both files.
+- 🟡 **First run:** Blood is ahead.
+- 🔴 **Raw number work:** Blood is ahead about 200 times. A frozen program does
+  not reach blue's native doors yet; they take numbers and flat lists only.
+
+A wrong expectation planted in two tests fails in both engines, so the short
+times are of tests that ran.
+
+### What it cost, and what the next language reuses
+
+The parts with no Blood in them are a bidama of their own, `tsugiki` (接ぎ木, a
+graft): control flow and traps, fixed-width numbers, a store kept by content,
+freezing, and the host words. The next language brings a parser, a lowering and
+its own layers.
+
+| Gap found in blue | Seen as |
+|---|---|
+| a string cannot hold broken UTF-8 | a Blood text with such bytes is refused |
+| `eval` and a macro on the VM cannot see the locals and functions of the program | the freeze goes through a file |
+| no word reads a symbolic link | tests of links are refused |
+| to drop a very deep value overflows the native stack | `mem/box_tests` ends early |
+
 ## What is refused
 
 | Blood's choice | Why blue does not take it |
@@ -175,13 +259,13 @@ Blue is MIT too: a good idea that travels the other way is a good result.
 
 | Unit | Work | Done when |
 |---|---|---|
-| BD.1 | `shrink`, `counterexample`, `tansaku`, `scc` and `reach` on main and in the distribution | a blue release answers `blue arika word explore` |
+| BD.1 | `shrink`, `counterexample`, `tansaku`, `scc` and `reach` on main and in the distribution | ✅ done: blue v0.0.314 answers `blue arika word explore`, `shrink`, `scc` and `counterexample` |
 | BD.2 | the machines that ship explored beside their own tests | ✅ done: `tajuu` and the limiter each hold a `prove` test that a planted mutation turns red |
 | BD.3 | ➖ symmetry folding is not built (above); `linearizable` and `linearizable_by` are | reopened when a machine needs it and its symmetry can be read from the code, so that no walk has to check it |
-| BD.4 | an allocation budget per definition | `blue bounds FILE --budget NAME=BYTES` holds the mean bytes one call allocates, its callees included; one over is refused by name and its siblings run; one that never ran is refused too; the count is the same on every run |
-| BD.5 | a benchmark verdict that can say it cannot tell | `suugaku/toukei::run_verdict` answers `:faster`, `:slower`, `:same` or `:unknown` with the reason; measured over 1,000 A/A comparisons a side: 0.2 % (6 runs each) and 0.5 % (10 runs each) false wins at a doubt of 1 % |
+| BD.4 | an allocation budget per definition | ✅ `blue bounds FILE --budget NAME=BYTES` holds the mean bytes one call allocates, its callees included; one over is refused by name and its siblings run; one that never ran is refused too; the count is the same on every run |
+| BD.5 | a benchmark verdict that can say it cannot tell | ✅ `suugaku/toukei::run_verdict` answers `:faster`, `:slower`, `:same` or `:unknown` with the reason; measured over 1,000 A/A comparisons a side: 0.2 % (6 runs each) and 0.5 % (10 runs each) false wins at a doubt of 1 % |
 | BD.6 | the error kinds a definition can raise, its callees' included, worked out | ✅ `blue explain --raises FILE --kind timeout` names every definition that can (a verb over a blue program, not a clause of the Rust query engine); no kind missed over 10,000 generated definitions |
-| BD.7 | a named constant inside the heapless zone; a function that stayed out is told why | `lock.b` written with constants is answered by heapless code; a constant bound twice, set by `set!`, computed, or read before it is bound stays a read of the global; `--door-receipt` lists each function outside under `outside`, with its reasons |
+| BD.7 | a named constant inside the heapless zone; a function that stayed out is told why | ✅ `lock.b` written with constants is answered by heapless code; a constant bound twice, set by `set!`, computed, or read before it is bound stays a read of the global; `--door-receipt` lists each function outside under `outside`, with its reasons |
 
 The prover, a declared effect row, tasks, linearity and interface cutoff keep
 the units they already have (RG.1, RG.2, RG.16, L.AS2, RG.8). RG.38 takes `tansaku` as its

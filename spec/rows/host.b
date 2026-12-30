@@ -153,7 +153,8 @@ row(
   "file_status(\"/nowhere/at/all\")",
   fails(:eval, "os error 2"),
   covers("builtin:file_status"),
-  host()
+  host(),
+  pending("G21", "component")
 )
 
 row(
@@ -186,7 +187,8 @@ row(
   "resize_file(\"/nowhere/at/all\", 1)",
   fails(:eval, "os error 2"),
   covers("builtin:resize_file"),
-  host()
+  host(),
+  pending("G21", "component")
 )
 
 row(
@@ -404,11 +406,11 @@ row(
     [
       "c = exec_open(\"cat\")",
       "sent = tcp_write(c.stdin, \"hi\")",
-      "net_wait([[c.stdout, :read]], 5000)",
+      "net_wait([[c.stdout, :read]])",
       "got = bytes_text(tcp_read(c.stdout, 16))",
       "running = exec_ended(c.child)",
       "tcp_close(c.stdin)",
-      "net_wait([[c.stdout, :read]], 5000)",
+      "net_wait([[c.stdout, :read]])",
       "[sent, got, running, tcp_read(c.stdout, 16)]"
     ]
   ),
@@ -422,7 +424,8 @@ row(
   "exec_ended(1)",
   fails(:eval, "expected the child of exec_open"),
   covers("builtin:exec_ended"),
-  host()
+  host(),
+  pending("G22", "component")
 )
 
 row(

@@ -120,7 +120,7 @@ row(
       "b = udp_open(\"127.0.0.1:0\")",
       "none = udp_read(b)",
       "sent = udp_send(a, \"hi\", net_ends(b).here)",
-      "net_wait([[b, :read]], 2000)",
+      "net_wait([[b, :read]])",
       "seen = udp_read(b, :peek)",
       "got = udp_read(b)",
       "same = got[1] == net_ends(a).here",
@@ -153,13 +153,13 @@ row(
     [
       "l = tcp_listen(\"127.0.0.1:0\")",
       "c = tcp_connect(net_ends(l).here, 1000)",
-      "net_wait([[l, :read]], 2000)",
+      "net_wait([[l, :read]])",
       "s = tcp_accept(l)",
       "tcp_close(c, :write)",
-      "net_wait([[s, :read]], 2000)",
+      "net_wait([[s, :read]])",
       "ended = tcp_read(s, 8)",
       "tcp_write(s, \"ok\")",
-      "net_wait([[c, :read]], 2000)",
+      "net_wait([[c, :read]])",
       "[ended, bytes_text(tcp_read(c, 8)), net_ends(c).there == net_ends(s).here]"
     ]
   ),

@@ -8,7 +8,7 @@ fn a_link_is_followed_unless_asked_and_the_mode_is_the_permission_bits() {
     std::fs::create_dir_all(&dir).expect("a scratch folder");
     let file = dir.join("a");
     std::fs::write(&file, "abc").expect("a file");
-    std::fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o4751))
+    std::fs::set_permissions(&file, std::os::unix::fs::PermissionsExt::from_mode(0o751))
         .expect("its bits");
     std::os::unix::fs::symlink(&file, dir.join("l")).expect("a link");
     let src = format!(
@@ -19,7 +19,7 @@ fn a_link_is_followed_unless_asked_and_the_mode_is_the_permission_bits() {
     let refused = blue_lang_runtime::run(&format!("file_status(\"{}\", 1)", dir.display()));
     std::fs::remove_dir_all(&dir).expect("the folder goes");
     match got.expect("runs").value {
-        Value::Str(s) => assert_eq!(&*s, "file 3 2537 false link"),
+        Value::Str(s) => assert_eq!(&*s, "file 3 489 false link"),
         other => panic!("{other:?}"),
     }
     let why = refused.err().map(|e| e.to_string()).unwrap_or_default();

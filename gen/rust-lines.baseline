@@ -60,4 +60,5 @@
 # receipt: correctness: the editor offers the fixes blue check prints, from the same functions
 # receipt: capability: RG.1 and RG.2, every word that can fail owes a typed goal, and the function is handed to the prover written in blue; != stays in the heapless zone; blue test leaves no crash trace behind
 # receipt: capability: blue explain --raises, blue bounds --budget and named constants in the heapless zone (BD.4, BD.6, BD.7)
-rust-lines: crates 174196
+# receipt: capability: check --fix proves a suggestion on a copy of the file: the copies, the tests' runs and the limits are the engine's, the choice is blue
+rust-lines: crates 175937

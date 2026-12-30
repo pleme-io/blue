@@ -19,6 +19,8 @@
 //! sh_exec(script)            → capture form; script through `sh -c`
 //! exec_with_stdin(payload, cmd, arg…) → capture form
 //! exec_exchange(bytes, n, ms, cmd, arg…) → capture form, stdout as a list of bytes
+//! exec_open(cmd, arg…)      → ((:child C) (:pid N) (:stdin H) (:stdout H) (:stderr H)); the tcp words drive each H
+//! exec_ended(child)         → nil while it runs, then ((:status N) (:signal N))
 //! exec_with_env(pairs, cmd, arg…)    → capture form
 //! exec_within(ms, cmd, arg…) → capture form plus (:timed_out B); the child's process group ends at ms
 //!
@@ -53,6 +55,9 @@
 //! threshold signing words, from [`crate::threshold`], the append-only
 //! log words, from [`crate::storage`], the audio words, from
 //! [`crate::audio`], and the canvas words, from [`crate::display`].
+
+#[cfg(unix)]
+pub(crate) mod child;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -124,6 +129,22 @@ fn install_absent<H: 'static>(
 // ── process ──────────────────────────────────────────────────────────────
 
 fn install_process<H: 'static>(interp: &mut Interpreter<H>) {
+    #[cfg(unix)]
+    child::install(interp);
+    #[cfg(not(unix))]
+    for name in ["exec_open", "exec_ended"] {
+        interp.register_fn(
+            name,
+            Arity::AtLeast(1),
+            move |_: &[Value], _h: &mut H, span| {
+                Err(crate::errors::raise_kind(
+                    "unsupported",
+                    format!("{name}: this platform has no child process to hold open"),
+                    span,
+                ))
+            },
+        );
+    }
     interp.register_fn(
         "exec_check",
         Arity::AtLeast(1),

@@ -131,6 +131,9 @@ pub fn fd_of(_: &Value) -> Option<blue_lang_proc::readiness::Pollable> {
 #[cfg(unix)]
 #[must_use]
 pub fn fd_of(v: &Value) -> Option<blue_lang_proc::readiness::Pollable> {
+    if let Some(p) = crate::sys::child::pipe_of(v) {
+        return p.end().map(|f| f as blue_lang_proc::readiness::Pollable);
+    }
     let Value::Foreign(any) = v else { return None };
     if let Ok(l) = Arc::downcast::<Listener>(any.clone()) {
         return (!l.closed.load(Ordering::Relaxed))
@@ -511,17 +514,29 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
         "tcp_read",
         Arity::Exact(2),
         |args: &[Value], _h: &mut H, span| {
-            let c = conn_of(&args[0], "tcp_read", span)?;
+            #[cfg(unix)]
+            let pipe = crate::sys::child::pipe_of(&args[0]);
             let max = arg_int(&args[1], "tcp_read", span)?;
             let max = usize::try_from(max)
                 .ok()
                 .filter(|n| *n > 0)
                 .ok_or_else(|| fail("tcp_read", "max is a count > 0", span))?;
-            if c.closed.load(Ordering::Relaxed) {
-                return Ok(Value::Nil);
-            }
             let mut buf = vec![0u8; max.min(1 << 20)];
-            match (&c.socket).read(&mut buf) {
+            #[cfg(unix)]
+            let piped = pipe.map(|p| p.read(&mut buf));
+            #[cfg(not(unix))]
+            let piped = None;
+            let got = match piped {
+                Some(got) => got,
+                None => {
+                    let c = conn_of(&args[0], "tcp_read", span)?;
+                    if c.closed.load(Ordering::Relaxed) {
+                        return Ok(Value::Nil);
+                    }
+                    (&c.socket).read(&mut buf)
+                }
+            };
+            match got {
                 Ok(0) => Ok(Value::Nil),
                 Ok(n) => Ok(byte_list(&buf[..n])),
                 Err(e) if e.kind() == ErrorKind::WouldBlock => Ok(Value::list(Vec::<Value>::new())),
@@ -534,12 +549,25 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
         "tcp_write",
         Arity::Exact(2),
         |args: &[Value], _h: &mut H, span| {
-            let c = conn_of(&args[0], "tcp_write", span)?;
             let bytes = bytes_of(&args[1], "tcp_write", span)?;
-            if c.closed.load(Ordering::Relaxed) {
-                return Err(fail("tcp_write", "the connection is closed", span));
-            }
-            match (&c.socket).write(&bytes) {
+            let closed = || fail("tcp_write", "the connection is closed", span);
+            #[cfg(unix)]
+            let piped = crate::sys::child::pipe_of(&args[0])
+                .map(|p| p.write(&bytes).ok_or_else(closed))
+                .transpose()?;
+            #[cfg(not(unix))]
+            let piped = None;
+            let put = match piped {
+                Some(put) => put,
+                None => {
+                    let c = conn_of(&args[0], "tcp_write", span)?;
+                    if c.closed.load(Ordering::Relaxed) {
+                        return Err(closed());
+                    }
+                    (&c.socket).write(&bytes)
+                }
+            };
+            match put {
                 Ok(n) => Ok(Value::Int(i64::try_from(n).unwrap_or(i64::MAX))),
                 Err(e) if e.kind() == ErrorKind::WouldBlock => Ok(Value::Int(0)),
                 Err(e) => Err(fail("tcp_write", e, span)),
@@ -550,6 +578,11 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
         "tcp_close",
         Arity::Exact(1),
         |args: &[Value], _h: &mut H, span| {
+            #[cfg(unix)]
+            if let Some(p) = crate::sys::child::pipe_of(&args[0]) {
+                p.close();
+                return Ok(Value::Nil);
+            }
             if let Ok(c) = conn_of(&args[0], "tcp_close", span) {
                 if !c.closed.swap(true, Ordering::Relaxed) {
                     c.counted.close();

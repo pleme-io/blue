@@ -339,6 +339,33 @@ row(
 )
 
 row(
+  "host.exec_open.a_reply_while_the_child_still_runs",
+  join_lines(
+    [
+      "c = exec_open(\"cat\")",
+      "sent = tcp_write(c.stdin, \"hi\")",
+      "net_wait([[c.stdout, :read]], 5000)",
+      "got = bytes_text(tcp_read(c.stdout, 16))",
+      "running = exec_ended(c.child)",
+      "tcp_close(c.stdin)",
+      "net_wait([[c.stdout, :read]], 5000)",
+      "[sent, got, running, tcp_read(c.stdout, 16)]"
+    ]
+  ),
+  value("[2, \"hi\", nil, nil]"),
+  covers("builtin:exec_open", "builtin:exec_ended"),
+  host()
+)
+
+row(
+  "host.exec_ended.not_a_child",
+  "exec_ended(1)",
+  fails(:eval, "expected the child of exec_open"),
+  covers("builtin:exec_ended"),
+  host()
+)
+
+row(
   "host.exec_with_stdin",
   "exec_with_stdin(\"abc\", \"cat\")",
   value("[[:status, 0], [:stdout, \"abc\"], [:stderr, \"\"]]"),

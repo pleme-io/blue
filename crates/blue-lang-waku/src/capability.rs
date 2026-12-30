@@ -251,6 +251,8 @@ const PROCESS_NAMES: &[&str] = &[
     "exec_with_stdin",
     "exec_exchange",
     "exec_within",
+    "exec_open",
+    "exec_ended",
     "exec_with_env",
     "exec_into",
     "exit_with",

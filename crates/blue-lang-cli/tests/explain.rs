@@ -35,6 +35,13 @@ fn a_rule_is_shown_before_and_after_its_own_fix() {
     let guess = shown(here(), "B0072");
     assert_eq!(guess["applicability"], "maybe-incorrect");
     assert_ne!(guess["after"], guess["before"]);
+    let said = explain(here(), &["B0072"]);
+    let said = String::from_utf8_lossy(&said.stdout);
+    assert!(
+        said.contains(blue_lang_check::evolution::SUGGESTED),
+        "{said}"
+    );
+    assert!(!said.contains("never applied"), "{said}");
 
     let text = explain(here(), &["B0010"]);
     let text = String::from_utf8_lossy(&text.stdout);

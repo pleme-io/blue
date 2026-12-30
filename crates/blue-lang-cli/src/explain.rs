@@ -99,7 +99,7 @@ pub fn text(shown: &Json) -> String {
         let who = if said("applicability") == Some("machine-applicable") {
             "`blue check --fix` applies it"
         } else {
-            "a suggestion, never applied by `blue check --fix`"
+            blue_lang_check::evolution::SUGGESTED
         };
         block(&mut out, &format!("After its fix ({does}; {who}):"), after);
     }

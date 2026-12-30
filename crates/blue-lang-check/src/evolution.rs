@@ -288,6 +288,8 @@ pub fn project_fix_line(fixes: &[crate::Fix], file: &str) -> Option<String> {
     Some(said(fix, command))
 }
 
+pub const SUGGESTED: &str = "a suggestion: --fix writes it only once proved";
+
 fn said(fix: &crate::Fix, command: Option<String>) -> String {
     let then = match &fix.then {
         crate::Then::Nothing => String::new(),
@@ -296,10 +298,7 @@ fn said(fix: &crate::Fix, command: Option<String>) -> String {
     };
     match command {
         Some(command) => format!("{}; run {command}", fix.message),
-        None => format!(
-            "{}{then} (a suggestion: --fix writes it only once proved)",
-            fix.message
-        ),
+        None => format!("{}{then} ({SUGGESTED})", fix.message),
     }
 }
 

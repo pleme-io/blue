@@ -34,6 +34,8 @@ pub fn ask(text: &str) -> Json {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use super::*;
     use blue_lang_runtime::bundle::SourceBundle;
 
@@ -92,6 +94,61 @@ mod tests {
     fn one_ask_leaves_nothing_in_a_cell_for_the_next() {
         asked_twice(
             "seen = cell(\"nobody\")\n\ndef answer(text)\n  before = cell_get(seen)\n  cell_put(seen, text)\n  before\nend\n",
+        );
+    }
+
+    #[test]
+    fn one_ask_leaves_nothing_in_a_function_that_counts_for_the_next() {
+        let opened = open(&bundle(
+            "def counter()\n  n = 0\n  fn(_x)\n    set!(n, n + 1)\n    n\n  end\nend\n\nbump = counter\n\ndef answer(text)\n  bump(text)\nend\n",
+        ));
+        assert_eq!(opened["state"], "open", "{opened}");
+        let first = ask("first");
+        assert_eq!(first["state"], "ran", "{first}");
+        assert_eq!(ask("second"), first);
+    }
+
+    #[test]
+    fn one_ask_takes_no_name_from_the_next() {
+        let opened = open(&bundle("def answer(_text)\n  to_s(gensym(\"g\"))\nend\n"));
+        assert_eq!(opened["state"], "open", "{opened}");
+        let first = ask("first");
+        assert_eq!(first["state"], "ran", "{first}");
+        assert_eq!(ask("second"), first);
+    }
+
+    #[test]
+    fn a_handler_one_ask_registers_is_gone_at_the_next() {
+        asked_twice(
+            "verb_for(\"names\", \"read\", fn(_x) \"nobody\" end)\n\ndef answer(text)\n  before = read(in_space(\"names\", 1))\n  verb_for(\"names\", \"read\", fn(_x) text end)\n  before\nend\n",
+        );
+    }
+
+    #[test]
+    fn one_ask_leaves_nothing_in_a_packages_cell_for_the_next() {
+        let sealed = SourceBundle {
+            path: "edge.b".to_string(),
+            entry: "use(\"kioku\", [:swap])\n\ndef answer(text)\n  swap(text)\nend\n".to_string(),
+            packages: BTreeMap::from([(
+                "kioku".to_string(),
+                vec![(
+                    "kioku.b".to_string(),
+                    "@moduledoc \"\"\"\nkioku: keeps the last text.\n\"\"\"\nseen = cell(\"nobody\")\n\n@doc \"\"\"\nThe text kept before this one.\n\"\"\"\ndef swap(text)\n  before = cell_get(seen)\n  cell_put(seen, text)\n  before\nend\n".to_string(),
+                )],
+            )]),
+            ..SourceBundle::default()
+        }
+        .to_json();
+        let opened = open(&sealed);
+        assert_eq!(opened["state"], "open", "{opened}");
+        assert_eq!(ask("first")["value"], "nobody");
+        assert_eq!(ask("second")["value"], "nobody");
+    }
+
+    #[test]
+    fn a_word_that_keeps_a_value_is_seen_when_it_is_handed_on() {
+        asked_twice(
+            "seen = cell(\"nobody\")\nwords = {of: cell_get, into: cell_put}\n\ndef answer(text)\n  of = words[:of]\n  into = words[:into]\n  before = of(seen)\n  into(seen, text)\n  before\nend\n",
         );
     }
 

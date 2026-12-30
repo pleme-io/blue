@@ -39,6 +39,10 @@ const cases = {
     for (let i = 0; i < 300; i++) send('blue_ask', 'x'.repeat(1000));
     return ex.memory.buffer.byteLength === before;
   },
+  'a function that counts starts again at the next ask': () => {
+    send('blue_open', bundle('def counter()\n  n = 0\n  fn(_x)\n    set!(n, n + 1)\n    "#{n}"\n  end\nend\n\nbump = counter\n\ndef answer(text)\n  bump(text)\nend\n'));
+    return send('blue_ask', 'one').value === '1' && send('blue_ask', 'two').value === '1';
+  },
   'a program with no door is refused, and closes the last': () =>
     send('blue_open', bundle('def main()\n  1\nend\n')).state === 'refused' && send('blue_ask', 'x').state === 'refused',
 };

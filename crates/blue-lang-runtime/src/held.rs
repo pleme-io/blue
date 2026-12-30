@@ -1,11 +1,10 @@
-use std::collections::HashSet;
-
 use tatara_lisp::{Atom, Span, Spanned, SpannedForm};
 use tatara_lisp_eval::{Interpreter, Value};
 
 use crate::bundle::SourceBundle;
-use crate::docs::{doc_of, Topic};
+use crate::def_hash::hash_program;
 use crate::pipeline::{compile, namespace_of, runtime_held, Compiled, RunError};
+use crate::reach::reach_program;
 use crate::uses::{Entry, ResolvedProgram};
 use crate::Hold;
 
@@ -27,35 +26,17 @@ fn loaded(hold: &Hold, forms: &[Spanned]) -> Result<Interpreter<()>, String> {
     Ok(interp)
 }
 
-fn defined(form: &Spanned) -> Option<&str> {
-    let items = form.as_list()?;
-    let head = items.first()?.as_symbol()?;
-    let target = items.get(1)?;
-    matches!(head, "define" | "define-typed")
-        .then(|| {
-            target
-                .as_symbol()
-                .or_else(|| target.as_list()?.first()?.as_symbol())
-        })
-        .flatten()
-}
-
-fn keeps_state(form: &Spanned, top: &HashSet<&str>) -> bool {
-    if let Some(name) = form.as_symbol() {
-        return !top.contains(name)
-            && doc_of(name).is_some_and(|d| {
-                matches!(d.topic, Topic::Cell | Topic::Concurrency | Topic::Actor)
-            });
-    }
-    let Some(items) = form.as_list() else {
-        return false;
-    };
-    let writes_top = items.first().and_then(Spanned::as_symbol) == Some("set!")
-        && items
-            .get(1)
-            .and_then(Spanned::as_symbol)
-            .is_some_and(|name| top.contains(name));
-    writes_top || items.iter().any(|item| keeps_state(item, top))
+/// Whether what `door` answers is a function of its text alone, so nothing an
+/// ask does can reach the next one: `reach`'s allow-list, which takes a word it
+/// does not know as one that keeps a value.
+fn answers_from_its_text_alone(lowered: &[Spanned], door: &str) -> bool {
+    let hashes = hash_program(lowered);
+    let reach = reach_program(&crate::erase::unfused(lowered), &hashes);
+    hashes
+        .defs()
+        .iter()
+        .zip(reach)
+        .any(|(def, reach)| def.key == door && reach.is_pure())
 }
 
 fn door_key(compiled: &Compiled) -> Option<String> {
@@ -98,9 +79,8 @@ impl Held {
         let key = door_key(&compiled)
             .ok_or_else(|| format!("{} defines no {DOOR}(text)", bundle.path))?;
         let base = loaded(&hold, &compiled.erased)?;
-        let top: HashSet<&str> = compiled.erased.iter().filter_map(defined).collect();
-        let stateful = compiled.erased.iter().any(|form| keeps_state(form, &top));
-        let afresh = stateful.then(|| (hold, compiled.erased.clone()));
+        let afresh = (!answers_from_its_text_alone(&compiled.lowered, &key))
+            .then(|| (hold, compiled.erased));
         Ok(Self { base, key, afresh })
     }
 
@@ -122,5 +102,45 @@ impl Held {
             None => self.base.fork(),
         };
         own.eval_top_form(&call, &mut ()).map_err(|e| e.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn loads_afresh(entry: &str) -> bool {
+        let bundle = SourceBundle {
+            path: "edge.b".to_string(),
+            entry: entry.to_string(),
+            ..SourceBundle::default()
+        };
+        Held::open(&bundle.to_json())
+            .unwrap_or_else(|why| panic!("{entry}: {why}"))
+            .afresh
+            .is_some()
+    }
+
+    #[test]
+    fn a_program_that_only_computes_is_held_and_not_loaded_again() {
+        for entry in [
+            "def answer(text)\n  \"<#{text}>\"\nend\n",
+            "greeting = \"hello\"\n\ndef greet(name)\n  \"#{greeting} #{name}\"\nend\n\ndef answer(text)\n  greet(text)\nend\n",
+            "def answer(text)\n  n = length(text)\n  set!(n, n + 1)\n  n\nend\n",
+        ] {
+            assert!(!loads_afresh(entry), "{entry}");
+        }
+    }
+
+    #[test]
+    fn a_program_that_can_keep_a_value_is_loaded_again_for_each_ask() {
+        for entry in [
+            "seen = \"nobody\"\n\ndef answer(text)\n  before = seen\n  set!(seen, text)\n  before\nend\n",
+            "seen = cell(\"nobody\")\n\ndef answer(text)\n  before = cell_get(seen)\n  cell_put(seen, text)\n  before\nend\n",
+            "def counter()\n  n = 0\n  fn(_x)\n    set!(n, n + 1)\n    n\n  end\nend\n\nbump = counter\n\ndef answer(text)\n  bump(text)\nend\n",
+            "def answer(_text)\n  to_s(gensym(\"g\"))\nend\n",
+        ] {
+            assert!(loads_afresh(entry), "{entry}");
+        }
     }
 }

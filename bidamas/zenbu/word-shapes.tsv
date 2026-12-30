@@ -3562,6 +3562,7 @@
 857f7e52e76aaa45	kakehashi/tehai::entries	false
 85a9816895ed2e62	kuzushi::rc_rhs_at	false
 85b6c0df1bd5e894	burauza::spec_fixture	false
+85b813ffc2661d65	kakehashi/tehai::timed	false
 85bfb2b5e4ce04d1	kiwari::nullable_rules	false
 85c05549260488ba	junjo::merge_sort	true
 85d1376fbddb5c75	sodan/anthropic::content_of	false

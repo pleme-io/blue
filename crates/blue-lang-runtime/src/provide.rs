@@ -369,7 +369,9 @@ fn filesystem<H: 'static>(interp: &mut Interpreter<H>, key: Key, keep: bool) {
             if a.len() == 3 {
                 return Err(crate::errors::raise_kind(
                     "bad_option",
-                    format!("write_bytes: {p}: this provider writes a whole file, never from an offset"),
+                    format!(
+                        "write_bytes: {p}: this provider writes a whole file, never from an offset"
+                    ),
                     span,
                 ));
             }
@@ -747,16 +749,24 @@ mod tests {
     fn an_in_memory_overlay_keeps_what_the_run_writes_and_reads_nothing_of_the_host() {
         let m = [Provision::InMemoryOverlay];
         assert_eq!(
-            ok(&m, "(begin (write_file \"a/b.txt\" \"hi\") (append_file \"/a/b.txt\" \"!\") (list (read_file \"/a/b.txt\") (is_dir? \"/a\") (is_file? \"a/b.txt\") (file_size \"a/b.txt\") (ls \"/a\") (glob \"**/*.txt\") (cwd)))"),
+            ok(
+                &m,
+                "(begin (write_file \"a/b.txt\" \"hi\") (append_file \"/a/b.txt\" \"!\") (list (read_file \"/a/b.txt\") (is_dir? \"/a\") (is_file? \"a/b.txt\") (file_size \"a/b.txt\") (ls \"/a\") (glob \"**/*.txt\") (cwd)))"
+            ),
             "(\"hi!\" #t #t 3 (\"/a/b.txt\") (\"a/b.txt\") \"/\")"
         );
         assert_eq!(
-            ok(&m, "(begin (write_file \"x\" \"1\") (rename_file \"x\" \"d/y\") (list (path_exists \"x\") (read_file \"d/y\") (walk_dir \"/\") (begin (rm_rf \"d\") (walk_dir \"/\"))))"),
+            ok(
+                &m,
+                "(begin (write_file \"x\" \"1\") (rename_file \"x\" \"d/y\") (list (path_exists \"x\") (read_file \"d/y\") (walk_dir \"/\") (begin (rm_rf \"d\") (walk_dir \"/\"))))"
+            ),
             "(#f \"1\" (\"/d/y\") ())"
         );
-        assert!(eval(&m, "(read_file \"/etc/hosts\")")
-            .unwrap_err()
-            .contains("virtual filesystem"));
+        assert!(
+            eval(&m, "(read_file \"/etc/hosts\")")
+                .unwrap_err()
+                .contains("virtual filesystem")
+        );
         assert!(eval(&m, "(rm \"nothing\")").is_err());
         assert_eq!(ok(&m, "(path_join \"a\" \"b\")"), "\"a/b\"");
     }
@@ -765,7 +775,10 @@ mod tests {
     fn a_null_sink_drops_every_write() {
         let n = [Provision::NullSink];
         assert_eq!(
-            ok(&n, "(begin (write_file \"a\" \"x\") (mkdir_p \"d\") (list (path_exists \"a\") (is_dir? \"d\") (walk_dir \"/\")))"),
+            ok(
+                &n,
+                "(begin (write_file \"a\" \"x\") (mkdir_p \"d\") (list (path_exists \"a\") (is_dir? \"d\") (walk_dir \"/\")))"
+            ),
             "(#f #f ())"
         );
         assert!(eval(&n, "(read_file \"a\")").is_err());
@@ -795,8 +808,8 @@ mod tests {
 
     #[cfg(feature = "sys")]
     #[test]
-    fn a_scoped_provider_binds_every_name_of_its_capability_under_its_alias_and_leaves_the_bare_name_to_the_frame(
-    ) {
+    fn a_scoped_provider_binds_every_name_of_its_capability_under_its_alias_and_leaves_the_bare_name_to_the_frame()
+     {
         use blue_lang_waku::{Capability, Provided};
         for p in [
             Provision::DeterministicStepped {

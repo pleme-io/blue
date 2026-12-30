@@ -746,9 +746,7 @@ fn install_fs<H: 'static>(interp: &mut Interpreter<H>) {
             let fail = |e: std::io::Error| EvalError::native_fn(W, format!("{path}: {e}"), span);
             let window = match args {
                 [_] => None,
-                [_, offset, length] => {
-                    Some((size_of(offset, W, span)?, size_of(length, W, span)?))
-                }
+                [_, offset, length] => Some((size_of(offset, W, span)?, size_of(length, W, span)?)),
                 _ => {
                     return Err(EvalError::native_fn(
                         W,
@@ -1328,7 +1326,7 @@ fn pairs_of(
                 who,
                 "expects a list of [name, value] pairs",
                 span,
-            ))
+            ));
         }
     };
     items
@@ -1381,7 +1379,7 @@ fn install_env<H: 'static>(interp: &mut Interpreter<H>) {
                         "stdin_push",
                         "expects a list of lines",
                         span,
-                    ))
+                    ));
                 }
             };
             STDIN_OVERLAY.with(|o| o.borrow_mut().push(lines));

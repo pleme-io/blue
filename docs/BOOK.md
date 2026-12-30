@@ -1980,6 +1980,7 @@ needs is in [KERNEL.md](KERNEL.md) §3.
 - [ENGINE: an HD-2D tactics engine in blue](ENGINE.md): one game engine written in blue for HD-2D tactics games on iPhone, with Rust only at the GPU, audio and UIKit seams (design, 2026-11-10)
 - [The two engines W3.4 and W4.2 wait on](ENGINES.md): The plan for the two engines W3.4 and W4.2 waited on, an effect graph and equality saturation over a measured cost model, each phase with its lever, switch and lock
 - [Facts decide](FACTS.md): how facts decide and defaults follow; the one mechanism behind every automatic choice blue makes, the contract each default meets, and the waves that spread it through the whole language
+- [Fix judgement: when `--fix` decides](FIX-JUDGEMENT.md): which suggested fixes `blue check --fix` may decide itself: a fix is applied when a proof holds on that file, the criteria choose between fixes proved equal, and a missing fact stays with the author (2026-12-29)
 - [FRONTEND-PLAN — building the blue frontend framework](FRONTEND-PLAN.md): the build plan for blue's frontend framework
 - [Goose — absorbed, not absorbed by (2026-12-13)](GOOSE.md): the goose absorption record — a peer engine, not a peer language; the two-spaces law that lets blue blueshift to mutually exclusive architectures
 - [GPU — data-parallel blue as a compute kernel](GPU.md): the GPU rung: a restricted rung of blue lowered to a WGSL compute kernel for data-parallel definitions, validated by naga at build time, gated by equality with blue's own run (design, 2026-11-12)

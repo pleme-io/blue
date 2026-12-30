@@ -936,15 +936,15 @@ impl Server {
     }
 
     /// The findings of a document as the editor shows them.
-    fn shown(&self, uri: &str) -> Vec<Value> {
+    fn shown(engine: &Engine, taste: Taste, uri: &str) -> Vec<Value> {
         let layout = blue_lang_check::Code::B0024.as_str();
         let quiet = |mut d: crate::Diagnostic| {
-            if d.code == Some(layout) && !self.taste.layout_is_error {
+            if d.code == Some(layout) && !taste.layout_is_error {
                 d.severity = crate::Severity::Hint;
             }
             diagnostic_json(&d)
         };
-        let found = diagnostics(&self.engine, uri);
+        let found = diagnostics(engine, uri);
         found.into_iter().map(quiet).collect()
     }
 
@@ -1168,7 +1168,7 @@ impl Server {
         }
         let mut out = Vec::new();
         if !doc.diagnostics.is_empty() {
-            let mut all = self.shown(uri);
+            let mut all = Self::shown(&self.engine, self.taste, uri);
             all.extend(doc.diagnostics.iter().map(diagnostic_json));
             out.push(publish(uri, all));
         }
@@ -1207,7 +1207,7 @@ impl Server {
     }
 
     fn diagnostics_notification(&self, uri: &str) -> Value {
-        publish(uri, self.shown(uri))
+        publish(uri, Self::shown(&self.engine, self.taste, uri))
     }
 
     /// The reading, from the tree the engine parsed this revision into.

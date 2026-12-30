@@ -1424,9 +1424,9 @@
     },
     "bidama-suugaku": {
       "url": "github:pleme-io/bidama-suugaku",
-      "rev": "476dd185ea7803182992d6787074af3ba2f18d7d",
-      "narHash": "sha256-/p9rHujd1weDAf8PcW3JbcF++fXk2mquKnV+e4Jq14Q=",
-      "storePath": "/nix/store/z9mz3h6h60dca0pjwr0hsfid46mj5yya-source"
+      "rev": "1f9731565e60044f40554d29a34d729cc1dbca34",
+      "narHash": "sha256-d7EHF3wKYNziHM98nD2SoVv1xqu8qXIsXcRbDDQGa5U=",
+      "storePath": "/nix/store/p7mj94yfv432sspnyz8cpqnzy9wgnj1j-source"
     },
     "bidama-tesuto": {
       "url": "github:pleme-io/bidama-tesuto",

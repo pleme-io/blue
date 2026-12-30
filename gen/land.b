@@ -374,9 +374,48 @@ def check_names(system, held)
 end
 
 @doc """
+ended_badly: How a command that did not succeed ended, from its exit `status`:
+a signal leaves -1 (exec_capture) or 128 and its number (a shell between).
+
+    ended_badly(1) #=> "failed with exit 1"
+    ended_badly(-1) #=> "was killed by a signal; out of memory is the usual cause"
+    ended_badly(137) #=> "was killed by signal 9; out of memory is the usual cause"
+    ended_badly(143) #=> "was killed by signal 15"
+"""
+def ended_badly(status)
+  if status == -1
+    "was killed by a signal; out of memory is the usual cause"
+  elsif status == 137
+    "was killed by signal 9; out of memory is the usual cause"
+  elsif status > 128 and status < 160
+    "was killed by signal #{to_s(status - 128)}"
+  else
+    "failed with exit #{to_s(status)}"
+  end
+end
+
+@doc """
+unlisted: Why a land has no checks to build on `system`, from the listing's
+exit `status` and the `names` it answered (nil when it is not JSON).
+
+    unlisted(1, nil, "s") #=> "the evaluation that lists the flake's checks on s failed with exit 1"
+    unlisted(0, nil, "s") #=> "the evaluation that lists the flake's checks on s answered no list"
+    unlisted(0, [], "s") #=> "the flake lists no checks on s"
+"""
+def unlisted(status, names, system)
+  if status != 0
+    "the evaluation that lists the flake's checks on #{system} #{ended_badly(status)}"
+  elsif names.nil?
+    "the evaluation that lists the flake's checks on #{system} answered no list"
+  else
+    "the flake lists no checks on #{system}"
+  end
+end
+
+@doc """
 listed_or_stop: What the evaluation `words` lists of the flake's checks on
-`system`. A land that cannot list them, or lists none, stops with exit 1 and
-names BLUE_LAND_SYSTEM.
+`system`. A land that cannot list them, or lists none, stops with exit 1, says
+which of the two it is (unlisted) and names BLUE_LAND_SYSTEM.
 """
 def listed_or_stop(words, system, held)
   listed = exec_capture(*words)
@@ -387,7 +426,7 @@ def listed_or_stop(words, system, held)
     tell(
       join_lines(
         [
-          "the flake lists no checks on #{system}, so a direct land cannot judge this tree; set BLUE_LAND_SYSTEM to a system the flake checks, or land past the checks with BLUE_LAND_DIRECT=prepush-only",
+          "#{unlisted(status_of(listed), names, system)}, so a direct land cannot judge this tree; set BLUE_LAND_SYSTEM to a system the flake checks, or land past the checks with BLUE_LAND_DIRECT=prepush-only",
           stderr_of(listed)
         ]
       )
@@ -5105,6 +5144,37 @@ test "a direct land builds only the checks whose derivation differs from origin/
   assert contains?(said, "➖ unchanged: a c e")
   refused = land_with(append(env, ["BLUE_LAND_SCOPE=some"]), root, ["--direct"])
   assert status_of(refused) == 2
+  rm_rf(root)
+end
+
+test "a direct land whose listing is killed, fails or answers no list names that, and never says that the flake lists no checks"
+  needs_blue(self_exe)
+  root = landing_fixture
+  work = path_join(root, "work")
+  committed(work, [%w[other.txt other]], "topic")
+  main_was = as_tester(work, %w[ls-remote origin refs/heads/main])
+  said = fn(listing)
+    land = land_with(
+      fake_nix_listing(root, listing, ["exit 0"]),
+      root,
+      ["--direct"]
+    )
+    assert status_of(land) == 1
+    stderr_of(land)
+  end
+  killed = said("kill -9 $$")
+  assert contains?(killed, "was killed by a signal")
+  assert contains?(killed, "out of memory")
+  assert not contains?(killed, "lists no checks")
+  assert contains?(said("exit 137"), "was killed by signal 9")
+  failed = said("echo 'attribute gone' >&2; exit 1")
+  assert contains?(failed, "failed with exit 1")
+  assert contains?(failed, "attribute gone")
+  assert not contains?(failed, "lists no checks")
+  garbled = said("echo '[\"blue-f'; exit 0")
+  assert contains?(garbled, "answered no list")
+  assert not contains?(garbled, "lists no checks")
+  assert as_tester(work, %w[ls-remote origin refs/heads/main]) == main_was
   rm_rf(root)
 end
 

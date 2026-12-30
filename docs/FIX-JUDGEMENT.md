@@ -275,6 +275,82 @@ v0.0.313 offers these two in `blue check --format json`, which an editor reads, 
 | B0043 | `ro_euro_text` becomes `eutext`: the prefix is cut wherever it stands | `euro_text` |
 | B0053 | `drop(n, xs)` or `take(n, xs)` as a statement: `n = drop(n, xs)` | `xs = drop(n, xs)` |
 
+## Known failures, and what was not checked
+
+Read on `91cb449c`, on Linux x86_64, crate by crate with two test threads. "Main" is a clean `65484929`, the commit this work sits on, run with the same command.
+**Measured** means a run showed it. **Inferred** means it was read in the code or in a log.
+
+### Every red
+
+| | Red | Cause | Main |
+|---|---|---|---|
+| 1 | `blue-lang-wasm`, `held::tests::one_ask_leaves_nothing_for_the_next` | 🔴 **a fault in the product.** A program kept open remembers what one question wrote with `set!` or into a top-level `cell`, and the next question reads it (measured on main; the `cell` by a new test that is not in this work). The fork each question runs on refuses direct writes, but a function defined in the program still holds the unsealed variables (inferred, from the evaluator's code) | ❌ red too |
+| 2 | `blue-lang-wasm`, `program::tests::a_host_word_is_a_breach_and_a_held_run_refuses_it_before_it_runs` | a stale test: it writes `now()`, which B0023 refuses, so the program never reaches the host (measured, from the message) | ❌ red too |
+| 3 | `blue-lang-runtime`, `a_witness_sees_the_sys_words_as_the_host_s_only_where_the_build_lacks_them` | the build: alone, the crate has no `host` feature, and a second copy of the runtime binds the words (inferred, the reason `nix/rust-tests-off.nix` gives). With `threshold`, as the gate builds it, it passes (measured) | ❌ red too |
+| 4 | `blue-lang-runtime`, `provide::tests::a_scoped_provider_binds_every_name_of_its_capability_under_its_alias_and_leaves_the_bare_name_to_the_frame` | red only when `runtime`, `wasm` and `cli` are built together (measured): `threshold_deal` is not bound. The build has `host` and no `threshold` (inferred) | ❌ red too |
+| 5 | `every_bidama_passes_its_own_tests`: 10 problems in `fuuin` | the build has no `threshold`: 1 of 11 tests passes without it, 11 of 11 with it (measured) | ❌ red too, the same lines |
+| 6 | the same test: 1 problem in `kakehashi/tehai`, "a run end to end, with a machine that cannot answer" | the test takes the loopback address for a machine that is down, so the host decides the result. With an `ssh` that answers: 134 of 135. With an `ssh` that refuses: 135 of 135 (measured, at the pinned `2d77a5a`) | ❌ red too, the same two lines |
+
+All six fail on main with the same message, so this work does not cause them. Reds 5 and 6 were run with fresh
+builds of both commits, on the bidamas that blue's lock pins. Red 6 is repaired in the bidama's own repository
+([`f6d468c`](https://github.com/pleme-io/bidama-kakehashi/commit/f6d468c)), but the lock still pins `2d77a5a`:
+the red can come back on any host that answers until the lock moves, and this landing does not move it.
+
+### What no check runs
+
+| | Not run by the checks of a landing | What we know |
+|---|---|---|
+| 🔴 | the tests of `blue-lang-wasm`, all of them | the checks build its module and never run its tests. The gate leaves them to CI's `cargo test`, and that step is off (`nix/ship-tier.json` says `"tests": "nix"`). So reds 1 and 2 stay invisible in a green landing. The repair of both reds and of this gap is on branch `fix/known-reds`, tested, and lands after this work |
+| ➖ | `blue-lang-pkg`: `every_bidama_passes_its_own_tests` | off for its cost. Run here: reds 5 and 6 |
+| ➖ | `blue-lang-runtime`: red 3 | off by name |
+| ➖ | `blue-lang-cli`, 9 tests on every system: `a_program_slow_only_by_cheap_calls_records_once_then_runs_without_the_store`, `one_program_in_the_cli_and_in_a_page_served_by_blue_gives_one_receipt`, and the 7 on line one of a script | off by name, 8 for the build sandbox and 1 for wall-clock time. All 9 passed in our run (on `63d864eb`, the same product code) |
+| ➖ | `blue-lang-cli`, 3 tests on macOS: the ones on ctrl-c | off on macOS only, where they fail in the build sandbox. On Linux the gate runs them, and they passed in our run |
+
+The list and its reasons: `nix/rust-tests-off.nix`. This work adds no row to it and takes none out.
+
+### What was not checked about this work
+
+- **Real code showed two rules.** Only B0090 and B0091 were applied in the copy of 1,262 programs. The other 26 were seen on planted faults only: seeded ones, witnesses and written shapes.
+- **77 of the 1,262 files are unread:** they import a bidama that is not in the copy. 11 more were read in a later run: 18 findings, 0 applied.
+- **34 findings there were not tried** (the limit of one run), and **157 wait for a later run**, because the file does not check yet.
+- **Clippy did not check this change.** An extra run with every warning an error stopped in `blue-lang-syntax`, a crate this work does not touch, on two errors.
+- **Tests behind a feature were not in our crate runs.** They used no features; the gate builds `blue-lang-cli` with `threshold` and `heapless`, and `blue-lang-runtime` with `threshold`. `tests/synod.rs` is one that only the gate runs.
+- **macOS was not run.** Every number here is from Linux.
+
+### What the released version gets wrong, and this work repairs
+
+⚠️ **v0.0.313 suggests a wrong fix for B0043 and for B0053.** Its `--fix` writes neither, but an editor offers them.
+The table is in "Wrong suggestions of v0.0.313, repaired here".
+
+### What `--fix` leaves, on purpose
+
+- 🟡 **23 rules** stay with the person, with ranked choices or one question (§4.2).
+- 🔴 **4 rules** are never applied, whatever the proof: B0007, B0069, B0099, B0100 (§4.3). B0082 never writes `dyn`.
+- **0 wrong is a sample, not a law** (§6). Two samples, and "wrong" is not the same in both:
+
+| Sample | Wrong means | Read | Applied | Wrong | Left to the person |
+|---|---|---|---|---|---|
+| a copy of 1,262 programs, as people wrote them (on `63d864eb`; `91cb449c` changes one test file and this document) | a test that passed no longer does, or a second run changes the file. This does not compare a fix with what the author meant | 1,174 | 2,240 | 0 | 14,307 |
+| faults seeded in this checkout's own programs, one at a time (on `91cb449c`) | the fixed program is not the original one, and no source line states the fact that was written | 73 | 279 | 0 | 313 |
+
+**73 programs tested; 30 more files do not check on their own and were not tested.** The sample takes 103 of the
+206 files, every second one. Of the 30, 25 are tables (24 in `spec/rows`, and `spec/gaps/gaps.b`) whose words `row`
+and `gap` are not bound in the file itself. 5 are small bidamas in `spec/bidamas`: 4 refused by B0058, B0019 or B0083, and one whose import is not found.
+
+The seeded faults, per rule. Each rule has fewer than 300, so its 0 is weak alone:
+
+| Rule | Right | Wrong | Left | | Rule | Right | Wrong | Left |
+|---|---|---|---|---|---|---|---|---|
+| B0001 | 52 | 0 | 84 | | B0062 | 0 | 0 | 12 |
+| B0006 | 11 | 0 | 134 | | B0072 | 0 | 0 | 31 |
+| B0011 | 16 | 0 | 25 | | B0088 | 5 | 0 | 2 |
+| B0017 | 83 | 0 | 4 | | B0089 | 5 | 0 | 0 |
+| B0039 | 76 | 0 | 4 | | B0090 | 8 | 0 | 0 |
+| B0040 | 3 | 0 | 17 | | B0097 | 17 | 0 | 0 |
+| B0061 | 3 | 0 | 0 | | | | | |
+
+B0062 and B0072 were never applied here, so this sample says nothing about their fixes.
+
 ## 10. Follow-ups, in order
 
 | | What | Why it is not in yet |

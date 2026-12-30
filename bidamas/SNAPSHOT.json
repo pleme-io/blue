@@ -1,4 +1,4 @@
-{"blind":[],"definitions":8284,"format":"arika/1","leaves":8284,"repo":"blue","shape_root":"b3:0473ad5707420f66650d6abef0f268649fb591dc831b50bb8950fe6b42a8b7be","shapes":7782,"snapshot_root":"b3:3af06d6d3fc13506ad11db8494965fa9cdc4074ae4b4a3ae153f29400973f651","units":[
+{"blind":[],"definitions":8283,"format":"arika/1","leaves":8283,"repo":"blue","shape_root":"b3:9341050352c36d4282b949e8e0ac29124b5182b73811c6b0ac14ad167631b8f5","shapes":7781,"snapshot_root":"b3:3e4f6dfd765bc20db0447014387a7ed43f2dbb1b9f5469b2485beab0893fc63f","units":[
 {"leaves":65,"package":"angou","unit_root":"b3:b9698362de486508d7c7c81973ab21520c7e5e51d636014be80e5fb82f5ff525"},
 {"leaves":23,"package":"baito","unit_root":"b3:34127a980490de711ac0f1ef70cd1c7fee562359f02b7cdd8e402e7bce50fd49"},
 {"leaves":101,"package":"bunsho","unit_root":"b3:6b828bdd4e53afe82f720acee458df7cb86106728dadafb4c178fd98d1468b1e"},
@@ -16,7 +16,7 @@
 {"leaves":19,"package":"eigyou/shihyou","unit_root":"b3:a1b13b6aeffc580d2344f17f3b82829023436827a6a82989426ca6c4ad58f286"},
 {"leaves":15,"package":"eigyou/shisei","unit_root":"b3:bb2d6775cd8db2681e6e46be74cbf3b47d59c1446ae388addd62890c447e0166"},
 {"leaves":55,"package":"eigyou/tajuu","unit_root":"b3:dc3b19d1d176d460d2b9bae0118ea802fc6aadbbd13eb7811e2aa1a05baa0b45"},
-{"leaves":43,"package":"eigyou/tsuushin","unit_root":"b3:30da8b3428371333bbb718c4fb19d3fa19b59efa418bb95dd4e19ca3df50e944"},
+{"leaves":42,"package":"eigyou/tsuushin","unit_root":"b3:a978aa7d5841d0ce006e3af8cabb7ef6e75ac97d6993c43486f451094b92dd0e"},
 {"leaves":11,"package":"fairu","unit_root":"b3:f76a9fb4000a23da6c71f7c98cd3068b9a9f1542233aa009204975f0842f59c3"},
 {"leaves":4,"package":"fuuin","unit_root":"b3:6854364768ddcf76022d220466bbcc7dbecdff683184e6dca72869c10d0f05e6"},
 {"leaves":21,"package":"gaisou","unit_root":"b3:22fb834f77e6471e31d8fa667d21840d7a84672fd177582e91d02b68cdfaf558"},

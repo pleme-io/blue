@@ -277,7 +277,7 @@ rendered:
 |---|---|
 | Built-in names | 425: 398 functions, 14 special forms, 13 macros |
 | Surface forms | 39, with 13 operators and 26 reserved words |
-| Check rules | 100: 43 fix themselves, 9 suggest a fix |
+| Check rules | 100: 44 fix themselves, 56 suggest a fix |
 | Bluefile words | 35 |
 | Commands | 71 |
 
@@ -286,7 +286,7 @@ rendered:
 <details>
 <summary>Every bidama, with the purpose its <code>@moduledoc</code> states</summary>
 
-85 packages, 7926 definitions, 3014 tests.
+85 packages, 7925 definitions, 3014 tests.
 
 - [angou](https://github.com/pleme-io/bidama-angou) (暗号) — number theory and the classical ciphers built on it.
 - [baito](https://github.com/pleme-io/bidama-baito) (バイト) — bytes as data: integers at a declared width and order, and record layouts that say where each field sits.

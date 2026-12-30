@@ -3925,7 +3925,6 @@
 92b9c46f0aae00f2	kiwari::gbnf_extra	false
 92ba17e5392c47d8	ukai::ipv4?	false
 92c18eb37e319d52	tesuto/tansaku::lock_machine	false
-92c93dbbd71a1183	eigyou/tsuushin::refusal	false
 92cc1d786489cf57	koubou/tani::unit_names	false
 92e5b02421220cb6	mokuroku::past_moduledoc	false
 92e95c76190584ff	okite::law_numbers_by_value	false

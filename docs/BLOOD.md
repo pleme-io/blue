@@ -35,7 +35,7 @@ documents and its `verify` source. Release 0.0.26 was run beside blue on
 | Why blue can absorb it | Blood holds one position for every program; blue declares a position per zone, so Blood's position is one of blue's |
 | Built from it | `tesuto::shrink`, `tesuto::counterexample`, `tesuto/tansaku`, `gurafu::scc` |
 | Where blue exceeds it | the explored machine is the shipped handler, not a second model |
-| Can blue run Blood | yes, by an opt-in package: 61 % of its library's tests pass, and six benchmark programs give the same bytes |
+| Can blue run Blood | yes, by an opt-in package: 62 % of its library's tests pass on blue's defaults, and six benchmark programs give the same bytes |
 | Where Blood leads | native speed over the whole language, and check time on very large trees |
 
 ## The two spaces
@@ -186,14 +186,28 @@ Blood's repository at `63957438`, 2026-12-30, on one Mac.
 
 | Tests of its standard library | Count |
 |---|---|
-| ✅ pass | 3,479 of 5,697 (61 %) |
-| ➖ ask for Blood's own machine | 1,268 |
-| ❌ real gaps | 497 |
-| ⚠️ not reached in the 4 minutes given to a file | 445 |
+| ✅ pass | 3,516 of 5,697 (62 %) |
+| ❌ do not pass; most ask for Blood's own machine | 1,733 |
+| ⚠️ not reached in the 4 minutes given to a file | 440 |
 | ➖ skipped by Blood | 8 |
 
-The machine row is sorted by the reason each test gives, so its edge is a
-judgement; the pass row is not.
+That count is on blue's defaults. The run settings below can bring a program
+closer to Blood's machine.
+
+### Blue's defaults, or Blood's machine
+
+Each axis holds one position for a run, and no two at once. `YUKETSU_RUN__LIKE=blood`
+asks for every built position of Blood; `YUKETSU_AT__MEMORY=addressed` asks for one.
+Nothing asked is blue's defaults.
+
+| Axis | Blue's default | Like Blood | State | Measured 2026-12-30 |
+|---|---|---|---|---|
+| numbers | `vm` | `native`: typed loops as machine code | ✅ x86-64 Linux; numbers only, no lists | four loops: 160 s to 1.3 s |
+| memory | `values` | `addressed`: one block of bytes | ✅ | 195 more tests pass over 23 files |
+| tasks | `turns` | `processes` | ⏳ waits for a repair in blue's core (ROADMAP G.3) | |
+| text | `utf8` | `bytes`: any byte | ✅ | every byte value comes back as it was |
+
+The four hold for a run from source. A frozen program runs on blue's defaults.
 
 ### Speed against Blood 0.0.26
 
@@ -210,8 +224,16 @@ One Mac, 2026-12-29, under load from other work.
 
 - 🟢 **Tests run again:** blue is ahead on both files.
 - 🟡 **First run:** Blood is ahead.
-- 🔴 **Raw number work:** Blood is ahead about 200 times. A frozen program does
-  not reach blue's native doors yet; they take numbers and flat lists only.
+- 🔴 **Raw number work on blue's defaults:** Blood is ahead about 200 times.
+- 🟡 **The same with `numbers: native`:** Blood is ahead 1.4 to 4.1 times, blue's
+  start included. blue needs no C compiler or linker for it; Blood needs both.
+
+| Loop, whole program (x86-64 Linux, 2 runs, 2026-12-30) | Blood, `--release` | blue, `numbers: native` |
+|---|---|---|
+| a hashing loop, 1e9 steps | 0.94 to 1.00 s | 1.38 to 2.06 s |
+| Collatz, up to 5e6 | 1.10 to 1.13 s | 3.52 to 4.45 s |
+| an area by floats, 1e9 steps | 1.92 to 1.98 s | 5.58 to 7.26 s |
+| fib(42) | 0.53 to 0.76 s | 1.70 to 1.74 s |
 
 A wrong expectation planted in two tests fails in both engines, so the short
 times are of tests that ran.
@@ -225,7 +247,8 @@ its own layers.
 
 | Gap found in blue | Seen as |
 |---|---|
-| a string cannot hold broken UTF-8 | a Blood text with such bytes is refused |
+| a string cannot hold broken UTF-8 | such a text is refused, unless `text: bytes` carries it |
+| a process cannot wait inside a callback of a built-in | `tasks: processes` is not built |
 | `eval` and a macro on the VM cannot see the locals and functions of the program | the freeze goes through a file |
 | no word reads a symbolic link | tests of links are refused |
 | to drop a very deep value overflows the native stack | `mem/box_tests` ends early |

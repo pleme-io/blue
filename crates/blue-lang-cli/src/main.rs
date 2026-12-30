@@ -2466,6 +2466,11 @@ fn check(
                 src = canonical;
                 checked = check_entry(entry(file, &src), &loader, None, Checking::WithTests)?;
                 project = project_pass(&checked);
+                let found = &checked.outcome;
+                left.retain(|l| {
+                    let mut all = found.diagnostics.iter().chain(&found.census);
+                    all.any(|d| d.code == l.finding.code)
+                });
             }
         }
     }

@@ -235,8 +235,15 @@ pub fn format_tree_lossless(src: &str, tree: &[Spanned]) -> Result<String, Forma
     let toks = lexed(src).map_err(ParseError::from)?;
     let r = Renderer::lossless_in(src, &toks);
     let out = r.program(&tree);
-    if out != src && doc_texts_in(&toks) != doc_texts(&out) {
-        return Err(FormatError::LostDocumentation);
+    if out != src {
+        let moved = blue_lang_syntax::doc::moved(src, &written);
+        let kept: Vec<String> = doc_texts_in(&toks)
+            .iter()
+            .map(|text| blue_lang_syntax::doc::respell(text, &moved))
+            .collect();
+        if kept != doc_texts(&out) {
+            return Err(FormatError::LostDocumentation);
+        }
     }
     let mut at: std::collections::BTreeSet<usize> =
         r.unplaced().iter().map(|c| c.span.start).collect();

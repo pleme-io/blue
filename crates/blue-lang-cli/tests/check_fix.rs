@@ -64,6 +64,30 @@ fn a_use_is_added_below_the_moduledoc() {
     assert!(after.status.success(), "{text}\n{}", said(&after));
 }
 
+const PREFIXED: &str = "@moduledoc \"\"\"\nHolds three values, mg_one first.\n\n    mg_one #=> 1\n\"\"\"\n\n@doc \"\"\"\nmg_one: the first.\n\n    mg_one #=> 1\n\"\"\"\ndef mg_one()\n  1\nend\n\n@doc \"\"\"\nmg_two: one more than mg_one.\n\n    mg_two #=> mg_one + 1\n\"\"\"\ndef mg_two()\n  mg_one + 1\nend\n\n@doc \"\"\"\nmg_three: one more than mg_two.\n\n    mg_three #=> 3\n\"\"\"\ndef mg_three()\n  mg_two + 1\nend\n";
+
+const GUARDED: &str = "@doc \"\"\"\ngo: the answer.\n\n    go #=> 1\n\"\"\"\ndef go()\n  1\nend\n\nif getenv(\"GO_MAIN\", \"\") == \"1\"\n  go\nend\n";
+
+#[test]
+fn a_name_the_formatter_changes_is_changed_in_the_docs_too() {
+    for (tag, text, old, holds) in [
+        ("prefixed", PREFIXED, "mg_", "two: one more than one."),
+        ("guarded", GUARDED, "go", "main: the answer."),
+    ] {
+        for door in [&["fmt", "--write"][..], &["check", "--fix"][..]] {
+            let file = loose(tag, text);
+            let path = file.to_str().expect("utf-8");
+            let ran = said(&blue(&[door, &[path]].concat()));
+            let now = std::fs::read_to_string(&file).expect("the file");
+            assert!(!now.contains(old), "{door:?}: {now}\n{ran}");
+            assert!(now.contains(holds), "{door:?}: {now}\n{ran}");
+            assert!(!ran.contains("pick one"), "{door:?}: {ran}");
+            let after = blue(&["check", path]);
+            assert!(after.status.success(), "{door:?}: {now}\n{}", said(&after));
+        }
+    }
+}
+
 #[test]
 fn a_guess_is_shown_and_never_applied() {
     let text = "def f(a, b)\n  a + b\nend\n\nf(1)\n";

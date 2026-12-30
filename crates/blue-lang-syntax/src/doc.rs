@@ -253,10 +253,11 @@ pub fn redocument(src: &str, forms: Vec<Spanned>) -> Vec<Spanned> {
     let Ok(documented_forms) = shared.as_ref() else {
         return forms;
     };
+    let moved = moved_names(documented_forms, &forms);
     let mut out = Vec::with_capacity(forms.len() + 1);
     for f in documented_forms {
         if moduledoc_text(unwaived(f)).is_some() {
-            out.push(f.clone());
+            out.push(respelled(f, &moved));
         }
     }
     let mut wrappers: std::collections::HashMap<Span, &Spanned> = std::collections::HashMap::new();
@@ -268,26 +269,100 @@ pub fn redocument(src: &str, forms: Vec<Spanned>) -> Vec<Spanned> {
     for f in forms {
         WRAPPER_PROBES.with(|n| n.set(n.get() + 1));
         match wrappers.get(&f.span).copied() {
-            Some(w) => out.push(rewrapped(w, f)),
+            Some(w) => out.push(rewrapped(w, f, &moved)),
             None => out.push(f),
         }
     }
     out
 }
 
-fn rewrapped(wrapper: &Spanned, form: Spanned) -> Spanned {
+pub type Moved = std::collections::HashMap<String, String>;
+
+#[must_use]
+pub fn moved(src: &str, forms: &[Spanned]) -> Moved {
+    let shared = crate::parse::documented_shared(src, crate::MAX_EXPR_DEPTH);
+    shared
+        .as_ref()
+        .as_ref()
+        .map(|written| moved_names(written, forms))
+        .unwrap_or_default()
+}
+
+fn moved_names(written: &[Spanned], forms: &[Spanned]) -> Moved {
+    let named: std::collections::HashMap<Span, &str> = forms
+        .iter()
+        .filter_map(|f| Some((f.span, defined_name(bare(f))?)))
+        .collect();
+    written
+        .iter()
+        .filter_map(|w| {
+            let (old, new) = (defined_name(bare(w))?, *named.get(&w.span)?);
+            (old != new).then(|| (old.to_string(), new.to_string()))
+        })
+        .collect()
+}
+
+fn bare(form: &Spanned) -> &Spanned {
+    let mut at = form;
+    while let Some(inner) = attributed(at).or_else(|| documented(at).map(|(_, def)| def)) {
+        at = inner;
+    }
+    at
+}
+
+#[must_use]
+pub fn respell(text: &str, moved: &Moved) -> String {
+    if moved.is_empty() {
+        return text.to_string();
+    }
+    let of_name = |c: char| c.is_alphanumeric() || matches!(c, '_' | '?' | '!');
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while !rest.is_empty() {
+        let word = rest.find(|c| !of_name(c)).unwrap_or(rest.len());
+        let (name, after) = rest.split_at(word);
+        out.push_str(moved.get(name).map_or(name, String::as_str));
+        let gap = after.find(of_name).unwrap_or(after.len());
+        out.push_str(&after[..gap]);
+        rest = &after[gap..];
+    }
+    out
+}
+
+fn respelled(node: &Spanned, moved: &Moved) -> Spanned {
+    if moved.is_empty() {
+        return node.clone();
+    }
+    match (&node.form, node.as_string()) {
+        (_, Some(text)) => text_node(node.span, respell(text, moved)),
+        (SpannedForm::List(items), _) => {
+            let items = match items.split_last() {
+                Some((text, head)) => head
+                    .iter()
+                    .cloned()
+                    .chain([respelled(text, moved)])
+                    .collect(),
+                None => Vec::new(),
+            };
+            Spanned::new(node.span, SpannedForm::List(items))
+        }
+        _ => node.clone(),
+    }
+}
+
+fn rewrapped(wrapper: &Spanned, form: Spanned, moved: &Moved) -> Spanned {
     match wrapper.as_list() {
         Some(items) if attributed(wrapper).is_some() => {
             let (inner, attrs) = items.split_last().expect("a waiver holds its form");
             let mut out = attrs.to_vec();
-            out.push(rewrapped(inner, Spanned::new(inner.span, form.form)));
+            out.push(rewrapped(inner, Spanned::new(inner.span, form.form), moved));
             Spanned::new(wrapper.span, SpannedForm::List(out))
         }
         Some([head, text, def]) if head.as_symbol() == Some(DOC_HEAD) => Spanned::new(
             wrapper.span,
             SpannedForm::List(vec![
                 head.clone(),
-                text.clone(),
+                respelled(text, moved),
                 Spanned::new(def.span, form.form),
             ]),
         ),
@@ -589,6 +664,28 @@ mod tests {
         let doc = crate::parse_program_documented(SRC).unwrap();
         let plain = crate::parse_program_tree(SRC).unwrap();
         assert_eq!(redocument(SRC, plain), doc);
+    }
+
+    #[test]
+    fn a_renamed_definition_is_renamed_in_every_doc_that_names_it() {
+        let src = "@moduledoc \"\"\"\nHolds ro_f.\n\n    ro_f(1) #=> 2\n\"\"\"\n\n@doc \"\"\"\nro_f: adds one, not ro_fg.\n\n    ro_f(1) #=> 2\n\"\"\"\ndef ro_f(n)\n  n + 1\nend\n";
+        let want = src
+            .replace("ro_f(", "f(")
+            .replace("ro_f.", "f.")
+            .replace("ro_f:", "f:");
+        let plain = crate::parse_program_tree(src).unwrap();
+        let renamed = crate::parse_program_tree(&want).unwrap();
+        let forms = vec![Spanned::new(plain[0].span, renamed[0].form.clone())];
+        let texts = |forms: &[Spanned]| -> Vec<String> {
+            forms
+                .iter()
+                .filter_map(|f| moduledoc_text(f).or_else(|| Some(documented(f)?.0)))
+                .map(str::to_string)
+                .collect()
+        };
+        let wanted = crate::parse_program_documented(&want).unwrap();
+        assert_eq!(texts(&redocument(src, forms)), texts(&wanted));
+        assert_eq!(texts(&wanted).len(), 2);
     }
 
     #[test]

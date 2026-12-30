@@ -350,9 +350,9 @@ cannot both hold. A position that is not built is refused by name.
 |---|---|---|---|
 | G.0 | the axes and the profiles as reusable parts of `tsugiki`; `like` as a setting of `yuketsu` | ✅ built, on a branch | — |
 | G.1 | `numbers: native`: the assembler learns bits, unsigned and floats; typed loops compile in pure blue. Red until a Blood kernel gives the same bytes faster than the VM, measured | ✅ built, on a branch: 160 s to 1.3 s on four loops; 1.4 to 4.1 times Blood's own optimised build, blue's start included (rio, 2026-12-30). x86-64 Linux; scalars only, no lists | G.0 |
-| G.2 | `memory: addressed`: reads, writes, atomics and layouts over one block | ✅ built, on a branch: 161 more tests pass over 11 files of the runtime, tasks and sync (2026-12-30) | G.0 |
-| G.3 | `tasks: processes`: two tasks may wait for each other in the middle of their work | ❌ planned | G.0 |
-| G.4 | `text: bytes` | ❌ planned | G.0 |
+| G.2 | `memory: addressed`: reads, writes, atomics and layouts over one block | ✅ built, on a branch: 195 more tests pass over 23 files of the library (2026-12-30) | G.0 |
+| G.3 | `tasks: processes`: two tasks may wait for each other in the middle of their work | ⏳ blocked in the core: a wait inside a callback of a built-in (`map`, `apply`) does not park. Shown to work outside one: two tasks waiting for each other in 351 µs. Worth 11 of the 1,733 library tests that do not pass (2026-12-30) | G.0, that repair |
+| G.4 | `text: bytes` | ✅ built, on a branch: every byte value comes back as it was, and is printed as it was | G.0 |
 
 **The order of the languages.** Rattle first, by the operator's word. The rest
 are ranked by what blue gains; the rank is a judgement, not a measurement.
@@ -367,7 +367,7 @@ are ranked by what blue gains; the rank is a judgement, not a measurement.
 | 6 | Unison | code named by content, against `def_hash` | G.0 |
 | 7 | Zig | code run while compiling, layouts under control | G.1, G.2 |
 
-**Next action:** G.3, then G.4.
+**Next action:** the core repair that G.3 waits for; then Rattle.
 
 ## Track T — typed test tiers (operator ask, 2026-12-19): enforcement per codebase kind
 

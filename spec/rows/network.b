@@ -113,6 +113,62 @@ row(
 )
 
 row(
+  "network.udp.a_datagram_arrives_whole_with_its_sender",
+  join_lines(
+    [
+      "a = udp_open(\"127.0.0.1:0\")",
+      "b = udp_open(\"127.0.0.1:0\")",
+      "none = udp_read(b)",
+      "sent = udp_send(a, \"hi\", net_ends(b).here)",
+      "net_wait([[b, :read]], 2000)",
+      "seen = udp_read(b, :peek)",
+      "got = udp_read(b)",
+      "same = got[1] == net_ends(a).here",
+      "tcp_close(a)",
+      "tcp_close(b)",
+      "[none, sent, bytes_text(got[0]), same, seen == got, net_ends(a).there]"
+    ]
+  ),
+  value("[nil, true, \"hi\", true, true, nil]"),
+  covers(
+    "builtin:udp_open",
+    "builtin:udp_send",
+    "builtin:udp_read",
+    "builtin:net_ends"
+  ),
+  host()
+)
+
+row(
+  "network.udp_open.no_address",
+  "udp_open(\"nowhere\")",
+  fails(:eval, "invalid socket address"),
+  covers("builtin:udp_open"),
+  host()
+)
+
+row(
+  "network.tcp_close.one_side",
+  join_lines(
+    [
+      "l = tcp_listen(\"127.0.0.1:0\")",
+      "c = tcp_connect(net_ends(l).here, 1000)",
+      "net_wait([[l, :read]], 2000)",
+      "s = tcp_accept(l)",
+      "tcp_close(c, :write)",
+      "net_wait([[s, :read]], 2000)",
+      "ended = tcp_read(s, 8)",
+      "tcp_write(s, \"ok\")",
+      "net_wait([[c, :read]], 2000)",
+      "[ended, bytes_text(tcp_read(c, 8)), net_ends(c).there == net_ends(s).here]"
+    ]
+  ),
+  value("[nil, \"ok\", true]"),
+  covers("builtin:tcp_close", "builtin:net_ends"),
+  host()
+)
+
+row(
   "network.tcp_listen.port_and_no_waiting_connection",
   join_lines(
     ["l = tcp_listen(\"127.0.0.1:0\")", "[tcp_port(l) > 0, tcp_accept(l)]"]

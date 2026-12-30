@@ -17,6 +17,10 @@
 //! http_pipe(method, url, headers, body_file, ms) → {status:, headers:, body_file:}
 //! tcp_connect_ms(host, port, ms)              → connect time in ms, or [:error, why, detail]
 //! tcp_listen(addr)                            → listener
+//! udp_open(addr)                              → a bound datagram socket
+//! udp_send(socket, bytes, to)                 → whether it went out
+//! udp_read(socket[, :peek])                   → (bytes from), or nil
+//! net_ends(x)                                 → {here, there}
 //! tcp_port(listener)                          → the bound port
 //! tcp_accept(listener)                        → connection, or nil when none waits
 //! tcp_connect(addr, ms)                       → connection
@@ -42,6 +46,7 @@
 //! failure raises, naming the primitive; the one absence that is an answer is
 //! `nats_next_message`'s nil when nothing arrived in time.
 
+pub(crate) mod datagram;
 pub mod http;
 pub mod nats;
 pub mod pg;

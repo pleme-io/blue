@@ -134,6 +134,11 @@ pub fn fd_of(v: &Value) -> Option<blue_lang_proc::readiness::Pollable> {
     if let Some(p) = crate::sys::child::pipe_of(v) {
         return p.end().map(|f| f as blue_lang_proc::readiness::Pollable);
     }
+    if let Some(p) = super::datagram::post_of(v) {
+        return p
+            .is_open()
+            .then(|| p as blue_lang_proc::readiness::Pollable);
+    }
     let Value::Foreign(any) = v else { return None };
     if let Ok(l) = Arc::downcast::<Listener>(any.clone()) {
         return (!l.closed.load(Ordering::Relaxed))
@@ -146,7 +151,7 @@ pub fn fd_of(v: &Value) -> Option<blue_lang_proc::readiness::Pollable> {
     None
 }
 
-fn fail(name: &'static str, why: impl std::fmt::Display, span: Span) -> EvalError {
+pub(super) fn fail(name: &'static str, why: impl std::fmt::Display, span: Span) -> EvalError {
     EvalError::native_fn(name, why.to_string(), span)
 }
 
@@ -350,7 +355,7 @@ fn usb_control_in_native(
     Ok(byte_list(&buf))
 }
 
-fn bytes_of(v: &Value, name: &'static str, span: Span) -> Result<Vec<u8>, EvalError> {
+pub(super) fn bytes_of(v: &Value, name: &'static str, span: Span) -> Result<Vec<u8>, EvalError> {
     match v {
         Value::Str(s) => Ok(s.as_bytes().to_vec()),
         Value::List(items) => items
@@ -372,11 +377,38 @@ fn bytes_of(v: &Value, name: &'static str, span: Span) -> Result<Vec<u8>, EvalEr
     }
 }
 
-fn byte_list(bytes: &[u8]) -> Value {
+pub(super) fn byte_list(bytes: &[u8]) -> Value {
     Value::list(bytes.iter().map(|b| Value::Int(i64::from(*b))))
 }
 
+fn ends_of(v: &Value, span: Span) -> Result<Value, EvalError> {
+    const WORD: &str = "net_ends";
+    let said = |a: std::io::Result<std::net::SocketAddr>| match a {
+        Ok(a) => Value::Str(a.to_string().into()),
+        Err(_) => Value::Nil,
+    };
+    let (here, there) = if let Some(p) = super::datagram::post_of(v) {
+        (said(p.socket().local_addr()), Value::Nil)
+    } else if let Ok(c) = conn_of(v, WORD, span) {
+        match &c.socket {
+            Stream::Tcp(s) => (said(s.local_addr()), said(s.peer_addr())),
+            #[cfg(unix)]
+            Stream::Serial(_) => (Value::Nil, Value::Nil),
+        }
+    } else {
+        let l = listener_of(v, WORD, span)?;
+        (said(l.socket.local_addr()), Value::Nil)
+    };
+    Ok(super::record(vec![("here", here), ("there", there)]))
+}
+
 pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
+    super::datagram::install(interp);
+    interp.register_fn(
+        "net_ends",
+        Arity::Exact(1),
+        |args: &[Value], _h: &mut H, span| ends_of(&args[0], span),
+    );
     interp.register_fn(
         "net_wait",
         Arity::Range(1, 2),
@@ -576,8 +608,23 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
     );
     interp.register_fn(
         "tcp_close",
-        Arity::Exact(1),
+        Arity::Range(1, 2),
         |args: &[Value], _h: &mut H, span| {
+            if let Some(side) = args.get(1) {
+                if !matches!(side, Value::Keyword(k) if k.as_ref() == "write") {
+                    return Err(fail("tcp_close", "the side to close is :write", span));
+                }
+                let c = conn_of(&args[0], "tcp_close", span)?;
+                if let Stream::Tcp(s) = &c.socket {
+                    s.shutdown(Shutdown::Write)
+                        .map_err(|e| fail("tcp_close", e, span))?;
+                }
+                return Ok(Value::Nil);
+            }
+            if let Some(p) = super::datagram::post_of(&args[0]) {
+                p.close();
+                return Ok(Value::Nil);
+            }
             #[cfg(unix)]
             if let Some(p) = crate::sys::child::pipe_of(&args[0]) {
                 p.close();

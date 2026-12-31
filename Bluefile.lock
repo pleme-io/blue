@@ -1195,9 +1195,9 @@
     },
     "bidama-kakehashi": {
       "url": "github:pleme-io/bidama-kakehashi",
-      "rev": "f6d468c6a9d81594b1b63f8fe86f8ce9bd8daeba",
-      "narHash": "sha256-LPIz2ju9ddRTy/pXTMgNwSRKubKlmuodbwlLkDvyK+4=",
-      "storePath": "/nix/store/dng4ihj6xy3yh6d2bbcd1baw5fppx0ph-source"
+      "rev": "8d6c9f8af46e90fc4edc2e38933bef4800939ee7",
+      "narHash": "sha256-MEnwH9XP0pQ5wsyQ4YY2j4rjSfoaaNmjbi6k4BTQlhU=",
+      "storePath": "/nix/store/qsc79hxkngs6bgi3zpkqkb37fzm89zpi-source"
     },
     "bidama-kakeibo": {
       "url": "github:pleme-io/bidama-kakeibo",
@@ -1489,9 +1489,9 @@
     },
     "bidama-ukai": {
       "url": "github:pleme-io/bidama-ukai",
-      "rev": "8213d930c2af2b0104e331b8604b8741875bce80",
-      "narHash": "sha256-RmfhCmsxJf7NV4sWHxWtinw8N1RvJnU6FOeJEWMpZ/E=",
-      "storePath": "/nix/store/fywq2d1siwyzgahzh8l8pjs9nb6b71sq-source"
+      "rev": "c2b909cd21aff1500971890b660aa4845d90aced",
+      "narHash": "sha256-I1Igrnv+ak/FHaais6CeZdcscD45sBEicAKleT+7BOE=",
+      "storePath": "/nix/store/479hsz0dbmdgzzs2r7dkbl08lrhymvan-source"
     },
     "bidama-umu": {
       "url": "github:pleme-io/bidama-umu",

@@ -438,10 +438,11 @@ pub struct Received {
     pub bytes: usize,
 }
 
-/// What a wire keeps of a frame whose payload is not UTF-8. A blue
-/// program reads every payload as text, so its wires refuse such a frame
-/// (`Text`, counted as malformed); a host that speaks a binary protocol
-/// over the wire keeps it whole in [`Received::raw`] (`Bytes`).
+/// What a wire keeps of a frame whose payload is not UTF-8. A wire reads
+/// every payload as text unless it was opened for bytes, so it refuses
+/// such a frame (`Text`, counted as malformed); one that carries a binary
+/// protocol keeps it whole in [`Received::raw`] (`Bytes`), and a blue
+/// program reads each payload of it as a byte list.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Payloads {
     #[default]
@@ -506,6 +507,11 @@ impl Wire {
     /// Choose what this wire keeps of a non-UTF-8 frame; see [`Payloads`].
     pub fn keep(&mut self, payloads: Payloads) {
         self.payloads = payloads;
+    }
+
+    #[must_use]
+    pub fn payloads(&self) -> Payloads {
+        self.payloads
     }
 
     #[must_use]
@@ -725,7 +731,11 @@ impl Wire {
             match socket.recv_from(&mut buf) {
                 Ok((n, from)) => got.push((from, buf[..n].to_vec())),
                 Err(e) if e.kind() == ErrorKind::WouldBlock => break Ok(()),
-                Err(e) if e.kind() == ErrorKind::ConnectionRefused => {}
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        ErrorKind::ConnectionRefused | ErrorKind::Interrupted
+                    ) => {}
                 Err(e) => break Err(e),
             }
         };
@@ -773,7 +783,10 @@ impl Wire {
                 Err(e)
                     if matches!(
                         e.kind(),
-                        ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::ConnectionRefused
+                        ErrorKind::WouldBlock
+                            | ErrorKind::TimedOut
+                            | ErrorKind::ConnectionRefused
+                            | ErrorKind::Interrupted
                     ) => {}
                 Err(e) => return Err(e),
             }

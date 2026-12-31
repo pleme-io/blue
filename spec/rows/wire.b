@@ -145,6 +145,33 @@ row(
 )
 
 row(
+  "wire.tide_open.a_wire_for_bytes_carries_what_is_no_text",
+  join_lines(
+    [
+      "w = tide_open(\"127.0.0.1:0\", {payloads: :bytes})",
+      "tide_send(w, tide_stats(w).address, [0, 255, 10], 7)",
+      "tide_send(w, tide_stats(w).address, \"hi\", 8)",
+      "[tide_next(w, 2000).payload, tide_next(w, 2000).payload, tide_stats(w).malformed]"
+    ]
+  ),
+  value("[[0, 255, 10], [104, 105], 0]"),
+  host()
+)
+
+row(
+  "wire.tide_open.a_wire_for_text_drops_what_is_no_text",
+  join_lines(
+    [
+      "w = tide_open(\"127.0.0.1:0\")",
+      "tide_send(w, tide_stats(w).address, [0, 255, 10], 7)",
+      "[tide_next(w, 200), tide_stats(w).malformed]"
+    ]
+  ),
+  value("[nil, 1]"),
+  host()
+)
+
+row(
   "wire.tide_close.a_shared_wire_keeps_its_other_channel",
   join_lines(
     [

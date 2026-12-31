@@ -142,18 +142,48 @@ fn bounded(v: &Value, fname: &'static str, span: Span) -> Result<usize, EvalErro
     })
 }
 
-fn ring_opts(
-    v: Option<&Value>,
-    fname: &'static str,
-    span: Span,
-) -> Result<(usize, usize), EvalError> {
+struct TideOpts {
+    ring: (usize, usize),
+    payloads: Option<Payloads>,
+}
+
+impl Default for TideOpts {
+    fn default() -> Self {
+        Self {
+            ring: (RING_FRAMES, RING_BYTES),
+            payloads: None,
+        }
+    }
+}
+
+fn payloads_of(v: &Value, fname: &'static str, span: Span) -> Result<Payloads, EvalError> {
+    let named = match v {
+        Value::Keyword(k) => k.trim_start_matches(':'),
+        other => other.type_name(),
+    };
+    match named {
+        "text" => Ok(Payloads::Text),
+        "bytes" => Ok(Payloads::Bytes),
+        other => Err(EvalError::native_fn(
+            fname,
+            format!("payloads: is :text or :bytes, got {other}"),
+            span,
+        )),
+    }
+}
+
+fn payload_arg(v: &Value, fname: &'static str, span: Span) -> Result<Vec<u8>, EvalError> {
+    crate::crypto::message_bytes(v).map_err(|e| native(fname, span)(e.to_string()))
+}
+
+fn tide_opts(v: Option<&Value>, fname: &'static str, span: Span) -> Result<TideOpts, EvalError> {
     let Some(Value::Map(m)) = v else {
         return match v {
-            None | Some(Value::Nil) => Ok((RING_FRAMES, RING_BYTES)),
+            None | Some(Value::Nil) => Ok(TideOpts::default()),
             Some(other) => Err(EvalError::native_fn(
                 fname,
                 format!(
-                    "options are a map of ring_frames: and ring_bytes:, got {}",
+                    "options are a map of payloads:, ring_frames: and ring_bytes:, got {}",
                     other.type_name()
                 ),
                 span,
@@ -162,6 +192,7 @@ fn ring_opts(
     };
     let mut frames = RING_FRAMES;
     let mut bytes = RING_BYTES;
+    let mut payloads = None;
     for (k, val) in m.iter() {
         let key = match k {
             MapKey::Keyword(s) | MapKey::Str(s) | MapKey::Symbol(s) => s.to_string(),
@@ -173,8 +204,13 @@ fn ring_opts(
                 ))
             }
         };
+        let name = key.trim_start_matches(':');
+        if name == "payloads" {
+            payloads = Some(payloads_of(val, fname, span)?);
+            continue;
+        }
         let n = arg_int(val, fname, span)?;
-        match key.trim_start_matches(':') {
+        match name {
             "ring_frames" if usize::try_from(n).is_ok_and(|n| n >= 1) => {
                 frames = usize::try_from(n).unwrap_or(usize::MAX);
             }
@@ -195,29 +231,33 @@ fn ring_opts(
                     span,
                 ))
             }
-            other => {
-                return Err(EvalError::native_fn(
-                    fname,
-                    format!("{other} is no option; tide_open takes ring_frames: and ring_bytes:"),
-                    span,
-                ))
-            }
+            other => return Err(EvalError::native_fn(
+                fname,
+                format!(
+                    "{other} is no option; tide_open takes payloads:, ring_frames: and ring_bytes:"
+                ),
+                span,
+            )),
         }
     }
-    Ok((frames, bytes))
+    Ok(TideOpts {
+        ring: (frames, bytes),
+        payloads,
+    })
 }
 
 fn open(
     target: &Value,
     channel: Channel,
-    ring: (usize, usize),
+    opts: &TideOpts,
     transport: &Transport,
     fname: &'static str,
     span: Span,
 ) -> Result<Value, EvalError> {
     if let Value::Str(addr) = target {
         let mut wire = transport.bind(addr).map_err(native(fname, span))?;
-        wire.open(channel, ring);
+        wire.open(channel, opts.ring);
+        wire.keep(opts.payloads.unwrap_or_default());
         return Ok(Value::Foreign(Arc::new(WireHandle(
             Mutex::new(Some(wire)),
             crate::handles::Counted::opened(),
@@ -248,7 +288,10 @@ fn open(
         if !transport.admits(wire) {
             return Err(host_socket(fname, span));
         }
-        wire.open(channel, ring);
+        wire.open(channel, opts.ring);
+        if let Some(payloads) = opts.payloads {
+            wire.keep(payloads);
+        }
     }
     Ok(target.clone())
 }
@@ -273,11 +316,15 @@ fn text(s: impl Into<String>) -> Value {
     Value::Str(Arc::from(s.into()))
 }
 
-fn received(r: Option<Received>) -> Value {
+fn received(r: Option<Received>, payloads: Payloads) -> Value {
     r.map_or(Value::Nil, |r| {
+        let payload = match payloads {
+            Payloads::Text => text(r.payload),
+            Payloads::Bytes => Value::list(r.raw.iter().map(|b| Value::Int(i64::from(*b)))),
+        };
         let mut fields = vec![
             ("from", text(r.from.to_string())),
-            ("payload", text(r.payload)),
+            ("payload", payload),
             ("bytes", int(r.bytes)),
         ];
         if let Some(stamp) = r.stamp_ms {
@@ -310,10 +357,11 @@ fn next(
 ) -> Result<Value, EvalError> {
     let timeout = arg_ms(&args[1], fname, span, true)?;
     with_channel(&args[0], channel, transport, fname, span, |w| {
-        w.next(channel, timeout)
-            .map_err(|e| native(fname, span)(e.to_string()))
+        let got = w
+            .next(channel, timeout)
+            .map_err(|e| native(fname, span)(e.to_string()))?;
+        Ok(received(got, w.payloads()))
     })
-    .map(received)
 }
 
 fn stats(
@@ -457,7 +505,7 @@ fn install_flash<H: 'static>(
             open(
                 &args[0],
                 Channel::Flash,
-                (RING_FRAMES, RING_BYTES),
+                &TideOpts::default(),
                 &t,
                 "flash_open",
                 span,
@@ -470,13 +518,12 @@ fn install_flash<H: 'static>(
         Arity::Exact(3),
         move |args: &[Value], _h: &mut H, span| {
             let peer = t.peer(&args[1], "flash_put", span)?;
-            let payload = arg_str(&args[2], "flash_put", span)?;
+            let payload = payload_arg(&args[2], "flash_put", span)?;
             with_channel(&args[0], Channel::Flash, &t, "flash_put", span, |w| {
-                w.flash_put(peer, payload.as_bytes(), clock())
-                    .map_err(|e| match e {
-                        SendError::Rate(refusal) => rate_limited(refusal, span),
-                        SendError::Frame(why) => native("flash_put", span)(why),
-                    })
+                w.flash_put(peer, &payload, clock()).map_err(|e| match e {
+                    SendError::Rate(refusal) => rate_limited(refusal, span),
+                    SendError::Frame(why) => native("flash_put", span)(why),
+                })
             })
             .map(int)
         },
@@ -508,8 +555,8 @@ fn install_tide<H: 'static>(interp: &mut Interpreter<H>, key: Key, transport: &T
         key("tide_open"),
         Arity::Range(1, 2),
         move |args: &[Value], _h: &mut H, span| {
-            let ring = ring_opts(args.get(1), "tide_open", span)?;
-            open(&args[0], Channel::Tide, ring, &t, "tide_open", span)
+            let opts = tide_opts(args.get(1), "tide_open", span)?;
+            open(&args[0], Channel::Tide, &opts, &t, "tide_open", span)
         },
     );
     let t = transport.clone();
@@ -518,10 +565,9 @@ fn install_tide<H: 'static>(interp: &mut Interpreter<H>, key: Key, transport: &T
         Arity::Exact(3),
         move |args: &[Value], _h: &mut H, span| {
             let peer = t.peer(&args[1], "tide_put", span)?;
-            let payload = arg_str(&args[2], "tide_put", span)?;
+            let payload = payload_arg(&args[2], "tide_put", span)?;
             with_channel(&args[0], Channel::Tide, &t, "tide_put", span, |w| {
-                w.tide_put(peer, payload.as_bytes())
-                    .map_err(native("tide_put", span))
+                w.tide_put(peer, &payload).map_err(native("tide_put", span))
             })
             .map(int)
         },
@@ -546,10 +592,10 @@ fn install_tide<H: 'static>(interp: &mut Interpreter<H>, key: Key, transport: &T
         Arity::Exact(4),
         move |args: &[Value], _h: &mut H, span| {
             let peer = t.peer(&args[1], "tide_send", span)?;
-            let payload = arg_str(&args[2], "tide_send", span)?;
+            let payload = payload_arg(&args[2], "tide_send", span)?;
             let stamp = arg_int(&args[3], "tide_send", span)?;
             with_channel(&args[0], Channel::Tide, &t, "tide_send", span, |w| {
-                w.tide_send(peer, payload.as_bytes(), stamp)
+                w.tide_send(peer, &payload, stamp)
                     .map_err(native("tide_send", span))
             })
             .map(int)

@@ -855,6 +855,34 @@ mod tests {
     }
 
     #[test]
+    fn a_wire_opened_for_bytes_gives_any_payload_on_both_channels_as_the_bytes_that_were_sent() {
+        let sent = |opts: &str| {
+            wired(
+                &loopback(),
+                &format!(
+                    "(begin (define a (tide_open (flash_open \"127.0.0.1:0\"))) (define b (tide_open (flash_open \"127.0.0.1:0\") {opts})) (define to (get (tide_stats b) :address)) (flash_put a to (list 0 255)) (tide_send a to (list 129 10 0) 7) (tide_put a to (list 254)) (tide_release a 1000 8) (tide_send a to \"hi\" 9) (define got (lambda (f) (if (null? f) :none (get f :payload)))) (list (got (flash_next b 0)) (got (tide_next b 0)) (got (tide_next b 0)) (got (tide_next b 0)) (get (tide_stats b) :malformed)))"
+                ),
+            )
+        };
+        assert_eq!(
+            sent("(hash-map :payloads :bytes)").unwrap(),
+            "((0 255) (129 10 0) (254) (104 105) 0)"
+        );
+        assert_eq!(sent("").unwrap(), "(:none \"hi\" :none :none 3)");
+        let odd = sent("(hash-map :payloads :words)").unwrap_err();
+        assert!(
+            odd.contains("payloads: is :text or :bytes, got words"),
+            "{odd}"
+        );
+        let far = wired(
+            &loopback(),
+            "(tide_send (tide_open \"127.0.0.1:0\") \"127.0.0.1:9\" (list 1 256) 0)",
+        )
+        .unwrap_err();
+        assert!(far.contains("outside 0..=255"), "{far}");
+    }
+
+    #[test]
     fn a_loopback_word_refuses_a_host_socket() {
         let mut interp = crate::interpreter_hostless();
         crate::wire::install_wire(&mut interp);

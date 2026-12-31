@@ -734,18 +734,187 @@ rescue _
   nil
 end
 
-@doc """
-proved: which of a file's goals are paid, from the facts as JSON: a list of true and false, one for each goal, in order. A goal whose function is not there is not paid.
+# What needs no sum: a claim read off the value it is about. ─────────────
 
-    proved(json_stringify({"functions" => [], "goals" => []})) #=> "[]"
+READERS = {
+  "an integer" => [to_int!],
+  "JSON" => [json_parse, json_read, json_canonical],
+  "XML" => [xml_parse]
+}
+
+@doc """
+reads_as?: whether every reader of a kind takes a text, shown by running each one.
+
+    reads_as?("42", "an integer") #=> true
+    reads_as?("[1,]", "JSON") #=> false
+    reads_as?("42", "a poem") #=> false
 """
-def proved(text)
+def reads_as?(text, what)
+  readers = get(READERS, what) or []
+  readers != [] and every?((read) -> takes?(read, text), readers)
+end
+
+def takes?(read, text)
+  read(text)
+  true
+rescue _
+  false
+end
+
+@doc """
+read_off?: whether a claim shows in the value itself: a map written with the field, a text its reader takes, a list whose items are each an Int proved to be a byte.
+
+    read_off?({"types" => {}, "blocks" => [{"insts" => [{"to" => 0, "op" => "map", "keys" => ["a"], "args" => []}], "term" => {"kind" => "leaves"}, "catch" => nil}]}, {"kind" => "has", "value" => 0, "field" => "a", "block" => 0}) #=> true
+"""
+def read_off?(f, goal)
+  made = made_by(f)
+  i = get(made, goal["value"])
+  if i.nil?
+    false
+  elsif goal["kind"] == "has"
+    i["op"] == "map" and member?(goal["field"], i["keys"])
+  elsif goal["kind"] == "reads"
+    i["op"] == "const" and
+      string?(i["value"]) and
+      reads_as?(i["value"], goal["what"])
+  elsif goal["kind"] == "bytes"
+    ints = ints_at(f, made, goal)
+    i["op"] == "list" and
+      every?(
+        fn(v)
+          int?(f, made, ints, v) and
+            certificate(f, a_byte(v, goal["block"])) != nil
+        end,
+        i["args"]
+      )
+  else
+    false
+  end
+end
+
+def a_byte(v, block)
+  {
+    "kind" => "within",
+    "value" => v,
+    "low" => 0,
+    "high" => 255,
+    "block" => block
+  }
+end
+
+# What the prover says. ──────────────────────────────────────────────────
+
+READ = %w[
+  +
+  -
+  *
+  mod
+  length
+  list
+  cons
+  map
+  empty?
+  not
+  integer?
+  <
+  >
+  <=
+  >=
+  equal?
+  not=
+]
+
+@doc """
+seen?: whether the prover reads all a value is made of: what the caller gives, a constant, and the words it has a rule for. An answer of another definition, or a value two branches make, it does not see into; nor a product of two values neither of which is a constant.
+
+    seen?({"params" => [0]}, {}, 0) #=> true
+    seen?({"params" => [0]}, {}, 1) #=> false
+"""
+def seen?(f, made, v)
+  i = get(made, v)
+  if i.nil?
+    member?(v, f["params"] or [])
+  elsif i["op"] == "const"
+    true
+  elsif not member?(i["op"], READ)
+    false
+  elsif i["op"] == "*" and not any?((a) -> const?(made, a), i["args"])
+    false
+  else
+    every?((a) -> seen?(f, made, a), i["args"])
+  end
+end
+
+def const?(made, v)
+  i = get(made, v)
+  i != nil and i["op"] == "const"
+end
+
+@doc """
+joined?: whether two ways lead into a block on the way to a goal: what a test said on one of them is not carried past it.
+"""
+def joined?(f, block)
+  moves = edges(f)
+  way = dominators(length(f["blocks"]), moves)[block]
+  any?((b) -> length(filter((m) -> m[1] == b, moves)) > 1, way)
+end
+
+@doc """
+subject_read?: whether the prover has a rule for a claim about the value it is made on.
+"""
+def subject_read?(f, made, goal)
+  v = goal["value"]
+  i = get(made, v)
+  kind = goal["kind"]
+  if kind == "unreached"
+    true
+  elsif not seen?(f, made, v)
+    false
+  elsif kind == "has"
+    i.nil? or i["op"] == "map"
+  elsif kind == "reads"
+    i.nil? or i["op"] == "const"
+  elsif kind == "bytes"
+    i.nil? or i["op"] == "list"
+  else
+    denials(f, goal) != nil
+  end
+end
+
+@doc """
+answer: what the prover says of a goal. "proved": the checker took a proof. "owed": the prover reads everything the goal is about, and nothing in the function makes it hold, so the function owes a test or its caller a promise. "unread": something the goal is about has no rule here, which is the prover's gap and not the function's.
+"""
+def answer(f, goal)
+  made = made_by(f)
+  if read_off?(f, goal) or certificate(f, goal) != nil
+    "proved"
+  elsif subject_read?(f, made, goal) and
+      not joined?(f, goal["block"]) and
+      every?((t) -> seen?(f, made, t[0]), tests_before(f, goal["block"]))
+    "owed"
+  else
+    "unread"
+  end
+rescue _
+  "unread"
+end
+
+@doc """
+answers: what the prover says of each of a file's goals, from the facts as JSON, in order. A goal whose function is not there is unread.
+
+    answers(json_stringify({"functions" => [], "goals" => []})) #=> "[]"
+"""
+def answers(text)
   facts = json_read(text)
   json_stringify(
     map(
       fn(g)
         f = find(facts["functions"], (x) -> x["name"] == g["function"])
-        f != nil and g["claim"] != nil and certificate(f, g["claim"]) != nil
+        if f.nil?
+          "unread"
+        else
+          answer(f, g["claim"])
+        end
       end,
       facts["goals"]
     )
@@ -1494,6 +1663,110 @@ def through_an_equal(a, b)
   if integer?(a) and a == b and b == 9_007_199_254_740_992
     1 / (9_007_199_254_740_993 - a)
   end
+end
+
+def one_block(insts, claim)
+  answer(
+    {
+      "params" => [0],
+      "types" => {},
+      "blocks" => [
+        {"insts" => insts, "term" => {"kind" => "leaves"}, "catch" => nil}
+      ]
+    },
+    assoc(claim, "block", 0)
+  )
+end
+
+test "a field is there when the map was written with it, owed when it was not or the caller gives the map"
+  has = {"kind" => "has", "field" => "a"}
+  made = [{"to" => 1, "op" => "map", "keys" => ["a"], "args" => [0]}]
+  assert one_block(made, assoc(has, "value", 1)) == "proved"
+  assert one_block(made, {"kind" => "has", "field" => "b", "value" => 1}) ==
+    "owed"
+  assert one_block(made, assoc(has, "value", 0)) == "owed"
+  assert one_block(made, assoc(has, "value", 9)) == "unread"
+end
+
+test "a text reads when its reader takes it, and no reader is asked about a text nobody wrote here"
+  reads = {"kind" => "reads", "what" => "an integer", "value" => 1}
+  text = (s) -> [{"to" => 1, "op" => "const", "value" => s}]
+  assert one_block(text("42"), reads) == "proved"
+  assert one_block(text("4 2"), reads) == "owed"
+  assert one_block(text(42), reads) == "owed"
+  assert one_block([], assoc(reads, "value", 0)) == "owed"
+  assert one_block([], reads) == "unread"
+  assert one_block(text("42"), assoc(reads, "what", "a poem")) == "owed"
+end
+
+test "a list is bytes when each item is an Int from 0 to 255, and the empty one is"
+  bytes = {"kind" => "bytes", "value" => 9}
+  of = fn(ns)
+    append(
+      map(
+        (i) -> {"to" => i + 1, "op" => "const", "value" => ns[i]},
+        range(0, length(ns))
+      ),
+      [{"to" => 9, "op" => "list", "args" => range(1, length(ns) + 1)}]
+    )
+  end
+  assert one_block(of([]), bytes) == "proved"
+  assert one_block(of([0, 255]), bytes) == "proved"
+  assert one_block(of([0, 256]), bytes) == "owed"
+  assert one_block(of([-1]), bytes) == "owed"
+  assert one_block([{"to" => 9, "op" => "list", "args" => [0]}], bytes) ==
+    "owed"
+  assert one_block([{"to" => 9, "op" => "list", "args" => [7]}], bytes) ==
+    "unread"
+end
+
+test "a goal about a word with no rule, a product of two unknowns, or a value of a test it cannot see is unread, never owed"
+  zero = {"kind" => "nonzero", "value" => 2}
+  assert one_block([], assoc(zero, "value", 0)) == "owed"
+  assert one_block([{"to" => 2, "op" => "abs", "args" => [0]}], zero) ==
+    "unread"
+  assert one_block([{"to" => 2, "op" => "*", "args" => [0, 0]}], zero) ==
+    "unread"
+  assert one_block(
+    [
+      {"to" => 1, "op" => "const", "value" => 3},
+      {"to" => 2, "op" => "*", "args" => [0, 1]}
+    ],
+    zero
+  ) == "owed"
+  tested = fn(insts)
+    f = branched(insts, 5)
+    answer(
+      assoc(f, "params", [0]),
+      {"kind" => "nonzero", "value" => 0, "block" => 1}
+    )
+  end
+  assert tested([{"to" => 5, "op" => "even?", "args" => [0]}]) == "unread"
+  assert tested([{"to" => 5, "op" => "empty?", "args" => [0]}]) == "owed"
+end
+
+test "a goal past a block two branches lead to is unread: what each of them tested is not carried on"
+  f = {
+    "params" => [0],
+    "types" => {},
+    "blocks" => [
+      {
+        "insts" => [{"to" => 5, "op" => "empty?", "args" => [0]}],
+        "term" => {
+          "kind" => "branch",
+          "test" => 5,
+          "then" => 1,
+          "otherwise" => 2
+        },
+        "catch" => nil
+      },
+      {"insts" => [], "term" => {"kind" => "jump", "to" => 2}, "catch" => nil},
+      {"insts" => [], "term" => {"kind" => "leaves"}, "catch" => nil}
+    ]
+  }
+  goal = {"kind" => "nonzero", "value" => 0}
+  assert answer(f, assoc(goal, "block", 2)) == "unread"
+  assert answer(f, assoc(goal, "block", 1)) == "owed"
 end
 
 test "a number not shown to be an Int may lie between two Ints, and an equality with it may have rounded"

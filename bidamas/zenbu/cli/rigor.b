@@ -103,7 +103,31 @@ paid?: Whether the prover discharged a goal.
     paid?({"op" => "overflow"}) #=> false
 """
 def paid?(g)
-  g["paid"] == true
+  g["said"] == "proved"
+end
+
+@doc """
+unread?: Whether the prover has no rule for something a goal is about, so the gap is blue's and not the def's.
+
+    unread?({"op" => "reads", "said" => "unread"}) #=> true
+    unread?({"op" => "reads", "said" => "owed"}) #=> false
+"""
+def unread?(g)
+  g["said"] == "unread"
+end
+
+@doc """
+why_unpaid: What a refused def is told of a goal nothing paid: a test it owes, or a rule the prover lacks.
+
+    why_unpaid({"op" => "nonzero", "claim" => "the number is not zero", "said" => "owed"}) #=> "goal nonzero (the number is not zero) has no proof that fills it"
+"""
+def why_unpaid(g)
+  goal = "goal #{g["op"]} (#{g["claim"]})"
+  if unread?(g)
+    "#{goal} is about something the prover cannot read"
+  else
+    "#{goal} has no proof that fills it"
+  end
 end
 
 @doc """
@@ -137,13 +161,7 @@ def judged(d, facts, implicit)
   elsif file_bad != nil and d["proof"].nil?
     "the file's #{file_bad}"
   elsif mode == "strict" and gap.nil? and unpaid != []
-    join(
-      map(
-        (g) -> "goal #{g["op"]} (#{g["claim"]}) has no proof that fills it",
-        unpaid
-      ),
-      "; "
-    )
+    join(map(why_unpaid, unpaid), "; ")
   end
   {
     "def" => d,
@@ -179,6 +197,8 @@ def lines_of(file, j)
         said = "#{at}audit: #{name} goal #{g["op"]}: #{g["claim"]}"
         if paid?(g)
           "#{said} (proved)"
+        elsif unread?(g)
+          "#{said} (not read)"
         else
           said
         end
@@ -467,7 +487,7 @@ test "a raise the author wrote is listed under audit and does not refuse a stric
 end
 
 test "a goal the prover paid refuses nothing, and is shown as proved"
-  paid = assoc(overflow_in("add"), "paid", true)
+  paid = assoc(overflow_in("add"), "said", "proved")
   asked = fn(mode, gs)
     verdict(facts_of(mode, nil, [def_of("add", 1, nil)], gs, []), "off")
   end

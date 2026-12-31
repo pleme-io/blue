@@ -65,7 +65,7 @@ fn declarations(file: &Path, src: &str, checked: &Checked) -> Json {
     })
 }
 
-/// A claim as the prover reads it, or null for one it has no rule for.
+/// A claim as the prover reads it.
 fn claim(goal: &blue_lang_ir::Goal) -> Json {
     let block = goal.block;
     match &goal.claim {
@@ -78,13 +78,18 @@ fn claim(goal: &blue_lang_ir::Goal) -> Json {
             json!({"kind": "within", "value": value, "low": low, "high": high, "block": block})
         }
         Claim::Unreached { .. } => json!({"kind": "unreached", "value": null, "block": block}),
-        Claim::Bytes { .. } | Claim::Reads { .. } | Claim::Has { .. } => Json::Null,
+        Claim::Bytes { list } => json!({"kind": "bytes", "value": list, "block": block}),
+        Claim::Reads { text, what } => {
+            json!({"kind": "reads", "value": text, "what": what, "block": block})
+        }
+        Claim::Has { record, field } => {
+            json!({"kind": "has", "value": record, "field": field, "block": block})
+        }
     }
 }
 
 /// An instruction as the prover reads it: the value it makes, the word, and
-/// what it reads. One the prover has no rule for is `other`, which says
-/// nothing about its value.
+/// what it reads. One left out makes a value the prover cannot see into.
 fn instruction(inst: &Inst) -> Option<Json> {
     match inst {
         Inst::Const {
@@ -92,6 +97,18 @@ fn instruction(inst: &Inst) -> Option<Json> {
             value: Const::Int(n),
             ..
         } => Some(json!({"to": to, "op": "const", "value": n})),
+        Inst::Const {
+            to,
+            value: Const::Str(s),
+            ..
+        } => Some(json!({"to": to, "op": "const", "value": s})),
+        Inst::Map { to, pairs, .. }
+        | Inst::MakeRecord {
+            to, fields: pairs, ..
+        } => {
+            let (keys, args): (Vec<_>, Vec<_>) = pairs.iter().cloned().unzip();
+            Some(json!({"to": to, "op": "map", "keys": keys, "args": args}))
+        }
         Inst::List { to, items, .. } => Some(json!({"to": to, "op": "list", "args": items})),
         Inst::Call {
             to,
@@ -132,6 +149,7 @@ fn function(f: &Function) -> Json {
         .collect();
     json!({
         "name": f.name,
+        "params": f.blocks.first().map(|b| &b.param_values),
         "types": ints,
         "blocks": f.blocks.iter().map(|b| json!({
             "insts": b.insts.iter().filter_map(instruction).collect::<Vec<_>>(),
@@ -141,19 +159,19 @@ fn function(f: &Function) -> Json {
     })
 }
 
-/// Which goals the prover (`zenbu/cli/prover.b`) pays, asked one function at
-/// a time under its own budget: a function the prover fails on pays none of
-/// its goals, and no other function loses by it. A prover that does not load is
+/// What the prover (`zenbu/cli/prover.b`) says of each goal, asked one
+/// function at a time under its own budget: a function the prover fails on is
+/// unread, and no other function loses by it. A prover that does not load is
 /// said, never read as a prover that paid nothing.
-fn paid(
+fn answers(
     modules: &[blue_lang_ir::Module],
     goals: &[blue_lang_ir::Goal],
-) -> Result<Vec<bool>, String> {
-    let mut out = vec![false; goals.len()];
+) -> Result<Vec<Json>, String> {
+    let mut out = vec![json!("unread"); goals.len()];
     let mut prover = load("prover.b")?;
     for f in modules.iter().flat_map(|m| &m.functions) {
         let own: Vec<usize> = (0..goals.len())
-            .filter(|i| goals[*i].function == f.name && !claim(&goals[*i]).is_null())
+            .filter(|i| goals[*i].function == f.name)
             .collect();
         if own.is_empty() {
             continue;
@@ -165,9 +183,9 @@ fn paid(
                 "claim": claim(&goals[*i]),
             })).collect::<Vec<_>>(),
         });
-        if let Ok(Json::Array(said)) = call(&mut prover, "proved", &asked) {
-            for (i, yes) in own.iter().zip(said) {
-                out[*i] = yes == json!(true);
+        if let Ok(Json::Array(said)) = call(&mut prover, "answers", &asked) {
+            for (i, word) in own.iter().zip(said) {
+                out[*i] = word;
             }
         }
     }
@@ -177,7 +195,7 @@ fn paid(
 fn gather(facts: &mut Json, checked: &Checked) -> Result<(), String> {
     let (modules, refused) = blue_lang_ir::lower_each(checked);
     let goals = blue_lang_ir::goals(&modules);
-    let paid = paid(&modules, &goals)?;
+    let said = answers(&modules, &goals)?;
     facts["gathered"] = json!(true);
     facts["unlowered"] = refused
         .iter()
@@ -185,13 +203,13 @@ fn gather(facts: &mut Json, checked: &Checked) -> Result<(), String> {
         .collect();
     facts["goals"] = goals
         .iter()
-        .zip(paid)
-        .map(|(g, paid)| {
+        .zip(said)
+        .map(|(g, said)| {
             json!({
                 "function": g.function,
                 "op": g.op,
                 "claim": g.claim.to_string(),
-                "paid": paid,
+                "said": said,
             })
         })
         .collect();

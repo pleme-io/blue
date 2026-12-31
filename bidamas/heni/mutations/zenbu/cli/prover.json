@@ -136,5 +136,71 @@
     "find": "{all: [at_least(constant(0), held)], apart: []}",
     "replace": "{all: [at_least(held, constant(1))], apart: []}",
     "file": "prover.b"
+  },
+  {
+    "name": "a field not in the map is taken to be there",
+    "find": "i[\"op\"] == \"map\" and member?(goal[\"field\"], i[\"keys\"])",
+    "replace": "i[\"op\"] == \"map\"",
+    "file": "prover.b"
+  },
+  {
+    "name": "a text no reader takes is taken to read",
+    "find": "  read(text)\n  true\nrescue _\n  false",
+    "replace": "  read(text)\n  true\nrescue _\n  true",
+    "file": "prover.b"
+  },
+  {
+    "name": "a kind of text with no reader is taken to read",
+    "find": "readers != [] and every?((read) -> takes?(read, text), readers)",
+    "replace": "every?((read) -> takes?(read, text), readers)",
+    "file": "prover.b"
+  },
+  {
+    "name": "one byte is enough for a list of them",
+    "find": "    i[\"op\"] == \"list\" and\n      every?(",
+    "replace": "    i[\"op\"] == \"list\" and\n      any?(",
+    "file": "prover.b"
+  },
+  {
+    "name": "a byte may be 256",
+    "find": "\"high\" => 255",
+    "replace": "\"high\" => 256",
+    "file": "prover.b"
+  },
+  {
+    "name": "a byte may be below zero",
+    "find": "\"value\" => v,\n    \"low\" => 0,",
+    "replace": "\"value\" => v,\n    \"low\" => -1,",
+    "file": "prover.b"
+  },
+  {
+    "name": "another definition's answer is seen into",
+    "find": "member?(v, f[\"params\"] or [])",
+    "replace": "true",
+    "file": "prover.b"
+  },
+  {
+    "name": "a word with no rule is seen into",
+    "find": "  elsif not member?(i[\"op\"], READ)\n    false",
+    "replace": "  elsif not member?(i[\"op\"], READ)\n    true",
+    "file": "prover.b"
+  },
+  {
+    "name": "a product of two unknowns is seen into",
+    "find": "  elsif i[\"op\"] == \"*\" and not any?((a) -> const?(made, a), i[\"args\"])\n    false",
+    "replace": "  elsif i[\"op\"] == \"*\" and not any?((a) -> const?(made, a), i[\"args\"])\n    true",
+    "file": "prover.b"
+  },
+  {
+    "name": "what two branches tested is called the def's fault",
+    "find": "      not joined?(f, goal[\"block\"]) and\n",
+    "replace": "",
+    "file": "prover.b"
+  },
+  {
+    "name": "a test the prover cannot see is called the def's fault",
+    "find": "every?((t) -> seen?(f, made, t[0]), tests_before(f, goal[\"block\"]))",
+    "replace": "every?((t) -> t != [], tests_before(f, goal[\"block\"]))",
+    "file": "prover.b"
   }
 ]

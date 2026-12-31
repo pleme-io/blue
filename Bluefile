@@ -589,6 +589,13 @@ check(
 )
 check("heni-mutations", "gen/heni-gate.b", {stage: :post_merge})
 
+check(
+  "watched-cases",
+  "gen/watched.b",
+  %w[crates/blue-lang-ir/src/goals.rs],
+  {stage: :push}
+)
+
 # The purity ledger (docs/PURE-BLUE.md S0): the hand-written Rust source bytes
 # of each crate, held by gen/purity.baseline. A file a `generate` row writes is
 # a rendering of blue, so the ledger reads this lock and leaves it out; with no

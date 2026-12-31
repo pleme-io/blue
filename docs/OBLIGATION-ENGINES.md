@@ -294,7 +294,7 @@ does not yet prove that an answer is the right one: tests carry that.
 | attacks on the verifier as a standing check | ⏳ each guard of the prover is removed in turn by `heni`, and a test must catch it (`bidamas/heni/mutations/zenbu/cli/prover.json`); the slots for an attacker are not built | RG.50 |
 | its model of the language held to other implementations | ⏳ comparisons and arithmetic are held to real runs at the edges of Ints and floats (`bidamas/zenbu/cli/prover.b`); the other goal kinds are not | RG.51 |
 | proofs replayed by a second kernel | ❌ was not planned | RG.52 |
-| watched cases, so that "cannot read this" never hides a fault | ❌ was not planned | RG.53 |
+| watched cases, so that "cannot read this" never hides a fault | ✅ `gen/watched.b`: each claim of the IR keeps one case that must be proved, one a run breaks, and one the prover must say it cannot read; a claim without its three is red | RG.53 |
 | a hole closed the same day, its cause fixed later | ❌ was not planned | RG.54 |
 | a proof bound to the configuration it was made for | ❌ was not planned | RG.55 |
 | a fresh reader who audits what the proof leaves out | ❌ was not planned | RG.56 |
@@ -343,6 +343,7 @@ flowchart LR
 | strict is the position of a def that says nothing | a new goal refuses its def by name, an old one is counted debt | ❌ `IMPLICIT` is `off` (`bidamas/zenbu/cli/rigor.b`); RG.0f turns it |
 | a belief of the prover is run before it is held | drawn programs run at the edges of each kind of value | ⏳ numbers: `bidamas/zenbu/cli/prover.b`; the rest: RG.51 |
 | each guard of the prover is one that a test misses | `heni` removes them in turn, on every land's post-merge run | ✅ `bidamas/heni/mutations/zenbu/cli/prover.json` |
+| the prover never calls its own gap the def's fault | each goal is answered proved, owed or not read, and three watched cases hold each claim to that | ✅ `gen/watched.b` |
 | a def is compiled without being asked | PERFORMANCE R7, [PERFORMANCE.md](PERFORMANCE.md) §1.4.0, off with `BLUE_NATIVE=off` | ⏳ a def the tier refuses runs on the VM |
 | a faster body is kept only when it answers the same | the parity check today, a proof with RG.46 | ⏳ RG.13, RG.46 |
 | a proved goal takes its guard out | RG.27, from tier `checked` only | ❌ |

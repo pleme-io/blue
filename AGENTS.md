@@ -76,6 +76,7 @@ These commands come from the Bluefile. Run them from the repository root.
 | `blue test gen/test-beside.b` | `checks.test-beside-judge` |
 | `blue test gen/verb-graph.b` | `checks.verb-graph` |
 | `blue test nix/vm-run.b` | `checks.vm-run` |
+| `blue test gen/watched.b` | `checks.watched-cases` |
 | `blue test gen/ci.b` | `checks.workflows` |
 | `blue test kernel/x86_llvm.b` | `checks.x86-isa-llvm` |
 

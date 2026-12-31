@@ -800,6 +800,7 @@ pub(crate) fn fd_of(v: &Value) -> Option<blue_lang_proc::readiness::Pollable> {
 
 struct HttpExchange {
     stream: Mutex<Option<TcpStream>>,
+    listener: Arc<HttpListener>,
     spooled: Option<std::path::PathBuf>,
 }
 
@@ -884,6 +885,22 @@ fn listen_options(given: Option<&Value>, span: Span) -> Result<serve::ListenOpti
             arg_str(v, "http_listen", span)?.to_string(),
         ));
     }
+    if let Some(v) = m.get(&MapKey::Keyword(Arc::from("slowest"))) {
+        let n = arg_int(v, "http_listen", span)?;
+        options.slowest = Some(u64::try_from(n).ok().filter(|n| *n > 0).ok_or_else(|| {
+            EvalError::native_fn("http_listen", format!("slowest {n} is not positive"), span)
+        })?);
+    }
+    if let Some(v) = m.get(&MapKey::Keyword(Arc::from("beside"))) {
+        let Value::Bool(on) = v else {
+            return Err(EvalError::native_fn(
+                "http_listen",
+                format!("beside is true or false, got {}", v.type_name()),
+                span,
+            ));
+        };
+        options.beside = *on;
+    }
     Ok(options)
 }
 
@@ -952,6 +969,7 @@ fn install_serve<H: 'static>(interp: &mut Interpreter<H>) {
                 "exchange",
                 Value::Foreign(Arc::new(HttpExchange {
                     stream: Mutex::new(Some(stream)),
+                    listener: l.clone(),
                     spooled,
                 })),
             ));
@@ -985,8 +1003,11 @@ fn install_serve<H: 'static>(interp: &mut Interpreter<H>) {
                     EvalError::native_fn("http_respond", "this request was already answered", span)
                 })?;
             let answered = match &file {
-                Some(path) => serve::respond_file(&stream, status, &headers, path),
-                None => serve::respond(&stream, status, &headers, body.as_bytes()),
+                Some(path) => x.listener.0.respond_file(stream, status, &headers, path),
+                None => x
+                    .listener
+                    .0
+                    .respond(stream, status, &headers, body.as_bytes()),
             };
             if let Some(spooled) = &x.spooled {
                 let _ = std::fs::remove_file(spooled);

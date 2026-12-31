@@ -1,7 +1,9 @@
 use std::io::{ErrorKind, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream, ToSocketAddrs};
-use std::sync::Arc;
+#[cfg(unix)]
+use std::os::unix::net::{SocketAddr as Place, UnixListener, UnixStream};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 
 use tatara_lisp::Span;
@@ -10,90 +12,106 @@ use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
 use crate::sys::{arg_int, arg_str};
 
+pub enum Door {
+    Tcp(TcpListener),
+    #[cfg(unix)]
+    Unix(UnixListener),
+}
+
 pub struct Listener {
-    socket: TcpListener,
+    socket: Door,
     closed: AtomicBool,
     counted: crate::handles::Counted,
 }
 
-/// The wire a [`Conn`] reads: a TCP stream, or a serial port opened by
-/// `serial_open` (a USB CDC-ACM modem in raw mode). One Conn type, so
-/// every word — `tcp_read`, `tcp_write`, `tcp_close`, `net_wait` — drives
-/// a serial port unchanged.
+/// The wire a [`Conn`] reads: a TCP stream, a stream to a socket that has a
+/// path, or a serial port opened by `serial_open` (a USB CDC-ACM modem in raw
+/// mode). One Conn type, so every word — `tcp_read`, `tcp_write`,
+/// `tcp_close`, `net_wait` — drives each of them unchanged.
 pub enum Stream {
     Tcp(TcpStream),
+    #[cfg(unix)]
+    Unix(UnixStream),
     #[cfg(unix)]
     Serial(std::fs::File),
 }
 
-impl std::io::Read for &Stream {
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        match **self {
-            Stream::Tcp(ref s) => {
-                let mut shared = s;
-                std::io::Read::read(&mut shared, buf)
-            }
+macro_rules! on_wire {
+    ($stream:expr, $wire:ident => $act:expr) => {
+        match $stream {
+            Stream::Tcp($wire) => $act,
             #[cfg(unix)]
-            Stream::Serial(ref f) => {
-                let mut shared = f;
-                std::io::Read::read(&mut shared, buf)
-            }
+            Stream::Unix($wire) => $act,
+            #[cfg(unix)]
+            Stream::Serial($wire) => $act,
+        }
+    };
+}
+
+impl Stream {
+    fn read(&self, buf: &mut [u8]) -> std::io::Result<usize> {
+        on_wire!(self, wire => { let mut shared = wire; shared.read(buf) })
+    }
+
+    fn write(&self, buf: &[u8]) -> std::io::Result<usize> {
+        on_wire!(self, wire => { let mut shared = wire; shared.write(buf) })
+    }
+
+    fn shutdown(&self, side: Shutdown) -> std::io::Result<()> {
+        match self {
+            Stream::Tcp(s) => s.shutdown(side),
+            #[cfg(unix)]
+            Stream::Unix(s) => s.shutdown(side),
+            #[cfg(unix)]
+            Stream::Serial(_) => Ok(()),
         }
     }
 }
 
-impl std::io::Write for &Stream {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        match **self {
-            Stream::Tcp(ref s) => {
-                let mut shared = s;
-                std::io::Write::write(&mut shared, buf)
-            }
-            #[cfg(unix)]
-            Stream::Serial(ref f) => {
-                let mut shared = f;
-                std::io::Write::write(&mut shared, buf)
-            }
+/// The path of an address written `unix:/path`, for a socket that lives in a
+/// folder and not on a port.
+fn path_in(addr: &str) -> Option<&str> {
+    addr.strip_prefix("unix:")
+}
+
+#[cfg(unix)]
+fn place(at: std::io::Result<Place>) -> Value {
+    at.map_or(Value::Nil, |a| {
+        let path = a.as_pathname().map(|p| p.display().to_string());
+        Value::Str(format!("unix:{}", path.unwrap_or_default()).into())
+    })
+}
+
+fn bind(addr: &str) -> std::io::Result<Door> {
+    match path_in(addr) {
+        #[cfg(unix)]
+        Some(path) => {
+            let l = UnixListener::bind(path)?;
+            l.set_nonblocking(true)?;
+            Ok(Door::Unix(l))
         }
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        match **self {
-            Stream::Tcp(ref s) => {
-                let mut shared = s;
-                std::io::Write::flush(&mut shared)
-            }
-            #[cfg(unix)]
-            Stream::Serial(ref f) => {
-                let mut shared = f;
-                std::io::Write::flush(&mut shared)
-            }
+        #[cfg(not(unix))]
+        Some(_) => Err(ErrorKind::Unsupported.into()),
+        None => {
+            let l = TcpListener::bind(addr)?;
+            l.set_nonblocking(true)?;
+            Ok(Door::Tcp(l))
         }
     }
 }
 
-impl std::io::Read for Stream {
-    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        match self {
-            Stream::Tcp(s) => s.read(buf),
-            #[cfg(unix)]
-            Stream::Serial(f) => f.read(buf),
-        }
-    }
-}
-
-impl std::io::Write for Stream {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        match self {
-            Stream::Tcp(s) => s.write(buf),
-            #[cfg(unix)]
-            Stream::Serial(f) => f.write(buf),
-        }
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        match self {
-            Stream::Tcp(s) => s.flush(),
-            #[cfg(unix)]
-            Stream::Serial(f) => f.flush(),
+fn dial(addr: &str, ms: u64) -> std::io::Result<Stream> {
+    match path_in(addr) {
+        #[cfg(unix)]
+        Some(path) => UnixStream::connect(path).map(Stream::Unix),
+        #[cfg(not(unix))]
+        Some(_) => Err(ErrorKind::Unsupported.into()),
+        None => {
+            let to = addr
+                .to_socket_addrs()?
+                .next()
+                .ok_or_else(|| std::io::Error::other(format!("{addr} resolves to no address")))?;
+            TcpStream::connect_timeout(&to, Duration::from_millis(ms.max(1))).map(Stream::Tcp)
         }
     }
 }
@@ -107,18 +125,17 @@ pub struct Conn {
 #[cfg(unix)]
 impl std::os::fd::AsFd for Listener {
     fn as_fd(&self) -> std::os::fd::BorrowedFd<'_> {
-        self.socket.as_fd()
+        match &self.socket {
+            Door::Tcp(l) => l.as_fd(),
+            Door::Unix(l) => l.as_fd(),
+        }
     }
 }
 
 #[cfg(unix)]
 impl std::os::fd::AsFd for Conn {
     fn as_fd(&self) -> std::os::fd::BorrowedFd<'_> {
-        match &self.socket {
-            Stream::Tcp(s) => s.as_fd(),
-            #[cfg(unix)]
-            Stream::Serial(f) => f.as_fd(),
-        }
+        on_wire!(&self.socket, wire => wire.as_fd())
     }
 }
 
@@ -186,13 +203,19 @@ fn conn_of(v: &Value, name: &'static str, span: Span) -> Result<Arc<Conn>, EvalE
     })
 }
 
-fn open(socket: TcpStream, name: &'static str, span: Span) -> Result<Value, EvalError> {
-    socket
-        .set_nonblocking(true)
-        .map_err(|e| fail(name, e, span))?;
-    let _ = socket.set_nodelay(true);
+fn open(socket: Stream) -> std::io::Result<Value> {
+    match &socket {
+        Stream::Tcp(s) => {
+            s.set_nonblocking(true)?;
+            let _ = s.set_nodelay(true);
+        }
+        #[cfg(unix)]
+        Stream::Unix(s) => s.set_nonblocking(true)?,
+        #[cfg(unix)]
+        Stream::Serial(_) => {}
+    }
     Ok(Value::Foreign(Arc::new(Conn {
-        socket: Stream::Tcp(socket),
+        socket,
         closed: AtomicBool::new(false),
         counted: crate::handles::Counted::opened(),
     })))
@@ -232,12 +255,7 @@ fn serial_open(path: &str, name: &'static str, span: Span) -> Result<Value, Eval
             return Err(fail(name, format!("{path}: tcsetattr failed"), span));
         }
     }
-    let _ = fd;
-    Ok(Value::Foreign(Arc::new(Conn {
-        socket: Stream::Serial(file),
-        closed: AtomicBool::new(false),
-        counted: crate::handles::Counted::opened(),
-    })))
+    open(Stream::Serial(file)).map_err(|e| fail(name, e, span))
 }
 
 /// One raw USB control transfer, device-to-host — `usb_control_in`. The
@@ -393,11 +411,17 @@ fn ends_of(v: &Value, span: Span) -> Result<Value, EvalError> {
         match &c.socket {
             Stream::Tcp(s) => (said(s.local_addr()), said(s.peer_addr())),
             #[cfg(unix)]
+            Stream::Unix(s) => (place(s.local_addr()), place(s.peer_addr())),
+            #[cfg(unix)]
             Stream::Serial(_) => (Value::Nil, Value::Nil),
         }
     } else {
-        let l = listener_of(v, WORD, span)?;
-        (said(l.socket.local_addr()), Value::Nil)
+        let here = match &listener_of(v, WORD, span)?.socket {
+            Door::Tcp(l) => said(l.local_addr()),
+            #[cfg(unix)]
+            Door::Unix(l) => place(l.local_addr()),
+        };
+        (here, Value::Nil)
     };
     Ok(super::record(vec![("here", here), ("there", there)]))
 }
@@ -426,11 +450,7 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
         Arity::Exact(1),
         |args: &[Value], _h: &mut H, span| {
             let addr = arg_str(&args[0], "tcp_listen", span)?;
-            let socket =
-                TcpListener::bind(addr.as_ref()).map_err(|e| fail("tcp_listen", e, span))?;
-            socket
-                .set_nonblocking(true)
-                .map_err(|e| fail("tcp_listen", e, span))?;
+            let socket = bind(addr.as_ref()).map_err(|e| fail("tcp_listen", e, span))?;
             Ok(Value::Foreign(Arc::new(Listener {
                 socket,
                 closed: AtomicBool::new(false),
@@ -497,12 +517,14 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
         "tcp_port",
         Arity::Exact(1),
         |args: &[Value], _h: &mut H, span| {
-            let l = listener_of(&args[0], "tcp_port", span)?;
-            let addr = l
-                .socket
-                .local_addr()
-                .map_err(|e| fail("tcp_port", e, span))?;
-            Ok(Value::Int(i64::from(addr.port())))
+            let bound = match &listener_of(&args[0], "tcp_port", span)?.socket {
+                Door::Tcp(l) => l.local_addr().map_err(|e| fail("tcp_port", e, span))?,
+                #[cfg(unix)]
+                Door::Unix(_) => {
+                    return Err(fail("tcp_port", "a socket at a path has no port", span));
+                }
+            };
+            Ok(Value::Int(i64::from(bound.port())))
         },
     );
     interp.register_fn(
@@ -510,8 +532,13 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
         Arity::Exact(1),
         |args: &[Value], _h: &mut H, span| {
             let l = listener_of(&args[0], "tcp_accept", span)?;
-            match l.socket.accept() {
-                Ok((socket, _)) => open(socket, "tcp_accept", span),
+            let next = match &l.socket {
+                Door::Tcp(l) => l.accept().map(|(s, _)| Stream::Tcp(s)),
+                #[cfg(unix)]
+                Door::Unix(l) => l.accept().map(|(s, _)| Stream::Unix(s)),
+            };
+            match next.and_then(open) {
+                Ok(conn) => Ok(conn),
                 Err(e) if e.kind() == ErrorKind::WouldBlock => Ok(Value::Nil),
                 Err(e) => Err(fail("tcp_accept", e, span)),
             }
@@ -525,21 +552,9 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
             let ms = arg_int(&args[1], "tcp_connect", span)?;
             let ms = u64::try_from(ms)
                 .map_err(|_| fail("tcp_connect", "the timeout is milliseconds >= 0", span))?;
-            let target = addr
-                .as_ref()
-                .to_socket_addrs()
-                .map_err(|e| fail("tcp_connect", e, span))?
-                .next()
-                .ok_or_else(|| {
-                    fail(
-                        "tcp_connect",
-                        format!("{addr} resolves to no address"),
-                        span,
-                    )
-                })?;
-            let socket = TcpStream::connect_timeout(&target, Duration::from_millis(ms.max(1)))
-                .map_err(|e| fail("tcp_connect", e, span))?;
-            open(socket, "tcp_connect", span)
+            dial(addr.as_ref(), ms)
+                .and_then(open)
+                .map_err(|e| fail("tcp_connect", e, span))
         },
     );
     interp.register_fn(
@@ -565,7 +580,7 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
                     if c.closed.load(Ordering::Relaxed) {
                         return Ok(Value::Nil);
                     }
-                    (&c.socket).read(&mut buf)
+                    c.socket.read(&mut buf)
                 }
             };
             match got {
@@ -596,7 +611,7 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
                     if c.closed.load(Ordering::Relaxed) {
                         return Err(closed());
                     }
-                    (&c.socket).write(&bytes)
+                    c.socket.write(&bytes)
                 }
             };
             match put {
@@ -615,10 +630,9 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
                     return Err(fail("tcp_close", "the side to close is :write", span));
                 }
                 let c = conn_of(&args[0], "tcp_close", span)?;
-                if let Stream::Tcp(s) = &c.socket {
-                    s.shutdown(Shutdown::Write)
-                        .map_err(|e| fail("tcp_close", e, span))?;
-                }
+                c.socket
+                    .shutdown(Shutdown::Write)
+                    .map_err(|e| fail("tcp_close", e, span))?;
                 return Ok(Value::Nil);
             }
             if let Some(p) = super::datagram::post_of(&args[0]) {
@@ -633,9 +647,7 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
             if let Ok(c) = conn_of(&args[0], "tcp_close", span) {
                 if !c.closed.swap(true, Ordering::Relaxed) {
                     c.counted.close();
-                    if let Stream::Tcp(s) = &c.socket {
-                        let _ = s.shutdown(Shutdown::Both);
-                    }
+                    let _ = c.socket.shutdown(Shutdown::Both);
                 }
                 return Ok(Value::Nil);
             }

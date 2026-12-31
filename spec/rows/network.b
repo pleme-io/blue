@@ -169,6 +169,42 @@ row(
 )
 
 row(
+  "network.unix.round_trip_at_a_path",
+  join_lines(
+    [
+      "at = concat(\"unix:\", path_join(temp_dir(\"blue-spec-unix\"), \"door\"))",
+      "l = tcp_listen(at)",
+      "c = tcp_connect(at, 1000)",
+      "net_wait([[l, :read]])",
+      "s = tcp_accept(l)",
+      "tcp_write(c, \"hi\")",
+      "tcp_close(c, :write)",
+      "net_wait([[s, :read]])",
+      "got = bytes_text(tcp_read(s, 8))",
+      "[got, tcp_read(s, 8), net_ends(l).here == at, net_ends(c) == {here: \"unix:\", there: at}, net_ends(s).here == at]"
+    ]
+  ),
+  value("[\"hi\", nil, true, true, true]"),
+  covers("builtin:tcp_listen", "builtin:tcp_connect", "builtin:net_ends"),
+  host()
+)
+
+row(
+  "network.unix.no_listener_and_no_port",
+  join_lines(
+    [
+      "at = concat(\"unix:\", path_join(temp_dir(\"blue-spec-unix-none\"), \"door\"))",
+      "none = (tcp_connect(at, 100) rescue :refused)",
+      "l = tcp_listen(at)",
+      "[none, (tcp_port(l) rescue :no_port), (tcp_listen(at) rescue :taken)]"
+    ]
+  ),
+  value("[:refused, :no_port, :taken]"),
+  covers("builtin:tcp_port"),
+  host()
+)
+
+row(
   "network.tcp_listen.port_and_no_waiting_connection",
   join_lines(
     ["l = tcp_listen(\"127.0.0.1:0\")", "[tcp_port(l) > 0, tcp_accept(l)]"]

@@ -46,6 +46,7 @@
 //! failure raises, naming the primitive; the one absence that is an answer is
 //! `nats_next_message`'s nil when nothing arrived in time.
 
+mod callers;
 pub(crate) mod datagram;
 pub mod http;
 pub mod nats;
@@ -806,6 +807,7 @@ pub(crate) fn fd_of(v: &Value) -> Option<blue_lang_proc::readiness::Pollable> {
 struct HttpExchange {
     stream: Mutex<Option<TcpStream>>,
     listener: Arc<HttpListener>,
+    head_only: bool,
     spooled: Option<std::path::PathBuf>,
 }
 
@@ -957,6 +959,7 @@ fn install_serve<H: 'static>(interp: &mut Interpreter<H>) {
             } else {
                 text(&req.body)
             };
+            let head_only = req.method == "HEAD";
             let mut fields = vec![
                 ("method", Value::Str(Arc::from(req.method))),
                 ("path", Value::Str(Arc::from(req.path))),
@@ -975,6 +978,7 @@ fn install_serve<H: 'static>(interp: &mut Interpreter<H>) {
                 Value::Foreign(Arc::new(HttpExchange {
                     stream: Mutex::new(Some(stream)),
                     listener: l.clone(),
+                    head_only,
                     spooled,
                 })),
             ));
@@ -1007,12 +1011,21 @@ fn install_serve<H: 'static>(interp: &mut Interpreter<H>) {
                 .ok_or_else(|| {
                     EvalError::native_fn("http_respond", "this request was already answered", span)
                 })?;
+            let l = &x.listener.0;
             let answered = match &file {
-                Some(path) => x.listener.0.respond_file(stream, status, &headers, path),
-                None => x
-                    .listener
-                    .0
-                    .respond(stream, status, &headers, body.as_bytes()),
+                Some(path) if x.head_only => {
+                    let length = std::fs::metadata(path).map_err(|e| {
+                        EvalError::native_fn(
+                            "http_respond",
+                            format!("{}: {e}", path.display()),
+                            span,
+                        )
+                    })?;
+                    l.respond_head(stream, status, &headers, length.len())
+                }
+                None if x.head_only => l.respond_head(stream, status, &headers, body.len() as u64),
+                Some(path) => l.respond_file(stream, status, &headers, path),
+                None => l.respond(stream, status, &headers, body.as_bytes()),
             };
             if let Some(spooled) = &x.spooled {
                 let _ = std::fs::remove_file(spooled);

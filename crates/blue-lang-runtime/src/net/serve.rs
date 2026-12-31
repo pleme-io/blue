@@ -1,33 +1,38 @@
-use std::collections::VecDeque;
+use super::callers::{Callers, Line, Rules};
 use std::fmt;
 use std::fs::File;
 use std::io::{copy, ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Mutex, PoisonError};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 pub const MAX_REQUEST: usize = 1024 * 1024;
-pub const MAX_HEAD: usize = 64 * 1024;
 /// The slowest a body or an answer may go, in bytes a second, before its caller is left.
 pub const SLOWEST: u64 = 8 * 1024;
-const EXCHANGE_MS: u64 = 5_000;
-/// A pause between two calls of `next` longer than this was the server's own work, and is not
-/// counted against a caller. The supervised loop naps at most 50 ms.
-const OWN_WORK_MS: u64 = 100;
-/// How long a half-sent request keeps its place when others wait for one.
-const PLACE_MS: u64 = 250;
+const MOST_HEADERS: usize = 100;
 const MOST_WAITING: usize = 256;
-const MOST_BESIDE: usize = 64;
-const LEAST_HELD: usize = 8 * 1024 * 1024;
+/// How many callers are let in before those who are in are heard again.
+const MOST_AT_ONCE: usize = 256;
 const ACCEPT_POLL_MS: u64 = 5;
+/// The time an answer has beside what its bytes take.
+const ANSWER_MS: u64 = 5_000;
+/// How long a caller may take nothing of an answer.
+const STILL: Duration = Duration::from_secs(10);
+/// The same, while the answer keeps the others waiting and no place beside them is left.
+const STILL_CONTENDED: Duration = Duration::from_secs(1);
+const MOST_BESIDE: usize = 64;
+const MOST_BESIDE_BYTES: usize = 64 * 1024 * 1024;
+/// A file up to this is read and sent like any other answer.
+const SMALL_FILE: u64 = 64 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ServeError {
     Bind(String),
     Io(String),
     Request(String),
+    TooLarge(String),
     Response(String),
 }
 
@@ -37,6 +42,7 @@ impl fmt::Display for ServeError {
             ServeError::Bind(why) => write!(f, "cannot listen: {why}"),
             ServeError::Io(why) => write!(f, "{why}"),
             ServeError::Request(why) => write!(f, "malformed request: {why}"),
+            ServeError::TooLarge(why) => write!(f, "{why}"),
             ServeError::Response(why) => write!(f, "bad response: {why}"),
         }
     }
@@ -44,7 +50,7 @@ impl fmt::Display for ServeError {
 
 impl std::error::Error for ServeError {}
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Request {
     pub method: String,
     pub path: String,
@@ -53,7 +59,7 @@ pub struct Request {
     pub body: Vec<u8>,
 }
 
-fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
+pub(super) fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
     hay.windows(needle.len()).position(|w| w == needle)
 }
 
@@ -68,7 +74,7 @@ fn is_token(s: &str) -> bool {
 }
 
 fn within(length: u64, slowest: u64) -> Duration {
-    Duration::from_millis(EXCHANGE_MS)
+    Duration::from_millis(ANSWER_MS)
         + Duration::from_millis(length.saturating_mul(1_000) / slowest.max(1))
 }
 
@@ -88,7 +94,7 @@ fn declared_length(headers: &[(String, String)]) -> Result<u64, ServeError> {
 }
 
 /// The head of a request, without its closing empty line, and the length of the body it declares.
-fn parse_head(head: &[u8]) -> Result<(Request, u64), ServeError> {
+pub(super) fn parse_head(head: &[u8]) -> Result<(Request, u64), ServeError> {
     let head = std::str::from_utf8(head).map_err(|_| bad("headers are not UTF-8"))?;
     let mut lines = head.split("\r\n");
     if lines
@@ -113,6 +119,11 @@ fn parse_head(head: &[u8]) -> Result<(Request, u64), ServeError> {
     };
     let mut headers = Vec::new();
     for l in lines {
+        if headers.len() == MOST_HEADERS {
+            return Err(ServeError::TooLarge(format!(
+                "a request has at most {MOST_HEADERS} headers"
+            )));
+        }
         let (name, value) = l
             .split_once(':')
             .ok_or_else(|| bad(format!("header line {l:?}")))?;
@@ -120,7 +131,10 @@ fn parse_head(head: &[u8]) -> Result<(Request, u64), ServeError> {
         if !is_token(name) {
             return Err(bad(format!("header line {l:?}")));
         }
-        headers.push((name.to_ascii_lowercase(), value.trim().to_string()));
+        headers.push((
+            name.to_ascii_lowercase(),
+            value.trim_matches([' ', '\t']).to_string(),
+        ));
     }
     if headers
         .iter()
@@ -233,44 +247,33 @@ pub struct ListenOptions {
     pub beside: bool,
 }
 
-enum Part {
-    /// Its head is not whole; the bytes up to here hold no end of it.
-    Head {
-        searched: usize,
-    },
-    Body {
-        head: Request,
-        start: usize,
-        length: usize,
-    },
-    Whole(Request),
-}
+impl Line for TcpStream {
+    fn read(&self, buf: &mut [u8]) -> std::io::Result<usize> {
+        Read::read(&mut &*self, buf)
+    }
 
-struct Waiting {
-    stream: TcpStream,
-    buf: Vec<u8>,
-    part: Part,
-    since: Instant,
-    until: Instant,
-}
+    fn write(&self, bytes: &[u8]) -> std::io::Result<usize> {
+        Write::write(&mut &*self, bytes)
+    }
 
-#[derive(Default)]
-struct Queue {
-    waiting: VecDeque<Waiting>,
-    /// When `next` was left last.
-    left: Option<Instant>,
+    fn end(&self) {
+        let _ = self.shutdown(std::net::Shutdown::Write);
+    }
+
+    fn has_news(&self) -> bool {
+        !matches!(self.peek(&mut [0u8; 1]), Err(e) if e.kind() == ErrorKind::WouldBlock)
+    }
 }
 
 pub struct Listener {
     inner: TcpListener,
-    queue: Mutex<Queue>,
+    callers: Mutex<Callers<TcpStream>>,
+    leaving: Arc<Leaving>,
     #[cfg(unix)]
     always: (
         std::os::unix::net::UnixStream,
         std::os::unix::net::UnixStream,
     ),
-    most: usize,
-    max_request: usize,
     slowest: u64,
     beside: bool,
     spool: Option<PathBuf>,
@@ -294,17 +297,23 @@ fn most_waiting() -> usize {
     MOST_WAITING
 }
 
-/// No more files, for this process or the machine.
-fn no_files(e: &std::io::Error) -> bool {
+/// What a failure to accept says about the listener: it is gone, there is no file left for
+/// one more caller, or only that this one did not come.
+enum Refused {
+    Gone,
+    NoFiles,
+    NobodyCame,
+}
+
+fn refused(e: &std::io::Error) -> Refused {
     #[cfg(unix)]
-    {
-        matches!(e.raw_os_error(), Some(libc::EMFILE | libc::ENFILE))
+    match e.raw_os_error() {
+        Some(libc::EBADF | libc::EINVAL | libc::ENOTSOCK | libc::EFAULT) => return Refused::Gone,
+        Some(libc::EMFILE | libc::ENFILE) => return Refused::NoFiles,
+        _ => {}
     }
-    #[cfg(not(unix))]
-    {
-        let _ = e;
-        false
-    }
+    let _ = e;
+    Refused::NobodyCame
 }
 
 #[cfg(unix)]
@@ -320,8 +329,8 @@ fn always_ready() -> std::io::Result<(
 #[cfg(unix)]
 impl std::os::fd::AsFd for Listener {
     fn as_fd(&self) -> std::os::fd::BorrowedFd<'_> {
-        let queue = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
-        if queue.waiting.iter().any(Waiting::stirs) {
+        let callers = self.callers.lock().unwrap_or_else(PoisonError::into_inner);
+        if callers.stirs(Instant::now()) {
             self.always.0.as_fd()
         } else {
             self.inner.as_fd()
@@ -340,14 +349,18 @@ impl Listener {
         inner
             .set_nonblocking(true)
             .map_err(|e| ServeError::Bind(format!("{addr}: {e}")))?;
+        let slowest = options.slowest.unwrap_or(SLOWEST).max(1);
         Ok(Listener {
             inner,
-            queue: Mutex::new(Queue::default()),
+            callers: Mutex::new(Callers::new(Rules {
+                places: most_waiting(),
+                max_request: options.max_request.unwrap_or(MAX_REQUEST),
+                slowest,
+            })),
+            leaving: Arc::new(Leaving::default()),
             #[cfg(unix)]
             always: always_ready().map_err(|e| ServeError::Bind(format!("{addr}: {e}")))?,
-            most: most_waiting(),
-            max_request: options.max_request.unwrap_or(MAX_REQUEST),
-            slowest: options.slowest.unwrap_or(SLOWEST).max(1),
+            slowest,
             beside: options.beside,
             spool: options.spool,
             spooled: AtomicU64::new(0),
@@ -362,93 +375,58 @@ impl Listener {
 
     pub fn next(&self, timeout: Duration) -> Result<Option<(Request, TcpStream)>, ServeError> {
         let deadline = Instant::now() + timeout;
-        let mut queue = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
-        queue.forgive();
-        let found = self.wait(&mut queue, deadline);
-        queue.left = Some(Instant::now());
-        found
-    }
-
-    fn wait(
-        &self,
-        queue: &mut Queue,
-        deadline: Instant,
-    ) -> Result<Option<(Request, TcpStream)>, ServeError> {
+        let mut callers = self.callers.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
-            loop {
-                let more = self.accept_all(queue)?;
-                self.hear_all(queue);
-                if !(more && queue.make_room(self.most)) {
-                    break;
-                }
-            }
-            if let Some(whole) = queue.take_whole() {
-                whole
-                    .1
+            self.let_in(&mut callers)?;
+            let came = callers.hear(Instant::now());
+            if let Some((request, stream)) = callers.take() {
+                stream
                     .set_nonblocking(false)
                     .map_err(|e| ServeError::Io(e.to_string()))?;
-                return Ok(Some(whole));
+                return Ok(Some((request, stream)));
             }
             let left = deadline.saturating_duration_since(Instant::now());
             if left.is_zero() {
                 return Ok(None);
             }
-            std::thread::sleep(left.min(Duration::from_millis(ACCEPT_POLL_MS)));
+            if !came {
+                std::thread::sleep(left.min(Duration::from_millis(ACCEPT_POLL_MS)));
+            }
         }
     }
 
-    /// Take every caller there is a place for; whether others may still stand outside.
-    fn accept_all(&self, queue: &mut Queue) -> Result<bool, ServeError> {
-        while queue.waiting.len() < self.most {
+    fn let_in(&self, callers: &mut Callers<TcpStream>) -> Result<(), ServeError> {
+        for _ in 0..MOST_AT_ONCE {
+            if !callers.admits(Instant::now()) {
+                break;
+            }
             match self.inner.accept() {
                 Ok((stream, _)) => {
                     if stream.set_nonblocking(true).is_ok() {
-                        let since = Instant::now();
-                        queue.waiting.push_back(Waiting {
-                            stream,
-                            buf: Vec::new(),
-                            part: Part::Head { searched: 0 },
-                            since,
-                            until: since + within(0, self.slowest),
-                        });
+                        callers.enter(stream, Instant::now());
                     }
                 }
-                Err(e) if e.kind() == ErrorKind::WouldBlock => return Ok(false),
-                Err(e)
-                    if matches!(
-                        e.kind(),
-                        ErrorKind::Interrupted | ErrorKind::ConnectionAborted
-                    ) => {}
-                Err(e) if no_files(&e) => {
-                    if !queue.drop_oldest_part() {
-                        return Ok(false);
-                    }
-                }
-                Err(e) => return Err(ServeError::Io(format!("accept: {e}"))),
+                Err(e) if e.kind() == ErrorKind::WouldBlock => break,
+                Err(e) => match refused(&e) {
+                    Refused::Gone => return Err(ServeError::Io(format!("accept: {e}"))),
+                    Refused::NoFiles if callers.drop_one() => {}
+                    Refused::NoFiles => break,
+                    Refused::NobodyCame => {}
+                },
             }
         }
-        Ok(true)
+        Ok(())
     }
 
-    fn hear_all(&self, queue: &mut Queue) {
-        let most_held = LEAST_HELD.max(self.max_request.saturating_mul(2));
-        let mut held: usize = queue.waiting.iter().map(Waiting::held).sum();
-        let mut i = 0;
-        while i < queue.waiting.len() {
-            let one = &mut queue.waiting[i];
-            held -= one.held();
-            let stays = one.hear(
-                self.max_request,
-                self.slowest,
-                most_held - held.min(most_held),
-            );
-            if stays {
-                held += one.held();
-                i += 1;
-            } else {
-                queue.waiting.remove(i);
-            }
-        }
+    /// The head of an answer alone, as HEAD asks, for a body of `length`.
+    pub fn respond_head(
+        &self,
+        stream: TcpStream,
+        status: u16,
+        headers: &[(String, String)],
+        length: u64,
+    ) -> Result<(), ServeError> {
+        self.answer(stream, encode_head(status, headers, length)?.into_bytes())
     }
 
     pub fn respond(
@@ -458,31 +436,7 @@ impl Listener {
         headers: &[(String, String)],
         body: &[u8],
     ) -> Result<(), ServeError> {
-        let wire = encode_response(status, headers, body)?;
-        if !self.beside {
-            return send(&stream, &wire, None, self.slowest);
-        }
-        stream
-            .set_nonblocking(true)
-            .map_err(|e| ServeError::Io(e.to_string()))?;
-        let mut sent = 0;
-        while sent < wire.len() {
-            match (&stream).write(&wire[sent..]) {
-                Ok(0) => return Err(ServeError::Io("responding: the caller is gone".into())),
-                Ok(n) => sent += n,
-                Err(e) if e.kind() == ErrorKind::Interrupted => {}
-                Err(e) if e.kind() == ErrorKind::WouldBlock => break,
-                Err(e) => return Err(ServeError::Io(format!("responding: {e}"))),
-            }
-        }
-        stream
-            .set_nonblocking(false)
-            .map_err(|e| ServeError::Io(e.to_string()))?;
-        if sent == wire.len() {
-            let _ = stream.shutdown(std::net::Shutdown::Both);
-            return Ok(());
-        }
-        beside(stream, wire[sent..].to_vec(), None, self.slowest)
+        self.answer(stream, encode_response(status, headers, body)?)
     }
 
     pub fn respond_file(
@@ -493,159 +447,63 @@ impl Listener {
         path: &Path,
     ) -> Result<(), ServeError> {
         let refused = |e: std::io::Error| ServeError::Response(format!("{}: {e}", path.display()));
-        let file = File::open(path).map_err(refused)?;
+        let mut file = File::open(path).map_err(refused)?;
         let length = file.metadata().map_err(refused)?.len();
+        if length <= SMALL_FILE {
+            let mut body = Vec::new();
+            file.read_to_end(&mut body).map_err(refused)?;
+            return self.answer(stream, encode_response(status, headers, &body)?);
+        }
         let head = encode_head(status, headers, length)?.into_bytes();
-        if self.beside {
-            beside(stream, head, Some((file, length)), self.slowest)
-        } else {
-            send(&stream, &head, Some((file, length)), self.slowest)
-        }
+        self.leave(stream, head, Some((file, length)))
     }
-}
 
-impl Queue {
-    /// Give every caller back the time in which the server did its own work.
-    fn forgive(&mut self) {
-        let Some(left) = self.left.take() else {
-            return;
+    /// What the connection takes at once goes at once; only the rest can wait for a caller.
+    fn answer(&self, stream: TcpStream, wire: Vec<u8>) -> Result<(), ServeError> {
+        if !self.beside {
+            return send(&stream, &wire, None, self.slowest, STILL);
+        }
+        let io = |e: std::io::Error| ServeError::Io(format!("responding: {e}"));
+        stream.set_nonblocking(true).map_err(io)?;
+        let mut sent = 0;
+        while sent < wire.len() {
+            match Line::write(&stream, &wire[sent..]) {
+                Ok(0) => return Err(ServeError::Io("responding: the caller is gone".into())),
+                Ok(n) => sent += n,
+                Err(e) if e.kind() == ErrorKind::Interrupted => {}
+                Err(e) if e.kind() == ErrorKind::WouldBlock => break,
+                Err(e) => return Err(io(e)),
+            }
+        }
+        stream.set_nonblocking(false).map_err(io)?;
+        if sent == wire.len() {
+            let _ = stream.shutdown(std::net::Shutdown::Both);
+            return Ok(());
+        }
+        self.leave(stream, wire[sent..].to_vec(), None)
+    }
+
+    fn leave(
+        &self,
+        stream: TcpStream,
+        bytes: Vec<u8>,
+        file: Option<(File, u64)>,
+    ) -> Result<(), ServeError> {
+        if !self.beside {
+            return send(&stream, &bytes, file, self.slowest, STILL);
+        }
+        let Some(place) = Place::take(&self.leaving, bytes.len()) else {
+            return send(&stream, &bytes, file, self.slowest, STILL_CONTENDED);
         };
-        let away = left.elapsed();
-        if away > Duration::from_millis(OWN_WORK_MS) {
-            for w in &mut self.waiting {
-                w.since += away;
-                w.until += away;
-            }
-        }
-    }
-
-    fn take_whole(&mut self) -> Option<(Request, TcpStream)> {
-        let at = self
-            .waiting
-            .iter()
-            .position(|w| matches!(w.part, Part::Whole(_)))?;
-        let w = self.waiting.remove(at)?;
-        match w.part {
-            Part::Whole(req) => Some((req, w.stream)),
-            _ => None,
-        }
-    }
-
-    /// When every place is taken, the oldest half-sent request gives way, once it had its time.
-    fn make_room(&mut self, most: usize) -> bool {
-        if self.waiting.len() < most {
-            return true;
-        }
-        let old = self.waiting.iter().find(|w| !w.is_whole());
-        old.is_some_and(|w| w.since.elapsed() >= Duration::from_millis(PLACE_MS))
-            && self.drop_oldest_part()
-    }
-
-    fn drop_oldest_part(&mut self) -> bool {
-        let at = self.waiting.iter().position(|w| !w.is_whole());
-        at.is_some_and(|i| self.waiting.remove(i).is_some())
-    }
-}
-
-impl Waiting {
-    fn is_whole(&self) -> bool {
-        matches!(self.part, Part::Whole(_))
-    }
-
-    fn held(&self) -> usize {
-        match &self.part {
-            Part::Whole(req) => req.body.len(),
-            _ => self.buf.len(),
-        }
-    }
-
-    fn stirs(&self) -> bool {
-        self.is_whole()
-            || Instant::now() >= self.until
-            || !matches!(
-                self.stream.peek(&mut [0u8; 1]),
-                Err(e) if e.kind() == ErrorKind::WouldBlock
-            )
-    }
-
-    /// Read what has come; whether this caller keeps its place. `room` is what all callers
-    /// together may still hold.
-    fn hear(&mut self, max_request: usize, slowest: u64, room: usize) -> bool {
-        let mut chunk = [0u8; 16 * 1024];
-        while !self.is_whole() {
-            let n = match (&self.stream).read(&mut chunk) {
-                Ok(0) => return false,
-                Ok(n) => n,
-                Err(e) if e.kind() == ErrorKind::Interrupted => continue,
-                Err(e) if e.kind() == ErrorKind::WouldBlock => {
-                    return Instant::now() < self.until
-                        || self.refuse(408, "the request took too long");
-                }
-                Err(_) => return false,
-            };
-            self.buf.extend_from_slice(&chunk[..n]);
-            if self.buf.len() > room {
-                return self.refuse(503, "too many requests are on their way");
-            }
-            if let Err((status, why)) = self.step(max_request, slowest) {
-                return self.refuse(status, &why);
-            }
-        }
-        true
-    }
-
-    fn step(&mut self, max_request: usize, slowest: u64) -> Result<(), (u16, String)> {
-        if let Part::Head { searched } = self.part {
-            let from = searched.saturating_sub(3);
-            let Some(end) = find(&self.buf[from..], b"\r\n\r\n").map(|i| from + i) else {
-                if self.buf.len() > MAX_HEAD {
-                    return Err((431, "the head of the request is too large".into()));
-                }
-                self.part = Part::Head {
-                    searched: self.buf.len(),
-                };
-                return Ok(());
-            };
-            if end > MAX_HEAD {
-                return Err((431, "the head of the request is too large".into()));
-            }
-            let (head, length) = parse_head(&self.buf[..end]).map_err(|e| (400, e.to_string()))?;
-            let start = end + 4;
-            let length = usize::try_from(length)
-                .ok()
-                .filter(|n| start.checked_add(*n).is_some_and(|all| all <= max_request))
-                .ok_or_else(|| (413, "request too large".to_string()))?;
-            self.until = Instant::now() + within(length as u64, slowest);
-            self.part = Part::Body {
-                head,
-                start,
-                length,
-            };
-        }
-        if let Part::Body {
-            head,
-            start,
-            length,
-        } = &mut self.part
-        {
-            if self.buf.len() - *start >= *length {
-                let mut req = head.clone();
-                self.buf.truncate(*start + *length);
-                req.body = self.buf.split_off(*start);
-                self.buf = Vec::new();
-                self.part = Part::Whole(req);
-            }
-        }
-        Ok(())
-    }
-
-    /// One try to say why, and never a wait for it.
-    fn refuse(&self, status: u16, why: &str) -> bool {
-        if let Ok(wire) = encode_response(status, &[], why.as_bytes()) {
-            let _ = (&self.stream).write(&wire);
-            let _ = self.stream.shutdown(std::net::Shutdown::Both);
-        }
-        false
+        let slowest = self.slowest;
+        std::thread::Builder::new()
+            .name("blue-answer".into())
+            .spawn(move || {
+                let _place = place;
+                let _ = send(&stream, &bytes, file, slowest, STILL);
+            })
+            .map(|_| ())
+            .map_err(|e| ServeError::Io(format!("responding: {e}")))
     }
 }
 
@@ -665,6 +523,7 @@ impl Listener {
 struct Within<'a> {
     stream: &'a TcpStream,
     until: Instant,
+    still: Duration,
 }
 
 impl Write for Within<'_> {
@@ -676,7 +535,7 @@ impl Write for Within<'_> {
                 "the caller took the answer too slowly",
             ));
         }
-        self.stream.set_write_timeout(Some(left))?;
+        self.stream.set_write_timeout(Some(left.min(self.still)))?;
         self.stream.write(bytes)
     }
 
@@ -690,11 +549,13 @@ fn send(
     bytes: &[u8],
     file: Option<(File, u64)>,
     slowest: u64,
+    still: Duration,
 ) -> Result<(), ServeError> {
     let length = bytes.len() as u64 + file.as_ref().map_or(0, |(_, n)| *n);
     let mut out = Within {
         stream,
         until: Instant::now() + within(length, slowest),
+        still,
     };
     out.write_all(bytes)
         .and_then(|()| match file {
@@ -707,39 +568,29 @@ fn send(
     Ok(())
 }
 
-static BESIDE: AtomicUsize = AtomicUsize::new(0);
+/// The answers of one listener that are on their way, and the bytes they hold.
+#[derive(Default)]
+struct Leaving(Mutex<(usize, usize)>);
 
-struct Leaving;
+struct Place(Arc<Leaving>, usize);
 
-impl Leaving {
-    fn new() -> Option<Self> {
-        let one = Leaving;
-        (BESIDE.fetch_add(1, Ordering::AcqRel) < MOST_BESIDE).then_some(one)
-    }
-}
-
-impl Drop for Leaving {
-    fn drop(&mut self) {
-        BESIDE.fetch_sub(1, Ordering::AcqRel);
-    }
-}
-
-fn beside(
-    stream: TcpStream,
-    bytes: Vec<u8>,
-    file: Option<(File, u64)>,
-    slowest: u64,
-) -> Result<(), ServeError> {
-    let leaving = Leaving::new()
-        .ok_or_else(|| ServeError::Io("responding: too many answers are on their way".into()))?;
-    std::thread::Builder::new()
-        .name("blue-answer".into())
-        .spawn(move || {
-            let _leaving = leaving;
-            let _ = send(&stream, &bytes, file, slowest);
+impl Place {
+    /// A place for `bytes`; one answer alone may be larger than all the room.
+    fn take(leaving: &Arc<Leaving>, bytes: usize) -> Option<Self> {
+        let mut now = leaving.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let fits = now.0 == 0 || now.1.saturating_add(bytes) <= MOST_BESIDE_BYTES;
+        (now.0 < MOST_BESIDE && fits).then(|| {
+            *now = (now.0 + 1, now.1.saturating_add(bytes));
+            Place(leaving.clone(), bytes)
         })
-        .map(|_| ())
-        .map_err(|e| ServeError::Io(format!("responding: {e}")))
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        let mut now = self.0 .0.lock().unwrap_or_else(PoisonError::into_inner);
+        *now = (now.0 - 1, now.1 - self.1);
+    }
 }
 
 #[cfg(test)]
@@ -960,11 +811,11 @@ mod tests {
             began.elapsed()
         });
         assert!(l
-            .next(Duration::from_millis(EXCHANGE_MS + 1_000))
+            .next(Duration::from_millis(ANSWER_MS + 2_500))
             .unwrap()
             .is_none());
-        assert!(l.queue.lock().unwrap().waiting.is_empty());
-        assert!(drip.join().unwrap() < Duration::from_millis(EXCHANGE_MS + 2_000));
+        assert!(l.callers.lock().unwrap().is_idle());
+        assert!(drip.join().unwrap() < Duration::from_millis(ANSWER_MS + 3_000));
     }
 
     #[test]
@@ -989,6 +840,7 @@ mod tests {
         let mut out = Within {
             stream: &stream,
             until: Instant::now() + Duration::from_millis(300),
+            still: STILL,
         };
         let began = Instant::now();
         assert!(out.write_all(&vec![0u8; 64 * 1024 * 1024]).is_err());
@@ -1057,31 +909,15 @@ mod tests {
     }
 
     #[test]
-    fn the_time_of_the_servers_own_work_is_no_callers() {
-        let (l, addr) = with(ListenOptions {
-            slowest: Some(1_000_000_000),
-            ..ListenOptions::default()
-        });
-        let mut up = half(addr, b"POST /up HTTP/1.1\r\nContent-Length: 4\r\n\r\nab");
-        std::thread::sleep(Duration::from_millis(50));
-        assert!(l.next(Duration::ZERO).unwrap().is_none());
-        std::thread::sleep(Duration::from_millis(EXCHANGE_MS + 1_000));
-        assert!(l.next(Duration::from_millis(50)).unwrap().is_none());
-        up.write_all(b"cd").unwrap();
-        let (req, _stream) = l.next(Duration::from_secs(2)).unwrap().unwrap();
-        assert_eq!(req.body, b"abcd");
-    }
-
-    #[test]
     fn short_naps_between_two_calls_still_count() {
         let (l, addr) = with(ListenOptions::default());
         let c = half(addr, b"GET / HT");
         let began = Instant::now();
-        while began.elapsed() < Duration::from_millis(EXCHANGE_MS + 700) {
+        while began.elapsed() < Duration::from_millis(ANSWER_MS + 700) {
             assert!(l.next(Duration::ZERO).unwrap().is_none());
             std::thread::sleep(Duration::from_millis(50));
         }
-        assert!(l.queue.lock().unwrap().waiting.is_empty());
+        assert!(l.callers.lock().unwrap().is_idle());
         assert!(told(c).starts_with("HTTP/1.1 408 "));
     }
 
@@ -1099,72 +935,52 @@ mod tests {
     }
 
     #[test]
-    fn whole_requests_keep_their_place_and_half_sent_ones_give_way() {
-        let (mut l, addr) = with(ListenOptions::default());
-        l.most = 8;
-        let halves: Vec<_> = (0..12).map(|_| half(addr, b"GET /half")).collect();
-        let wholes: Vec<_> = (0..12)
-            .map(|_| half(addr, b"GET /whole HTTP/1.1\r\n\r\n"))
-            .collect();
-        for _ in 0..12 {
-            let (req, stream) = l.next(Duration::from_secs(5)).unwrap().unwrap();
-            assert_eq!(req.path, "/whole");
-            assert!(l.queue.lock().unwrap().waiting.len() <= 8);
-            l.respond(stream, 200, &[], b"ok").unwrap();
-        }
-        for c in wholes {
-            assert!(told(c).starts_with("HTTP/1.1 200 "));
-        }
-        drop(halves);
-    }
-
-    #[test]
-    fn a_whole_request_is_not_dropped_for_being_the_oldest() {
-        let (mut l, addr) = with(ListenOptions::default());
-        l.most = 8;
-        let wholes: Vec<_> = (0..7)
-            .map(|_| half(addr, b"GET /whole HTTP/1.1\r\n\r\n"))
-            .collect();
-        let halves: Vec<_> = (0..12).map(|_| half(addr, b"GET /half")).collect();
-        for _ in &wholes {
-            let (req, stream) = l.next(Duration::from_secs(1)).unwrap().unwrap();
-            assert_eq!(req.path, "/whole");
-            l.respond(stream, 200, &[], b"ok").unwrap();
-            std::thread::sleep(Duration::from_millis(OWN_WORK_MS - 20));
-        }
-        for c in wholes {
-            assert!(told(c).starts_with("HTTP/1.1 200 "));
-        }
-        drop(halves);
-    }
-
-    #[test]
-    fn callers_together_hold_only_so_much() {
-        let (l, addr) = with(ListenOptions {
-            max_request: Some(5 * 1024 * 1024),
-            ..ListenOptions::default()
+    fn who_sends_it_all_the_same_hears_why_it_was_refused() {
+        let (l, addr) = with(ListenOptions::default());
+        let c = std::thread::spawn(move || {
+            let mut c = half(addr, b"POST / HTTP/1.1\r\nContent-Length: 5000000\r\n\r\n");
+            c.write_all(&vec![b'x'; 5_000_000]).unwrap();
+            told(c)
         });
-        let senders: Vec<_> = (0..6)
-            .map(|_| {
-                std::thread::spawn(move || {
-                    let mut c = half(addr, b"POST / HTTP/1.1\r\nContent-Length: 5000000\r\n\r\n");
-                    let _ = c.write_all(&vec![b'x'; 4_000_000]);
-                    told(c)
-                })
-            })
+        assert!(l.next(Duration::from_secs(1)).unwrap().is_none());
+        assert!(c.join().unwrap().starts_with("HTTP/1.1 413 "));
+    }
+
+    #[test]
+    fn a_head_has_only_so_many_headers_and_a_strange_space_is_no_space() {
+        let head = |n: usize| {
+            let lines: String = (0..n).map(|i| format!("x{i}: a\r\n")).collect();
+            format!("GET / HTTP/1.1\r\n{lines}\r\n")
+        };
+        assert!(parse_request(head(100).as_bytes()).is_ok());
+        let e = parse_request(head(101).as_bytes()).unwrap_err();
+        assert!(matches!(e, ServeError::TooLarge(_)));
+        let odd = "GET / HTTP/1.1\r\nContent-Length:\u{a0}2\r\n\r\nab";
+        assert!(parse_request(odd.as_bytes()).is_err());
+    }
+
+    #[test]
+    fn a_caller_who_takes_nothing_is_left_and_places_are_the_listeners_own() {
+        let leaving = Arc::new(Leaving::default());
+        let all: Vec<_> = (0..MOST_BESIDE)
+            .map(|_| Place::take(&leaving, 1).unwrap())
             .collect();
+        assert!(Place::take(&leaving, 1).is_none());
+        assert!(Place::take(&Arc::new(Leaving::default()), 1).is_some());
+        drop(all);
+        let large = Place::take(&leaving, 2 * MOST_BESIDE_BYTES).unwrap();
+        assert!(Place::take(&leaving, 1).is_none());
+        drop(large);
+        assert!(Place::take(&leaving, 1).is_some());
+        assert_eq!(*leaving.0.lock().unwrap(), (0, 0));
+
+        let (l, addr) = with(ListenOptions::default());
+        let _deaf = half(addr, b"GET / HTTP/1.1\r\n\r\n");
+        let (_req, stream) = l.next(Duration::from_secs(2)).unwrap().unwrap();
         let began = Instant::now();
-        let mut most = 0;
-        while began.elapsed() < Duration::from_secs(3) {
-            assert!(l.next(Duration::from_millis(20)).unwrap().is_none());
-            let q = l.queue.lock().unwrap();
-            most = most.max(q.waiting.iter().map(Waiting::held).sum());
-        }
-        assert!(most <= 10 * 1024 * 1024 + 16 * 1024, "{most}");
-        drop(l);
-        for s in senders {
-            let _ = s.join();
-        }
+        let big = vec![b'x'; 32 * 1024 * 1024];
+        assert!(send(&stream, &big, None, SLOWEST, Duration::from_millis(300)).is_err());
+        assert!(began.elapsed() < Duration::from_secs(3));
     }
 
     #[test]
@@ -1172,16 +988,13 @@ mod tests {
         let (l, addr) = with(ListenOptions::default());
         let c = std::thread::spawn(move || {
             let mut c = half(addr, b"GET / HTTP/1.1\r\nX: ");
-            let _ = c.write_all(&vec![b'a'; 2 * MAX_HEAD]);
+            let _ = c.write_all(&vec![b'a'; 2 * super::super::callers::MAX_HEAD]);
             told(c)
         });
         assert!(l.next(Duration::from_millis(500)).unwrap().is_none());
-        assert!(l.queue.lock().unwrap().waiting.is_empty());
+        assert!(l.callers.lock().unwrap().is_idle());
         let said = c.join().unwrap();
-        assert!(
-            said.is_empty() || said.starts_with("HTTP/1.1 431 "),
-            "{said}"
-        );
+        assert!(said.starts_with("HTTP/1.1 431 "), "{said}");
     }
 
     #[test]
@@ -1251,20 +1064,19 @@ mod tests {
             unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &raw const few) },
             0
         );
-        let (mut l, addr) = with(ListenOptions::default());
-        assert_eq!(l.most, 16);
-        l.most = MOST_WAITING;
-        let mut callers = Vec::new();
+        let (l, addr) = with(ListenOptions::default());
+        assert_eq!(l.callers.lock().unwrap().rules.places, 16);
+        l.callers.lock().unwrap().rules.places = MOST_WAITING;
+        // As many as there are files for, then a few files back for the server's side: how many
+        // are free differs, since tests beside this one can leave some open in this process.
+        let mut halves = Vec::new();
         while let Ok(mut c) = TcpStream::connect(addr) {
-            if c.write_all(b"GET /half").is_err() {
-                break;
-            }
-            callers.push(c);
+            c.write_all(b"GET /half").unwrap();
+            halves.push(c);
         }
-        assert!(callers.len() > 20);
-        assert!(l.next(Duration::from_millis(100)).unwrap().is_none());
-        callers.truncate(2);
-        callers.push(half(addr, b"GET /whole HTTP/1.1\r\n\r\n"));
+        assert!(halves.len() > 20);
+        halves.truncate(halves.len() - 8);
+        let _whole = half(addr, b"GET /whole HTTP/1.1\r\n\r\n");
         let (req, _stream) = l.next(Duration::from_secs(3)).unwrap().unwrap();
         assert_eq!(req.path, "/whole");
     }

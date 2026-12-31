@@ -313,18 +313,7 @@ fn exchange(
     wire: &[u8],
     deadline: Instant,
 ) -> Result<Response, HttpError> {
-    let left = |what: &str| {
-        let d = deadline.saturating_duration_since(Instant::now());
-        if d.is_zero() {
-            Err(HttpError::Timeout(format!("{method} {url}: {what}")))
-        } else {
-            Ok(d)
-        }
-    };
-    stream
-        .sock()
-        .set_write_timeout(Some(left("sending")?))
-        .map_err(|e| HttpError::Io(e.to_string()))?;
+    stream.until(deadline);
     stream.write_all(wire).map_err(|e| match e.kind() {
         ErrorKind::WouldBlock | ErrorKind::TimedOut => {
             HttpError::Timeout(format!("{method} {url}: sending"))
@@ -335,10 +324,6 @@ fn exchange(
     let mut buf = Vec::new();
     let mut chunk = [0u8; 16 * 1024];
     loop {
-        stream
-            .sock()
-            .set_read_timeout(Some(left("waiting for the response")?))
-            .map_err(|e| HttpError::Io(e.to_string()))?;
         let eof = match stream.read(&mut chunk) {
             Ok(0) => true,
             Ok(n) => {
@@ -391,6 +376,37 @@ mod tests {
         assert!(parse_url("http://u:p@h/").is_err());
         assert!(parse_url("http://h/a b").is_err());
         assert!(parse_url("ftp://h/").is_err());
+    }
+
+    #[test]
+    fn a_tls_server_that_dawdles_is_left_at_the_deadline() {
+        for drip in [false, true] {
+            let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = l.local_addr().unwrap().port();
+            let server = std::thread::spawn(move || {
+                let (mut s, _) = l.accept().unwrap();
+                let began = Instant::now();
+                // The start of a handshake record of 16 kB, one byte at a time.
+                for b in [22u8, 3, 3, 0x40, 0]
+                    .into_iter()
+                    .chain(std::iter::repeat(0))
+                {
+                    if began.elapsed() > Duration::from_secs(6) {
+                        break;
+                    }
+                    if drip && s.write_all(&[b]).is_err() {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+            });
+            let began = Instant::now();
+            let url = format!("https://127.0.0.1:{port}/");
+            let e = request("GET", &url, &[], None, Duration::from_millis(700)).unwrap_err();
+            assert!(began.elapsed() < Duration::from_secs(3), "{drip}: {e}");
+            assert!(matches!(e, HttpError::Timeout(_)), "{drip}: {e}");
+            drop(server);
+        }
     }
 
     #[test]

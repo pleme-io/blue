@@ -20,17 +20,62 @@
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 #[derive(Debug)]
+/// A socket that can carry one deadline for all that is read and written on it, whoever does
+/// it: under TLS the handshake reads and writes by itself.
+pub struct Timed {
+    sock: TcpStream,
+    until: Option<Instant>,
+}
+
+impl Timed {
+    fn left(&self) -> std::io::Result<Option<Duration>> {
+        let left = self
+            .until
+            .map(|until| until.saturating_duration_since(Instant::now()));
+        if left.is_some_and(|d| d.is_zero()) {
+            return Err(std::io::ErrorKind::TimedOut.into());
+        }
+        Ok(left)
+    }
+}
+
+impl Read for Timed {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        if let Some(left) = self.left()? {
+            self.sock.set_read_timeout(Some(left))?;
+        }
+        self.sock.read(buf)
+    }
+}
+
+impl Write for Timed {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        if let Some(left) = self.left()? {
+            self.sock.set_write_timeout(Some(left))?;
+        }
+        self.sock.write(buf)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.sock.flush()
+    }
+}
+
 pub enum Conn {
-    Plain(TcpStream),
+    Plain(Timed),
     #[cfg(not(target_arch = "wasm32"))]
-    Tls(rustls::StreamOwned<rustls::ClientConnection, TcpStream>),
+    Tls(rustls::StreamOwned<rustls::ClientConnection, Timed>),
 }
 
 impl Conn {
     pub fn plain(stream: TcpStream) -> Self {
-        Conn::Plain(stream)
+        Conn::Plain(Timed {
+            sock: stream,
+            until: None,
+        })
     }
 
     pub fn tls(stream: TcpStream, host: &str) -> Result<Self, String> {
@@ -38,7 +83,13 @@ impl Conn {
         {
             let conn = rustls::ClientConnection::new(config()?, server_name(host)?)
                 .map_err(|e| format!("{host}: {e}"))?;
-            Ok(Conn::Tls(rustls::StreamOwned::new(conn, stream)))
+            Ok(Conn::Tls(rustls::StreamOwned::new(
+                conn,
+                Timed {
+                    sock: stream,
+                    until: None,
+                },
+            )))
         }
         #[cfg(target_arch = "wasm32")]
         {
@@ -49,12 +100,21 @@ impl Conn {
         }
     }
 
+    /// From now on everything on this connection ends at `deadline`.
+    pub fn until(&mut self, deadline: Instant) {
+        match self {
+            Conn::Plain(s) => s.until = Some(deadline),
+            #[cfg(not(target_arch = "wasm32"))]
+            Conn::Tls(s) => s.sock.until = Some(deadline),
+        }
+    }
+
     /// The socket under the wire, for timeouts and peer facts.
     pub fn sock(&self) -> &TcpStream {
         match self {
-            Conn::Plain(s) => s,
+            Conn::Plain(s) => &s.sock,
             #[cfg(not(target_arch = "wasm32"))]
-            Conn::Tls(s) => &s.sock,
+            Conn::Tls(s) => &s.sock.sock,
         }
     }
 }

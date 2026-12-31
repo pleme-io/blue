@@ -109,8 +109,8 @@
   },
   {
     "name": "a not says what it holds",
-    "find": "said_by(f, made, ints, i[\"args\"][0], not taken)",
-    "replace": "said_by(f, made, ints, i[\"args\"][0], taken)",
+    "find": "said_by(f, made, ints, lists, i[\"args\"][0], not taken)",
+    "replace": "said_by(f, made, ints, lists, i[\"args\"][0], taken)",
     "file": "prover.b"
   },
   {
@@ -133,14 +133,14 @@
   },
   {
     "name": "an empty list holds something",
-    "find": "{all: [at_least(constant(0), held)], apart: []}",
-    "replace": "{all: [at_least(held, constant(1))], apart: []}",
+    "find": "    if taken\n      {all: [at_least(constant(0), held)], apart: []}\n    elsif",
+    "replace": "    if taken\n      {all: [at_least(held, constant(1))], apart: []}\n    elsif",
     "file": "prover.b"
   },
   {
     "name": "a field not in the map is taken to be there",
-    "find": "i[\"op\"] == \"map\" and member?(goal[\"field\"], i[\"keys\"])",
-    "replace": "i[\"op\"] == \"map\"",
+    "find": "i[\"op\"] == \"record\" and member?(goal[\"field\"], i[\"keys\"])",
+    "replace": "i[\"op\"] == \"record\"",
     "file": "prover.b"
   },
   {
@@ -201,6 +201,42 @@
     "name": "a test the prover cannot see is called the def's fault",
     "find": "every?((t) -> seen?(f, made, t[0]), tests_before(f, goal[\"block\"]))",
     "replace": "every?((t) -> t != [], tests_before(f, goal[\"block\"]))",
+    "file": "prover.b"
+  },
+  {
+    "name": "a text that is not empty holds something",
+    "find": "elsif member?(i[\"args\"][0], append(lists[:known], lists[:meant]))",
+    "replace": "elsif i[\"args\"] != []",
+    "file": "prover.b"
+  },
+  {
+    "name": "a value unlike [] holds something",
+    "find": "elsif member?(other, lists[:known])",
+    "replace": "elsif other != nil",
+    "file": "prover.b"
+  },
+  {
+    "name": "one more than a text is as long as its list",
+    "find": "if member?(i[\"args\"][1], lists[:known])",
+    "replace": "if i[\"args\"] != []",
+    "file": "prover.b"
+  },
+  {
+    "name": "a list? that failed shows a list",
+    "find": "if t[1] and i != nil and i[\"op\"] == \"list?\"",
+    "replace": "if i != nil and i[\"op\"] == \"list?\"",
+    "file": "prover.b"
+  },
+  {
+    "name": "reverse always answers a list",
+    "find": "MAKE_LISTS = %w[list cons",
+    "replace": "MAKE_LISTS = %w[list reverse cons",
+    "file": "prover.b"
+  },
+  {
+    "name": "a value like [] holds something",
+    "find": "  if same\n    {all: [at_least(constant(0), held)], apart: []}",
+    "replace": "  if same\n    {all: [at_least(held, constant(1))], apart: []}",
     "file": "prover.b"
   }
 ]

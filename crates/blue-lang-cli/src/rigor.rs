@@ -107,7 +107,7 @@ fn instruction(inst: &Inst) -> Option<Json> {
             to, fields: pairs, ..
         } => {
             let (keys, args): (Vec<_>, Vec<_>) = pairs.iter().cloned().unzip();
-            Some(json!({"to": to, "op": "map", "keys": keys, "args": args}))
+            Some(json!({"to": to, "op": "record", "keys": keys, "args": args}))
         }
         Inst::List { to, items, .. } => Some(json!({"to": to, "op": "list", "args": items})),
         Inst::Call {

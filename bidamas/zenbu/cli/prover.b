@@ -22,6 +22,13 @@ LIMIT = 4_000_000_000_000_000_000
 
 ROUNDS = 400
 
+@doc """
+MAKE_LISTS: the words whose answer is a list for every argument they take.
+"""
+MAKE_LISTS = %w[list cons append map filter take drop range split map_entries]
+
+NO_LISTS = {known: [], meant: []}
+
 def konst(n)
   if n > LIMIT
     [1, n - 9_223_372_036_854_775_807 - 1]
@@ -311,21 +318,50 @@ end
 @doc """
 said_by: what a test that came out `taken` says, as `{all:, apart:}`: constraints that hold, and forms that are not zero. A test that failed says nothing about a value that may be a NaN, which is below, above and equal to nothing. A test that passed says nothing either when it may have rounded: blue compares an Int with a float as floats, so 2^53 + 1 is equal to 2^53 there.
 """
-def said_by(f, made, ints, asked, taken)
+def said_by(f, made, ints, lists, asked, taken)
   i = get(made, asked)
   if i.nil?
     {all: [], apart: []}
   elsif i["op"] == "not"
-    said_by(f, made, ints, i["args"][0], not taken)
+    said_by(f, made, ints, lists, i["args"][0], not taken)
   elsif i["op"] == "empty?"
     held = value("len#{i["args"][0]}")
     if taken
       {all: [at_least(constant(0), held)], apart: []}
-    else
+    elsif member?(i["args"][0], append(lists[:known], lists[:meant]))
       {all: [at_least(held, constant(1))], apart: []}
+    else
+      {all: [], apart: []}
     end
+  elsif member?(i["op"], %w[equal? not=]) and
+      any?((v) -> no_items?(made, v), i["args"])
+    beside_none(made, lists, i["args"], i["op"] == "equal?" == taken)
   elsif member?(i["op"], %w[< > <= >= equal? not=])
     compared(f, made, ints, i, taken)
+  else
+    {all: [], apart: []}
+  end
+end
+
+def no_items?(made, v)
+  i = get(made, v)
+  i != nil and i["op"] == "list" and i["args"] == []
+end
+
+@doc """
+beside_none: what a comparison with an empty list literal says of the other side: no items when they are the same, and at least one when they are not and the other side is known to be a list. nil is not the empty list, so without that a value unlike `[]` may still hold nothing.
+"""
+def beside_none(made, lists, sides, same)
+  other = if no_items?(made, sides[0])
+    sides[1]
+  else
+    sides[0]
+  end
+  held = value("len#{other}")
+  if same
+    {all: [at_least(constant(0), held)], apart: []}
+  elsif member?(other, lists[:known])
+    {all: [at_least(held, constant(1))], apart: []}
   else
     {all: [], apart: []}
   end
@@ -395,7 +431,7 @@ end
 @doc """
 about: what holds of a value by how it was made: an Int's range, a length's sign, a remainder's bounds, a list's length. A result asked to fit is left out, since its range is the question.
 """
-def about(f, made, ints, goal, v)
+def about(f, made, ints, lists, goal, v)
   i = get(made, v)
   asked = goal["kind"] == "fits" and v == goal["value"]
   ranged = if not asked and int?(f, made, ints, v)
@@ -414,12 +450,17 @@ def about(f, made, ints, goal, v)
     held = value("len#{v}")
     append(ranged, [at_least(held, n), at_least(n, held)])
   elsif i["op"] == "cons"
-    one_more = sum(value("len#{i["args"][1]}"), constant(1))
+    rest = value("len#{i["args"][1]}")
+    one_more = sum(rest, constant(1))
     held = value("len#{v}")
     append(
       ranged,
-      [at_least(held, one_more), at_least(one_more, held)],
-      [at_least(value("len#{i["args"][1]}"), constant(0))]
+      [at_least(held, constant(1)), at_least(rest, constant(0))],
+      if member?(i["args"][1], lists[:known])
+        [at_least(held, one_more), at_least(one_more, held)]
+      else
+        []
+      end
     )
   else
     ranged
@@ -483,6 +524,35 @@ def shown_ints(made, tests)
   )
 end
 
+@doc """
+lists_at: the values a goal may take for lists: `known`, that a word here made or that passed `list?`, and `meant`, the one a goal about a list is about, since a value of another kind is a wrong type and not a list too short.
+"""
+def lists_at(f, made, goal)
+  shown = flat_map(
+    tests_before(f, goal["block"]),
+    fn(t)
+      i = get(made, t[0])
+      if t[1] and i != nil and i["op"] == "list?"
+        i["args"]
+      else
+        []
+      end
+    end
+  )
+  by_word = map(
+    (e) -> e[0],
+    filter((e) -> member?(e[1]["op"], MAKE_LISTS), map_entries(made))
+  )
+  {
+    known: append(shown, by_word),
+    meant: if goal["kind"] == "at_least"
+      [goal["value"]]
+    else
+      []
+    end
+  }
+end
+
 def ints_at(f, made, goal)
   append(
     taken_for_ints(made, goal),
@@ -506,8 +576,9 @@ assumptions: everything that holds where a goal stands, as `{all:, apart:}`. The
 def assumptions(f, goal)
   made = made_by(f)
   ints = ints_at(f, made, goal)
+  lists = lists_at(f, made, goal)
   tests = tests_before(f, goal["block"])
-  said = map((t) -> said_by(f, made, ints, t[0], t[1]), tests)
+  said = map((t) -> said_by(f, made, ints, lists, t[0], t[1]), tests)
   values = reduce(
     (acc, v) -> reads(made, v, acc),
     [],
@@ -516,7 +587,7 @@ def assumptions(f, goal)
   {
     all: append(
       flat_map(said, (s) -> s[:all]),
-      flat_map(reverse(values), (v) -> about(f, made, ints, goal, v))
+      flat_map(reverse(values), (v) -> about(f, made, ints, lists, goal, v))
     ),
     apart: filter(split?, flat_map(said, (s) -> s[:apart]))
   }
@@ -764,7 +835,7 @@ end
 @doc """
 read_off?: whether a claim shows in the value itself: a map written with the field, a text its reader takes, a list whose items are each an Int proved to be a byte.
 
-    read_off?({"types" => {}, "blocks" => [{"insts" => [{"to" => 0, "op" => "map", "keys" => ["a"], "args" => []}], "term" => {"kind" => "leaves"}, "catch" => nil}]}, {"kind" => "has", "value" => 0, "field" => "a", "block" => 0}) #=> true
+    read_off?({"types" => {}, "blocks" => [{"insts" => [{"to" => 0, "op" => "record", "keys" => ["a"], "args" => []}], "term" => {"kind" => "leaves"}, "catch" => nil}]}, {"kind" => "has", "value" => 0, "field" => "a", "block" => 0}) #=> true
 """
 def read_off?(f, goal)
   made = made_by(f)
@@ -772,7 +843,7 @@ def read_off?(f, goal)
   if i.nil?
     false
   elsif goal["kind"] == "has"
-    i["op"] == "map" and member?(goal["field"], i["keys"])
+    i["op"] == "record" and member?(goal["field"], i["keys"])
   elsif goal["kind"] == "reads"
     i["op"] == "const" and
       string?(i["value"]) and
@@ -812,7 +883,7 @@ READ = %w[
   length
   list
   cons
-  map
+  record
   empty?
   not
   integer?
@@ -822,6 +893,7 @@ READ = %w[
   >=
   equal?
   not=
+  list?
 ]
 
 @doc """
@@ -871,7 +943,7 @@ def subject_read?(f, made, goal)
   elsif not seen?(f, made, v)
     false
   elsif kind == "has"
-    i.nil? or i["op"] == "map"
+    i.nil? or i["op"] == "record"
   elsif kind == "reads"
     i.nil? or i["op"] == "const"
   elsif kind == "bytes"
@@ -1485,8 +1557,10 @@ test "a failed test says nothing about a value that may be a NaN"
   small = {"kind" => "nonzero", "value" => 0, "block" => 1}
   below = branch("<")
   assert certificate(below, small) != nil
-  assert said_by(below, made_by(below), [], 2, false)[:all] == []
-  assert length(said_by(below, made_by(below), [0], 2, false)[:all]) == 1
+  assert said_by(below, made_by(below), [], NO_LISTS, 2, false)[:all] == []
+  assert length(
+    said_by(below, made_by(below), [0], NO_LISTS, 2, false)[:all]
+  ) == 1
   assert certificate(below, low).nil?
 end
 
@@ -1665,6 +1739,266 @@ def through_an_equal(a, b)
   end
 end
 
+# The same for lists: two tests on a value the caller gives, or on that value
+# with one item before it, then a goal, run over what is a list and what is not.
+
+THINGS = [
+  [],
+  [1],
+  [1, 2],
+  [1, 2, 3],
+  nil,
+  "",
+  "a",
+  "ab",
+  "abc",
+  :k,
+  {},
+  {a: 1},
+  5,
+  0.5,
+  true
+]
+
+def thing_at(id, x)
+  if id == 0
+    x
+  elsif id == 1
+    []
+  elsif id == 2
+    cons(1, x)
+  elsif id < 5
+    length(thing_at((id - 3) * 2, x))
+  elsif id < 10
+    id - 5
+  else
+    thing_at(floor((id - 10) / 5) + 3, x) - (id - 10) % 5
+  end
+end
+
+THING_INSTS = append(
+  [
+    {"to" => 1, "op" => "list", "args" => []},
+    {"to" => 2, "op" => "cons", "args" => [6, 0]},
+    {"to" => 3, "op" => "length", "args" => [0]},
+    {"to" => 4, "op" => "length", "args" => [2]}
+  ],
+  append(
+    map((i) -> {"to" => i, "op" => "const", "value" => i - 5}, range(5, 10)),
+    map(
+      fn(i)
+        {
+          "to" => i,
+          "op" => "-",
+          "args" => [floor((i - 10) / 5) + 3, 5 + (i - 10) % 5]
+        }
+      end,
+      range(10, 20)
+    )
+  )
+)
+
+def list_test(seed)
+  k = roll(seed, 10)
+  s = next_seed(seed)
+  if k < 2
+    {op: "empty?", args: [k * 2]}
+  elsif k < 5
+    {op: %w[equal? not= equal?][k - 2], args: [[0, 0, 2][k - 2], 1]}
+  elsif k == 5
+    {op: "list?", args: [0]}
+  else
+    {op: OPS[roll(s, 6)], args: [3 + k % 2, 5 + roll(next_seed(s), 4)]}
+  end
+end
+
+def list_goal(seed)
+  s = next_seed(seed)
+  if roll(seed, 2) == 0
+    {
+      "kind" => "at_least",
+      "value" => roll(s, 2) * 2,
+      "items" => 1 + roll(next_seed(s), 3)
+    }
+  else
+    {"kind" => "nonzero", "value" => 10 + roll(s, 10)}
+  end
+end
+
+def came_out(t, x)
+  a = thing_at(t[:args][0], x)
+  if t[:op] == "empty?"
+    empty?(a)
+  elsif t[:op] == "list?"
+    list?(a)
+  else
+    holds_between(t[:op], a, thing_at(t[:args][1], x))
+  end
+end
+
+@doc """
+list_goal_broken?: whether a run with `x` reaches the goal and finds it false. A list goal is broken by a list too short, and by nil, which the word that owes it answers in the same way; any other value is a wrong type, which is another fault.
+"""
+def list_goal_broken?(steps, goal, x)
+  here = every?((s) -> came_out(s[0], x) == s[1], steps)
+  v = thing_at(goal["value"], x)
+  broken = if goal["kind"] == "nonzero"
+    v == 0
+  else
+    v.nil? or list?(v) and length(v) < goal["items"]
+  end
+  here and broken
+rescue _
+  false
+end
+
+def list_case(seed)
+  s = seeds_from(seed, 5)
+  steps = [
+    [list_test(s[0]), roll(s[1], 2) == 0],
+    [list_test(s[2]), roll(s[3], 2) == 0]
+  ]
+  asked = map(
+    fn(i)
+      t = steps[i][0]
+      {"to" => 30 + i, "op" => t[:op], "args" => t[:args]}
+    end,
+    range(0, 2)
+  )
+  fork = fn(i)
+    {
+      "kind" => "branch",
+      "test" => 30 + i,
+      "then" => if steps[i][1]
+        i + 1
+      else
+        3
+      end,
+      "otherwise" => if steps[i][1]
+        3
+      else
+        i + 1
+      end
+    }
+  end
+  goal = assoc(list_goal(s[4]), "block", 2)
+  f = {
+    "params" => [0],
+    "types" => {},
+    "blocks" => [
+      {
+        "insts" => append(THING_INSTS, asked),
+        "term" => fork(0),
+        "catch" => nil
+      },
+      {"insts" => [], "term" => fork(1), "catch" => nil},
+      LEAVES,
+      LEAVES
+    ]
+  }
+  {
+    steps:,
+    goal:,
+    proved: certificate(f, goal) != nil,
+    broken: filter((x) -> list_goal_broken?(steps, goal, x), THINGS)
+  }
+end
+
+MAKERS = {
+  "list" => [(x) -> [x]],
+  "cons" => [(x) -> cons(1, x)],
+  "append" => [(x) -> append(x, x), (x) -> append(x), (x) -> append([1], x)],
+  "map" => [(x) -> map((y) -> y, x)],
+  "filter" => [(x) -> filter((_) -> true, x)],
+  "take" => [(x) -> take(1, x), (x) -> take(0, x)],
+  "drop" => [(x) -> drop(1, x), (x) -> drop(0, x)],
+  "range" => [(x) -> range(x), (x) -> range(0, x)],
+  "split" => [(x) -> split(x, "b"), (x) -> split("abc", x)],
+  "map_entries" => [(x) -> map_entries(x)]
+}
+
+test "each word that makes lists answers a list whatever it is given, or raises"
+  assert filter((w) -> get(MAKERS, w).nil?, MAKE_LISTS) == []
+  answers = flat_map(
+    MAKE_LISTS,
+    fn(w)
+      flat_map(
+        get(MAKERS, w),
+        fn(f)
+          filter((a) -> a != :raised, map((x) -> f(x) rescue :raised, THINGS))
+        end
+      )
+    end
+  )
+  assert length(answers) > 40
+  assert filter((a) -> not list?(a), answers) == []
+end
+
+def after_tests(insts, tests, goal)
+  steps = map(
+    fn(i)
+      {
+        "insts" => if i == 0
+          insts
+        else
+          []
+        end,
+        "term" => {
+          "kind" => "branch",
+          "test" => tests[i][0],
+          "then" => if tests[i][1]
+            i + 1
+          else
+            length(tests) + 1
+          end,
+          "otherwise" => if tests[i][1]
+            length(tests) + 1
+          else
+            i + 1
+          end
+        },
+        "catch" => nil
+      }
+    end,
+    range(0, length(tests))
+  )
+  answer(
+    {
+      "params" => [0],
+      "types" => {},
+      "blocks" => append(steps, [LEAVES, LEAVES])
+    },
+    assoc(goal, "block", length(tests))
+  )
+end
+
+test "a list tested empty? holds an item, a text may not, and a value unlike [] may be nil"
+  insts = [
+    {"to" => 1, "op" => "list", "args" => []},
+    {"to" => 2, "op" => "empty?", "args" => [0]},
+    {"to" => 3, "op" => "equal?", "args" => [0, 1]},
+    {"to" => 4, "op" => "list?", "args" => [0]},
+    {"to" => 5, "op" => "length", "args" => [0]}
+  ]
+  item = {"kind" => "at_least", "value" => 0, "items" => 1}
+  size = {"kind" => "nonzero", "value" => 5}
+  says = (tests, goal) -> after_tests(insts, tests, goal)
+  assert says([[2, false]], item) == "proved"
+  assert says([[2, false]], size) == "owed"
+  assert says([[4, true], [2, false]], size) == "proved"
+  assert says([[3, false]], item) == "owed"
+  assert says([[4, true], [3, false]], item) == "proved"
+  assert says([[4, true], [3, false]], size) == "proved"
+  assert says([[4, false], [3, false]], item) == "owed"
+end
+
+test "no goal about a list is proved that a run breaks, over lists, texts, maps, numbers and nil"
+  js = map(list_case, seeds_from(7, 1500))
+  assert filter((j) -> j[:proved] and j[:broken] != [], js) == []
+  assert length(filter((j) -> j[:proved], js)) > 200
+  assert length(filter((j) -> j[:broken] != [], js)) > 200
+end
+
 def one_block(insts, claim)
   answer(
     {
@@ -1680,7 +2014,7 @@ end
 
 test "a field is there when the map was written with it, owed when it was not or the caller gives the map"
   has = {"kind" => "has", "field" => "a"}
-  made = [{"to" => 1, "op" => "map", "keys" => ["a"], "args" => [0]}]
+  made = [{"to" => 1, "op" => "record", "keys" => ["a"], "args" => [0]}]
   assert one_block(made, assoc(has, "value", 1)) == "proved"
   assert one_block(made, {"kind" => "has", "field" => "b", "value" => 1}) ==
     "owed"

@@ -292,7 +292,7 @@ does not yet prove that an answer is the right one: tests carry that.
 | a weaker spec needs the person's word | ❌ was not planned | RG.48 |
 | a spec checked for empty, echo and unused parts before the proof | ❌ was not planned | RG.49 |
 | attacks on the verifier as a standing check | ⏳ each guard of the prover is removed in turn by `heni`, and a test must catch it (`bidamas/heni/mutations/zenbu/cli/prover.json`); the slots for an attacker are not built | RG.50 |
-| its model of the language held to other implementations | ⏳ comparisons and arithmetic are held to real runs at the edges of Ints and floats (`bidamas/zenbu/cli/prover.b`); the other goal kinds are not | RG.51 |
+| its model of the language held to other implementations | ⏳ comparisons and arithmetic are held to real runs at the edges of Ints and floats, and lengths to runs over lists, texts, maps and nil (`bidamas/zenbu/cli/prover.b`); floats in arithmetic goals are not | RG.51 |
 | proofs replayed by a second kernel | ❌ was not planned | RG.52 |
 | watched cases, so that "cannot read this" never hides a fault | ✅ `gen/watched.b`: each claim of the IR keeps one case that must be proved, one a run breaks, and one the prover must say it cannot read; a claim without its three is red | RG.53 |
 | a hole closed the same day, its cause fixed later | ❌ was not planned | RG.54 |
@@ -302,13 +302,17 @@ does not yet prove that an answer is the right one: tests carry that.
 
 The first day of RG.51 found three goals the prover paid and a run broke. The 1,200
 drawn goals had used small Ints only. After the fix, 28,800 new goals gave 10,118 proofs
-and no wrong one (2026-12-30).
+and no wrong one (2026-12-30). The same day, 1,500 drawn goals about lists found three
+more, all from values that are not lists.
 
 | What the prover believed | What blue does | Now |
 |---|---|---|
 | a comparison is exact | an Int and a float compare as floats, so 2^53 + 1 is at most 2^53 | such a test proves nothing unless one side is a whole number of 2^53 or less |
 | `n: Int` makes `n` an Int | nothing holds a caller to it when the program runs | only a value the program made or tested with `integer?` is one; RG.3 gives the declared type back as the caller's debt |
 | two unequal numbers lie one above the other | a NaN is unequal to itself and lies nowhere | the split is taken for Ints, and for a goal that the same value is not zero |
+| what is not `empty?` has a length above 0 | `empty?("")` is false, and `length("")` is 0 | holds for a value known to be a list |
+| `cons(1, x)` is one longer than `x` | `cons(1, "ab")` holds 2 items | holds when `x` is known to be a list; it is never empty |
+| (kept out) what is not `[]` holds an item | nil is not `[]`, and `first(nil)` raises | `list?(x)` first, or test with `empty?(x)` |
 
 RG.46 is the one that makes code faster. A model may try any body, and the proof
 decides which one stays. Taking guards out does not do it: with every overflow
@@ -341,7 +345,7 @@ flowchart LR
 | Rule | Holds because | State |
 |---|---|---|
 | strict is the position of a def that says nothing | a new goal refuses its def by name, an old one is counted debt | ❌ `IMPLICIT` is `off` (`bidamas/zenbu/cli/rigor.b`); RG.0f turns it |
-| a belief of the prover is run before it is held | drawn programs run at the edges of each kind of value | ⏳ numbers: `bidamas/zenbu/cli/prover.b`; the rest: RG.51 |
+| a belief of the prover is run before it is held | drawn programs run at the edges of each kind of value | ⏳ numbers and lists: `bidamas/zenbu/cli/prover.b`; the rest: RG.51 |
 | each guard of the prover is one that a test misses | `heni` removes them in turn, on every land's post-merge run | ✅ `bidamas/heni/mutations/zenbu/cli/prover.json` |
 | the prover never calls its own gap the def's fault | each goal is answered proved, owed or not read, and three watched cases hold each claim to that | ✅ `gen/watched.b` |
 | a def is compiled without being asked | PERFORMANCE R7, [PERFORMANCE.md](PERFORMANCE.md) §1.4.0, off with `BLUE_NATIVE=off` | ⏳ a def the tier refuses runs on the VM |

@@ -522,3 +522,21 @@ test "a goal the prover paid refuses nothing, and is shown as proved"
   assert last(shown) ==
     "proof: 1 def(s) judged, 0 refused, 0 goal(s), 1 proved, 0 unlowered (debt)"
 end
+
+test "what a def is told of an unpaid goal says whose gap it is"
+  goal = fn(said)
+    {"op" => "nonzero", "claim" => "it is not zero", "said" => said}
+  end
+  assert map(unread?, map(goal, %w[owed unread proved])) == [false, true, false]
+  assert ends_with?(why_unpaid(goal("owed")), "has no proof that fills it")
+  assert ends_with?(why_unpaid(goal("unread")), "the prover cannot read")
+end
+
+test "each def gets its own goals, its lambdas' included, in the order they came"
+  goal = (name, op) -> {"function" => name, "op" => op}
+  mine = goal("%root/a", "nonzero")
+  theirs = goal("%root/b", "nonzero")
+  inner = goal("%lambda.1.of.%root/a", "overflow")
+  assert by_owner([mine, theirs, inner]) ==
+    {"%root/a" => [mine, inner], "%root/b" => [theirs]}
+end

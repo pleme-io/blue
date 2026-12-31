@@ -238,5 +238,17 @@
     "find": "  if same\n    {all: [at_least(constant(0), held)], apart: []}",
     "replace": "  if same\n    {all: [at_least(held, constant(1))], apart: []}",
     "file": "prover.b"
+  },
+  {
+    "name": "a function lowered wrong is still proved",
+    "find": "filter((f) -> misplaced(f) == [], facts[\"functions\"])",
+    "replace": "facts[\"functions\"]",
+    "file": "prover.b"
+  },
+  {
+    "name": "a value is taken to be made on every way",
+    "find": "home != nil and not member?(home, ways[b])",
+    "replace": "home != nil and not member?(home, all)",
+    "file": "prover.b"
   }
 ]

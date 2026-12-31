@@ -291,7 +291,7 @@ does not yet prove that an answer is the right one: tests carry that.
 | a bounded list of what a person must read | ❌ was not planned | RG.47 |
 | a weaker spec needs the person's word | ❌ was not planned | RG.48 |
 | a spec checked for empty, echo and unused parts before the proof | ❌ was not planned | RG.49 |
-| attacks on the verifier as a standing check | ⏳ each guard of the prover is removed in turn by `heni`, and a test must catch it (`bidamas/heni/mutations/zenbu/cli/prover.json`); the slots for an attacker are not built | RG.50 |
+| attacks on the verifier as a standing check | ⏳ `gen/attacks.b` draws whole blue defs, asks the prover, and runs each at the edges; each guard of the prover is also removed in turn (`bidamas/heni/mutations/zenbu/cli/prover.json`). The slot for a contract waits for RG.3 | RG.50 |
 | its model of the language held to other implementations | ✅ each of the 18 operations the prover reads stands in a drawn program that is run, over Ints, floats, lists, texts, maps and nil, and a new one that does not is red (`bidamas/zenbu/cli/prover.b`) | RG.51 |
 | proofs replayed by a second kernel | ❌ was not planned | RG.52 |
 | watched cases, so that "cannot read this" never hides a fault | ✅ `gen/watched.b`: each claim of the IR keeps one case that must be proved, one a run breaks, and one the prover must say it cannot read; a claim without its three is red | RG.53 |
@@ -304,6 +304,11 @@ The first day of RG.51 found three goals the prover paid and a run broke. The 1,
 drawn goals had used small Ints only. After the fix, 28,800 new goals gave 10,118 proofs
 and no wrong one (2026-12-30). The same day, 1,500 drawn goals about lists found three
 more, all from values that are not lists. Each is a row of [SOUNDNESS.md](SOUNDNESS.md).
+
+On 2026-12-31 the prover was attacked with 2,200 drawn defs (`ATTACKS=200 SEED=8 blue
+gen/attacks.b`). Four were proved and failed, all from one cause outside the prover: the
+lowering let `else` read a name that `if` had bound again. The prover now reads no function
+whose values are used where they were not made, and the lowering is fixed.
 
 | What the prover believed | What blue does | Now |
 |---|---|---|

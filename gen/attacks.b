@@ -234,7 +234,7 @@ end
 @doc """
 OPENED: the seeds that once drew a wrong yes, each kept for good.
 """
-OPENED = [3_016_374_206, 1_361_215_360, 3_428_435_002]
+OPENED = [3_016_374_206, 1_361_215_360, 3_428_435_002, 3_002_446_583]
 
 @doc """
 attacked: what `blue check` says of the defs drawn from a list of seeds, and each way a run of them failed, both as lines.

@@ -973,16 +973,53 @@ rescue _
 end
 
 @doc """
-answers: what the prover says of each of a file's goals, from the facts as JSON, in order. A goal whose function is not there is unread.
+misplaced: the values a function reads in a block that some way reaches without making them. Such a function was lowered wrong, and nothing can be proved of it.
+
+    misplaced({"blocks" => [{"insts" => [{"to" => 1, "op" => "const", "value" => 2}, {"to" => 2, "op" => "not", "args" => [1]}], "term" => {"kind" => "ret"}, "catch" => nil}]}) #=> []
+"""
+def misplaced(f)
+  blocks = f["blocks"]
+  all = range(0, length(blocks))
+  homes = reduce(
+    fn(acc, b)
+      reduce((inner, i) -> assoc(inner, i["to"], b), acc, blocks[b]["insts"])
+    end,
+    {},
+    all
+  )
+  ways = dominators(length(blocks), edges(f))
+  distinct(
+    flat_map(
+      all,
+      fn(b)
+        read = append(
+          flat_map(blocks[b]["insts"], (i) -> i["args"] or []),
+          [blocks[b]["term"]["test"]]
+        )
+        filter(
+          fn(v)
+            home = get(homes, v)
+            home != nil and not member?(home, ways[b])
+          end,
+          read
+        )
+      end
+    )
+  )
+end
+
+@doc """
+answers: what the prover says of each of a file's goals, from the facts as JSON, in order. A goal whose function is not there, or reads a value where it was not made, is unread.
 
     answers(json_stringify({"functions" => [], "goals" => []})) #=> "[]"
 """
 def answers(text)
   facts = json_read(text)
+  sound = filter((f) -> misplaced(f) == [], facts["functions"])
   json_stringify(
     map(
       fn(g)
-        f = find(facts["functions"], (x) -> x["name"] == g["function"])
+        f = find(sound, (x) -> x["name"] == g["function"])
         if f.nil?
           "unread"
         else
@@ -2278,4 +2315,84 @@ test "the same seed draws the same programs and gives the same answers"
     )
   end
   assert once() == once()
+end
+
+test "a function that reads one branch's value in the other is unread, whatever its goals"
+  asked = fn(there)
+    [
+      {"to" => 2, "op" => "integer?", "args" => [0]},
+      {"to" => 3, "op" => "const", "value" => 4},
+      there
+    ]
+  end
+  fork = {"kind" => "branch", "test" => 2, "then" => 1, "otherwise" => 2}
+  five = {"to" => 5, "op" => "const", "value" => 5}
+  same = {"to" => 6, "op" => "+", "args" => [5, 5]}
+  function = fn(before, after)
+    {
+      "name" => "f",
+      "params" => [0],
+      "types" => {},
+      "blocks" => [
+        {"insts" => asked(before), "term" => fork, "catch" => nil},
+        {"insts" => [after], "term" => {"kind" => "leaves"}, "catch" => nil},
+        {"insts" => [same], "term" => {"kind" => "leaves"}, "catch" => nil}
+      ]
+    }
+  end
+  claim = {"kind" => "nonzero", "value" => 6, "block" => 2}
+  says = fn(f)
+    answers(
+      json_stringify(
+        {"functions" => [f], "goals" => [{"function" => "f", "claim" => claim}]}
+      )
+    )
+  end
+  other = {"to" => 7, "op" => "const", "value" => 1}
+  assert misplaced(function(other, five)) == [5]
+  assert says(function(other, five)) == "[\"unread\"]"
+  assert misplaced(function(five, other)) == []
+  assert says(function(five, other)) == "[\"proved\"]"
+end
+
+test "each reader of a function sees what it shows and no more"
+  made = {
+    1 => const_of(5),
+    2 => {"op" => "list", "args" => []},
+    3 => {"op" => "*", "args" => [0, 0]},
+    4 => {"op" => "a_def_of_theirs", "args" => []}
+  }
+  f = {
+    "params" => [0],
+    "blocks" => [
+      {"insts" => [], "term" => jumps(1)["term"], "catch" => nil},
+      LEAVES
+    ]
+  }
+  assert map((v) -> const?(made, v), [0, 1, 2]) == [false, true, false]
+  assert map((v) -> no_items?(made, v), [0, 1, 2]) == [false, false, true]
+  assert map((v) -> seen?(f, made, v), [0, 1, 2, 3, 4]) ==
+    [true, true, true, false, false]
+  assert subject_read?(f, made, {"kind" => "reads", "value" => 1})
+  assert not subject_read?(f, made, {"kind" => "reads", "value" => 2})
+  assert not joined?(f, 1)
+end
+
+test "a text reads as a kind only when every reader of the kind takes it, and a kind with no reader takes none"
+  assert takes?(json_parse, "[1]")
+  assert not takes?(json_parse, "[1")
+  assert reads_as?("[1]", "JSON")
+  assert not reads_as?("[1", "JSON")
+  assert not reads_as?("[1]", "a poem")
+end
+
+test "a value beside [] has no items when they are the same, and one or more only when it is known to be a list"
+  made = {1 => {"op" => "list", "args" => []}}
+  known = {known: [0], meant: []}
+  held = value("len0")
+  assert beside_none(made, NO_LISTS, [0, 1], true)[:all] ==
+    [at_least(constant(0), held)]
+  assert beside_none(made, NO_LISTS, [1, 0], false)[:all] == []
+  assert beside_none(made, known, [1, 0], false)[:all] ==
+    [at_least(held, constant(1))]
 end

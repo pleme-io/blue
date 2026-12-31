@@ -555,7 +555,7 @@ test "the prover pays no wrong yes again"
     []
 end
 
-test "each row of the page has as many cells as its table's head, whatever a row says", {
+test "each row of the page has as many cells as its table's head", {
   kind: :rendering
 }
   rows = filter((l) -> starts_with?(l, "| "), lines(page(FOUND)))

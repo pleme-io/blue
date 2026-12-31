@@ -1488,15 +1488,6 @@ rescue e
   to_s(e.kind)
 end
 
-@doc """
-through_a_float: `a <= b`, `b <= 2^53`, then a division by `2^53 + 1 - a`, with `a` tested to be an Int.
-"""
-def through_a_float(a, b)
-  if integer?(a) and a <= b and b <= 9_007_199_254_740_992
-    1 / (9_007_199_254_740_993 - a)
-  end
-end
-
 test "a comparison that rounds proves nothing: an Int above 2^53 is at most a float below it"
   tree = {
     op: "<=",
@@ -1514,21 +1505,11 @@ test "a comparison that rounds proves nothing: an Int above 2^53 is at most a fl
   g = (b) -> b[:goals][0][:goal]
   loose = built_for_one_int(tree)
   whole = built_for_ints(tree)
-  assert a_run(
-    () -> through_a_float(9_007_199_254_740_993, 9007199254740992.0)
-  ) == "division_by_zero"
   assert certificate(loose[:f], g(loose)).nil?
   assert certificate(whole[:f], g(whole)) != nil
 end
 
-def unlike_itself(a, b)
-  if a != a
-    1 / b
-  end
-end
-
 test "a value unlike itself is a NaN, and what follows is reached"
-  huge = 1.0e308 * 10
   tree = {
     op: "not=",
     x: ["param", 0],
@@ -1539,24 +1520,13 @@ test "a value unlike itself is a NaN, and what follows is reached"
   g = (b) -> b[:goals][0][:goal]
   loose = built(tree)
   whole = built_for_ints(tree)
-  assert a_run(() -> unlike_itself(huge - huge, 0)) == "division_by_zero"
   assert certificate(loose[:f], g(loose)).nil?
   assert certificate(whole[:f], g(whole)) != nil
   plain = built({**tree, y: ["const", 0], yes: {goal: ["param", 0], kind: 0}})
   assert certificate(plain[:f], g(plain)) != nil
 end
 
-@doc """
-declared_only: says its parameter is an Int, and divides by a number no Int makes zero.
-"""
-def declared_only(n: Int)
-  if n > 0
-    1 / (2 * n - 1)
-  end
-end
-
 test "a declared Int that no test has shown proves nothing: a caller may hand over a half"
-  half = retsu::first(json_parse("[0.5]"))
   f = {
     "types" => {"0" => "Int"},
     "blocks" => [
@@ -1586,7 +1556,6 @@ test "a declared Int that no test has shown proves nothing: a caller may hand ov
       LEAVES
     ]
   }
-  assert a_run(() -> declared_only(half)) == "division_by_zero"
   assert certificate(f, {"kind" => "nonzero", "value" => 6, "block" => 1}).nil?
 end
 

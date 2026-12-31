@@ -592,7 +592,7 @@ check("heni-mutations", "gen/heni-gate.b", {stage: :post_merge})
 check(
   "watched-cases",
   "gen/watched.b",
-  %w[crates/blue-lang-ir/src/goals.rs],
+  %w[crates/blue-lang-ir/src/goals.rs gen/watched.b],
   {stage: :push}
 )
 

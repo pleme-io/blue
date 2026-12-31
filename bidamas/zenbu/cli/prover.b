@@ -15,6 +15,7 @@ plus `k` is at least zero, or above it when strict.
 
 use("ran", [:next_seed])
 use("retsu", [:flat_map])
+use("shuugou", [:difference])
 
 # What a constraint is made of. ──────────────────────────────────────────
 
@@ -1024,8 +1025,31 @@ def worth(o, a, b)
     a + o[1]
   elsif o[0] == "-"
     a - b
+  elsif o[0] == "*"
+    a * o[1]
+  elsif o[0] == "mod"
+    a % o[1]
+  elsif o[0] == "mod_by"
+    a % b
   else
     o[1]
+  end
+end
+
+@doc """
+some_product: an operand as `some_operand` draws it, or a multiple, a remainder by a constant, zero and the ones below it included, or a remainder by the other value.
+"""
+def some_product(seed)
+  k = roll(seed, 5)
+  c = roll(next_seed(seed), 9) - 3
+  if k < 2
+    ["*", c]
+  elsif k == 2
+    ["mod", c]
+  elsif k == 3
+    ["mod_by", nil]
+  else
+    some_operand(next_seed(seed))
   end
 end
 
@@ -1048,19 +1072,33 @@ end
 OPS = %w[< > <= >= equal? not=]
 
 def some_tree(seed, depth)
+  some_tree_of(seed, depth, some_operand, 2)
+end
+
+@doc """
+some_tree_of: a tree of comparisons whose operands `pick` draws, with one of the first `kinds` goals at each leaf: not zero, from 0 to 5, or no overflow, which only a sum, a difference or a product can owe.
+"""
+def some_tree_of(seed, depth, pick, kinds)
   if depth == 0
+    goal = pick(next_seed(seed))
+    drawn = roll(next_seed(next_seed(seed)), kinds)
     {
-      goal: some_operand(next_seed(seed)),
-      kind: roll(next_seed(next_seed(seed)), 2)
+      goal:,
+      kind: if drawn == 2 and not member?(goal[0], %w[+ - *])
+        1
+      else
+        drawn
+      end
     }
   else
     s = next_seed(seed)
     {
       op: OPS[roll(s, 6)],
-      x: some_operand(next_seed(s)),
-      y: some_operand(next_seed(next_seed(next_seed(s)))),
-      yes: some_tree(s * 3 + 1, depth - 1),
-      no: some_tree(s * 5 + 2, depth - 1)
+      turned: kinds == 3 and roll(next_seed(s), 3) == 0,
+      x: pick(next_seed(s)),
+      y: pick(next_seed(next_seed(next_seed(s)))),
+      yes: some_tree_of(s * 3 + 1, depth - 1, pick, kinds),
+      no: some_tree_of(s * 5 + 2, depth - 1, pick, kinds)
     }
   end
 end
@@ -1078,9 +1116,11 @@ def operand_in(code, o)
     [code, o[1]]
   elsif o[0] == "const"
     [told(code, const_of(o[1])), code[:next]]
-  elsif o[0] == "+"
+  elsif member?(o[0], %w[+ * mod])
     held = told(code, const_of(o[1]))
-    [told(held, {"op" => "+", "args" => [0, code[:next]]}), held[:next]]
+    [told(held, {"op" => o[0], "args" => [0, code[:next]]}), held[:next]]
+  elsif o[0] == "mod_by"
+    [told(code, {"op" => "mod", "args" => [0, 1]}), code[:next]]
   else
     [told(code, {"op" => "-", "args" => [0, 1]}), code[:next]]
   end
@@ -1103,8 +1143,10 @@ def laid(code, tree, path)
     put = operand_in(code, tree[:goal])
     claim = if tree[:kind] == 0
       {"kind" => "nonzero"}
-    else
+    elsif tree[:kind] == 1
       {"kind" => "within", "low" => 0, "high" => 5}
+    else
+      {"kind" => "fits"}
     end
     done = closed(put[0], {"kind" => "ret"})
     goal = assoc(assoc(claim, "value", put[1]), "block", code[:at])
@@ -1112,15 +1154,28 @@ def laid(code, tree, path)
   else
     x = operand_in(code, tree[:x])
     y = operand_in(x[0], tree[:y])
-    asked = told(y[0], {"op" => tree[:op], "args" => [x[1], y[1]]})
+    plain = told(y[0], {"op" => tree[:op], "args" => [x[1], y[1]]})
+    asked = if tree[:turned]
+      told(plain, {"op" => "not", "args" => [y[0][:next]]})
+    else
+      plain
+    end
     yes = code[:count]
     split = closed(
       asked,
       {
         "kind" => "branch",
-        "test" => y[0][:next],
-        "then" => yes,
-        "otherwise" => yes + 1
+        "test" => asked[:next] - 1,
+        "then" => if tree[:turned]
+          yes + 1
+        else
+          yes
+        end,
+        "otherwise" => if tree[:turned]
+          yes
+        else
+          yes + 1
+        end
       }
     )
     left = laid(
@@ -1219,15 +1274,22 @@ def broken_by?(g, a, b)
     end,
     g[:path]
   )
-  n = worth(g[:tree][:goal], a, b)
-  held = if g[:tree][:kind] == 0
-    n != 0
-  else
-    n >= 0 and n <= 5
-  end
-  here and not held
+  here and leaf_broken?(g[:tree], a, b)
 rescue _
   false
+end
+
+def leaf_broken?(leaf, a, b)
+  if leaf[:kind] == 2
+    a_run(() -> worth(leaf[:goal], a, b)) == "integer_overflow"
+  else
+    n = worth(leaf[:goal], a, b)
+    if leaf[:kind] == 0
+      n == 0
+    else
+      not (n >= 0 and n <= 5)
+    end
+  end
 end
 
 def broken_in?(g, firsts, seconds)
@@ -1361,6 +1423,25 @@ test "no goal is proved that a run over the edges of Ints and floats breaks, wha
   assert filter((j) -> j[:proved] and j[:broken], js) == []
   assert length(filter((j) -> j[:proved], js)) > 50
   assert length(filter((j) -> j[:broken], js)) > 100
+end
+
+test "no goal over products and remainders is proved that a run breaks, nor one that a result fits, up to the largest Int"
+  picked = (s) -> some_tree_of(s, 2, some_product, 3)
+  seeds = seeds_from(1213, 40)
+  wide = append(WHOLE_EDGES, SPAN)
+  loose = append(edges_of_numbers, [-3, 2, 4])
+  js = append(
+    judged_goals(seeds, picked, built_for_ints, wide, wide),
+    judged_goals(seeds, picked, built_for_one_int, wide, loose),
+    judged_goals(seeds, picked, built, loose, loose)
+  )
+  of = fn(kind, key)
+    length(filter((j) -> j[:g][:tree][:kind] == kind and get(j, key), js))
+  end
+  assert length(js) == 480
+  assert filter((j) -> j[:proved] and j[:broken], js) == []
+  assert map((k) -> of(k, :proved) > 5, [0, 1, 2]) == [true, true, true]
+  assert map((k) -> of(k, :broken) > 5, [0, 1, 2]) == [true, true, true]
 end
 
 def a_run(f)
@@ -2135,4 +2216,66 @@ test "a number not shown to be an Int may lie between two Ints, and an equality 
     () -> through_an_equal(9_007_199_254_740_993, 9007199254740992.0)
   ) == "division_by_zero"
   assert certificate(rounded[:f], g(rounded)).nil?
+end
+
+test "a field is proved to be in a map exactly when the map a run makes has it, over every map of three fields"
+  fields = %w[a b c]
+  answers = flat_map(
+    range(0, 8),
+    fn(n)
+      keys = map(
+        (i) -> fields[i],
+        filter((i) -> floor(n / [1, 2, 4][i]) % 2 == 1, range(0, 3))
+      )
+      made = reduce((m, k) -> assoc(m, k, 1), {}, keys)
+      insts = [{"to" => 1, "op" => "record", "keys" => keys, "args" => []}]
+      map(
+        fn(k)
+          claim = {"kind" => "has", "value" => 1, "field" => k}
+          [one_block(insts, claim) == "proved", get(made, k) != nil]
+        end,
+        fields
+      )
+    end
+  )
+  assert length(answers) == 24
+  assert filter((a) -> a[0] != a[1], answers) == []
+end
+
+def ops_of(f)
+  flat_map(f["blocks"], (b) -> map((i) -> i["op"], b["insts"]))
+end
+
+@doc """
+drawn_ops: every operation in the programs the tests above draw and run.
+"""
+def drawn_ops()
+  numbers = flat_map(
+    seeds_from(1213, 40),
+    (s) -> ops_of(built_for_ints(some_tree_of(s, 2, some_product, 3))[:f])
+  )
+  lists = append(
+    map((i) -> i["op"], THING_INSTS),
+    map((s) -> list_test(s)[:op], seeds_from(7, 200))
+  )
+  distinct(append(numbers, lists, ["record"]))
+end
+
+test "every operation the prover reads stands in a drawn program that is run, 18 of 18, and one that does not is named"
+  assert length(READ) == 18
+  assert difference(READ, drawn_ops) == []
+  assert difference(append(READ, ["sorted?"]), drawn_ops) == ["sorted?"]
+end
+
+test "the same seed draws the same programs and gives the same answers"
+  once = fn()
+    judged_goals(
+      seeds_from(5, 4),
+      (s) -> some_tree_of(s, 2, some_product, 3),
+      built_for_ints,
+      SPAN,
+      SPAN
+    )
+  end
+  assert once() == once()
 end

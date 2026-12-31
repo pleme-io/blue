@@ -78,6 +78,18 @@ fn recursion_compiles_and_agrees_with_the_vm() {
 }
 
 #[test]
+fn a_name_bound_again_in_one_branch_keeps_its_value_in_the_others() {
+    let src = "def leaks(a, n)\n  if a > 0\n    n = 100\n    n + a\n  elsif a > -5\n    \
+               n + 1\n  else\n    n + 2\n  end\nend\n";
+    for (a, want) in [(1, 101), (-1, 8), (-9, 9)] {
+        assert_eq!(
+            agrees(src, "leaks", &[Word::Int(a), Word::Int(7)]),
+            Word::Int(want)
+        );
+    }
+}
+
+#[test]
 fn mod_follows_the_language_on_every_sign() {
     let src = "def m(a, b)\n  a % b\nend\n";
     for (a, b) in [

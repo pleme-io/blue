@@ -1507,9 +1507,9 @@
     },
     "bidama-yomi": {
       "url": "github:pleme-io/bidama-yomi",
-      "rev": "bf4a3ccea46229fd8dc32b9eb3a43308c67bdf52",
-      "narHash": "sha256-ej2/A9XQzXyGAHdkLFnXVhVOgad/fmY/53ntk4JpxHY=",
-      "storePath": "/nix/store/6vvjrjrdyxk1q0zw6vqlmjv2srff4kiv-source"
+      "rev": "691eae20732e8100193af2b15d2a0debcd6e21ba",
+      "narHash": "sha256-J56Dm8iSenLhJvUt5Iivt8VDK3lkG8sJ8V+z2Q4YGXY=",
+      "storePath": "/nix/store/v0pwy2qsyq7608dz4mxyzn5911cv9v1g-source"
     }
   }
 }

@@ -147,7 +147,8 @@ flowchart LR
 | axioms named, listed and printed | none; host words are trusted silently | ❌ the axiom ledger |
 | the IR reaches every program | 12 of 377 files of cabine's corpus lower; `append` blocks 103, `string?` 56, `compare` 25 | ❌ reach |
 | kernel checks the lowering, trusted lines counted | `verify.rs`, BLUE-SEAM §9 | ✅ |
-| CLAIM lists, the soundness ledger | keiyaku `claim_doc`, `wrong_yes` | ⚠️ shapes, no rows |
+| CLAIM lists | keiyaku `claim_doc` | ⚠️ shapes, no rows |
+| the soundness ledger | [SOUNDNESS.md](SOUNDNESS.md), rendered from `gen/watched.b` | ✅ one row for each wrong yes; the prover may never pay it again |
 | parity oracle (fair run in miniature) | `tests/parity.rs` | ✅ |
 
 ### Rulings

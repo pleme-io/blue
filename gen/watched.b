@@ -1,9 +1,11 @@
 @moduledoc """
 watched: three watched cases for every claim the IR can make (`crates/blue-lang-ir/src/goals.rs`): `CLAIM_proved` must be proved, `CLAIM_broken` must be owed, because a run breaks it, and `CLAIM_unread` must be said to be out of the prover's sight. A prover that quietly stops proving, or that calls its own gap the def's fault, turns this red. The words of the output may change; which of the three a case is may not.
+
+The file also keeps the soundness ledger: each time the prover paid a goal that a run breaks, a wrong yes, its def stays here as `found_N` with a row in `FOUND`. The prover must never pay it again, and `docs/SOUNDNESS.md` is rendered from the rows.
 """
 
 use("junjo", [:sort])
-use("moji", %i[includes lines])
+use("moji", %i[includes lines strip_prefix substring])
 use("retsu", %i[first flat_map])
 use("shisutemu", %i[status_of stdout_of])
 use("tesuto", [:needs_blue])
@@ -198,6 +200,197 @@ rescue _
   true
 end
 
+# The soundness ledger: every wrong yes, as a def the prover once paid. ──
+
+@proof :audit
+def found_1(a, b)
+  if integer?(a) and a <= b and b <= 9_007_199_254_740_992
+    1 / (9_007_199_254_740_993 - a)
+  end
+end
+
+@proof :audit
+def found_2(n: Int)
+  if n > 0
+    1 / (2 * n - 1)
+  end
+end
+
+@proof :audit
+def found_3(a, b)
+  if a != a
+    1 / b
+  end
+end
+
+@proof :audit
+def found_4(s)
+  if not empty?(s)
+    1 / length(s)
+  end
+end
+
+@proof :audit
+def found_5(x)
+  1 / (length(cons(1, x)) - length(x))
+end
+
+@proof :audit
+def found_6(xs)
+  if xs != []
+    butlast(xs)
+  end
+end
+
+FOUND = [
+  {
+    id: 1,
+    on: "2026-12-30",
+    goal: "nonzero",
+    believed: "a comparison is exact",
+    shown: "an Int and a float compare as floats, so 2^53 + 1 is at most 2^53",
+    run: () -> found_1(9_007_199_254_740_993, 9007199254740992.0)
+  },
+  {
+    id: 2,
+    on: "2026-12-30",
+    goal: "nonzero",
+    believed: "a parameter declared `Int` is one",
+    shown: "nothing holds a caller to it when the program runs, so it may be a half",
+    run: () -> found_2(json_parse("0.5"))
+  },
+  {
+    id: 3,
+    on: "2026-12-30",
+    goal: "nonzero",
+    believed: "two unequal numbers lie one above the other",
+    shown: "a NaN is unequal to itself and lies nowhere",
+    run: () -> found_3(not_a_number, 0)
+  },
+  {
+    id: 4,
+    on: "2026-12-30",
+    goal: "nonzero",
+    believed: "what is not `empty?` has a length above 0",
+    shown: "the empty string is not `empty?`, and its length is 0",
+    run: () -> found_4("")
+  },
+  {
+    id: 5,
+    on: "2026-12-30",
+    goal: "nonzero",
+    believed: "`cons(1, x)` is one longer than `x`",
+    shown: "`cons(1, \"ab\")` holds 2 items",
+    run: () -> found_5("ab")
+  },
+  {
+    id: 6,
+    on: "2026-12-30",
+    goal: "nonempty",
+    believed: "what is not `[]` holds an item",
+    shown: "nil is not `[]`, and `butlast` of nil raises",
+    run: () -> found_6(nil)
+  }
+]
+
+def not_a_number()
+  huge = 1.0e308 * 10
+  huge - huge
+end
+
+@doc """
+paid_again: the rows of the ledger whose goal the prover pays once more, or says nothing of, by the def that holds them.
+
+    paid_again([{id: 1, goal: "nonzero"}], "a.b:2: proof audit: found_1 goal nonzero: the number is not zero (proved)") #=> ["found_1"]
+    paid_again([{id: 1, goal: "nonzero"}], "a.b:2: proof audit: found_1 goal nonzero: the number is not zero") #=> []
+    paid_again([{id: 1, goal: "nonzero"}], "") #=> ["found_1"]
+"""
+def paid_again(rows, out)
+  map(
+    (r) -> "found_#{r.id}",
+    filter(
+      fn(r)
+        own = filter(
+          (l) -> includes(l, "audit: found_#{r.id} goal #{r.goal}: "),
+          lines(out)
+        )
+        own == [] or any?((l) -> ends_with?(l, "(proved)"), own)
+      end,
+      rows
+    )
+  )
+end
+
+@doc """
+unrecorded: the defs a source keeps as a wrong yes and the ledger has no row for, and the rows with no def.
+
+    unrecorded([{id: 1}], unlines(["def found_1(a)", "def found_2(a)"])) #=> ["found_2"]
+    unrecorded([{id: 1}, {id: 2}], "def found_1(a)") #=> ["found_2"]
+"""
+def unrecorded(rows, source)
+  kept = map(
+    (l) -> first(split(strip_prefix(l, "def "), "(")),
+    filter((l) -> starts_with?(l, "def found_"), lines(source))
+  )
+  told = map((r) -> "found_#{r.id}", rows)
+  append(
+    filter((k) -> not member?(k, told), kept),
+    filter((t) -> not member?(t, kept), told)
+  )
+end
+
+@doc """
+by_month: how many wrong yeses each month found, the first month first.
+
+    by_month([{on: "2026-12-30"}, {on: "2027-01-02"}, {on: "2026-12-31"}]) #=> [["2026-12", 2], ["2027-01", 1]]
+    by_month([]) #=> []
+"""
+def by_month(rows)
+  months = map((r) -> substring(r.on, 0, 7), rows)
+  map((m) -> [m, length(filter((x) -> x == m, months))], sort(distinct(months)))
+end
+
+@doc """
+page: the soundness ledger as a page.
+"""
+def page(rows)
+  unlines(
+    append(
+      [
+        "---",
+        "kind: reference",
+        "summary: every goal the prover paid and a run broke, by month, with what it believed and what blue does (generated)",
+        "---",
+        "",
+        "# The soundness ledger",
+        "",
+        "Rendered from `gen/watched.b` by `nix run .#regen`.",
+        "",
+        "A **wrong yes** is a goal the prover paid and a run breaks. Each one ever found is a",
+        "row here, and its def stays in `gen/watched.b`, where the prover must never pay it",
+        "again. How goals are paid: [OBLIGATION-ENGINES.md](OBLIGATION-ENGINES.md).",
+        "",
+        "| Month | Wrong yeses found |",
+        "|---|---|"
+      ],
+      map((m) -> "| #{m[0]} | #{m[1]} |", by_month(rows)),
+      [
+        "",
+        "| # | Found | The goal | What the prover believed | What blue does |",
+        "|---|---|---|---|---|"
+      ],
+      map(
+        (r) -> "| #{r.id} | #{r.on} | #{r.goal} | #{r.believed} | #{r.shown} |",
+        rows
+      )
+    )
+  )
+end
+
+def main()
+  write_file(getenv("GEN_OUT", "docs/SOUNDNESS.md"), page(FOUND))
+end
+
 # The gate. ──────────────────────────────────────────────────────────────
 
 @doc """
@@ -324,4 +517,36 @@ test "a claim with a case missing is named"
     ["has_unread: no case, or more than one goal in it"]
   assert wrong(["new_claim"], "") ==
     map((a) -> "new_claim_#{a}: no case, or more than one goal in it", ANSWERS)
+end
+
+test "each wrong yes is broken by its run, and the ledger counts the runs that broke"
+  assert length(FOUND) == length(filter((r) -> breaks?(r.run), FOUND))
+  assert reduce((n, m) -> n + m[1], 0, by_month(FOUND)) == length(FOUND)
+end
+
+test "a wrong yes with no row, and a row with no def, is named"
+  source = read_file(path_join(getenv("GEN_ROOT", "."), "gen/watched.b"))
+  assert unrecorded(FOUND, source) == []
+  assert unrecorded(drop(1, FOUND), source) == ["found_1"]
+end
+
+test "the prover pays no wrong yes again"
+  needs_blue(self_exe)
+  here = path_join(getenv("GEN_ROOT", "."), "gen/watched.b")
+  assert paid_again(FOUND, stdout_of(exec_capture(self_exe, "check", here))) ==
+    []
+end
+
+test "each row of the page has as many cells as its table's head, whatever a row says", {
+  kind: :rendering
+}
+  rows = filter((l) -> starts_with?(l, "| "), lines(page(FOUND)))
+  cells = map((l) -> length(split(l, " | ")), rows)
+  assert distinct(cells) == [2, 5]
+  assert length(filter((n) -> n == 5, cells)) == length(FOUND) + 1
+end
+
+test "a ledger with no row is a page with no month, and the same rows are the same bytes"
+  assert not includes(page([]), "| 20")
+  assert page(FOUND) == page(FOUND)
 end

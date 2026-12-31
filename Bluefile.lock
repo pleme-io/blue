@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:e0f8334212121750e7a44a94615a343f944e053e81ec06f6e015f16296bf471f",
+  "bluefile_b3": "b3:09a8bf777a2e0c1d2d89d110acc2de2edbb1508d09b7104cb465ca0647b98c91",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -857,6 +857,13 @@
         "program": "gen/core-models.b",
         "inputs": [
           "bidamas"
+        ]
+      },
+      "soundness": {
+        "output": "docs/SOUNDNESS.md",
+        "program": "gen/watched.b",
+        "inputs": [
+          "gen/watched.b"
         ]
       },
       "split-plan": {

@@ -1943,6 +1943,7 @@ needs is in [KERNEL.md](KERNEL.md) §3.
 - [blue language reference](REFERENCE.md): syntax, operators, reserved words, every built-in name and the Bluefile words
 - [Safety first: blue's posture, row by row](SAFETY.md): the safety-first posture, one row per Rust guarantee: blue today, the gate, its tier and its off switch
 - [Settings](SETTINGS.md): every setting of each blue program with a core model, rendered from the model by settei (generated)
+- [The soundness ledger](SOUNDNESS.md): every goal the prover paid and a run broke, by month, with what it believed and what blue does (generated)
 - [The bidama split](SPLIT.md): every bidama still in blue, what it needs and what needs it, whether blue's own programs reach it, and the batch it moves to its own repository in (generated)
 - [TRAPS — the traps that cost the most](TRAPS.md): the traps that cost the most when writing blue, each with its examples: the detail behind the agent guide's trap list
 - [blue — the agent guide](../AGENTS.md): rules for people and agents who write blue programs or change blue itself, with the build commands from the Bluefile

@@ -303,7 +303,7 @@ does not yet prove that an answer is the right one: tests carry that.
 The first day of RG.51 found three goals the prover paid and a run broke. The 1,200
 drawn goals had used small Ints only. After the fix, 28,800 new goals gave 10,118 proofs
 and no wrong one (2026-12-30). The same day, 1,500 drawn goals about lists found three
-more, all from values that are not lists.
+more, all from values that are not lists. Each is a row of [SOUNDNESS.md](SOUNDNESS.md).
 
 | What the prover believed | What blue does | Now |
 |---|---|---|

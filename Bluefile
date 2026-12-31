@@ -245,6 +245,9 @@ generate(
 # its own, run by `checks.examples`).
 generate("examples", "docs/EXAMPLES.md", "gen/examples.b", ["examples"])
 
+# Every goal the prover paid and a run broke, from the rows gen/watched.b keeps.
+generate("soundness", "docs/SOUNDNESS.md", "gen/watched.b", ["gen/watched.b"])
+
 generate(
   "gitattributes",
   ".gitattributes",

@@ -95,6 +95,19 @@ row("numbers.log", "log(1)", value("0.0"), covers("builtin:log"))
 row("numbers.log.base", "log(8, 2)", value("3.0"))
 row("numbers.max", "max(1, 5, 3)", value("5"), covers("builtin:max"))
 row("numbers.min", "min(4, 2, 8)", value("2"), covers("builtin:min"))
+
+row(
+  "numbers.min_max.past_an_int",
+  "[min(10000000000000000000.0, 100000000000000000000.0) == 10000000000000000000.0, max(-10000000000000000000.0, -100000000000000000000.0) == -10000000000000000000.0]",
+  value("[true, true]")
+)
+
+row(
+  "numbers.add.negative_zero",
+  "reduce((a, b) -> to_s(a + b), 0.0 * -1.0, [0.0 * -1.0])",
+  value("\"-0.0\"")
+)
+
 row("numbers.mod.builtin", "mod(-7, 3)", value("2"), covers("builtin:mod"))
 
 row(

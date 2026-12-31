@@ -366,22 +366,34 @@ cannot both hold. A position that is not built is refused by name.
 | G.3 | `tasks: processes`: two tasks may wait for each other in the middle of their work | ⏳ blocked in the core: a wait inside a callback of a built-in (`map`, `apply`) does not park. Shown to work outside one: two tasks waiting for each other in 351 µs. Worth 11 of the 1,733 library tests that do not pass (2026-12-30) | G.0, that repair |
 | G.4 | `text: bytes` | ✅ built, on a branch: every byte value comes back as it was, and is printed as it was | G.0 |
 
-**The order of the languages.** Python next, then Rattle, by the operator's word
+**The order of the languages.** Python now, Go next, then Rattle, by the operator's word
 (2026-12-31). The rest are ranked by what blue gains; the rank is a judgement, not a measurement.
 
 | # | Language | The weapon blue keeps | Needs |
 |---|---|---|---|
 | 1 | Python | whole numbers of any size, and bodies that stop and go on; the largest body of programs people already have | G.0 |
-| 2 | Rattle | contracts that a kernel checks; pays into RG.1 to RG.6 | G.0 |
-| 3 | WebAssembly | every language that compiles to it (C, Rust, Zig, Go) without a grammar for each | G.1, G.2 |
-| 4 | Koka | effects as handlers, a general form of `virtualize` | G.0 |
-| 5 | Lean 4 | proofs as programs, for the proof track | G.0 |
-| 6 | Gleam | small and typed: it measures how cheap a new language has become | G.3 |
-| 7 | Unison | code named by content, against `def_hash` | G.0 |
-| 8 | Zig | code run while compiling, layouts under control | G.1, G.2 |
+| 2 | Go | goroutines, channels and `select` as parts any language can use; static types that make fast loops possible | G.0, G.3 |
+| 3 | Rattle | contracts that a kernel checks; pays into RG.1 to RG.6 | G.0 |
+| 4 | WebAssembly | every language that compiles to it (C, Rust, Zig, Go) without a grammar for each | G.1, G.2 |
+| 5 | Koka | effects as handlers, a general form of `virtualize` | G.0 |
+| 6 | Lean 4 | proofs as programs, for the proof track | G.0 |
+| 7 | Gleam | small and typed: it measures how cheap a new language has become | G.3 |
+| 8 | Unison | code named by content, against `def_hash` | G.0 |
+| 9 | Zig | code run while compiling, layouts under control | G.1, G.2 |
 
-**Next action:** the core repair that G.3 waits for; then Python: read its own library and compare
-the trees with CPython's.
+**One Go program, many algorithms** (operator, 2026-12-31). Go fixes its scheduler and its maps inside
+its runtime. On blue each is a position, so the same program runs on another one with no edit. ❌ none is built.
+
+| Axis | Go's own behaviour | Other positions |
+|---|---|---|
+| `tasks` | goroutines on many threads | `turns`: the same order on every run; `explored`: every order in turn, to find a deadlock or a race |
+| `maps` | a new order on each walk | `sorted`: one order, so output can be compared |
+| `numbers` | a sum that is too big wraps | `checked`: it is refused, with its place |
+
+The judge is Go's own `test/` directory and `go run` on the same file: same output, same exit status.
+
+**Next action:** the core repair that G.3 waits for; then Python against CPython's own
+tests; then Go: parse its standard library and compare the trees with `go/ast`.
 
 ## Track T — typed test tiers (operator ask, 2026-12-19): enforcement per codebase kind
 

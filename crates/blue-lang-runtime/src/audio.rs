@@ -7,8 +7,8 @@ use tatara_lisp_eval::ffi::Arity;
 use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
 use crate::errors::raise_kind;
-use crate::options::{bad_option, field};
 use crate::net::record;
+use crate::options::{bad_option, field};
 use crate::provide::Key;
 
 type Span = tatara_lisp::Span;

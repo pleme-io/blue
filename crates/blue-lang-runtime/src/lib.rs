@@ -80,6 +80,8 @@ pub mod messages;
 pub mod net;
 pub mod nix;
 pub mod observe;
+#[cfg(any(feature = "senses", feature = "threshold", all(feature = "host", unix)))]
+mod options;
 pub mod parallel;
 pub mod paths;
 pub mod pipeline;
@@ -102,8 +104,6 @@ pub mod spread;
 pub mod stdlib;
 #[cfg(feature = "storage-append")]
 pub mod storage;
-#[cfg(any(feature = "senses", feature = "threshold", all(feature = "host", unix)))]
-mod options;
 #[cfg(feature = "host")]
 pub mod sys;
 #[cfg(feature = "threshold")]

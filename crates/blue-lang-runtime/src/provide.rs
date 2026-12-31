@@ -14,7 +14,7 @@ use blue_lang_waku::{Provision, Provisions};
 use tatara_lisp_eval::ffi::Arity;
 use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
-use crate::sys::{RESIZE, arg_int, arg_str, size_of, status};
+use crate::sys::{arg_int, arg_str, size_of, status, RESIZE};
 
 /// The name a provider binds one of its capability's words under.
 pub(crate) type Key = fn(&'static str) -> String;
@@ -762,11 +762,9 @@ mod tests {
             ),
             "(#f \"1\" (\"/d/y\") ())"
         );
-        assert!(
-            eval(&m, "(read_file \"/etc/hosts\")")
-                .unwrap_err()
-                .contains("virtual filesystem")
-        );
+        assert!(eval(&m, "(read_file \"/etc/hosts\")")
+            .unwrap_err()
+            .contains("virtual filesystem"));
         assert!(eval(&m, "(rm \"nothing\")").is_err());
         assert_eq!(ok(&m, "(path_join \"a\" \"b\")"), "\"a/b\"");
     }
@@ -808,8 +806,8 @@ mod tests {
 
     #[cfg(feature = "sys")]
     #[test]
-    fn a_scoped_provider_binds_every_name_of_its_capability_under_its_alias_and_leaves_the_bare_name_to_the_frame()
-     {
+    fn a_scoped_provider_binds_every_name_of_its_capability_under_its_alias_and_leaves_the_bare_name_to_the_frame(
+    ) {
         use blue_lang_waku::{Capability, Provided};
         for p in [
             Provision::DeterministicStepped {

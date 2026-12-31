@@ -1,7 +1,7 @@
 use std::io::ErrorKind;
 use std::net::{ToSocketAddrs, UdpSocket};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 use tatara_lisp::Span;
 use tatara_lisp_eval::ffi::Arity;

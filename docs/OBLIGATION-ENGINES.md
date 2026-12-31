@@ -310,9 +310,9 @@ more, all from values that are not lists.
 | a comparison is exact | an Int and a float compare as floats, so 2^53 + 1 is at most 2^53 | such a test proves nothing unless one side is a whole number of 2^53 or less |
 | `n: Int` makes `n` an Int | nothing holds a caller to it when the program runs | only a value the program made or tested with `integer?` is one; RG.3 gives the declared type back as the caller's debt |
 | two unequal numbers lie one above the other | a NaN is unequal to itself and lies nowhere | the split is taken for Ints, and for a goal that the same value is not zero |
-| what is not `empty?` has a length above 0 | `empty?("")` is false, and `length("")` is 0 | holds for a value known to be a list |
+| what is not `empty?` has a length above 0 | the empty string is not `empty?`, and its length is 0 | holds for a value known to be a list |
 | `cons(1, x)` is one longer than `x` | `cons(1, "ab")` holds 2 items | holds when `x` is known to be a list; it is never empty |
-| (kept out) what is not `[]` holds an item | nil is not `[]`, and `first(nil)` raises | `list?(x)` first, or test with `empty?(x)` |
+| (kept out) what is not `[]` holds an item | nil is not `[]`, and `first` of nil raises | `list?(x)` first, or test with `empty?(x)` |
 
 RG.46 is the one that makes code faster. A model may try any body, and the proof
 decides which one stays. Taking guards out does not do it: with every overflow

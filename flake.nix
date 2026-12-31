@@ -516,9 +516,19 @@
       projectArgs = { inherit systems pkgsFor blueFor coreFor ociFor moduleTrio toolchainEntries chartLibraries componentFor applianceFor tameshi; };
       standardFor = system: standardWith (coreFor system) system;
       shippedHostFor = host: system: standardWith (hostCoreFor host system) system;
-      standardWith = core: system:
+      standardWith = standardBuilt null;
+      build =
+        let
+          rev = self.shortRev or self.dirtyShortRev or null;
+          day = self.lastModifiedDate or "";
+        in
+        if rev == null then null
+        else "${rev} ${lib.concatStringsSep "-" [ (lib.substring 0 4 day) (lib.substring 4 2 day) (lib.substring 6 2 day) ]}";
+      namedFor = system: standardBuilt build (coreFor system) system;
+      standardBuilt = build: core: system:
         (bidamaLibFor (pkgsFor system)).mkBlueWithBidamas {
           name = "blue";
+          inherit build;
           blue = core;
           bidamas = { };
           roots = [ standardTree ] ++ engine.embedRoots;
@@ -708,7 +718,7 @@
         in
         {
           blueLib = bl // { inherit distribution; };
-          blue-with-bidamas = bl.mkBlueWithBidamas { inherit blue; bidamas = distribution; };
+          blue-with-bidamas = bl.mkBlueWithBidamas { inherit blue build; bidamas = distribution; };
           inherit blueApp;
         }
         // lib.mapAttrs (name: c: blueApp {
@@ -788,7 +798,7 @@
       # with no overlay.
       packages = lib.mapAttrs (system: existing:
         engine.disjoint "package"
-          (engine.disjoint "package" (existing // { default = standardFor system; check-blue = checkBlueFor system; blue-threshold = shippedHostFor "threshold" system; blue-heapless = shippedHostFor "heapless" system; blue-native = shippedHostFor "native" system; }) repository.${system}.packages)
+          (engine.disjoint "package" (existing // { default = namedFor system; check-blue = checkBlueFor system; blue-threshold = shippedHostFor "threshold" system; blue-heapless = shippedHostFor "heapless" system; blue-native = shippedHostFor "native" system; }) repository.${system}.packages)
           (engine.disjoint "package"
             (lib.getAttrs (lib.attrNames commands)
               (blueSetFor { pkgs = pkgsFor system; blue = coreFor system; }))
@@ -1123,7 +1133,14 @@
           # The distribution the wrapper ships is this binary's revision: the
           # overlay's wrapper must wrap the blue this flake builds.
           distribution-is-the-binarys =
-            let wrapped = (bidamasOverlay (pkgsFor system) (pkgsFor system)).blue-with-bidamas; in
+            let
+              wrapped = (bidamasOverlay (pkgsFor system) (pkgsFor system)).blue-with-bidamas;
+              says = p: build != null && lib.hasInfix "BLUE_BUILD\t:\t${build}\n" (p.launchLines or "");
+              silent = lib.attrNames (lib.filterAttrs (_: p: !(says p)) { "packages.default" = self.packages.${system}.default; "overlays.bidamas blue-with-bidamas" = wrapped; });
+              named = lib.attrNames (lib.filterAttrs (_: says) { "the blue the head checks run on" = blueFor system; "check-blue" = checkBlueFor system; });
+            in
+            assert lib.assertMsg (build == null || silent == [ ]) "${lib.concatStringsSep ", " silent} does not say which commit it was built from: pass `build` to mkBlueWithBidamas, or `blue --version` cannot tell two builds apart";
+            assert lib.assertMsg (named == [ ]) "${lib.concatStringsSep ", " named} names its commit: every check that runs it then rebuilds on every commit; only the blue a person installs takes `build`";
             if wrapped.passthru.blue.outPath == (coreFor system).outPath
             then pkgs.runCommand "distribution-is-the-binarys" { } "touch $out"
             else throw "overlays.bidamas wraps ${wrapped.passthru.blue.outPath}, not this flake's blue ${(coreFor system).outPath}: the distribution and the binary come from different revisions";

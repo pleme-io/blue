@@ -69,4 +69,5 @@
 # receipt: capability: the HTTP server reads its callers side by side and gives every exchange an end (62d29ec2, landed without its row); the IR's branches start from the names that held before them, 45 lines fewer
 # receipt: capability: a program can name the authorities it trusts, in place of the Mozilla set (8906bb6f, landed without its row)
 # receipt: correctness: the HTTP server survives too many callers and its deadlines count only a caller's own time (3760c28c, landed without its row)
-rust-lines: crates 177642
+# receipt: correctness: the HTTP server's callers are one table of states with one rule for who gives way, and an answer no longer blocks the loop (55ab864e, landed without its row, and the commit that carries this one); 596 of the 1,092 lines are the tests in callers.rs
+rust-lines: crates 178734

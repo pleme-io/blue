@@ -898,16 +898,6 @@ fn listen_options(given: Option<&Value>, span: Span) -> Result<serve::ListenOpti
             EvalError::native_fn("http_listen", format!("slowest {n} is not positive"), span)
         })?);
     }
-    if let Some(v) = m.get(&MapKey::Keyword(Arc::from("beside"))) {
-        let Value::Bool(on) = v else {
-            return Err(EvalError::native_fn(
-                "http_listen",
-                format!("beside is true or false, got {}", v.type_name()),
-                span,
-            ));
-        };
-        options.beside = *on;
-    }
     Ok(options)
 }
 

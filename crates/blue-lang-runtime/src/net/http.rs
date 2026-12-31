@@ -275,7 +275,10 @@ fn dechunk(mut rest: &[u8]) -> Result<Option<Vec<u8>>, HttpError> {
                 .filter(|&i| i == 0 || find(rest, b"\r\n\r\n").is_some())
                 .map(|_| body));
         }
-        if rest.len() < size + 2 {
+        let whole = size
+            .checked_add(2)
+            .ok_or_else(|| malformed(format!("chunk size {size_hex:?}")))?;
+        if rest.len() < whole {
             return Ok(None);
         }
         if &rest[size..size + 2] != b"\r\n" {
@@ -407,6 +410,20 @@ mod tests {
             assert!(matches!(e, HttpError::Timeout(_)), "{drip}: {e}");
             drop(server);
         }
+    }
+
+    #[test]
+    fn a_chunk_size_past_every_number_is_malformed_and_ends_nothing() {
+        for size in [
+            "ffffffffffffffff",
+            "fffffffffffffffe",
+            "10000000000000000",
+            "-1",
+        ] {
+            let e = dechunk(format!("{size}\r\nx").as_bytes()).unwrap_err();
+            assert!(e.to_string().contains("chunk size"), "{size}: {e}");
+        }
+        assert!(dechunk(b"7fffffffffffffff\r\nx").unwrap().is_none());
     }
 
     #[test]

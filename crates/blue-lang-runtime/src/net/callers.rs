@@ -7,13 +7,17 @@
 //! |---|---|---|---|
 //! | refused | and thrown away, so the answer arrives | after 1 s | first, at once |
 //! | head | at most 64 KiB | 408 after 5 s | second, after 250 ms |
-//! | body, small | with its head at most 64 KiB | 408 after 5 slow seconds | third, after 1 slow second |
-//! | body, large | only on its turn, when there is room for all of it | 408 after 5 slow seconds, 2 while others wait for a turn; 503 after 30 s without a turn | never: they have a quarter of the places |
+//! | body, small | with its head at most 64 KiB | 408 after 5 slow seconds | third, after 1 s |
+//! | body, large | only on its turn, when there is room for all of it | 408 after 5 slow seconds; 503 after 30 s without a turn, and at once when it hung up | its turn, after 2 slow seconds, or 2 s and a second for each 256 KiB at any speed; its place, only when no file is left |
 //! | whole | nothing | never | never |
 //!
-//! A slow second brings fewer bytes than `slowest`, and does not end the body.
-//! What has arrived is read before a caller is judged, so the time a handler
-//! takes costs nobody their place. Nothing here knows a socket or a clock: the
+//! **One rule for giving way: while somebody waits, who has held it longest leaves, however
+//! fast they send.** Speed says nothing about it, since a caller just above any limit would
+//! keep a place for ever. Speed only ends those nobody waits for.
+//!
+//! A slow second brings fewer bytes than `slowest`, and does not end the body. Turns are given
+//! before anybody is judged, and what has arrived is read before that, so the time a handler
+//! takes costs nobody who sent in time. Nothing here knows a socket or a clock: the
 //! promises are tested over random mixes of callers.
 
 use super::serve::{encode_response, find, parse_head, Request, ServeError};
@@ -32,6 +36,9 @@ const TURN_TIME: Duration = Duration::from_secs(30);
 const PATIENCE: Duration = Duration::from_millis(250);
 const SLOW_SECONDS: u32 = 5;
 const SLOW_SECONDS_CONTENDED: u32 = 2;
+/// What a turn may last while others wait for one, beside a second for each `TURN_BYTES`.
+const TURN_AT_LEAST: Duration = Duration::from_secs(2);
+const TURN_BYTES: usize = 256 * 1024;
 
 /// One caller's connection, which never blocks.
 pub trait Line {
@@ -40,6 +47,8 @@ pub trait Line {
     /// No more is written; what the caller still sends can be read.
     fn end(&self);
     fn has_news(&self) -> bool;
+    /// The caller hung up and nothing they sent is left to read.
+    fn is_gone(&self) -> bool;
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -128,7 +137,7 @@ impl<L: Line> Callers<L> {
 
     /// Read what has come, judge everybody, and give out turns. Whether anything came.
     pub fn hear(&mut self, now: Instant) -> bool {
-        let mut came = false;
+        let mut came = self.give_turns(now);
         let mut i = 0;
         let mut crowd = self.crowd();
         while i < self.all.len() {
@@ -178,7 +187,7 @@ impl<L: Line> Callers<L> {
         let gives_way = |c: &Caller<L>| match &c.state {
             State::Refused => true,
             State::Head { .. } => now - c.since >= PATIENCE,
-            State::Body(b) => b.size <= SMALL && b.slow > 0,
+            State::Body(b) => b.size <= SMALL && now - c.since >= SECOND,
             State::Whole { .. } => false,
         };
         let at = [0, 1, 2].into_iter().find_map(|rank| {
@@ -434,7 +443,7 @@ impl<L: Line> Caller<L> {
         let late = || Some((408, "the request took too long".to_string()));
         match &mut self.state {
             State::Head { .. } if now - self.since >= HEAD_TIME => late(),
-            State::Body(b) if !b.turn => (now - self.since >= TURN_TIME)
+            State::Body(b) if !b.turn => (now - self.since >= TURN_TIME || self.line.is_gone())
                 .then(|| (503, "too many large requests at once".to_string())),
             State::Body(b) => {
                 let (began, had) = b.second;
@@ -444,15 +453,23 @@ impl<L: Line> Caller<L> {
                         .unwrap_or(usize::MAX)
                         .min(CHUNK);
                     let fast = self.buf.len() - had >= enough;
-                    b.slow = if fast { 0 } else { b.slow + 1 };
+                    let seconds = u32::try_from((now - began).as_secs()).unwrap_or(u32::MAX);
+                    b.slow = if fast {
+                        0
+                    } else {
+                        b.slow.saturating_add(seconds)
+                    };
                     b.second = (now, self.buf.len());
                 }
-                let most = if crowd.contended && b.size > SMALL {
+                let turn =
+                    TURN_AT_LEAST + SECOND * u32::try_from(b.size / TURN_BYTES).unwrap_or(u32::MAX);
+                let waited_for = crowd.contended && b.size > SMALL;
+                let slow = if waited_for {
                     SLOW_SECONDS_CONTENDED
                 } else {
                     SLOW_SECONDS
                 };
-                if b.slow >= most {
+                if b.slow >= slow || (waited_for && now - self.since >= turn) {
                     late()
                 } else {
                     None
@@ -516,6 +533,11 @@ mod tests {
         }
 
         fn end(&self) {}
+
+        fn is_gone(&self) -> bool {
+            let w = self.0.borrow();
+            w.closed && w.there.is_empty()
+        }
 
         fn has_news(&self) -> bool {
             let w = self.0.borrow();
@@ -625,7 +647,9 @@ mod tests {
             1 => (Vec::new(), 0, 0, 0),
             2 => (vec![b'a'; 300_000], 0, 1 + rng.below(300_000), 0),
             3 => (post(rng.below(SMALL - 100) + 1), SMALL, 0, 1),
-            4 => (post(SMALL - 100), 60, 1 + rng.below(4_000), 1),
+            // Below and above the slow limit: no speed may keep a place.
+            4 => (post(SMALL - 100), 60, 1 + rng.below(60_000), 1),
+            5..=7 => (post(max.min(400_000) - 100), 60, 1 + rng.below(60_000), 1),
             _ => (post(max - 100), max, 0, 1 + rng.below(3)),
         };
         let first = first.min(bytes.len() - kept);
@@ -897,6 +921,145 @@ mod tests {
         });
         let upload = clients.iter().find(|c| c.kind == Kind::Upload).unwrap();
         assert!(upload.answered.is_some(), "told {:?}", told(upload));
+    }
+
+    const USUAL: Rules = Rules {
+        places: 256,
+        max_request: 1024 * 1024,
+        slowest: 8 * 1024,
+    };
+
+    fn trickle(length: usize) -> Client {
+        Client::new(Kind::Bad, Duration::ZERO, post(length), 60, 10_000, 1)
+    }
+
+    #[test]
+    fn a_speed_just_above_the_limit_keeps_no_place_from_others() {
+        let mut clients: Vec<_> = (0..296).map(|_| trickle(65_000)).collect();
+        clients.push(in_two_parts(50));
+        play(USUAL, &mut clients, Duration::from_secs(20), || {
+            Duration::ZERO
+        });
+        let took = took(&clients);
+        assert!(
+            took.is_some_and(|t| t <= Duration::from_millis(1_500)),
+            "{took:?}"
+        );
+    }
+
+    #[test]
+    fn a_speed_just_above_the_limit_keeps_no_turn_from_others() {
+        let mut clients: Vec<_> = (0..8).map(|_| trickle(1_000_000)).collect();
+        clients.push(Client::new(
+            Kind::Upload,
+            Duration::from_millis(5),
+            post(500_000),
+            0,
+            5_000_000,
+            0,
+        ));
+        play(USUAL, &mut clients, Duration::from_secs(20), || {
+            Duration::ZERO
+        });
+        let took = clients
+            .iter()
+            .find(|c| c.kind == Kind::Upload)
+            .unwrap()
+            .answered;
+        assert!(
+            took.is_some_and(|t| t <= Duration::from_secs(8)),
+            "{took:?}"
+        );
+    }
+
+    #[test]
+    fn who_hung_up_waits_for_no_turn() {
+        let mut clients: Vec<_> = (0..8).map(|_| trickle(1_000_000)).collect();
+        let gone = |_| {
+            let bytes = post(900_000);
+            let head = bytes.len() - 900_000;
+            let c = Client::new(Kind::Bad, Duration::from_millis(5), bytes, head, 0, 1);
+            c.line.0.borrow_mut().closed = true;
+            c
+        };
+        clients.extend((0..64).map(gone));
+        let bytes = post(500_000);
+        clients.push(Client::new(
+            Kind::Upload,
+            Duration::from_millis(50),
+            bytes,
+            0,
+            5_000_000,
+            0,
+        ));
+        play(USUAL, &mut clients, Duration::from_secs(20), || {
+            Duration::ZERO
+        });
+        let upload = clients.iter().find(|c| c.kind == Kind::Upload).unwrap();
+        assert!(upload.answered.is_some(), "told {:?}", told(upload));
+    }
+
+    #[test]
+    fn turns_are_given_before_anybody_is_judged() {
+        let mut clients: Vec<_> = (0..9)
+            .map(|_| {
+                let bytes = post(1_000_000);
+                let first = bytes.len();
+                Client::new(Kind::Upload, Duration::ZERO, bytes, first, 0, 0)
+            })
+            .collect();
+        let mut first = true;
+        let work = || Duration::from_secs(if std::mem::take(&mut first) { 31 } else { 0 });
+        play(USUAL, &mut clients, Duration::from_secs(60), work);
+        let said: Vec<_> = clients
+            .iter()
+            .filter(|c| c.answered.is_none())
+            .map(told)
+            .collect();
+        assert!(said.is_empty(), "{said:?}");
+    }
+
+    #[test]
+    fn who_sent_nothing_through_a_long_absence_had_their_time() {
+        let mut callers = Callers::new(USUAL);
+        let zero = Instant::now();
+        let line = Fake::default();
+        line.0.borrow_mut().there.extend(&post(5_000)[..200]);
+        callers.enter(line, zero);
+        callers.hear(zero + Duration::from_millis(5));
+        assert!(!callers.is_idle());
+        callers.hear(zero + Duration::from_secs(7));
+        assert!(callers.is_idle(), "seven silent seconds counted as one");
+    }
+
+    #[test]
+    fn a_long_absence_counts_for_those_who_stall() {
+        for (seconds, stalled) in [(1, 8), (7, 8), (7, 24), (16, 8)] {
+            let mut clients: Vec<_> = (0..stalled)
+                .map(|_| Client::new(Kind::Bad, Duration::ZERO, post(1_000_000), 200, 0, 1))
+                .collect();
+            let bytes = post(500_000);
+            let whole = bytes.len();
+            let at = Duration::from_millis(1);
+            clients.push(Client::new(Kind::Upload, at, bytes, whole, 0, 0));
+            clients.extend((0..12).map(|i| {
+                let bytes = post(10);
+                let whole = bytes.len();
+                Client::new(
+                    Kind::Small,
+                    Duration::from_millis(2 + i),
+                    bytes,
+                    whole,
+                    0,
+                    0,
+                )
+            }));
+            let work = || Duration::from_secs(seconds);
+            play(USUAL, &mut clients, Duration::from_secs(300), work);
+            let upload = clients.iter().find(|c| c.kind == Kind::Upload).unwrap();
+            let why = format!("handler {seconds} s, {stalled} stall: {:?}", told(upload));
+            assert!(upload.answered.is_some(), "{why}");
+        }
     }
 
     #[test]

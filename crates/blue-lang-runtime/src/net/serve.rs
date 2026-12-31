@@ -1,13 +1,17 @@
+use std::collections::VecDeque;
 use std::fmt;
 use std::fs::File;
 use std::io::{copy, ErrorKind, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 pub const MAX_REQUEST: usize = 1024 * 1024;
-const READ_MS: u64 = 5_000;
+const EXCHANGE_MS: u64 = 5_000;
+const SLOWEST_BYTES_A_MS: u64 = 64;
+const MOST_WAITING: usize = 256;
 const ACCEPT_POLL_MS: u64 = 5;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -54,12 +58,31 @@ fn is_token(s: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b))
 }
 
+fn within(length: u64) -> Duration {
+    Duration::from_millis(EXCHANGE_MS + length / SLOWEST_BYTES_A_MS)
+}
+
+fn declared_length(headers: &[(String, String)]) -> Result<usize, ServeError> {
+    match headers.iter().find(|(k, _)| k == "content-length") {
+        Some((_, v)) => v
+            .parse::<usize>()
+            .map_err(|_| bad(format!("content-length {v:?}"))),
+        None => Ok(0),
+    }
+}
+
 pub fn parse_request(buf: &[u8]) -> Result<Option<Request>, ServeError> {
     let Some(end) = find(buf, b"\r\n\r\n") else {
         return Ok(None);
     };
     let head = std::str::from_utf8(&buf[..end]).map_err(|_| bad("headers are not UTF-8"))?;
     let mut lines = head.split("\r\n");
+    if lines
+        .clone()
+        .any(|l| l.chars().any(|c| c.is_control() && c != '\t'))
+    {
+        return Err(bad("a control character in the head"));
+    }
     let line = lines.next().unwrap_or_default();
     let mut parts = line.split(' ');
     let (Some(method), Some(target), Some(version), None) =
@@ -90,12 +113,7 @@ pub fn parse_request(buf: &[u8]) -> Result<Option<Request>, ServeError> {
     {
         return Err(bad("a chunked request body is not accepted"));
     }
-    let len = match headers.iter().find(|(k, _)| k == "content-length") {
-        Some((_, v)) => v
-            .parse::<usize>()
-            .map_err(|_| bad(format!("content-length {v:?}")))?,
-        None => 0,
-    };
+    let len = declared_length(&headers)?;
     let rest = &buf[end + 4..];
     if rest.len() < len {
         return Ok(None);
@@ -181,17 +199,51 @@ pub struct ListenOptions {
     pub spool: Option<PathBuf>,
 }
 
+struct Waiting {
+    stream: TcpStream,
+    buf: Vec<u8>,
+    until: Instant,
+    sized: bool,
+}
+
+enum Heard {
+    Whole(Request),
+    Part,
+    Gone,
+}
+
 pub struct Listener {
     inner: TcpListener,
+    waiting: Mutex<VecDeque<Waiting>>,
+    #[cfg(unix)]
+    always: (
+        std::os::unix::net::UnixStream,
+        std::os::unix::net::UnixStream,
+    ),
     max_request: usize,
     spool: Option<PathBuf>,
     spooled: AtomicU64,
 }
 
 #[cfg(unix)]
+fn always_ready() -> std::io::Result<(
+    std::os::unix::net::UnixStream,
+    std::os::unix::net::UnixStream,
+)> {
+    let (ours, other) = std::os::unix::net::UnixStream::pair()?;
+    (&other).write_all(b".")?;
+    Ok((ours, other))
+}
+
+#[cfg(unix)]
 impl std::os::fd::AsFd for Listener {
     fn as_fd(&self) -> std::os::fd::BorrowedFd<'_> {
-        self.inner.as_fd()
+        let waiting = self.waiting.lock().unwrap_or_else(PoisonError::into_inner);
+        if waiting.iter().any(Waiting::stirs) {
+            self.always.0.as_fd()
+        } else {
+            self.inner.as_fd()
+        }
     }
 }
 
@@ -208,6 +260,9 @@ impl Listener {
             .map_err(|e| ServeError::Bind(format!("{addr}: {e}")))?;
         Ok(Listener {
             inner,
+            waiting: Mutex::new(VecDeque::new()),
+            #[cfg(unix)]
+            always: always_ready().map_err(|e| ServeError::Bind(format!("{addr}: {e}")))?,
             max_request: options.max_request.unwrap_or(MAX_REQUEST),
             spool: options.spool,
             spooled: AtomicU64::new(0),
@@ -222,23 +277,134 @@ impl Listener {
 
     pub fn next(&self, timeout: Duration) -> Result<Option<(Request, TcpStream)>, ServeError> {
         let deadline = Instant::now() + timeout;
+        let mut waiting = self.waiting.lock().unwrap_or_else(PoisonError::into_inner);
         loop {
-            match self.inner.accept() {
-                Ok((stream, _)) => {
-                    if let Some(req) = read_request(&stream, self.max_request)? {
-                        return Ok(Some((req, stream)));
+            self.accept_all(&mut waiting)?;
+            let mut i = 0;
+            while i < waiting.len() {
+                match waiting[i].hear(self.max_request) {
+                    Heard::Part => i += 1,
+                    Heard::Gone => {
+                        waiting.remove(i);
+                    }
+                    Heard::Whole(req) => {
+                        let Some(done) = waiting.remove(i) else {
+                            continue;
+                        };
+                        done.stream
+                            .set_nonblocking(false)
+                            .map_err(|e| ServeError::Io(e.to_string()))?;
+                        return Ok(Some((req, done.stream)));
                     }
                 }
-                Err(e) if e.kind() == ErrorKind::WouldBlock => {}
-                Err(e) if e.kind() == ErrorKind::Interrupted => {}
-                Err(e) => return Err(ServeError::Io(format!("accept: {e}"))),
             }
             let left = deadline.saturating_duration_since(Instant::now());
+            let pause = Duration::from_millis(ACCEPT_POLL_MS);
             if left.is_zero() {
                 return Ok(None);
             }
-            std::thread::sleep(left.min(Duration::from_millis(ACCEPT_POLL_MS)));
+            std::thread::sleep(left.min(pause));
         }
+    }
+
+    fn accept_all(&self, waiting: &mut VecDeque<Waiting>) -> Result<(), ServeError> {
+        for _ in 0..MOST_WAITING {
+            match self.inner.accept() {
+                Ok((stream, _)) => {
+                    if stream.set_nonblocking(true).is_err() {
+                        continue;
+                    }
+                    if waiting.len() == MOST_WAITING {
+                        waiting.pop_front();
+                    }
+                    waiting.push_back(Waiting {
+                        stream,
+                        buf: Vec::new(),
+                        until: Instant::now() + within(0),
+                        sized: false,
+                    });
+                }
+                Err(e) if e.kind() == ErrorKind::WouldBlock => return Ok(()),
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        ErrorKind::Interrupted | ErrorKind::ConnectionAborted
+                    ) => {}
+                Err(e) => return Err(ServeError::Io(format!("accept: {e}"))),
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Waiting {
+    fn stirs(&self) -> bool {
+        Instant::now() >= self.until
+            || !matches!(
+                self.stream.peek(&mut [0u8; 1]),
+                Err(e) if e.kind() == ErrorKind::WouldBlock
+            )
+    }
+
+    fn hear(&mut self, max_request: usize) -> Heard {
+        let mut chunk = [0u8; 16 * 1024];
+        loop {
+            let n = match (&self.stream).read(&mut chunk) {
+                Ok(0) => return Heard::Gone,
+                Ok(n) => n,
+                Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+                Err(e) if e.kind() == ErrorKind::WouldBlock => {
+                    return if Instant::now() < self.until {
+                        Heard::Part
+                    } else {
+                        Heard::Gone
+                    };
+                }
+                Err(_) => return Heard::Gone,
+            };
+            self.buf.extend_from_slice(&chunk[..n]);
+            if self.buf.len() > max_request {
+                return self.refuse(413, b"request too large");
+            }
+            match parse_request(&self.buf) {
+                Ok(Some(req)) => return Heard::Whole(req),
+                Ok(None) => self.size(),
+                Err(e) => return self.refuse(400, e.to_string().as_bytes()),
+            }
+            if Instant::now() >= self.until {
+                return Heard::Gone;
+            }
+        }
+    }
+
+    fn size(&mut self) {
+        if self.sized {
+            return;
+        }
+        let Some(end) = find(&self.buf, b"\r\n\r\n") else {
+            return;
+        };
+        self.sized = true;
+        let length = std::str::from_utf8(&self.buf[..end])
+            .ok()
+            .and_then(|head| {
+                head.split("\r\n").find_map(|l| {
+                    let (name, value) = l.split_once(':')?;
+                    name.trim()
+                        .eq_ignore_ascii_case("content-length")
+                        .then(|| value.trim().parse::<u64>().ok())?
+                })
+            })
+            .unwrap_or(0);
+        self.until = Instant::now() + within(length);
+    }
+
+    fn refuse(&self, status: u16, why: &[u8]) -> Heard {
+        if let Ok(wire) = encode_response(status, &[], why) {
+            let _ = (&self.stream).write(&wire);
+            let _ = self.stream.shutdown(std::net::Shutdown::Both);
+        }
+        Heard::Gone
     }
 }
 
@@ -255,35 +421,35 @@ impl Listener {
     }
 }
 
-fn read_request(stream: &TcpStream, max_request: usize) -> Result<Option<Request>, ServeError> {
-    let mut s = stream;
-    s.set_nonblocking(false)
-        .and_then(|()| s.set_read_timeout(Some(Duration::from_millis(READ_MS))))
-        .map_err(|e| ServeError::Io(e.to_string()))?;
-    let mut buf = Vec::new();
-    let mut chunk = [0u8; 16 * 1024];
-    loop {
-        let n = match s.read(&mut chunk) {
-            Ok(n) => n,
-            Err(e) if e.kind() == ErrorKind::Interrupted => continue,
-            Err(_) => return Ok(None),
-        };
-        if n == 0 {
-            return Ok(None);
+struct Within<'a> {
+    stream: &'a TcpStream,
+    until: Instant,
+}
+
+impl<'a> Within<'a> {
+    fn new(stream: &'a TcpStream, length: u64) -> Self {
+        Within {
+            stream,
+            until: Instant::now() + within(length),
         }
-        buf.extend_from_slice(&chunk[..n]);
-        if buf.len() > max_request {
-            let _ = respond(stream, 413, &[], b"request too large");
-            return Ok(None);
+    }
+}
+
+impl Write for Within<'_> {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        let left = self.until.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(std::io::Error::new(
+                ErrorKind::TimedOut,
+                "the caller took the answer too slowly",
+            ));
         }
-        match parse_request(&buf) {
-            Ok(Some(req)) => return Ok(Some(req)),
-            Ok(None) => {}
-            Err(e) => {
-                let _ = respond(stream, 400, &[], e.to_string().as_bytes());
-                return Ok(None);
-            }
-        }
+        self.stream.set_write_timeout(Some(left))?;
+        self.stream.write(bytes)
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.stream.flush()
     }
 }
 
@@ -294,7 +460,7 @@ pub fn respond(
     body: &[u8],
 ) -> Result<(), ServeError> {
     let wire = encode_response(status, headers, body)?;
-    let mut s = stream;
+    let mut s = Within::new(stream, wire.len() as u64);
     s.write_all(&wire)
         .and_then(|()| s.flush())
         .map_err(|e| ServeError::Io(format!("responding: {e}")))?;
@@ -315,7 +481,7 @@ pub fn respond_file(
         .map_err(|e| ServeError::Response(format!("{}: {e}", path.display())))?
         .len();
     let head = encode_head(status, headers, length)?;
-    let mut s = stream;
+    let mut s = Within::new(stream, length);
     s.write_all(head.as_bytes())
         .and_then(|()| copy(&mut file, &mut s).map(|_| ()))
         .and_then(|()| s.flush())
@@ -492,5 +658,121 @@ mod tests {
         respond(&stream, 200, &[], b"ok").unwrap();
         let resp = client.join().unwrap();
         assert_eq!((resp.status, resp.body.as_slice()), (200, &b"ok"[..]));
+    }
+
+    #[test]
+    fn a_caller_who_dawdles_delays_nobody_else() {
+        let l = Listener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let slow: Vec<TcpStream> = (0..20)
+            .map(|_| {
+                let mut c = TcpStream::connect(addr).unwrap();
+                c.write_all(b"GET / HT").unwrap();
+                c
+            })
+            .collect();
+        for _ in 0..3 {
+            let client = raw_exchange(addr, b"GET /ok HTTP/1.1\r\n\r\n".to_vec());
+            let began = Instant::now();
+            let (req, stream) = l.next(Duration::from_secs(5)).unwrap().unwrap();
+            assert_eq!(req.path, "/ok");
+            assert!(began.elapsed() < Duration::from_secs(1));
+            respond(&stream, 200, &[], b"ok").unwrap();
+            client.join().unwrap();
+        }
+        drop(slow);
+    }
+
+    #[test]
+    fn a_request_sent_byte_by_byte_ends_at_its_deadline() {
+        let l = Listener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let drip = std::thread::spawn(move || {
+            let mut c = TcpStream::connect(addr).unwrap();
+            let began = Instant::now();
+            for b in b"GET / HTTP/1.1\r\nX: ".iter().chain([b'a'; 200].iter()) {
+                if c.write_all(&[*b]).is_err() {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            began.elapsed()
+        });
+        assert!(l
+            .next(Duration::from_millis(EXCHANGE_MS + 1_000))
+            .unwrap()
+            .is_none());
+        assert!(l.waiting.lock().unwrap().is_empty());
+        assert!(drip.join().unwrap() < Duration::from_millis(EXCHANGE_MS + 2_000));
+    }
+
+    #[test]
+    fn a_request_in_two_parts_is_whole_when_the_second_comes() {
+        let l = Listener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let mut c = TcpStream::connect(addr).unwrap();
+        c.write_all(b"POST /p HTTP/1.1\r\nContent-Length: 4\r\n\r\nab")
+            .unwrap();
+        assert!(l.next(Duration::ZERO).unwrap().is_none());
+        c.write_all(b"cd").unwrap();
+        let (req, _stream) = l.next(Duration::from_secs(2)).unwrap().unwrap();
+        assert_eq!(req.body, b"abcd");
+    }
+
+    #[test]
+    fn a_caller_who_does_not_read_is_left() {
+        let l = Listener::bind("127.0.0.1:0").unwrap();
+        let mut c = TcpStream::connect(l.local_addr().unwrap()).unwrap();
+        c.write_all(b"GET / HTTP/1.1\r\n\r\n").unwrap();
+        let (_req, stream) = l.next(Duration::from_secs(2)).unwrap().unwrap();
+        let mut out = Within {
+            stream: &stream,
+            until: Instant::now() + Duration::from_millis(300),
+        };
+        let began = Instant::now();
+        assert!(out.write_all(&vec![0u8; 64 * 1024 * 1024]).is_err());
+        assert!(began.elapsed() < Duration::from_secs(3));
+    }
+
+    #[test]
+    fn the_time_for_an_exchange_grows_with_its_size() {
+        assert_eq!(within(0), Duration::from_secs(5));
+        assert_eq!(within(640_000), Duration::from_secs(15));
+    }
+
+    #[test]
+    fn a_control_character_in_the_head_is_refused() {
+        for head in [
+            &b"GET /a\nforged HTTP/1.1\r\n\r\n"[..],
+            b"GET /a\rb HTTP/1.1\r\n\r\n",
+            b"GET /a\x1b[2J HTTP/1.1\r\n\r\n",
+            b"GET /a HTTP/1.1\r\nX: a\nY: b\r\n\r\n",
+            b"GET /a HTTP/1.1\r\nX: a\0\r\n\r\n",
+        ] {
+            assert!(matches!(parse_request(head), Err(ServeError::Request(_))));
+        }
+        assert!(parse_request(b"GET /a HTTP/1.1\r\nX: a\tb\r\n\r\n")
+            .unwrap()
+            .is_some());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_listener_is_ready_when_a_half_sent_request_goes_on() {
+        use std::os::fd::{AsFd, AsRawFd};
+        let l = Listener::bind("127.0.0.1:0").unwrap();
+        let quiet = l.as_fd().as_raw_fd();
+        assert_eq!(quiet, l.inner.as_fd().as_raw_fd());
+        let mut c = TcpStream::connect(l.local_addr().unwrap()).unwrap();
+        c.write_all(b"GET /later").unwrap();
+        std::thread::sleep(Duration::from_millis(50));
+        assert!(l.next(Duration::ZERO).unwrap().is_none());
+        assert_eq!(l.as_fd().as_raw_fd(), quiet);
+        c.write_all(b" HTTP/1.1\r\n\r\n").unwrap();
+        std::thread::sleep(Duration::from_millis(50));
+        assert_eq!(l.as_fd().as_raw_fd(), l.always.0.as_raw_fd());
+        let (req, _stream) = l.next(Duration::from_secs(2)).unwrap().unwrap();
+        assert_eq!(req.path, "/later");
+        assert_eq!(l.as_fd().as_raw_fd(), quiet);
     }
 }

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:8d9d978b9784a70d083a293a8d36ffe0024a2f247c31871c3db54228b1f7aca7",
+  "bluefile_b3": "b3:ae4562694702f3114927e7544a323738664e6dc3b0fca1fb12b6cea48a9b75da",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -611,6 +611,13 @@
       },
       "vm-run": {
         "file": "nix/vm-run.b",
+        "stage": "push"
+      },
+      "watched-cases": {
+        "file": "gen/watched.b",
+        "inputs": [
+          "crates/blue-lang-ir/src/goals.rs"
+        ],
         "stage": "push"
       },
       "workflows": {

@@ -599,6 +599,15 @@ check(
   {stage: :push}
 )
 
+# The prover attacked with drawn programs: one that is proved and still fails
+# is a wrong yes, and goes into gen/watched.b.
+check(
+  "attacks",
+  "gen/attacks.b",
+  %w[gen/attacks.b gen/fixtures/attack-runner.b],
+  {stage: :push}
+)
+
 # The purity ledger (docs/PURE-BLUE.md S0): the hand-written Rust source bytes
 # of each crate, held by gen/purity.baseline. A file a `generate` row writes is
 # a rendering of blue, so the ledger reads this lock and leaves it out; with no

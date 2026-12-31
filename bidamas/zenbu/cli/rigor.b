@@ -217,6 +217,23 @@ def lines_of(file, j)
 end
 
 @doc """
+by_owner: each def's goals by its name, read in one pass, so a file twice as long costs twice as much to judge and no more.
+
+    by_owner([{"function" => "%root/k", "op" => "nonzero"}]) #=> {"%root/k" => [{"function" => "%root/k", "op" => "nonzero"}]}
+    by_owner([]) #=> {}
+"""
+def by_owner(goals)
+  reduce(
+    fn(acc, g)
+      name = owner(g["function"])
+      assoc(acc, name, append(get(acc, name) or [], [g]))
+    end,
+    {},
+    goals
+  )
+end
+
+@doc """
 verdict: The judgment of a file's facts under an implicit posture: `lower`
 when a def's posture asks for goals the facts do not carry yet, the report
 lines, and each refused def with the text that names it and its goals.
@@ -224,7 +241,11 @@ lines, and each refused def with the text that names it and its goals.
     verdict({"file" => "a.b", "project" => nil, "posture" => nil, "defs" => [], "gathered" => false, "goals" => [], "unlowered" => []}, "off") #=> {"lines" => [], "lower" => false, "refused" => []}
 """
 def verdict(facts, implicit)
-  js = map((d) -> judged(d, facts, implicit), facts["defs"])
+  own = by_owner(facts["goals"])
+  js = map(
+    (d) -> judged(d, {**facts, "goals" => get(own, d["name"]) or []}, implicit),
+    facts["defs"]
+  )
   live = filter((j) -> j["posture"]["mode"] != "off", js)
   if not facts["gathered"] and live != []
     {"lines" => [], "lower" => true, "refused" => []}

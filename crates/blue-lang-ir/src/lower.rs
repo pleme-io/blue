@@ -692,15 +692,7 @@ struct FnBuilder<'a> {
     nested: Vec<Function>,
 }
 
-/// Names a form's subtree rebinds, for merge threading. `visible` is the
-/// environment at the branch point: a name redefined inside a branch that
-/// the join must carry.
-fn assigned_in(form: &Spanned, visible: &BTreeSet<String>) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    collect_assigned(form, visible, &mut out);
-    out.into_iter().filter(|n| visible.contains(n)).collect()
-}
-
+/// The names a form's subtree binds.
 fn collect_assigned(form: &Spanned, visible: &BTreeSet<String>, out: &mut BTreeSet<String>) {
     let Some(items) = form.as_list() else {
         return;
@@ -1179,15 +1171,6 @@ impl<'a> FnBuilder<'a> {
             _ => return Err(self.refuse("an if", form)),
         };
         let cond_v = self.expr(cond)?;
-        let visible: BTreeSet<String> = self.env.keys().cloned().collect();
-        let at = assigned_in(then_f, &visible);
-        let ae = assigned_in(else_f, &visible);
-        let thread: Vec<String> = at
-            .union(&ae)
-            .filter(|n| visible.contains(*n))
-            .cloned()
-            .collect();
-
         let then_b = self.new_block();
         let else_b = self.new_block();
         let merge = self.new_block();
@@ -1197,35 +1180,50 @@ impl<'a> FnBuilder<'a> {
             otherwise: (else_b as u32, Vec::new()),
         });
 
-        self.cur = then_b;
-        let then_v = self.expr(then_f)?;
-        let then_open = self.open();
-        if then_open {
-            let mut args = vec![then_v];
-            for n in &thread {
-                args.push(self.env[n]);
+        let ways = [(then_b, then_f), (else_b, else_f)];
+        self.ways(merge, &ways)
+    }
+
+    /// Lower each way out of a branch from the names that held before it,
+    /// and join them: a name the ways left with different values becomes a
+    /// parameter of the join, and one that only some of them bound is gone
+    /// after it.
+    fn ways(&mut self, merge: usize, ways: &[(usize, &Spanned)]) -> Result<ValueId, Refusal> {
+        let before = self.env.clone();
+        let mut producers = Vec::new();
+        let mut open = Vec::new();
+        for (block, body) in ways {
+            self.cur = *block;
+            self.env = before.clone();
+            let value = self.expr(body)?;
+            producers.push((value, self.open()));
+            if self.open() {
+                open.push((self.cur, value, std::mem::take(&mut self.env)));
             }
+        }
+        let mut thread = Vec::new();
+        self.env = before;
+        if let Some((_, _, first)) = open.first() {
+            let mut held = first.clone();
+            held.retain(|n, _| open.iter().all(|(_, _, env)| env.contains_key(n)));
+            thread.extend(
+                held.iter()
+                    .filter(|(n, id)| open.iter().any(|(_, _, env)| env[*n] != **id))
+                    .map(|(n, _)| n.clone()),
+            );
+            self.env = held;
+        }
+        for (end, value, env) in &open {
+            self.cur = *end;
+            let args = std::iter::once(*value)
+                .chain(thread.iter().map(|n| env[n]))
+                .collect();
             self.terminate(Terminator::Jump {
                 to: merge as u32,
                 args,
             });
         }
-
-        self.cur = else_b;
-        let else_v = self.expr(else_f)?;
-        let else_open = self.open();
-        if else_open {
-            let mut args = vec![else_v];
-            for n in &thread {
-                args.push(self.env[n]);
-            }
-            self.terminate(Terminator::Jump {
-                to: merge as u32,
-                args,
-            });
-        }
-
-        Ok(self.join(merge, &[(then_v, then_open), (else_v, else_open)], &thread))
+        Ok(self.join(merge, &producers, &thread))
     }
 
     /// Finish a join block: parameters for every producing predecessor, an
@@ -1462,16 +1460,6 @@ impl<'a> FnBuilder<'a> {
         let subject = subject.expect(">=2 arms implies a subject");
         let subject_v = self.env[&subject];
 
-        let visible: BTreeSet<String> = self.env.keys().cloned().collect();
-        let mut thread: BTreeSet<String> = BTreeSet::new();
-        for (_, body) in &arms {
-            thread.extend(assigned_in(body, &visible));
-        }
-        if let Some(body) = otherwise {
-            thread.extend(assigned_in(body, &visible));
-        }
-        let thread: Vec<String> = thread.into_iter().collect();
-
         let mut arm_blocks = Vec::new();
         for _ in &arms {
             arm_blocks.push(self.new_block());
@@ -1489,41 +1477,9 @@ impl<'a> FnBuilder<'a> {
             otherwise: else_b.map(|b| b as u32),
         });
 
-        let mut producers: Vec<(ValueId, bool)> = Vec::new();
-        for ((_, body), block) in arms.iter().zip(&arm_blocks) {
-            self.cur = *block;
-            let v = self.expr(body)?;
-            let open = self.open();
-            if open {
-                let mut args = vec![v];
-                for n in &thread {
-                    args.push(self.env[n]);
-                }
-                self.terminate(Terminator::Jump {
-                    to: merge as u32,
-                    args,
-                });
-            }
-            producers.push((v, open));
-        }
-        if let (Some(body), Some(b)) = (otherwise, else_b) {
-            self.cur = b;
-            let v = self.expr(body)?;
-            let open = self.open();
-            if open {
-                let mut args = vec![v];
-                for n in &thread {
-                    args.push(self.env[n]);
-                }
-                self.terminate(Terminator::Jump {
-                    to: merge as u32,
-                    args,
-                });
-            }
-            producers.push((v, open));
-        }
-
-        Ok(Some(self.join(merge, &producers, &thread)))
+        let bodies = arms.iter().map(|(_, body)| *body).chain(otherwise);
+        let ways: Vec<_> = arm_blocks.into_iter().chain(else_b).zip(bodies).collect();
+        self.ways(merge, &ways).map(Some)
     }
 
     /// `and`/`or`: a short-circuit chain, one branch per step, each join

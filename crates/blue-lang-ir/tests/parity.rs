@@ -172,6 +172,20 @@ fn a_branching_run_agrees_with_the_vm() {
     );
 }
 
+/// (2c) A name bound again in one branch: the other reads what it held
+/// before, and the code after both reads what the taken one left.
+#[test]
+fn a_name_bound_in_one_branch_is_its_own() {
+    let def = "def oracle(a)\n  b = a\n  if a > 1\n    b = 7\n    c = 1\n  else\n    \
+               b = b - 1\n    c = 2\n  end\n  b + c\nend\n";
+    for a in [5, 0] {
+        assert_eq!(
+            ir_answer(def, "oracle", &[a]),
+            vm_answer(&format!("{def}oracle({a})"))
+        );
+    }
+}
+
 /// (3) A tampered IR fails the oracle: an op the honest path never ran
 /// changes the answer, so the correspondence would have caught it.
 #[test]

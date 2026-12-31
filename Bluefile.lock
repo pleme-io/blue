@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:09a8bf777a2e0c1d2d89d110acc2de2edbb1508d09b7104cb465ca0647b98c91",
+  "bluefile_b3": "b3:8827603782b4944d3b03660a951469f636a6ef980177dad3aea07776c627325c",
   "manifest": {
     "schema": 1,
     "name": "blue-repository",
@@ -364,6 +364,14 @@
         "inputs": [
           "abi",
           "crates/blue-lang-wasm/host"
+        ],
+        "stage": "push"
+      },
+      "attacks": {
+        "file": "gen/attacks.b",
+        "inputs": [
+          "gen/attacks.b",
+          "gen/fixtures/attack-runner.b"
         ],
         "stage": "push"
       },

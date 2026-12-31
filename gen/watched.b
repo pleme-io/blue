@@ -242,6 +242,16 @@ def found_6(xs)
   end
 end
 
+@proof :audit
+def found_7(a, b)
+  if integer?(b)
+    a = 1
+    a
+  else
+    5 % (a - 2)
+  end
+end
+
 FOUND = [
   {
     id: 1,
@@ -290,6 +300,14 @@ FOUND = [
     believed: "what is not `[]` holds an item",
     shown: "nil is not `[]`, and `butlast` of nil raises",
     run: () -> found_6(nil)
+  },
+  {
+    id: 7,
+    on: "2026-12-31",
+    goal: "nonzero",
+    believed: "`else` reads the value `if` gave a name",
+    shown: "each branch starts from the names that held before the test",
+    run: () -> found_7(2, json_parse("0.5"))
   }
 ]
 

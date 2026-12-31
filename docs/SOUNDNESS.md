@@ -13,7 +13,7 @@ again. How goals are paid: [OBLIGATION-ENGINES.md](OBLIGATION-ENGINES.md).
 
 | Month | Wrong yeses found |
 |---|---|
-| 2026-12 | 6 |
+| 2026-12 | 7 |
 
 | # | Found | The goal | What the prover believed | What blue does |
 |---|---|---|---|---|
@@ -23,3 +23,4 @@ again. How goals are paid: [OBLIGATION-ENGINES.md](OBLIGATION-ENGINES.md).
 | 4 | 2026-12-30 | nonzero | what is not `empty?` has a length above 0 | the empty string is not `empty?`, and its length is 0 |
 | 5 | 2026-12-30 | nonzero | `cons(1, x)` is one longer than `x` | `cons(1, "ab")` holds 2 items |
 | 6 | 2026-12-30 | nonempty | what is not `[]` holds an item | nil is not `[]`, and `butlast` of nil raises |
+| 7 | 2026-12-31 | nonzero | `else` reads the value `if` gave a name | each branch starts from the names that held before the test |

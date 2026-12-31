@@ -196,10 +196,7 @@ mod tests {
                 .contains("reaches the host (clock)"),
             "{open}"
         );
-        let held = ran(
-            "def main()\n  write_stdout(\"x\")\n  now\nend\n",
-            &["none"],
-        );
+        let held = ran("def main()\n  write_stdout(\"x\")\n  now\nend\n", &["none"]);
         assert_eq!(held["exit"], 1, "{held}");
         assert_eq!(held["stdout"], "", "{held}");
         assert!(

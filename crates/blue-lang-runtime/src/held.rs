@@ -84,10 +84,13 @@ impl Held {
         Ok(Self { base, key, afresh })
     }
 
+    /// What `told` makes of the answer. The program that answered ends after
+    /// that, so nothing it made outlives the ask.
+    ///
     /// # Errors
     ///
     /// When `answer` raises, which leaves the held program as it was.
-    pub fn ask(&self, text: &str) -> Result<Value, String> {
+    pub fn ask<T>(&self, text: &str, told: impl FnOnce(&Value) -> T) -> Result<T, String> {
         let at = Span::synthetic();
         let atom = |a: Atom| Spanned::new(at, SpannedForm::Atom(a));
         let call = Spanned::new(
@@ -101,7 +104,12 @@ impl Held {
             Some((hold, forms)) => loaded(hold, forms)?,
             None => self.base.fork(),
         };
-        own.eval_top_form(&call, &mut ()).map_err(|e| e.to_string())
+        let answer = own
+            .eval_top_form(&call, &mut ())
+            .map(|value| told(&value))
+            .map_err(|e| e.to_string());
+        own.end();
+        answer
     }
 }
 
@@ -141,6 +149,28 @@ mod tests {
             "def answer(_text)\n  to_s(gensym(\"g\"))\nend\n",
         ] {
             assert!(loads_afresh(entry), "{entry}");
+        }
+    }
+
+    #[test]
+    fn an_answer_that_holds_its_program_is_freed_when_the_ask_ends() {
+        for entry in [
+            "def answer(text)\n  fn(_x) answer(text) end\nend\n",
+            "kept = cell(nil)\n\ndef answer(text)\n  again = fn(_x) answer(text) end\n  cell_put(kept, again)\n  again\nend\n",
+        ] {
+            let bundle = SourceBundle {
+                path: "edge.b".to_string(),
+                entry: entry.to_string(),
+                ..SourceBundle::default()
+            };
+            let held = Held::open(&bundle.to_json()).unwrap_or_else(|why| panic!("{entry}: {why}"));
+            let left = held
+                .ask("x", |value| match value {
+                    Value::Closure(made) => std::sync::Arc::downgrade(made),
+                    other => panic!("{entry}: {}", other.type_name()),
+                })
+                .unwrap_or_else(|why| panic!("{entry}: {why}"));
+            assert!(left.upgrade().is_none(), "{entry}");
         }
     }
 }

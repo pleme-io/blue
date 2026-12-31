@@ -25,8 +25,8 @@ pub fn open(bundle_text: &str) -> Json {
 pub fn ask(text: &str) -> Json {
     HELD.with(|slot| match slot.borrow().as_ref() {
         None => json!({ "state": "refused", "error": "no program is open" }),
-        Some(held) => match held.ask(text) {
-            Ok(value) => json!({ "state": "ran", "value": value_text(&value) }),
+        Some(held) => match held.ask(text, value_text) {
+            Ok(value) => json!({ "state": "ran", "value": value }),
             Err(why) => json!({ "state": "failed", "error": why }),
         },
     })

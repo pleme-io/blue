@@ -64,4 +64,5 @@
 # receipt: correctness: one example is written as one test, though two rules ask for it
 # receipt: correctness: a proof runs the file's tests with a sink that drops their prints, so they are not inside the answer of blue check --fix
 # receipt: correctness: the command that writes the stored answers also writes the row for explain --raises with --kind
-rust-lines: crates 175970
+# receipt: correctness: a name the formatter changes is changed in the docs that name it, and --fix lists no choice the formatter settled
+rust-lines: crates 176078

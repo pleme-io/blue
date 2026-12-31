@@ -106,7 +106,7 @@ Higher binding power binds tighter.
 
 ## Built-in names
 
-425 names are bound in every program, with no `use`. Arity is what the runtime declares: `2`, `1..3` (one to three), `1+` (one or more). Home is where a name runs: every name runs on the Rust runtime, and `native` marks one hashiru also compiles to x86-64 machine code (its `native_names`, R4 of docs/PURE-BLUE.md). A further 201 bound names cannot head a blue call: tatara-lisp's kebab-case words, and the reserved words described above.
+433 names are bound in every program, with no `use`. Arity is what the runtime declares: `2`, `1..3` (one to three), `1+` (one or more). Home is where a name runs: every name runs on the Rust runtime, and `native` marks one hashiru also compiles to x86-64 machine code (its `native_names`, R4 of docs/PURE-BLUE.md). A further 201 bound names cannot head a blue call: tatara-lisp's kebab-case words, and the reserved words described above.
 
 ### Forms
 
@@ -394,6 +394,7 @@ Higher binding power binds tighter.
 | `cwd` | `cwd` | 0 | native | The current directory. |
 | `file_mtime_ms` | `file_mtime_ms(path)` | 1 | native | The last modification time, in Unix milliseconds. |
 | `file_size` | `file_size(path)` | 1 | native | The size in bytes. |
+| `file_status` | `file_status(path[, follow])` | 1..2 | — | What the machine keeps about a path: {kind:, size:, mode:, links:, inode:, device:, owner:, group:, accessed:, modified:, changed:}. kind is :file, :dir, :link, :pipe, :socket, :char_device, :block_device or :other, mode is the permission bits, and the times are Unix nanoseconds. A link is followed unless follow is false. Raises when nothing is there. |
 | `glob` | `glob(pattern)` | 1 | native | Paths matching * and ** relative to the current directory. An absolute pattern finds nothing; walk_dir and filter instead. |
 | `is_dir?` | `is_dir?(path)` | 1 | native | Whether path is a directory. |
 | `is_file?` | `is_file?(path)` | 1 | native | Whether path is a regular file. |
@@ -410,11 +411,12 @@ Higher binding power binds tighter.
 | `read_log` | `read_log(log)` | 1 | — | Every record append_log wrote to a log, in order, as strings. An absent log raises :not_found, and one whose last record is torn raises :parse_error. Needs the storage_append capability, which filesystem holds. |
 | `read_u32s` | `read_u32s(path, offset, count)` | 3 | native | count little-endian 32-bit integers from offset, as a list; fewer past the end. Raises when the file cannot be read. |
 | `rename_file` | `rename_file(from, to)` | 2 | native | Move a file, atomically on one filesystem: write a temporary beside to, then rename. |
+| `resize_file` | `resize_file(path, size)` | 2 | — | Cut a file to size bytes, or extend it with zeros. Nil; raises when nothing is there. |
 | `rm` | `rm(path)` | 1 | native | Delete a file; raises when it is absent. |
 | `rm_rf` | `rm_rf(path)` | 1 | native | Delete a file or a directory tree; nil when there is nothing. |
 | `temp_dir` | `temp_dir(label)` | 1 | native | A new, empty directory under TMPDIR named after label, owned by this run: removed when the run ends, however it ends. fairu's with_temp_dir(label, f) removes it when f returns. |
 | `walk_dir` | `walk_dir(root)` | 1 | native | Every file under root, as paths, in no fixed order: sort before comparing. |
-| `write_bytes` | `write_bytes(path, bytes)` | 2 | native | Write a byte list or string to path, replacing what is there. Nil. |
+| `write_bytes` | `write_bytes(path, bytes[, at])` | 2..3 | native | Write a byte list or string to path, replacing what is there; with at, only the bytes from that offset on are replaced, and a gap past the end reads as zeros. Nil. |
 | `write_file` | `write_file(path, text)` | 2 | native | Replace the file's contents with text; nil. |
 | `write_program` | `write_program(path, text)` | 2 | — | Write a blue program in its canonical form: text through the formatter, then to the file; raises when text does not parse. Every producer of a .b file writes with it (B0064). |
 
@@ -424,9 +426,11 @@ Higher binding power binds tighter.
 |---|---|---|---|---|
 | `exec_capture` | `exec_capture(cmd, args...)` | 1+ | native | Run a command, no shell: [[:status, n], [:stdout, s], [:stderr, s]], a keyed list read by field: cap.status, cap.stdout, cap.stderr. |
 | `exec_check` | `exec_check(cmd, args...)` | 1+ | native | Run a command, no shell; its exit status as an Int. Output passes through. |
+| `exec_ended` | `exec_ended(child)` | 1 | — | How the child of exec_open ended, without waiting: nil while it runs, then [[:status, n], [:signal, n]], where :status is -1 for a child a signal ended and :signal is nil for one that left by itself. |
 | `exec_exchange` | `exec_exchange(bytes, n, ms, cmd, args...)` | 4+ | native | One request and reply over a child's stdio, for binary protocols: bytes (Ints 0..=255) are written and stdin stays open until n bytes of stdout arrive, stdout closes or ms pass; stdin then closes, and a child still running at ms is ended. :stdout is the list of bytes read, :status -1 when the child had to be ended. |
 | `exec_into` | `exec_into(env, cmd, args...)` | 2+ | native | Replace this process with a command run with extra environment variables, given as [[name, value], …]; stdio is inherited. Returns only by raising, when the command cannot start. |
 | `exec_ok?` | `exec_ok?(cmd, args...)` | 1+ | native | Whether a command exits 0. |
+| `exec_open` | `exec_open([opts, ]cmd, args...)` | 1+ | — | Start a command, no shell, and answer at once, in opts dir: with the variables of opts env: ([[name, value], …]) added, or with only those when opts alone: is true, and with stderr joined to stdout (:stderr is then nil) when opts merged: is true: [[:child, c], [:pid, n], [:stdin, h], [:stdout, h], [:stderr, h]]. net_wait waits on each h, tcp_read reads stdout and stderr, tcp_write writes stdin and tcp_close closes it. The child leads its own process group, and one still running when c is dropped is ended with that group. |
 | `exec_with_env` | `exec_with_env(env, cmd, args...)` | 2+ | native | exec_capture with extra environment variables, given as [[name, value], …]. |
 | `exec_with_stdin` | `exec_with_stdin(input, cmd, args...)` | 2+ | native | exec_capture, with input written to the command's stdin. The INPUT comes first. |
 | `exec_within` | `exec_within(ms, cmd, args...)` | 2+ | native | Run a command, no shell, for at most ms: the capture form of exec_capture plus [:timed_out, b]. A child still running at ms is ended with its whole process group, and :status is -1. |
@@ -491,6 +495,7 @@ Higher binding power binds tighter.
 | `nats_request` | `nats_request(conn, subject, payload, timeout_ms)` | 4 | — | Publish and wait for one reply; the reply's payload as a string. Raises on timeout and when no one is subscribed (no responders). |
 | `nats_subscribe` | `nats_subscribe(conn, subject[, queue])` | 2..3 | — | A subscription to a subject, wildcards * and > allowed; with a queue group, one member of the group gets each message. Read it with nats_next_message. |
 | `nats_unsubscribe` | `nats_unsubscribe(sub)` | 1 | — | Stop a subscription; messages already queued for it are dropped. nil. |
+| `net_ends` | `net_ends(x)` | 1 | — | The two ends of a connection, a listener or a datagram socket: {here:, there:}, each host:port, or unix:/path for a socket at a path (unix: for an end with no path); nil for an end it does not have. |
 | `net_wait` | `net_wait(interests[, timeout_ms])` | 1..2 | native | Wait until a handle is ready: interests are [[handle, :read \| :write \| :both], …] of tcp_listen, tcp_accept and tcp_connect handles; the answer is [[handle, :read \| :write \| :closed], …], or [] when timeout_ms passed on the node clock (nil or no timeout waits as long as it takes; 0 only checks). Level-triggered, over poll(2). A process waiting here parks: every other process runs, and timers fire; the program waiting here drives them. A deadline or timeout around the wait raises :timeout at it. On the virtual clock a wait with nothing ready jumps to the next deadline, and a wait with no deadline waits on the sockets in real time. With blue run --record, each answer and the node time it came at go on the run's tape. |
 | `pg_close` | `pg_close(conn)` | 1 | — | Close the connection; every later call on it raises. nil. |
 | `pg_connect` | `pg_connect(url[, timeout_ms])` | 1..2 | — | A PostgreSQL connection to postgres://user@host[:port]/database (a password, when the server asks for one, rides in the url's userinfo after a colon), speaking the wire protocol over plain TCP: trust, password and SCRAM-SHA-256 authentication; md5 and TLS are refused by name. Raises when it cannot connect. |
@@ -503,11 +508,11 @@ Higher binding power binds tighter.
 | `resp_pipeline` | `resp_pipeline(conn, commands)` | 2 | — | Send every command in one write and return their replies in order. Raises naming the first server error. |
 | `serial_open` | `serial_open(path)` | 1 | — | A serial port (a USB CDC-ACM device, /dev/cu.*) opened raw: cfmakeraw, CLOCAL and CREAD, no line discipline, 921600 carried to the device. The handle is a connection: the tcp words and net_wait drive it unchanged. |
 | `tcp_accept` | `tcp_accept(listener)` | 1 | native | The next waiting connection, non-blocking, or nil when none is waiting. Never blocks. |
-| `tcp_close` | `tcp_close(x)` | 1 | native | Close a connection or a listener. Closing twice is done. nil. |
-| `tcp_connect` | `tcp_connect(addr, timeout_ms)` | 2 | native | A non-blocking TCP connection to addr (host:port), connected within timeout_ms. Raises when it cannot connect. |
+| `tcp_close` | `tcp_close(x[, :write])` | 1..2 | native | Close a connection, a listener or a socket from udp_open. Closing twice is done. With :write only this side of a connection ends: the peer reads what is on its way and then nil, and this side can still read. nil. |
+| `tcp_connect` | `tcp_connect(addr, timeout_ms)` | 2 | native | A non-blocking TCP connection to addr (host:port), connected within timeout_ms, or, for unix:/path, one to the listener at that path. Raises when it cannot connect. |
 | `tcp_connect_ms` | `tcp_connect_ms(host, port, timeout_ms)` | 3 | native | Open one TCP connection to host:port and close it at once: the milliseconds the connect took, the handshake only (name resolution is not counted). A failed connect is an answer, not a raise: [:error, why, detail], why one of :unresolved, :timeout, :refused, :unreachable or :failed. A bad port or timeout raises. |
-| `tcp_listen` | `tcp_listen(addr)` | 1 | native | A non-blocking TCP listener bound to addr (host:port; port 0 picks one). Wait for a connection with net_wait([[l, :read]]), then tcp_accept. Raises when it cannot bind. |
-| `tcp_port` | `tcp_port(listener)` | 1 | native | The port a listener from tcp_listen is bound to. |
+| `tcp_listen` | `tcp_listen(addr)` | 1 | native | A non-blocking TCP listener bound to addr (host:port; port 0 picks one), or, for unix:/path, a listener at that path, which must not be there yet and stays after the close. Wait for a connection with net_wait([[l, :read]]), then tcp_accept. Raises when it cannot bind. |
+| `tcp_port` | `tcp_port(listener)` | 1 | native | The port a listener from tcp_listen is bound to. Raises for one at a path. |
 | `tcp_read` | `tcp_read(conn, max)` | 2 | native | At most max bytes as a list of Ints: [] when none are ready, nil when the peer has closed (or after tcp_close). Never blocks; wait with net_wait([[conn, :read]]). |
 | `tcp_write` | `tcp_write(conn, bytes)` | 2 | native | Write bytes (a list of Ints 0 to 255, or a string) without blocking: how many went out, 0 when the socket is full. The caller keeps the rest and waits with net_wait([[conn, :write]]). |
 | `tide_close` | `tide_close(wire)` | 1 | — | Close the wire's Tide channel and drop what its ring holds; the socket closes with its last channel. nil. |
@@ -517,6 +522,9 @@ Higher binding power binds tighter.
 | `tide_release` | `tide_release(wire, max_bytes, stamp_ms)` | 3 | — | Send queued Tide frames from the oldest while their datagrams total at most max_bytes, each stamped stamp_ms (framing byte 0x01, the stamp as 8 bytes, then the payload): the bytes sent. kodou passes the window its LEDBAT controller allows. |
 | `tide_send` | `tide_send(wire, peer, payload, stamp_ms)` | 4 | — | Send one Tide frame at once, past the ring: the datagram's bytes. For an acknowledgement, which no window holds. |
 | `tide_stats` | `tide_stats(wire)` | 1 | — | {address:, port:, sent:, received:, dropped:, malformed:, queued:, queued_bytes:, evicted:, evicted_in:, ring_frames:, ring_bytes:} of the wire's Tide channel. |
+| `udp_open` | `udp_open(addr)` | 1 | — | A socket for datagrams, bound to host:port (port 0 picks a free one; net_ends says which). Wait for it with net_wait and close it with tcp_close. Raises when the address cannot be bound. |
+| `udp_read` | `udp_read(socket[, :peek])` | 1..2 | — | The next datagram as [bytes, from], where from is the sender's host:port; nil when none is there. An empty datagram is [[], from]. With :peek it stays for the next read. |
+| `udp_send` | `udp_send(socket, bytes, to)` | 3 | — | Send one datagram, whole, to host:port: true when it went out, false when the socket is full and net_wait([[socket, :write]]) should be asked first. Raises when it is longer than the network carries. |
 | `usb_control_in` | `usb_control_in(vid, pid, request_type, request, value, index, length, timeout_ms)` | 8 | — | One raw USB control transfer, device-to-host, to the default endpoint of the first attached device with that vendor and product id: the bytes it returned. request_type is the whole bmRequestType byte (direction is always in). The reach a BootRom protocol needs when its SETUP packet is one no serial channel carries. Raises when no such device is attached or the transfer fails. |
 
 ### Sound and display
@@ -728,7 +736,7 @@ A Bluefile is a blue program that may call only these words.
 | `check(name, file[, inputs][, {stage:, kind:}])` | A test file run as `checks.<name>` with `blue test`. A file with no test blocks fails. `inputs` lists the project paths the tests read, found under $GEN_ROOT. The options name the row's `stage:` (`:push`, `:ci`, `:post_merge`, `:release`: the earliest runner that gates on it; a `:post_merge` row leaves the land and runs after the merge as `postMerge.<system>`, every other row is a pre-merge check; `blue test DIR --stage S` runs the rows of a stage, and the pre-push gate list is the `:push` rows) and the `kind:` of test it holds (a test kind). The program of a row that declares no stage is B0092. |
 | `app(name, file)` | A program exposed as `nix run .#<name>`. |
 | `generate(name, output, program[, inputs])` | A committed file and the program that writes it (to $GEN_OUT): `packages.generated-<name>` and a freshness check. `inputs` lists the project paths the program reads, found under $GEN_ROOT. |
-| `rule(code, file, def[, severity])` | A project check rule: `blue check` calls the blue definition `def` in `file` on each top-level form of every file under the project, under a pure frame, and reports its findings under `code` (letters then four digits, never B); severity "error" (default) or "warning". |
+| `rule(code, file, def[, severity[, witness]])` | A project check rule: `blue check` calls the blue definition `def` in `file` on each top-level form of every file under the project, under a pure frame, and reports its findings under `code` (letters then four digits, never B); severity "error" (default) or "warning". `witness`, a line or a list of lines, is a program that breaks the rule: `blue check` proves the rule finds it and its fix clears it. |
 | `catalog(path)` | Where the mokuroku catalogue of the `packages` roots is committed; gated fresh. |
 | `coverage(file)` | The program that holds the project's coverage policy for `checks.test-beside`: `blue run file -- policy` prints `{entries, recorded}` (tesuto `level` and `waive` entries, and hadome `untested: <pkg> <n>` rows of recorded debt). With none, every package is held at enforce with no debt. |
 | `toolchain(entry)` | The `blueToolchain` entry this project is built with: `toolchain("rust")`. The project's flake checks the name against substrate's registry: an unknown name is refused, and an entry that is not buildable yet is refused with the plan step that unblocks it. Without it the project builds with the default entry. |
@@ -751,26 +759,26 @@ Every rule blue holds, from the registry the check stage runs (`blue explain COD
 |---|---|---|---|
 | `B0001` | unbound-name | every name a program uses is bound: a local, a parameter, a definition, an imported bidama's definition, or a builtin | suggested |
 | `B0002` | unused-binding | a local binding is read at least once, or its name starts with `_` | autofix |
-| `B0003` | return-type-mismatch | a typed definition's body produces the type its signature declares | refused |
-| `B0004` | operand-type-mismatch | an operator inside a typed definition receives operands of the type it takes | refused |
-| `B0005` | argument-type-mismatch | a call to a typed definition passes arguments of the declared parameter types | refused |
-| `B0006` | syntax-error | a file parses | refused |
-| `B0007` | malformed-waiver | a waiver names a known, waivable code, gives a reason, and holds until a day not yet past: `@waive B0002, "<reason>"` | refused |
-| `B0008` | unused-waiver | a waiver suppresses at least one diagnostic | refused |
-| `B0009` | ambiguous-name | a name resolves to one definition: no two namespaces in the same resolution tier define it | refused |
+| `B0003` | return-type-mismatch | a typed definition's body produces the type its signature declares | suggested |
+| `B0004` | operand-type-mismatch | an operator inside a typed definition receives operands of the type it takes | suggested |
+| `B0005` | argument-type-mismatch | a call to a typed definition passes arguments of the declared parameter types | suggested |
+| `B0006` | syntax-error | a file parses | suggested |
+| `B0007` | malformed-waiver | a waiver names a known, waivable code, gives a reason, and holds until a day not yet past: `@waive B0002, "<reason>"` | suggested |
+| `B0008` | unused-waiver | a waiver suppresses at least one diagnostic | suggested |
+| `B0009` | ambiguous-name | a name resolves to one definition: no two namespaces in the same resolution tier define it | suggested |
 | `B0010` | qualifier-not-imported | a qualified name's level is one the file `use`s or one below it: `retsu::first` needs `use("retsu")` | autofix |
 | `B0011` | no-such-definition | a qualified name, or a name a `use` lists, is a definition of that level | suggested |
 | `B0012` | implicit-reference | a bare name that is another bidama's definition is one the file lists: `use("retsu", [:first])`, or written `retsu::first` | autofix |
-| `B0013` | prefixed-definition | a bidama's definition does not spell its bidama: `def parse` in `moji`, never `def moji_parse` | refused |
-| `B0014` | mangled-namespace | a bidama does not prefix nine in ten of its definitions with one short `x_` | refused |
+| `B0013` | prefixed-definition | a bidama's definition does not spell its bidama: `def parse` in `moji`, never `def moji_parse` | suggested |
+| `B0014` | mangled-namespace | a bidama does not prefix nine in ten of its definitions with one short `x_` | suggested |
 | `B0015` | non-canonical-import | a file's `use` forms come first, one per package, sorted by package, each list sorted | autofix |
-| `B0016` | unused-import | every `use` is reached by something in the file, and every name it lists is read | refused |
-| `B0017` | duplicate-definition | a namespace defines a function or macro once | refused |
+| `B0016` | unused-import | every `use` is reached by something in the file, and every name it lists is read | suggested |
+| `B0017` | duplicate-definition | a namespace defines a function or macro once | suggested |
 | `B0018` | redundant-qualifier | a qualifier changes what its name means: not a bidama's own definition, not a listed name, not a builtin already reached bare | autofix |
 | `B0019` | needs-mismatch | the bidamas a bidama `use`s are exactly the `needs` its Bluefile.lock records | autofix |
-| `B0020` | package-as-value | a bidama's name is written as a qualifier, `retsu::first(xs)`, never as a value | refused |
+| `B0020` | package-as-value | a bidama's name is written as a qualifier, `retsu::first(xs)`, never as a value | suggested |
 | `B0021` | legacy-name | a renamed or moved definition is called by its new name; the old name is a bridge that closes at the next minor version | autofix |
-| `B0022` | legacy-misuse | a `legacy_names` declaration is one of each form per bidama, dates from a version the bidama has reached, names no name twice, and moves a name only to a definition a loaded bidama holds | refused |
+| `B0022` | legacy-misuse | a `legacy_names` declaration is one of each form per bidama, dates from a version the bidama has reached, names no name twice, and moves a name only to a definition a loaded bidama holds | suggested |
 | `B0023` | bare-nullary-call | a call to a function that takes no parameters is written bare: `now_ms`, never `now_ms()` | autofix |
 | `B0024` | layout | a file is laid out as `blue fmt` writes it: indentation, line breaks at 80 columns, blank lines and parentheses | autofix |
 | `B0025` | logical-words | logic is written in words: `a and b`, `a or b`, `not x`, never `&&`, `\|\|`, `!` | autofix |
@@ -786,9 +794,9 @@ Every rule blue holds, from the registry the check stage runs (`blue explain COD
 | `B0035` | else-nil | an `if`, or a `case` whose arms compare values, has no `else` whose body is empty or `nil` | autofix |
 | `B0036` | builtin-synonym | a builtin with two names is called by its readable one: `first` not `car`, `rest` not `cdr` or `next`, `a % b` not `modulo`/`rem`, `boolean?` not `bool?`, `compose` not `comp`, `reduce` not `foldl`, `x != nil` not `some?(x)`, `e.kind`/`e.message` not `error_kind`/`error_message`, `if c … end` not `when(c, …)` | autofix |
 | `B0037` | error-spelling | an error is raised with `raise` and caught with `rescue` by its snake_case kind: never `throw(error(…))`, `try(…, catch(…))` or `rescue :type-mismatch` | autofix |
-| `B0038` | swallowed-error | a `rescue` that catches every error and does nothing names the error `_` | refused |
-| `B0039` | duplicate-test-name | the tests of a file have distinct names | refused |
-| `B0040` | identifier-case | a function, parameter or local is named in lower snake_case (`retry_count`, never `retryCount`); a top-level constant may be UPPER_SNAKE | refused |
+| `B0038` | swallowed-error | a `rescue` that catches every error and does nothing names the error `_` | suggested |
+| `B0039` | duplicate-test-name | the tests of a file have distinct names | suggested |
+| `B0040` | identifier-case | a function, parameter or local is named in lower snake_case (`retry_count`, never `retryCount`); a top-level constant may be UPPER_SNAKE | suggested |
 | `B0041` | main-guard | a program's entry point is `def main()`, which `blue run` calls; never a top-level `if getenv("X_MAIN", "") == "1"` guard | autofix |
 | `B0042` | splat | a list passed as a call's last arguments is written `f(a, *xs)`, never `apply(f, a, xs)` with `f` a name | autofix |
 | `B0043` | prefixed-program | a program does not prefix every definition with one short `x_`: the file is the namespace | autofix |
@@ -798,14 +806,14 @@ Every rule blue holds, from the registry the check stage runs (`blue explain COD
 | `B0047` | nil-test | a nil test is written `x.nil?`, never `nil?(x)`, `x == nil` or `nil == x`, and its negation `x != nil`, never `nil != x` | autofix |
 | `B0048` | undeclared-field-read | a fragment ref is read only for the fields its fragment declares; a parent never reads a child's field | suggested |
 | `B0049` | fragment-not-composed | a view's operation is the union of the fragments of the components it renders: a ref passed to a component comes from a selection that spreads its fragment, and every spread names a declared fragment | autofix |
-| `B0050` | field-not-in-schema | every fragment's type and field, and every `labels` enum and key, is in the frontend's schema | refused |
-| `B0051` | enum-mirror | a literal list never mirrors an enum of the schema; display text is keyed by the enum with `labels` | refused |
-| `B0052` | query-text | a view holds no GraphQL operation text; its operation is composed from fragments and sent by hash | refused |
-| `B0053` | discarded-value | the value of a word that only returns a value is read: `assoc`, `append`, `to_s` and their kin are never a statement | refused |
+| `B0050` | field-not-in-schema | every fragment's type and field, and every `labels` enum and key, is in the frontend's schema | suggested |
+| `B0051` | enum-mirror | a literal list never mirrors an enum of the schema; display text is keyed by the enum with `labels` | suggested |
+| `B0052` | query-text | a view holds no GraphQL operation text; its operation is composed from fragments and sent by hash | suggested |
+| `B0053` | discarded-value | the value of a word that only returns a value is read: `assoc`, `append`, `to_s` and their kin are never a statement | suggested |
 | `B0056` | undocumented-definition | a bidama's public definition has a `@doc` whose first sentence starts with its name | autofix |
 | `B0057` | doc-without-example | a `@doc` holds at least one example, an indented `expr #=> value` line | autofix |
 | `B0058` | undocumented-bidama | a bidama's file opens with a `@moduledoc` holding its purpose and one whole example | autofix |
-| `B0059` | placeholder-doc | a `@doc` or `@moduledoc` says something: no empty text and no placeholder (`TODO`, `TBD`, `...`) | refused |
+| `B0059` | placeholder-doc | a `@doc` or `@moduledoc` says something: no empty text and no placeholder (`TODO`, `TBD`, `...`) | suggested |
 | `B0060` | restated-doc | a `@doc` never restates a type, a signature or a contract field: blue derives them | autofix |
 | `B0061` | undeclared-option | a function's option keys are a closed set: a call passes only keys the function reads, and a `checked(opts, [...])` list declares every key the function reads | suggested |
 | `B0062` | argument-kind | a value whose kind is known is never passed where a builtin, or the parameter it flows to, takes another kind | suggested |
@@ -815,37 +823,37 @@ Every rule blue holds, from the registry the check stage runs (`blue explain COD
 | `B0066` | index | a key or position is read with brackets: `m[:k]` for `get(m, :k)`, `xs[i]` for `nth(i, xs)` | autofix |
 | `B0067` | name-as-string | a name a builtin reads as text is a keyword, not a string: `error(:kind, m)`, `json_get(doc, :field)`, `json_get_or(doc, :field, d)` | autofix |
 | `B0068` | test-declaration-order | a test's declaration is written `satisfies`, `target`, `kind`, `allow`, `fakes`, each list sorted: `{satisfies: %i[nist_ac_6 nist_cm_7], target: f}` | autofix |
-| `B0069` | test-declaration | a test satisfies controls the catalog table names (`:nist_ac_6` is NIST_SP_800_53R5_AC_6), targets a definition of the program and allows only host capabilities blue names | refused |
+| `B0069` | test-declaration | a test satisfies controls the catalog table names (`:nist_ac_6` is NIST_SP_800_53R5_AC_6), targets a definition of the program and allows only host capabilities blue names | suggested |
 | `B0070` | reimplemented-word | a definition of 12 or more nodes is not a catalogue word's shape: it uses the word, or waives this rule with its reason | suggested |
-| `B0071` | evaluator-name | a definition is not named for a word the evaluator answers first: a word syntax lowers to (`list`, `concat`, `apply`, `equal?`, `mod`, `join_lines`, `unlines`, `line_break`) or a special form | refused |
-| `B0072` | call-arity | a call to a definition passes a number of arguments that definition takes | refused |
-| `B0073` | computed-use | a `use` names its path as a literal, so the loader and the check stage read it before the program runs | refused |
+| `B0071` | evaluator-name | a definition is not named for a word the evaluator answers first: a word syntax lowers to (`list`, `concat`, `apply`, `equal?`, `mod`, `join_lines`, `unlines`, `line_break`) or a special form | suggested |
+| `B0072` | call-arity | a call to a definition passes a number of arguments that definition takes | suggested |
+| `B0073` | computed-use | a `use` names its path as a literal, so the loader and the check stage read it before the program runs | suggested |
 | `B0074` | moved-package | a bidama that moved into another bidama's tree is used by its new path; the old name is a bridge that closes at the root's next minor version | autofix |
 | `B0076` | non-canonical-reference | a qualified name is written by the full path of the level that defines it, so one definition has one spelling and `rg` finds every caller | autofix |
 | `B0077` | non-canonical-use | an import is written `use("a/b")` or `use("a/b", [:x])`: one level, its path as a slash string | autofix |
 | `B0078` | redundant-use | a file imports a tree once: a `use` that lists nothing, of a level below another `use` of the file, adds nothing | autofix |
-| `B0079` | record-fields | a call of a record's constructor gives every field and no other, a literal in a typed field has that type, and a typed definition reads only fields its record declares | refused |
-| `B0080` | return-position | a `return` ends a branch of an `if` or `case` that is a statement of a def body, where it is rewritten into if/else | refused |
-| `B0081` | union-arms | a `case` whose `when` arms test a union's records names every arm of that union, or has an `else` | refused |
-| `B0082` | strict-signature | in a `blueshift(:strict)` file every top-level function is typed: its signature annotates a parameter or its return | refused |
-| `B0083` | untested-effect-point | a definition that names a host builtin outside the ambient set (network, process, entropy and the other non-ambient capabilities) is reached by a test of its own file declared `kind: :integration` | refused |
-| `B0084` | untested-seam-point | a definition that calls an imported word whose reach names a non-ambient host builtin is reached by a test of its own file declared `kind: :integration` | refused |
-| `B0085` | untested-rendering | the program of a Bluefile `generate` row holds a test declared `kind: :rendering` | refused |
-| `B0086` | untested-service | the program of a Bluefile `service(...)` row holds a test declared `kind: :e2e` | refused |
-| `B0087` | untested-binding | a service whose row binds a `cache` or a `schema` holds a test of its program declared `kind: :contract` | refused |
-| `B0088` | assertionless-test | a test of a bidama reaches an assertion: an `assert`, an `assert_panics` or a `tesuto::snapshot` | refused |
-| `B0089` | tautological-assertion | a test of a bidama asserts something the code could fail: never a bare literal, never one expression compared with itself | refused |
-| `B0090` | untargeted-definition | each definition of a bidama is named by a test of its file: called, referenced, or its `target:` | refused |
-| `B0091` | unexpected-raise | each tag a definition of a bidama raises is named by a test of its file, the way a test expects it | refused |
-| `B0092` | unstaged-check | the program of a Bluefile `check` row is gated at a declared stage: its row names `stage:` (`:push`, `:ci`, `:post_merge` or `:release`) | refused |
-| `B0093` | unsliced-assertion | each assertion of a test of a bidama reads code: its backward slice, through the test's own bindings, reaches a definition or a builtin, not only literals | refused |
-| `B0094` | unbuilt-variant | each arm of a union a bidama declares is constructed by a test of its file | refused |
-| `B0095` | optional-shape-untested | a definition with optional parameters that the tests of its file call is called with every optional argument given and with one left out | refused |
-| `B0096` | flag-one-state | a definition that reads an `enable` or `enabled` field is tested with the flag both true and false | refused |
-| `B0097` | fake-without-seam | a test that declares `fakes:` reaches a point a fake stands in for: an effect point, or a seam whose imported word reaches the host | refused |
-| `B0098` | raw-environment-read | a bidama reads a setting through its settei core model, never `getenv` or `env_required` of a literal name | refused |
-| `B0099` | undeclared-access | the program of a `service(...)` row runs under the `access` that row declares, never the default | refused |
-| `B0100` | exclusive-waivers | a form never waives both codes of a ratified exclusive relation: one of the two covers nothing | refused |
+| `B0079` | record-fields | a call of a record's constructor gives every field and no other, a literal in a typed field has that type, and a typed definition reads only fields its record declares | suggested |
+| `B0080` | return-position | a `return` ends a branch of an `if` or `case` that is a statement of a def body, where it is rewritten into if/else | suggested |
+| `B0081` | union-arms | a `case` whose `when` arms test a union's records names every arm of that union, or has an `else` | suggested |
+| `B0082` | strict-signature | in a `blueshift(:strict)` file every top-level function is typed: its signature annotates a parameter or its return | suggested |
+| `B0083` | untested-effect-point | a definition that names a host builtin outside the ambient set (network, process, entropy and the other non-ambient capabilities) is reached by a test of its own file declared `kind: :integration` | suggested |
+| `B0084` | untested-seam-point | a definition that calls an imported word whose reach names a non-ambient host builtin is reached by a test of its own file declared `kind: :integration` | suggested |
+| `B0085` | untested-rendering | the program of a Bluefile `generate` row holds a test declared `kind: :rendering` | suggested |
+| `B0086` | untested-service | the program of a Bluefile `service(...)` row holds a test declared `kind: :e2e` | suggested |
+| `B0087` | untested-binding | a service whose row binds a `cache` or a `schema` holds a test of its program declared `kind: :contract` | suggested |
+| `B0088` | assertionless-test | a test of a bidama reaches an assertion: an `assert`, an `assert_panics` or a `tesuto::snapshot` | suggested |
+| `B0089` | tautological-assertion | a test of a bidama asserts something the code could fail: never a bare literal, never one expression compared with itself | suggested |
+| `B0090` | untargeted-definition | each definition of a bidama is named by a test of its file: called, referenced, or its `target:` | suggested |
+| `B0091` | unexpected-raise | each tag a definition of a bidama raises is named by a test of its file, the way a test expects it | suggested |
+| `B0092` | unstaged-check | the program of a Bluefile `check` row is gated at a declared stage: its row names `stage:` (`:push`, `:ci`, `:post_merge` or `:release`) | autofix |
+| `B0093` | unsliced-assertion | each assertion of a test of a bidama reads code: its backward slice, through the test's own bindings, reaches a definition or a builtin, not only literals | suggested |
+| `B0094` | unbuilt-variant | each arm of a union a bidama declares is constructed by a test of its file | suggested |
+| `B0095` | optional-shape-untested | a definition with optional parameters that the tests of its file call is called with every optional argument given and with one left out | suggested |
+| `B0096` | flag-one-state | a definition that reads an `enable` or `enabled` field is tested with the flag both true and false | suggested |
+| `B0097` | fake-without-seam | a test that declares `fakes:` reaches a point a fake stands in for: an effect point, or a seam whose imported word reaches the host | suggested |
+| `B0098` | raw-environment-read | a bidama reads a setting through its settei core model, never `getenv` or `env_required` of a literal name | suggested |
+| `B0099` | undeclared-access | the program of a `service(...)` row runs under the `access` that row declares, never the default | suggested |
+| `B0100` | exclusive-waivers | a form never waives both codes of a ratified exclusive relation: one of the two covers nothing | suggested |
 | `B0101` | undeclared-suspension | in a restricted file, a definition that can reach a suspension point is declared with `suspends(f)` | autofix |
 | `B0102` | captured-rebind | a name a closure reads is not defined again after the closure is made | suggested |
-| `B0103` | comment-form | a note is a `#` comment, never a call to `comment` | refused |
+| `B0103` | comment-form | a note is a `#` comment, never a call to `comment` | suggested |

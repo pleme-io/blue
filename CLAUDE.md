@@ -46,6 +46,7 @@ These commands come from the Bluefile. Run them from the repository root.
 | `nix run .#regen` | rewrites every generated file in place |
 | `blue lock .` | rewrites `Bluefile.lock` after an edit to the `Bluefile` |
 | `blue test abi/run.b` | `checks.abi-conformance` |
+| `blue test gen/attacks.b` | `checks.attacks` |
 | `blue test gen/quality.b` | `checks.catalog-quality` |
 | `blue test nix/chart-gate.b` | `checks.chart-gate` |
 | `blue test gen/consumers.b` | `checks.consumers` |
@@ -80,7 +81,7 @@ These commands come from the Bluefile. Run them from the repository root.
 | `blue test gen/ci.b` | `checks.workflows` |
 | `blue test kernel/x86_llvm.b` | `checks.x86-isa-llvm` |
 
-Generated files, never edited by hand: the 39 paths `Bluefile.lock` names under `catalog` and each `generated` entry's `output`.
+Generated files, never edited by hand: the 40 paths `Bluefile.lock` names under `catalog` and each `generated` entry's `output`.
 
 ## Writing blue programs
 

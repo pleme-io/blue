@@ -275,9 +275,9 @@ rendered:
 
 | | |
 |---|---|
-| Built-in names | 425: 398 functions, 14 special forms, 13 macros |
+| Built-in names | 433: 406 functions, 14 special forms, 13 macros |
 | Surface forms | 39, with 13 operators and 26 reserved words |
-| Check rules | 100: 43 fix themselves, 9 suggest a fix |
+| Check rules | 100: 44 fix themselves, 56 suggest a fix |
 | Bluefile words | 35 |
 | Commands | 71 |
 
@@ -286,7 +286,7 @@ rendered:
 <details>
 <summary>Every bidama, with the purpose its <code>@moduledoc</code> states</summary>
 
-85 packages, 7934 definitions, 3037 tests.
+85 packages, 7934 definitions, 3038 tests.
 
 - [angou](https://github.com/pleme-io/bidama-angou) (暗号) — number theory and the classical ciphers built on it.
 - [baito](https://github.com/pleme-io/bidama-baito) (バイト) — bytes as data: integers at a declared width and order, and record layouts that say where each field sits.
@@ -470,6 +470,7 @@ Read it in order as [The blue Book](docs/BOOK.md), or open one page:
 - [blue language reference](docs/REFERENCE.md): syntax, operators, reserved words, every built-in name and the Bluefile words
 - [Safety first: blue's posture, row by row](docs/SAFETY.md): the safety-first posture, one row per Rust guarantee: blue today, the gate, its tier and its off switch
 - [Settings](docs/SETTINGS.md): every setting of each blue program with a core model, rendered from the model by settei (generated)
+- [The soundness ledger](docs/SOUNDNESS.md): every goal the prover paid and a run broke, by month, with what it believed and what blue does (generated)
 - [The bidama split](docs/SPLIT.md): every bidama still in blue, what it needs and what needs it, whether blue's own programs reach it, and the batch it moves to its own repository in (generated)
 - [TRAPS — the traps that cost the most](docs/TRAPS.md): the traps that cost the most when writing blue, each with its examples: the detail behind the agent guide's trap list
 - [blue — the agent guide](AGENTS.md): rules for people and agents who write blue programs or change blue itself, with the build commands from the Bluefile

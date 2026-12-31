@@ -1466,9 +1466,9 @@
     },
     "bidama-ukai": {
       "url": "github:pleme-io/bidama-ukai",
-      "rev": "8213d930c2af2b0104e331b8604b8741875bce80",
-      "narHash": "sha256-RmfhCmsxJf7NV4sWHxWtinw8N1RvJnU6FOeJEWMpZ/E=",
-      "storePath": "/nix/store/fywq2d1siwyzgahzh8l8pjs9nb6b71sq-source"
+      "rev": "30b5de245e61d1c3f4117a1f7e40a29cb80e29e4",
+      "narHash": "sha256-d5frBhdQHzjsGGnrAKounyvrGYLKD8pc4iLKeaI9bz8=",
+      "storePath": "/nix/store/xhq9akn6arlgm98pgmppsa1mfm11c2c2-source"
     },
     "bidama-umu": {
       "url": "github:pleme-io/bidama-umu",

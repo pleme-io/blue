@@ -88,6 +88,26 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
     );
     dividing(interp, "unsigned_div", |a, b| a / b);
     dividing(interp, "unsigned_mod", |a, b| a % b);
+    interp.register_fn(
+        "float_to_bits",
+        Arity::Exact(1),
+        |a: &[Value], _: &mut H, s| match &a[0] {
+            Value::Float(x) => Ok(Value::Int(x.to_bits().cast_signed())),
+            other => Err(raise_kind(
+                "type_error",
+                format!("float_to_bits: a Float, got {}", other.type_name()),
+                s,
+            )),
+        },
+    );
+    interp.register_fn(
+        "float_from_bits",
+        Arity::Exact(1),
+        |a: &[Value], _: &mut H, s| {
+            let bits = int(&a[0], "float_from_bits", s)?;
+            Ok(Value::Float(f64::from_bits(bits.cast_unsigned())))
+        },
+    );
 }
 
 #[cfg(test)]
@@ -148,6 +168,24 @@ mod tests {
         ));
         assert_eq!(int_of("(unsigned_div -1 2)"), i64::MAX);
         assert_eq!(int_of("(unsigned_mod -1 16)"), 15);
+    }
+
+    #[test]
+    fn a_float_is_read_and_made_bit_by_bit_nan_and_minus_zero_included() {
+        assert_eq!(int_of("(float_to_bits 1.0)"), 4_607_182_418_800_017_408);
+        assert_eq!(int_of("(float_to_bits (* -1.0 0.0))"), i64::MIN);
+        for bits in [
+            1,
+            -1,
+            i64::MIN,
+            0x7ff8_0000_0000_1234,
+            0x7ff0_0000_0000_0001,
+        ] {
+            let src = format!("(float_to_bits (float_from_bits {bits}))");
+            assert_eq!(int_of(&src), bits);
+        }
+        assert_eq!(kind("(float_to_bits 1)"), "type_error");
+        assert_eq!(kind("(float_from_bits 1.0)"), "type_error");
     }
 
     #[test]

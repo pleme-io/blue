@@ -285,6 +285,8 @@ pub const NAMES: &[NameDoc] = names! {
     Number: "unsigned_less?" "unsigned_less?(a, b)" "Whether a is below b, each read as an unsigned 64-bit value: unsigned_less?(1, -1) is true.";
     Number: "unsigned_div" "unsigned_div(a, b)" "The whole quotient of a and b, each read as an unsigned 64-bit value. A zero divisor raises :zero_division.";
     Number: "unsigned_mod" "unsigned_mod(a, b)" "The remainder of a and b, each read as an unsigned 64-bit value. A zero divisor raises :zero_division.";
+    Number: "float_to_bits" "float_to_bits(x)" "The 64 bits of a Float (IEEE 754 binary64) as an Int: float_to_bits(1.0) is 4607182418800017408. Every Float has its own, NaN with its payload and -0.0 included.";
+    Number: "float_from_bits" "float_from_bits(n)" "The Float that 64 bits spell, the inverse of float_to_bits.";
     Number: "min" "min(x, more...)" "The smallest argument. Takes numbers, not a list: min(*xs).";
     Number: "max" "max(x, more...)" "The largest argument. Takes numbers, not a list: max(*xs).";
     Number: "inc" "inc(x)" "x + 1.";

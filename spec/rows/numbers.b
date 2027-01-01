@@ -176,6 +176,25 @@ row(
   covers("builtin:shift_right_logical")
 )
 
+row(
+  "numbers.float_to_bits",
+  "map(float_to_bits, [1.0, -0.0, 0.1])",
+  value("[4607182418800017408, -9223372036854775808, 4591870180066957722]"),
+  covers("builtin:float_to_bits")
+)
+
+row(
+  "numbers.float_from_bits.a_nan_keeps_its_bits",
+  join_lines(
+    [
+      "bits = [4607182418800017408, 9221120237041095220, -1, 1]",
+      "[float_from_bits(bits[0]), map((n) -> float_to_bits(float_from_bits(n)), bits) == bits]"
+    ]
+  ),
+  value("[1.0, true]"),
+  covers("builtin:float_from_bits")
+)
+
 row("numbers.shift.distance", "shift_left(1, 64)", fails(:eval, "0..=63"))
 
 row(

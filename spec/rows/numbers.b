@@ -186,8 +186,7 @@ row(
 row(
   "numbers.a_minus_before_a_zero_keeps_its_sign",
   "to_s(-0.0)",
-  value("\"-0.0\""),
-  pending("G77")
+  value("\"-0.0\"")
 )
 
 row(

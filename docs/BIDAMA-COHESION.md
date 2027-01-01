@@ -44,6 +44,30 @@ was search → re-use → one addition where the vocabulary lacked the meaning
 redistribution to the point of diminishing returns, measured in verbs per
 problem, not lines saved.
 
+### 1.2 Chains as problem spaces — the name is the namespace (operator, 2027-01-01)
+
+A bidama chain is the verbalization of a problem space: the import graph of
+bidamas a solution stands on is the shape of the problem it solves, said in the
+vocabulary. Each bidama is one ontological space, and the non-English name is
+the namespace marker that keeps spaces apart — a term may exist in two spaces
+without becoming one concept, because the spaces never share a table.
+
+| Fact | Law |
+|---|---|
+| a bidama | one ontological space: one namespace, one cluster of concerns |
+| a chain (the import graph) | a problem space: the problem, verbalized |
+| a non-English name | the namespace marker: similar terms may live in different spaces |
+| one meaning per concern | still holds inside one distribution (§1.1, `COHESION.md` §10.2); a private distribution composes its own ontology on top |
+
+Consequences. A word useful past one app lands in the bidama that owns its
+space; a word of this problem only stays in this bidama. A term another space
+already holds is reached qualified (`pkg::name`), never re-defined. The bidama
+name itself — the namespace — is minted through the naming law
+(`bidamas/NAMES.md`), never an everyday English word: a definition may read
+`fold`, because the space it lives in is `retsu`; a package named `storage`
+would collide with every space that stores something, which is the thing the
+minted name prevents.
+
 ## 2. Merges, ranked by reuse
 
 | # | Group (definitions / packages) | One word | Owner |

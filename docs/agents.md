@@ -321,12 +321,10 @@ check` never write. The ledger and the receipts are `docs/COMPOUNDING.md`.
 ### Compose first: a reusable component is the unit of development
 
 Every capability starts as the smallest reusable component, and a service is a declaration that
-composes them. General first: a need that the next consumer you can name shares is built first, in a
-shared package that names no consumer; the specific package stands on it. Declare entries with `kousei` (each checked, configured off, tuned or refused
+composes them. What the next consumer shares goes into a package that names no consumer. Declare entries with `kousei` (each checked, configured off, tuned or refused
 alone); declare service behaviour as `shisei` postures (on by default, a blocking one defaults to
-`audit`); take the request defence from `bougyo`. A second copy of a shape is a bug the
-distribution refuses: `cargo test -p blue-lang-pkg --test distribution` fails when the count of
-identical function shapes rises, so reuse the existing word.
+`audit`); take the request defence from `bougyo`. A second copy of a shape is refused
+(`cargo test -p blue-lang-pkg --test distribution`): reuse the existing word.
 
 ### The pipeline is the architecture
 

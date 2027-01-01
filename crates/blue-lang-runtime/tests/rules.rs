@@ -371,7 +371,6 @@ fn a_definition_the_evaluator_answers_first_stops_the_run_and_a_builtin_name_alo
         "mod",
         "join_lines",
         "unlines",
-        "line_break",
         "when",
         "try",
         "let",
@@ -381,6 +380,7 @@ fn a_definition_the_evaluator_answers_first_stops_the_run_and_a_builtin_name_alo
         let src = format!("def {name}(a)\n  a\nend\n");
         assert_eq!(codes_of(&src), vec![Code::B0071], "{name}");
     }
+    assert_eq!(codes_of("def line_break(a)\n  a\nend\n"), vec![Code::B0006]);
     let own = run("def size(xs)\n  99\nend\n\nsize([1, 2])\n").expect("an own definition wins");
     assert!(matches!(own.value, tatara_lisp_eval::Value::Int(99)));
     let waived = "# waive B0071: reached qualified\ndef apply(a)\n  a\nend\n";

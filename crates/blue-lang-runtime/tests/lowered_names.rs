@@ -97,3 +97,14 @@ fn a_parameter_named_for_syntax_is_not_taken_for_a_function() {
         .collect();
     assert!(codes.is_empty(), "{codes:?}");
 }
+
+#[test]
+fn a_line_break_in_a_pattern_is_the_text_it_is() {
+    let of = |x: &str| {
+        shown(&format!(
+            "def last(x)\n  case x\n  when [_a, \"\\n\"]\n    1\n  else\n    2\n  end\nend\n\nlast({x})\n"
+        ))
+    };
+    assert_eq!(of("[1, \"z\"]"), "2");
+    assert_eq!(of("[1, \"\\n\"]"), "1");
+}

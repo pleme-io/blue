@@ -296,6 +296,8 @@ pub const ROWS: &[Row] = &[
     row(Code::B0006, "def f()\n  1\nend\n\n@moduledoc \"\"\"\nx\n\"\"\"\n"),
     row(Code::B0006, "@doc \"\"\"\nx\n\"\"\"\nf(1)\n"),
     row(Code::B0006, "def f()\n  @proof :tested\n  1\nend\n"),
+    row(Code::B0006, "line_break = 1\n"),
+    row(Code::B0006, "def line_break()\n  1\nend\n"),
     row(Code::B0006, "@waive B0001, \"x\"\n"),
     row(Code::B0006, "@waive B0001 \"x\"\ndef f()\n  1\nend\n"),
     row(Code::B0006, "@doc \"\"\"\nx\n\"\"\"\n"),

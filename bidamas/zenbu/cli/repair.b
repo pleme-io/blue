@@ -6017,6 +6017,7 @@ SYNTAX = [
   ["expected the name the error is bound to", name_here("e")],
   ["names what it catches", catches],
   ["is a reserved word and cannot be", own_name],
+  ["cannot name anything else", own_name],
   ["expected a type name", name_here("dyn")],
   ["what is left of the list", one_item],
   ["this pattern binds", second_name],

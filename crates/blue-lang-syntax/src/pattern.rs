@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use tatara_lisp::{Atom, Span, Spanned, SpannedForm};
 
-use crate::parse::{list_at, sym_at, ParseError, LOWERED_MAP, LOWERED_SPLICE};
+use crate::parse::{list_at, sym_at, ParseError, LINE_BREAK, LOWERED_MAP, LOWERED_SPLICE};
 use crate::record::record_parts;
 use crate::union::union_parts;
 
@@ -132,7 +132,7 @@ fn splice_name(form: &Spanned) -> Option<&Spanned> {
 
 fn read<'a>(p: &'a Spanned, shapes: &Shapes, top: bool) -> Result<Pat<'a>, ParseError> {
     if let Some(name) = p.as_symbol() {
-        if top {
+        if top || name == LINE_BREAK {
             return Ok(Pat::Lit(p));
         }
         return Ok(if name == WILDCARD {

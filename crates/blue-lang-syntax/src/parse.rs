@@ -791,6 +791,20 @@ pub fn is_reserved_word(name: &str) -> bool {
         || OPERATOR_KEYWORDS.contains(&name)
 }
 
+pub(crate) const LINE_BREAK: &str = "line_break";
+
+/// `"\n"` is the word `line_break` in the tree, and `blue fmt` writes it so.
+/// A name that hides the word would change what every `"\n"` beside it means.
+fn not_the_line_break(name: &str, at: Span) -> Result<(), Fail> {
+    if name == LINE_BREAK {
+        return Err(fail(
+            "`line_break` is the word for \"\\n\" and cannot name anything else",
+            at,
+        ));
+    }
+    Ok(())
+}
+
 /// Can `name` be written as the head of a call — `name(…)`?
 ///
 /// True exactly when the lexer reads `name` as one identifier and it is not
@@ -1425,6 +1439,7 @@ impl Parser {
         if let TokenKind::Ident(name) = self.peek().clone() {
             if self.peek_at(1) == "=" && !is_reserved_word(&name) {
                 let name_span = self.peek_span();
+                not_the_line_break(&name, name_span)?;
                 self.bump(); // name
                 self.bump(); // =
                 self.skip_newlines();
@@ -3038,7 +3053,10 @@ impl Parser {
                 break;
             }
             match self.bump() {
-                TokenKind::Ident(p) => params.push(sym_at(p_span, &p)),
+                TokenKind::Ident(p) => {
+                    not_the_line_break(&p, p_span)?;
+                    params.push(sym_at(p_span, &p));
+                }
                 other => {
                     return Err(fail(
                         format!("expected a parameter name, found {other}"),
@@ -3065,6 +3083,7 @@ impl Parser {
         let name_span = self.peek_span();
         match self.bump() {
             TokenKind::Ident(p) => {
+                not_the_line_break(&p, name_span)?;
                 let whole = star.merge(name_span);
                 Ok([sym_at(whole, "&rest"), sym_at(whole, &p)])
             }
@@ -3135,7 +3154,10 @@ impl Parser {
                         break;
                     }
                     match self.bump() {
-                        TokenKind::Ident(p) => params.push(sym_at(p_span, &p)),
+                        TokenKind::Ident(p) => {
+                            not_the_line_break(&p, p_span)?;
+                            params.push(sym_at(p_span, &p));
+                        }
                         other => {
                             return Err(fail(
                                 format!("expected a parameter name, found {other}"),
@@ -3461,7 +3483,10 @@ impl Parser {
                     self.skip_newlines();
                     let p_span = self.peek_span();
                     match self.bump() {
-                        TokenKind::Ident(p) => params.push(sym_at(p_span, &p)),
+                        TokenKind::Ident(p) => {
+                            not_the_line_break(&p, p_span)?;
+                            params.push(sym_at(p_span, &p));
+                        }
                         TokenKind::Label(p) => {
                             return Err(self.error(format!(
                                 "macro parameter `{p}` cannot be typed: a macro receives \
@@ -3637,7 +3662,10 @@ impl Parser {
                     let binder = if self.eat_ident("as") {
                         let b_span = self.peek_span();
                         match self.bump() {
-                            TokenKind::Ident(b) if !is_reserved_word(&b) => Some(sym_at(b_span, &b)),
+                            TokenKind::Ident(b) if !is_reserved_word(&b) => {
+                                not_the_line_break(&b, b_span)?;
+                                Some(sym_at(b_span, &b))
+                            }
                             other => {
                                 return Err(fail(
                                     format!("expected the name the error is bound to after `as`, found {other}"),
@@ -3660,6 +3688,7 @@ impl Parser {
                 }
                 TokenKind::Ident(b) if !is_reserved_word(&b) => {
                     let b_span = self.peek_span();
+                    not_the_line_break(&b, b_span)?;
                     self.bump();
                     let handler = self.body(&["rescue", "ensure", "end"])?;
                     catch_all = Some((sym_at(b_span, &b), handler, kw));
@@ -3983,7 +4012,7 @@ impl Parser {
                 at,
             ));
         }
-        Ok(())
+        not_the_line_break(name, at)
     }
 
     /// Consume `name` if it is the next token, else leave the position alone.
@@ -4193,6 +4222,30 @@ mod tests {
             "defmacro defmacro m(a)\n  quote\n    a\n  end\nend",
         ] {
             assert!(parse_program(src).is_err(), "{src:?} parsed");
+        }
+    }
+
+    #[test]
+    fn the_word_for_a_line_break_names_nothing_else() {
+        for src in [
+            "def f(line_break)\n  1\nend",
+            "def f(line_break: Str)\n  1\nend",
+            "def f(*line_break)\n  1\nend",
+            "def line_break(x)\n  x\nend",
+            "line_break = 3",
+            "f = (a, line_break) -> a",
+            "f = fn(line_break)\n  1\nend",
+            "def f()\n  1\nrescue line_break\n  2\nend",
+            "def f()\n  1\nrescue :a as line_break\n  2\nend",
+        ] {
+            let said = match parse_program(src) {
+                Ok(_) => panic!("{src:?} parsed"),
+                Err(e) => e.to_string(),
+            };
+            assert!(said.contains("is the word for"), "{src:?}: {said}");
+        }
+        for src in ["a = line_break", "f(line_break)", "{line_break: 1}"] {
+            assert!(parse_program(src).is_ok(), "{src:?} refused");
         }
     }
 

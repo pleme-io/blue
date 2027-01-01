@@ -85,9 +85,8 @@ Generated files, never edited by hand: the 40 paths `Bluefile.lock` names under 
 
 ## Writing blue programs
 
-blue looks like Ruby and Elixir and parses to a tatara-lisp tree that a Rust
-runtime executes. There is one formatting and no configuration, and most
-of the vocabulary lives in packages called bidamas.
+There is one formatting and no configuration, and most words live in
+packages called bidamas.
 
 ### Start from an example
 

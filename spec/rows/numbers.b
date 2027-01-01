@@ -178,9 +178,16 @@ row(
 
 row(
   "numbers.float_to_bits",
-  "map(float_to_bits, [1.0, -0.0, 0.1])",
+  "map(float_to_bits, [1.0, 0.0 * -1.0, 0.1])",
   value("[4607182418800017408, -9223372036854775808, 4591870180066957722]"),
   covers("builtin:float_to_bits")
+)
+
+row(
+  "numbers.a_minus_before_a_zero_keeps_its_sign",
+  "to_s(-0.0)",
+  value("\"-0.0\""),
+  pending("G77")
 )
 
 row(

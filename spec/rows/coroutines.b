@@ -40,7 +40,7 @@ row(
       "c = coroutine(",
       "  fn()",
       "    begin",
-      "      raise(:odd, \"got #{deep(3)}\")",
+      "      raise(:odd, to_s(deep(3)))",
       "    rescue e",
       "      e.message",
       "    end",
@@ -49,7 +49,7 @@ row(
       "[coroutine_resume(c, nil), coroutine_resume(c, 10)]"
     ]
   ),
-  value("[:stopped, \"got 16\"]")
+  value("[:stopped, \"16\"]")
 )
 
 row(

@@ -652,3 +652,11 @@ gap(
   owner("docs/ROADMAP.md, Track D4"),
   was("G38")
 )
+
+gap(
+  "G77",
+  :open,
+  "a minus before a number is written as 0 less the number, so -0.0 is 0.0",
+  opened("2027-01-01"),
+  owner("spec/README.md, the evaluators")
+)

@@ -73,4 +73,5 @@
 # receipt: capability: the editor's answers about a page being written: the bridge that asks editor.b (blue), the LSP requests for fields, forms, filled calls, a stepping end, lit names, folds and a growing selection, packages read while nobody types, and the build a version names; what to answer is decided in blue
 # receipt: correctness: the HTTP server shuts nobody out for what others only announce, and cuts no answer whose caller keeps reading (M1 and M2 of the fifth reading); 121 of the 287 new lines are tests
 # receipt: correctness: an Int and a float compare as the numbers they are in patterns, member indexes and the numeric words
-rust-lines: crates 179469
+# receipt: capability: a function that stops in the middle and goes on later, a number for a cell, and the bits of a float: the words over tatara-lisp's own, which no blue program can write
+rust-lines: crates 179558

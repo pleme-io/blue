@@ -23,7 +23,7 @@
     "crates/blue-lang-mondou/Cargo.toml": "062c1b9d28347c5f36a7e3c93b71f3e25b329773d224803ab52c7ba0f212bf5a",
     "crates/blue-lang-pkg/Cargo.toml": "8b5f019f8491d91407749cf9d2bca5dd34910619b50706cea3e7d8455f157e0f",
     "crates/blue-lang-proc/Cargo.toml": "84d0fc0f2223461e180e38eb73bfd8a1e3e474b12d0eb8d9814198520ae9c48b",
-    "crates/blue-lang-runtime/Cargo.toml": "cd72a57308b5a011940107bef84d704cb457594860122714c7ca17e8ef6f3cf5",
+    "crates/blue-lang-runtime/Cargo.toml": "f3a8f9d87d222df02c5e3173b74a2a5101e6963da0914d3d1ca23776aea4088f",
     "crates/blue-lang-saturate/Cargo.toml": "881f2bda6b530c1859af275845cc59d954a81b840a0c7f4240141a5456d00e07",
     "crates/blue-lang-senses/Cargo.toml": "4100b6b837502cc951ae111b16b9f8206550b5dc0769e7ee797053dec8bc2c84",
     "crates/blue-lang-syntax/Cargo.toml": "9d405348af1d3f57fffd0a73ddf0776a933ce98bfbcaa60c53a1db55db4e75cd",
@@ -1615,7 +1615,7 @@
             "features": [],
             "uses_default_features": true,
             "optional": false,
-            "target": "cfg(not(target_arch = \"wasm32\"))",
+            "target": "cfg(all(not(target_arch = \"wasm32\"), any(target_os = \"macos\", target_os = \"linux\", target_os = \"windows\")))",
             "tree": "target"
           },
           {

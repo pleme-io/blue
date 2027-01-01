@@ -295,7 +295,31 @@ fn usb_control_in(
             span,
         ))
     }
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(all(
+        not(target_arch = "wasm32"),
+        not(any(target_os = "macos", target_os = "linux", target_os = "windows"))
+    ))]
+    {
+        let _ = (
+            vid,
+            pid,
+            request_type,
+            request,
+            value,
+            index,
+            length,
+            timeout_ms,
+        );
+        Err(fail(
+            name,
+            "usb_control_in is absent on this target (no USB host on a phone)",
+            span,
+        ))
+    }
+    #[cfg(all(
+        not(target_arch = "wasm32"),
+        any(target_os = "macos", target_os = "linux", target_os = "windows")
+    ))]
     {
         usb_control_in_native(
             vid,
@@ -312,7 +336,10 @@ fn usb_control_in(
     }
 }
 
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg(all(
+    not(target_arch = "wasm32"),
+    any(target_os = "macos", target_os = "linux", target_os = "windows")
+))]
 fn usb_control_in_native(
     vid: u16,
     pid: u16,

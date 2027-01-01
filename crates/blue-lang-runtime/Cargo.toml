@@ -59,6 +59,12 @@ rowan = { workspace = true }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rustls = { workspace = true }
 webpki-roots = { workspace = true }
+
+# nusb serves macOS, Linux and Windows only — it has no iOS or Android
+# backend, so a phone build of the runtime failed on its platform modules
+# (caligo's phone proof, 2027-01-01). The word refuses by name there, as it
+# already does under wasm.
+[target.'cfg(all(not(target_arch = "wasm32"), any(target_os = "macos", target_os = "linux", target_os = "windows")))'.dependencies]
 nusb = { workspace = true }
 
 # termios for `serial_open` (raw-mode USB CDC-ACM, the MTK preloader's

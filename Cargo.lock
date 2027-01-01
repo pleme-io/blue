@@ -2751,9 +2751,9 @@ dependencies = [
 
 [[package]]
 name = "monosashi"
-version = "0.4.33"
+version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1694f46df02c8c4ce7aed24bc51f4ee56d074f52d547b86a714c47bea12dde86"
+checksum = "fdc9b1dc3f89c13e1246986b0e1784ae200b5b65ce27c8aa5efbf900b7d5b330"
 
 [[package]]
 name = "multiversion_no_op"
@@ -4323,18 +4323,18 @@ checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
 
 [[package]]
 name = "tatara-closed-set"
-version = "0.4.33"
+version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d8bfecd9dbfc5e48c517e46f10750431444800801460134c084b5e8b4043badc"
+checksum = "57010cec646f49ea70e8c5412cd1561df45360bd5ad8e2f8563563f78d801b3d"
 dependencies = [
  "tatara-closed-set-derive",
 ]
 
 [[package]]
 name = "tatara-closed-set-derive"
-version = "0.4.33"
+version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b7c490ae12b4af6c19ca70284dd7a4e088a241969932f62df77d12d04fe12936"
+checksum = "1132c5373792c0ea1a96e3fd78c62e3375bdca0c1a3a085ad6d1f75273a3a925"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4343,9 +4343,9 @@ dependencies = [
 
 [[package]]
 name = "tatara-lisp"
-version = "0.4.33"
+version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "95615547af2c01adc063edd4674dfc291213ea94a36f9c5b755a9ba79b04aaf2"
+checksum = "20d3b38e2ea37e0996ccb67ed4c7898411d6bcf238c031a7ed466810c06f4e28"
 dependencies = [
  "blake3",
  "serde",
@@ -4357,9 +4357,9 @@ dependencies = [
 
 [[package]]
 name = "tatara-lisp-derive"
-version = "0.4.33"
+version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3ee541775ed179c13af4dd5ca69e4e3a99e3979a75b90d1da802fbf330e0dd39"
+checksum = "f40788f584e4a8b036de4adb91b86d71119ae85b8932bd42e5c4c85318bee7c4"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -4368,9 +4368,9 @@ dependencies = [
 
 [[package]]
 name = "tatara-lisp-eval"
-version = "0.4.33"
+version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1d4943eff8ee09ca7a8ab7bf16111f496823a721059eb9647ed46f3f9e58a9d1"
+checksum = "d0bcdc19e4f0633a5936e88ab03c0d045c673ae40c197edf45d5d9e1a764d524"
 dependencies = [
  "arc-swap",
  "blake3",

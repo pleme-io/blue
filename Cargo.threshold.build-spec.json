@@ -1114,7 +1114,7 @@
         },
         {
           "name": "tatara_lisp",
-          "package_key": "tatara-lisp-0.4.33",
+          "package_key": "tatara-lisp-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -1133,7 +1133,7 @@
         ],
         "tatara-lisp": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp"
           }
         ]
@@ -1151,7 +1151,7 @@
           ],
           "tatara-lisp": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp"
             }
           ]
@@ -1407,7 +1407,7 @@
         },
         {
           "name": "tatara_lisp",
-          "package_key": "tatara-lisp-0.4.33",
+          "package_key": "tatara-lisp-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -1417,7 +1417,7 @@
         },
         {
           "name": "tatara_lisp_eval",
-          "package_key": "tatara-lisp-eval-0.4.33",
+          "package_key": "tatara-lisp-eval-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -1555,13 +1555,13 @@
         ],
         "tatara-lisp": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp"
           }
         ],
         "tatara-lisp-eval": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp_eval"
           }
         ]
@@ -1670,13 +1670,13 @@
           ],
           "tatara-lisp": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp"
             }
           ],
           "tatara-lisp-eval": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp_eval"
             }
           ]
@@ -1829,7 +1829,7 @@
         },
         {
           "name": "tatara_lisp",
-          "package_key": "tatara-lisp-0.4.33",
+          "package_key": "tatara-lisp-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -1839,7 +1839,7 @@
         },
         {
           "name": "tatara_lisp_eval",
-          "package_key": "tatara-lisp-eval-0.4.33",
+          "package_key": "tatara-lisp-eval-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -1918,13 +1918,13 @@
         ],
         "tatara-lisp": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp"
           }
         ],
         "tatara-lisp-eval": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp_eval"
           }
         ]
@@ -2002,13 +2002,13 @@
           ],
           "tatara-lisp": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp"
             }
           ],
           "tatara-lisp-eval": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp_eval"
             }
           ]
@@ -2213,7 +2213,7 @@
         },
         {
           "name": "tatara_lisp",
-          "package_key": "tatara-lisp-0.4.33",
+          "package_key": "tatara-lisp-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -2242,7 +2242,7 @@
         ],
         "tatara-lisp": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp"
           }
         ]
@@ -2260,7 +2260,7 @@
           ],
           "tatara-lisp": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp"
             }
           ]
@@ -2356,7 +2356,7 @@
         },
         {
           "name": "tatara_lisp",
-          "package_key": "tatara-lisp-0.4.33",
+          "package_key": "tatara-lisp-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -2366,7 +2366,7 @@
         },
         {
           "name": "tatara_lisp_eval",
-          "package_key": "tatara-lisp-eval-0.4.33",
+          "package_key": "tatara-lisp-eval-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -2413,13 +2413,13 @@
         ],
         "tatara-lisp": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp"
           }
         ],
         "tatara-lisp-eval": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp_eval"
           }
         ]
@@ -2459,13 +2459,13 @@
           ],
           "tatara-lisp": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp"
             }
           ],
           "tatara-lisp-eval": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp_eval"
             }
           ]
@@ -2590,7 +2590,7 @@
         },
         {
           "name": "tatara_lisp_eval",
-          "package_key": "tatara-lisp-eval-0.4.33",
+          "package_key": "tatara-lisp-eval-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -2619,7 +2619,7 @@
         ],
         "tatara-lisp-eval": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp_eval"
           }
         ]
@@ -2637,7 +2637,7 @@
           ],
           "tatara-lisp-eval": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp_eval"
             }
           ]
@@ -2718,7 +2718,7 @@
         },
         {
           "name": "tatara_lisp",
-          "package_key": "tatara-lisp-0.4.33",
+          "package_key": "tatara-lisp-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -2771,7 +2771,7 @@
         ],
         "tatara-lisp": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp"
           }
         ]
@@ -2813,7 +2813,7 @@
           ],
           "tatara-lisp": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp"
             }
           ]
@@ -2916,7 +2916,7 @@
         },
         {
           "name": "tatara_lisp",
-          "package_key": "tatara-lisp-0.4.33",
+          "package_key": "tatara-lisp-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -2951,7 +2951,7 @@
         ],
         "tatara-lisp": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp"
           }
         ]
@@ -2975,7 +2975,7 @@
           ],
           "tatara-lisp": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp"
             }
           ]
@@ -3301,7 +3301,7 @@
         },
         {
           "name": "tatara_lisp_eval",
-          "package_key": "tatara-lisp-eval-0.4.33",
+          "package_key": "tatara-lisp-eval-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -3344,7 +3344,7 @@
         ],
         "tatara-lisp-eval": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp_eval"
           }
         ]
@@ -3386,7 +3386,7 @@
           ],
           "tatara-lisp-eval": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp_eval"
             }
           ]
@@ -3534,7 +3534,7 @@
         },
         {
           "name": "tatara_lisp",
-          "package_key": "tatara-lisp-0.4.33",
+          "package_key": "tatara-lisp-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -3544,7 +3544,7 @@
         },
         {
           "name": "tatara_lisp_eval",
-          "package_key": "tatara-lisp-eval-0.4.33",
+          "package_key": "tatara-lisp-eval-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -3626,13 +3626,13 @@
         ],
         "tatara-lisp": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp"
           }
         ],
         "tatara-lisp-eval": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp_eval"
           }
         ]
@@ -3695,13 +3695,13 @@
           ],
           "tatara-lisp": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp"
             }
           ],
           "tatara-lisp-eval": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp_eval"
             }
           ]
@@ -3776,7 +3776,7 @@
         },
         {
           "name": "tatara_lisp",
-          "package_key": "tatara-lisp-0.4.33",
+          "package_key": "tatara-lisp-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -3786,7 +3786,7 @@
         },
         {
           "name": "tatara_lisp_eval",
-          "package_key": "tatara-lisp-eval-0.4.33",
+          "package_key": "tatara-lisp-eval-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -3805,13 +3805,13 @@
         ],
         "tatara-lisp": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp"
           }
         ],
         "tatara-lisp-eval": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp_eval"
           }
         ]
@@ -3829,13 +3829,13 @@
           ],
           "tatara-lisp": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp"
             }
           ],
           "tatara-lisp-eval": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp_eval"
             }
           ]
@@ -4144,7 +4144,7 @@
         },
         {
           "name": "tatara_lisp",
-          "package_key": "tatara-lisp-0.4.33",
+          "package_key": "tatara-lisp-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -4154,7 +4154,7 @@
         },
         {
           "name": "tatara_lisp_eval",
-          "package_key": "tatara-lisp-eval-0.4.33",
+          "package_key": "tatara-lisp-eval-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -4261,13 +4261,13 @@
         ],
         "tatara-lisp": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp"
           }
         ],
         "tatara-lisp-eval": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp_eval"
           }
         ],
@@ -4359,13 +4359,13 @@
           ],
           "tatara-lisp": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp"
             }
           ],
           "tatara-lisp-eval": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp_eval"
             }
           ],
@@ -4418,7 +4418,7 @@
         },
         {
           "name": "tatara_lisp",
-          "package_key": "tatara-lisp-0.4.33",
+          "package_key": "tatara-lisp-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -4431,7 +4431,7 @@
       "crate_renames": {
         "tatara-lisp": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp"
           }
         ]
@@ -4443,7 +4443,7 @@
         "crateRenames": {
           "tatara-lisp": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp"
             }
           ]
@@ -4550,7 +4550,7 @@
       "runtime_dependencies": [
         {
           "name": "tatara_lisp",
-          "package_key": "tatara-lisp-0.4.33",
+          "package_key": "tatara-lisp-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -4563,7 +4563,7 @@
       "crate_renames": {
         "tatara-lisp": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp"
           }
         ]
@@ -4575,7 +4575,7 @@
         "crateRenames": {
           "tatara-lisp": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp"
             }
           ]
@@ -4650,7 +4650,7 @@
         },
         {
           "name": "tatara_lisp",
-          "package_key": "tatara-lisp-0.4.33",
+          "package_key": "tatara-lisp-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -4660,7 +4660,7 @@
         },
         {
           "name": "tatara_lisp_eval",
-          "package_key": "tatara-lisp-eval-0.4.33",
+          "package_key": "tatara-lisp-eval-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -4697,13 +4697,13 @@
         ],
         "tatara-lisp": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp"
           }
         ],
         "tatara-lisp-eval": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp_eval"
           }
         ]
@@ -4742,13 +4742,13 @@
           ],
           "tatara-lisp": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp"
             }
           ],
           "tatara-lisp-eval": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp_eval"
             }
           ]
@@ -4801,7 +4801,7 @@
         },
         {
           "name": "tatara_lisp",
-          "package_key": "tatara-lisp-0.4.33",
+          "package_key": "tatara-lisp-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -4820,7 +4820,7 @@
         ],
         "tatara-lisp": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp"
           }
         ]
@@ -4838,7 +4838,7 @@
           ],
           "tatara-lisp": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp"
             }
           ]
@@ -4899,7 +4899,7 @@
         },
         {
           "name": "tatara_lisp_eval",
-          "package_key": "tatara-lisp-eval-0.4.33",
+          "package_key": "tatara-lisp-eval-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -4924,7 +4924,7 @@
         ],
         "tatara-lisp-eval": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp_eval"
           }
         ]
@@ -4948,7 +4948,7 @@
           ],
           "tatara-lisp-eval": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp_eval"
             }
           ]
@@ -5040,7 +5040,7 @@
         },
         {
           "name": "tatara_lisp_eval",
-          "package_key": "tatara-lisp-eval-0.4.33",
+          "package_key": "tatara-lisp-eval-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -5071,7 +5071,7 @@
         ],
         "tatara-lisp-eval": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp_eval"
           }
         ]
@@ -5101,7 +5101,7 @@
           ],
           "tatara-lisp-eval": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp_eval"
             }
           ]
@@ -5197,7 +5197,7 @@
         },
         {
           "name": "tatara_lisp_eval",
-          "package_key": "tatara-lisp-eval-0.4.33",
+          "package_key": "tatara-lisp-eval-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -5220,7 +5220,7 @@
       "crate_renames": {
         "tatara-lisp-eval": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp_eval"
           }
         ]
@@ -5232,7 +5232,7 @@
         "crateRenames": {
           "tatara-lisp-eval": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp_eval"
             }
           ]
@@ -11527,15 +11527,15 @@
         "preBuild": "export CARGO_CRATE_NAME=memchr;"
       }
     },
-    "monosashi-0.4.33": {
+    "monosashi-0.4.35": {
       "name": "monosashi",
-      "version": "0.4.33",
+      "version": "0.4.35",
       "edition": "2021",
       "source": {
         "kind": "registry",
-        "url": "https://static.crates.io/crates/monosashi/monosashi-0.4.33.crate",
-        "sha256": "1694f46df02c8c4ce7aed24bc51f4ee56d074f52d547b86a714c47bea12dde86",
-        "name_with_ext": "monosashi-0.4.33.tar.gz"
+        "url": "https://static.crates.io/crates/monosashi/monosashi-0.4.35.crate",
+        "sha256": "fdc9b1dc3f89c13e1246986b0e1784ae200b5b65ce27c8aa5efbf900b7d5b330",
+        "name_with_ext": "monosashi-0.4.35.tar.gz"
       },
       "features": [],
       "proc_macro": false,
@@ -11548,7 +11548,7 @@
       "crate_renames": {},
       "build_rust_crate_args": {
         "crateName": "monosashi",
-        "version": "0.4.33",
+        "version": "0.4.35",
         "edition": "2021",
         "release": true,
         "preBuild": "export CARGO_CRATE_NAME=monosashi;"
@@ -15629,15 +15629,15 @@
         "preBuild": "export CARGO_CRATE_NAME=target_lexicon;"
       }
     },
-    "tatara-closed-set-0.4.33": {
+    "tatara-closed-set-0.4.35": {
       "name": "tatara-closed-set",
-      "version": "0.4.33",
+      "version": "0.4.35",
       "edition": "2021",
       "source": {
         "kind": "registry",
-        "url": "https://static.crates.io/crates/tatara-closed-set/tatara-closed-set-0.4.33.crate",
-        "sha256": "d8bfecd9dbfc5e48c517e46f10750431444800801460134c084b5e8b4043badc",
-        "name_with_ext": "tatara-closed-set-0.4.33.tar.gz"
+        "url": "https://static.crates.io/crates/tatara-closed-set/tatara-closed-set-0.4.35.crate",
+        "sha256": "57010cec646f49ea70e8c5412cd1561df45360bd5ad8e2f8563563f78d801b3d",
+        "name_with_ext": "tatara-closed-set-0.4.35.tar.gz"
       },
       "features": [],
       "proc_macro": false,
@@ -15648,7 +15648,7 @@
       "runtime_dependencies": [
         {
           "name": "tatara_closed_set_derive",
-          "package_key": "tatara-closed-set-derive-0.4.33",
+          "package_key": "tatara-closed-set-derive-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -15661,19 +15661,19 @@
       "crate_renames": {
         "tatara-closed-set-derive": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_closed_set_derive"
           }
         ]
       },
       "build_rust_crate_args": {
         "crateName": "tatara-closed-set",
-        "version": "0.4.33",
+        "version": "0.4.35",
         "edition": "2021",
         "crateRenames": {
           "tatara-closed-set-derive": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_closed_set_derive"
             }
           ]
@@ -15682,15 +15682,15 @@
         "preBuild": "export CARGO_CRATE_NAME=tatara_closed_set;"
       }
     },
-    "tatara-closed-set-derive-0.4.33": {
+    "tatara-closed-set-derive-0.4.35": {
       "name": "tatara-closed-set-derive",
-      "version": "0.4.33",
+      "version": "0.4.35",
       "edition": "2021",
       "source": {
         "kind": "registry",
-        "url": "https://static.crates.io/crates/tatara-closed-set-derive/tatara-closed-set-derive-0.4.33.crate",
-        "sha256": "b7c490ae12b4af6c19ca70284dd7a4e088a241969932f62df77d12d04fe12936",
-        "name_with_ext": "tatara-closed-set-derive-0.4.33.tar.gz"
+        "url": "https://static.crates.io/crates/tatara-closed-set-derive/tatara-closed-set-derive-0.4.35.crate",
+        "sha256": "1132c5373792c0ea1a96e3fd78c62e3375bdca0c1a3a085ad6d1f75273a3a925",
+        "name_with_ext": "tatara-closed-set-derive-0.4.35.tar.gz"
       },
       "features": [],
       "proc_macro": true,
@@ -15743,7 +15743,7 @@
       },
       "build_rust_crate_args": {
         "crateName": "tatara-closed-set-derive",
-        "version": "0.4.33",
+        "version": "0.4.35",
         "edition": "2021",
         "crateRenames": {
           "proc-macro2": [
@@ -15758,15 +15758,15 @@
         "preBuild": "export CARGO_CRATE_NAME=tatara_closed_set_derive;"
       }
     },
-    "tatara-lisp-0.4.33": {
+    "tatara-lisp-0.4.35": {
       "name": "tatara-lisp",
-      "version": "0.4.33",
+      "version": "0.4.35",
       "edition": "2021",
       "source": {
         "kind": "registry",
-        "url": "https://static.crates.io/crates/tatara-lisp/tatara-lisp-0.4.33.crate",
-        "sha256": "95615547af2c01adc063edd4674dfc291213ea94a36f9c5b755a9ba79b04aaf2",
-        "name_with_ext": "tatara-lisp-0.4.33.tar.gz"
+        "url": "https://static.crates.io/crates/tatara-lisp/tatara-lisp-0.4.35.crate",
+        "sha256": "20d3b38e2ea37e0996ccb67ed4c7898411d6bcf238c031a7ed466810c06f4e28",
+        "name_with_ext": "tatara-lisp-0.4.35.tar.gz"
       },
       "features": [
         "default"
@@ -15811,7 +15811,7 @@
         },
         {
           "name": "tatara_closed_set",
-          "package_key": "tatara-closed-set-0.4.33",
+          "package_key": "tatara-closed-set-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -15821,7 +15821,7 @@
         },
         {
           "name": "tatara_lisp_derive",
-          "package_key": "tatara-lisp-derive-0.4.33",
+          "package_key": "tatara-lisp-derive-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -15844,20 +15844,20 @@
       "crate_renames": {
         "tatara-closed-set": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_closed_set"
           }
         ],
         "tatara-lisp-derive": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp_derive"
           }
         ]
       },
       "build_rust_crate_args": {
         "crateName": "tatara-lisp",
-        "version": "0.4.33",
+        "version": "0.4.35",
         "edition": "2021",
         "features": [
           "default"
@@ -15865,13 +15865,13 @@
         "crateRenames": {
           "tatara-closed-set": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_closed_set"
             }
           ],
           "tatara-lisp-derive": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp_derive"
             }
           ]
@@ -15880,15 +15880,15 @@
         "preBuild": "export CARGO_CRATE_NAME=tatara_lisp;"
       }
     },
-    "tatara-lisp-derive-0.4.33": {
+    "tatara-lisp-derive-0.4.35": {
       "name": "tatara-lisp-derive",
-      "version": "0.4.33",
+      "version": "0.4.35",
       "edition": "2021",
       "source": {
         "kind": "registry",
-        "url": "https://static.crates.io/crates/tatara-lisp-derive/tatara-lisp-derive-0.4.33.crate",
-        "sha256": "3ee541775ed179c13af4dd5ca69e4e3a99e3979a75b90d1da802fbf330e0dd39",
-        "name_with_ext": "tatara-lisp-derive-0.4.33.tar.gz"
+        "url": "https://static.crates.io/crates/tatara-lisp-derive/tatara-lisp-derive-0.4.35.crate",
+        "sha256": "f40788f584e4a8b036de4adb91b86d71119ae85b8932bd42e5c4c85318bee7c4",
+        "name_with_ext": "tatara-lisp-derive-0.4.35.tar.gz"
       },
       "features": [],
       "proc_macro": true,
@@ -15941,7 +15941,7 @@
       },
       "build_rust_crate_args": {
         "crateName": "tatara-lisp-derive",
-        "version": "0.4.33",
+        "version": "0.4.35",
         "edition": "2021",
         "crateRenames": {
           "proc-macro2": [
@@ -15956,15 +15956,15 @@
         "preBuild": "export CARGO_CRATE_NAME=tatara_lisp_derive;"
       }
     },
-    "tatara-lisp-eval-0.4.33": {
+    "tatara-lisp-eval-0.4.35": {
       "name": "tatara-lisp-eval",
-      "version": "0.4.33",
+      "version": "0.4.35",
       "edition": "2021",
       "source": {
         "kind": "registry",
-        "url": "https://static.crates.io/crates/tatara-lisp-eval/tatara-lisp-eval-0.4.33.crate",
-        "sha256": "1d4943eff8ee09ca7a8ab7bf16111f496823a721059eb9647ed46f3f9e58a9d1",
-        "name_with_ext": "tatara-lisp-eval-0.4.33.tar.gz"
+        "url": "https://static.crates.io/crates/tatara-lisp-eval/tatara-lisp-eval-0.4.35.crate",
+        "sha256": "d0bcdc19e4f0633a5936e88ab03c0d045c673ae40c197edf45d5d9e1a764d524",
+        "name_with_ext": "tatara-lisp-eval-0.4.35.tar.gz"
       },
       "features": [],
       "proc_macro": false,
@@ -16005,7 +16005,7 @@
         },
         {
           "name": "monosashi",
-          "package_key": "monosashi-0.4.33",
+          "package_key": "monosashi-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -16037,7 +16037,7 @@
         },
         {
           "name": "tatara_closed_set",
-          "package_key": "tatara-closed-set-0.4.33",
+          "package_key": "tatara-closed-set-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -16047,7 +16047,7 @@
         },
         {
           "name": "tatara_lisp",
-          "package_key": "tatara-lisp-0.4.33",
+          "package_key": "tatara-lisp-0.4.35",
           "kind": "normal",
           "features": [],
           "uses_default_features": true,
@@ -16076,20 +16076,20 @@
         ],
         "tatara-closed-set": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_closed_set"
           }
         ],
         "tatara-lisp": [
           {
-            "version": "0.4.33",
+            "version": "0.4.35",
             "rename": "tatara_lisp"
           }
         ]
       },
       "build_rust_crate_args": {
         "crateName": "tatara-lisp-eval",
-        "version": "0.4.33",
+        "version": "0.4.35",
         "edition": "2021",
         "crateRenames": {
           "arc-swap": [
@@ -16100,13 +16100,13 @@
           ],
           "tatara-closed-set": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_closed_set"
             }
           ],
           "tatara-lisp": [
             {
-              "version": "0.4.33",
+              "version": "0.4.35",
               "rename": "tatara_lisp"
             }
           ]
@@ -17633,7 +17633,7 @@
           },
           {
             "name": "tatara_lisp",
-            "package_key": "tatara-lisp-0.4.33",
+            "package_key": "tatara-lisp-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -17870,7 +17870,7 @@
           },
           {
             "name": "tatara_lisp",
-            "package_key": "tatara-lisp-0.4.33",
+            "package_key": "tatara-lisp-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -17880,7 +17880,7 @@
           },
           {
             "name": "tatara_lisp_eval",
-            "package_key": "tatara-lisp-eval-0.4.33",
+            "package_key": "tatara-lisp-eval-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -18052,7 +18052,7 @@
           },
           {
             "name": "tatara_lisp",
-            "package_key": "tatara-lisp-0.4.33",
+            "package_key": "tatara-lisp-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -18062,7 +18062,7 @@
           },
           {
             "name": "tatara_lisp_eval",
-            "package_key": "tatara-lisp-eval-0.4.33",
+            "package_key": "tatara-lisp-eval-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -18149,7 +18149,7 @@
           },
           {
             "name": "tatara_lisp",
-            "package_key": "tatara-lisp-0.4.33",
+            "package_key": "tatara-lisp-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -18223,7 +18223,7 @@
           },
           {
             "name": "tatara_lisp_eval",
-            "package_key": "tatara-lisp-eval-0.4.33",
+            "package_key": "tatara-lisp-eval-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -18299,7 +18299,7 @@
           },
           {
             "name": "tatara_lisp",
-            "package_key": "tatara-lisp-0.4.33",
+            "package_key": "tatara-lisp-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -18367,7 +18367,7 @@
           },
           {
             "name": "tatara_lisp",
-            "package_key": "tatara-lisp-0.4.33",
+            "package_key": "tatara-lisp-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -18576,7 +18576,7 @@
           },
           {
             "name": "tatara_lisp_eval",
-            "package_key": "tatara-lisp-eval-0.4.33",
+            "package_key": "tatara-lisp-eval-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -18707,7 +18707,7 @@
           },
           {
             "name": "tatara_lisp",
-            "package_key": "tatara-lisp-0.4.33",
+            "package_key": "tatara-lisp-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -18717,7 +18717,7 @@
           },
           {
             "name": "tatara_lisp_eval",
-            "package_key": "tatara-lisp-eval-0.4.33",
+            "package_key": "tatara-lisp-eval-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -19027,7 +19027,7 @@
           },
           {
             "name": "tatara_lisp",
-            "package_key": "tatara-lisp-0.4.33",
+            "package_key": "tatara-lisp-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -19037,7 +19037,7 @@
           },
           {
             "name": "tatara_lisp_eval",
-            "package_key": "tatara-lisp-eval-0.4.33",
+            "package_key": "tatara-lisp-eval-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -19104,7 +19104,7 @@
           },
           {
             "name": "tatara_lisp",
-            "package_key": "tatara-lisp-0.4.33",
+            "package_key": "tatara-lisp-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -19156,7 +19156,7 @@
         "runtime_dependencies": [
           {
             "name": "tatara_lisp",
-            "package_key": "tatara-lisp-0.4.33",
+            "package_key": "tatara-lisp-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -19214,7 +19214,7 @@
           },
           {
             "name": "tatara_lisp",
-            "package_key": "tatara-lisp-0.4.33",
+            "package_key": "tatara-lisp-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -19224,7 +19224,7 @@
           },
           {
             "name": "tatara_lisp_eval",
-            "package_key": "tatara-lisp-eval-0.4.33",
+            "package_key": "tatara-lisp-eval-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -19264,7 +19264,7 @@
           },
           {
             "name": "tatara_lisp",
-            "package_key": "tatara-lisp-0.4.33",
+            "package_key": "tatara-lisp-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -19310,7 +19310,7 @@
           },
           {
             "name": "tatara_lisp_eval",
-            "package_key": "tatara-lisp-eval-0.4.33",
+            "package_key": "tatara-lisp-eval-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -19366,7 +19366,7 @@
           },
           {
             "name": "tatara_lisp_eval",
-            "package_key": "tatara-lisp-eval-0.4.33",
+            "package_key": "tatara-lisp-eval-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -21843,7 +21843,7 @@
           "std"
         ]
       },
-      "monosashi-0.4.33": {
+      "monosashi-0.4.35": {
         "runtime_dependencies": [],
         "build_dependencies": [],
         "features": []
@@ -23238,11 +23238,11 @@
           "default"
         ]
       },
-      "tatara-closed-set-0.4.33": {
+      "tatara-closed-set-0.4.35": {
         "runtime_dependencies": [
           {
             "name": "tatara_closed_set_derive",
-            "package_key": "tatara-closed-set-derive-0.4.33",
+            "package_key": "tatara-closed-set-derive-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -23254,7 +23254,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "tatara-closed-set-derive-0.4.33": {
+      "tatara-closed-set-derive-0.4.35": {
         "runtime_dependencies": [
           {
             "name": "proc_macro2",
@@ -23292,7 +23292,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "tatara-lisp-0.4.33": {
+      "tatara-lisp-0.4.35": {
         "runtime_dependencies": [
           {
             "name": "blake3",
@@ -23328,7 +23328,7 @@
           },
           {
             "name": "tatara_closed_set",
-            "package_key": "tatara-closed-set-0.4.33",
+            "package_key": "tatara-closed-set-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -23338,7 +23338,7 @@
           },
           {
             "name": "tatara_lisp_derive",
-            "package_key": "tatara-lisp-derive-0.4.33",
+            "package_key": "tatara-lisp-derive-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -23362,7 +23362,7 @@
           "default"
         ]
       },
-      "tatara-lisp-derive-0.4.33": {
+      "tatara-lisp-derive-0.4.35": {
         "runtime_dependencies": [
           {
             "name": "proc_macro2",
@@ -23400,7 +23400,7 @@
         "build_dependencies": [],
         "features": []
       },
-      "tatara-lisp-eval-0.4.33": {
+      "tatara-lisp-eval-0.4.35": {
         "runtime_dependencies": [
           {
             "name": "arc_swap",
@@ -23434,7 +23434,7 @@
           },
           {
             "name": "monosashi",
-            "package_key": "monosashi-0.4.33",
+            "package_key": "monosashi-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -23466,7 +23466,7 @@
           },
           {
             "name": "tatara_closed_set",
-            "package_key": "tatara-closed-set-0.4.33",
+            "package_key": "tatara-closed-set-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -23476,7 +23476,7 @@
           },
           {
             "name": "tatara_lisp",
-            "package_key": "tatara-lisp-0.4.33",
+            "package_key": "tatara-lisp-0.4.35",
             "kind": "normal",
             "features": [],
             "uses_default_features": true,
@@ -24038,7 +24038,7 @@
               },
               {
                 "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.33",
+                "package_key": "tatara-lisp-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -24048,7 +24048,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -24125,7 +24125,7 @@
               },
               {
                 "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.33",
+                "package_key": "tatara-lisp-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -24135,7 +24135,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -24207,7 +24207,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -25121,7 +25121,7 @@
               },
               {
                 "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.33",
+                "package_key": "tatara-lisp-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -25131,7 +25131,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -25224,7 +25224,7 @@
               },
               {
                 "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.33",
+                "package_key": "tatara-lisp-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -25234,7 +25234,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -25319,7 +25319,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -26235,7 +26235,7 @@
               },
               {
                 "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.33",
+                "package_key": "tatara-lisp-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -26245,7 +26245,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -26338,7 +26338,7 @@
               },
               {
                 "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.33",
+                "package_key": "tatara-lisp-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -26348,7 +26348,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -26433,7 +26433,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -27346,7 +27346,7 @@
               },
               {
                 "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.33",
+                "package_key": "tatara-lisp-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -27356,7 +27356,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -27433,7 +27433,7 @@
               },
               {
                 "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.33",
+                "package_key": "tatara-lisp-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -27443,7 +27443,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -27515,7 +27515,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -28481,7 +28481,7 @@
               },
               {
                 "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.33",
+                "package_key": "tatara-lisp-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -28491,7 +28491,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -28584,7 +28584,7 @@
               },
               {
                 "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.33",
+                "package_key": "tatara-lisp-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -28594,7 +28594,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -28679,7 +28679,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -29647,7 +29647,7 @@
               },
               {
                 "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.33",
+                "package_key": "tatara-lisp-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -29657,7 +29657,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -29750,7 +29750,7 @@
               },
               {
                 "name": "tatara_lisp",
-                "package_key": "tatara-lisp-0.4.33",
+                "package_key": "tatara-lisp-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -29760,7 +29760,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -29845,7 +29845,7 @@
               },
               {
                 "name": "tatara_lisp_eval",
-                "package_key": "tatara-lisp-eval-0.4.33",
+                "package_key": "tatara-lisp-eval-0.4.35",
                 "kind": "normal",
                 "features": [],
                 "uses_default_features": true,
@@ -30673,9 +30673,9 @@
       }
     }
   },
-  "cargo_lock_sha256": "dcdd75d62a46da3e2f7fb9f4232a71a0acca19a8319d9e4f3f36871a14fdf8af",
+  "cargo_lock_sha256": "820be430ad5c8c888531cdd299b9741d3968493a197898219fe9c0a21f1971a1",
   "manifest_sha256": {
-    "Cargo.toml": "1aa3c961ac75ed566e8e27a66f25fc812c3e05a9c7b9363c2bcd0a953400a947",
+    "Cargo.toml": "b882881f7c99533104d2e5fcc7bfda730ba9ab160b18b12c1a5e9f9ccc332ada",
     "crates/blue-lang-appliance/Cargo.toml": "72da422691d14356450606a218eed12ed6a26ed3a23c64116dc3ef8546937526",
     "crates/blue-lang-art/Cargo.toml": "f6721f78c76a94d4915a455675cd05889176a43212494c53aa8a01dfc9dfe5ee",
     "crates/blue-lang-bidama/Cargo.toml": "7b29108c8c3d40b5cbaf9f427c4f0a0ace1e5b49e02bd7448dcb53d3ee91337f",
@@ -30694,7 +30694,7 @@
     "crates/blue-lang-kiwari/Cargo.toml": "535137fc8b7c17880f9466de4bf88ebed5340966449df7549464b06527f76c6a",
     "crates/blue-lang-lsp/Cargo.toml": "9bb104765066b9175ffa65cbd59e4a8b932492131d3be0c7ee5366acaef6549a",
     "crates/blue-lang-mondou/Cargo.toml": "062c1b9d28347c5f36a7e3c93b71f3e25b329773d224803ab52c7ba0f212bf5a",
-    "crates/blue-lang-pkg/Cargo.toml": "3d83c634137f1f46025f22327a4026b36b82adc4dcb81d439cd2050c0fab8226",
+    "crates/blue-lang-pkg/Cargo.toml": "8b5f019f8491d91407749cf9d2bca5dd34910619b50706cea3e7d8455f157e0f",
     "crates/blue-lang-proc/Cargo.toml": "84d0fc0f2223461e180e38eb73bfd8a1e3e474b12d0eb8d9814198520ae9c48b",
     "crates/blue-lang-runtime/Cargo.toml": "cd72a57308b5a011940107bef84d704cb457594860122714c7ca17e8ef6f3cf5",
     "crates/blue-lang-saturate/Cargo.toml": "881f2bda6b530c1859af275845cc59d954a81b840a0c7f4240141a5456d00e07",

@@ -2576,6 +2576,34 @@ pub fn standard_names() -> NameTable {
     builtin_names(&runtime(Inputs::new()))
 }
 
+/// The names bound in the file at `path` before its own: the builtins, and in a
+/// Bluefile the manifest's words, which no other file may call.
+fn entry_names_with<H: 'static>(
+    path: Option<&std::path::Path>,
+    interp: &tatara_lisp_eval::Interpreter<H>,
+    host: &[crate::host_surface::HostName],
+) -> NameTable {
+    use blue_lang_check::{Binding, Scope, ScopeKind};
+    let mut table = builtin_names_with(interp, host);
+    if path.and_then(std::path::Path::file_name)
+        != Some(std::ffi::OsStr::new(blue_lang_waku::MANIFEST_FILE))
+    {
+        return table;
+    }
+    let mut manifest = Scope::new(Namespace::Builtin);
+    for name in blue_lang_waku::Capability::ManifestDeclaration.names() {
+        manifest.bind(Binding {
+            name: name.to_string(),
+            kind: ScopeKind::Value,
+            span: None,
+            top_level: None,
+            nullary: false,
+        });
+    }
+    table.push(manifest);
+    table
+}
+
 #[must_use]
 pub fn builtin_names_with<H: 'static>(
     interp: &tatara_lisp_eval::Interpreter<H>,
@@ -2957,7 +2985,7 @@ pub fn resolve_entry(
     };
     let interp = runtime(Inputs::new());
     let builtins = crate::timings::stage(crate::timings::Stage::Names, || {
-        builtin_names_with(&interp, &host)
+        entry_names_with(entry.path, &interp, &host)
     });
     let names = program_names(&program, &builtins);
     Ok(Checked {
@@ -3019,7 +3047,7 @@ pub fn check_entry_bare(
     };
     let interp = runtime(Inputs::new());
     let builtins = crate::timings::stage(crate::timings::Stage::Names, || {
-        builtin_names_with(&interp, &host)
+        entry_names_with(entry.path, &interp, &host)
     });
     let (outcome, names, cached, lowered) =
         crate::timings::stage(crate::timings::Stage::Check, || {

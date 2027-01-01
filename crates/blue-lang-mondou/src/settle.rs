@@ -18,6 +18,8 @@ use blue_lang_runtime::uses::{Entry, Loader, ResolvedProgram};
 use blue_lang_syntax::{doc, Span};
 use serde_json::{json, Value as Json};
 
+mod joint;
+
 /// Why a fix is right on this file.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Proof {
@@ -698,6 +700,7 @@ impl Site<'_> {
         let mut proved = Vec::new();
         let mut first = None;
         let mut left = Vec::new();
+        let mut open = Vec::new();
         for (i, (id, d, counted)) in all.iter().enumerate() {
             let mut of: Vec<Trial> = Vec::new();
             for (n, fix) in d.fixes.iter().enumerate() {
@@ -726,6 +729,8 @@ impl Site<'_> {
             let verdict = &self.loader.judged("judged", &asked)?[0];
             let Some((n, proof)) = self.proof(before, &of, verdict, kept) else {
                 left.push(waiting(id, d, *counted, &of, verdict));
+                let may = |n: usize| allowed(&of, verdict, n);
+                open.extend(joint::Open::of(id, d, &of, &may).filter(|_| !counted));
                 continue;
             };
             let Trial { fix, copy, .. } = of.swap_remove(n);
@@ -742,7 +747,20 @@ impl Site<'_> {
             };
             proved.push(Proved { applied, fix });
         }
-        let (text, applied) = self.together(before, first, proved, kept);
+        let (mut text, mut applied) = self.together(before, first, proved, kept);
+        if applied.is_empty() {
+            let spare = self.limits.proofs.saturating_sub(tried);
+            let (found, more) = self.jointly(before, &open, spare);
+            tried += more;
+            if let Some((with, by)) = found {
+                let taken = |l: &Left| {
+                    let is = |a: &Applied| a.span == l.finding.span && a.code == l.finding.code;
+                    !l.counted && by.iter().any(is)
+                };
+                left.retain(|l| !taken(l));
+                (text, applied) = (Some(with), by);
+            }
+        }
         let settled = kept == Kept::Alone || text.is_some() || applied.is_empty();
         let pass = Settled {
             text,
@@ -786,11 +804,7 @@ impl Site<'_> {
             .iter()
             .filter_map(|r| usize::try_from(r["n"].as_u64()?).ok())
             .collect();
-        let allowed = |n: usize| {
-            verdict["barred"][n].is_null()
-                && verdict["gaps"][n] != json!(true)
-                && of[n].facts["access"] == json!(0)
-        };
+        let allowed = |n: usize| allowed(of, verdict, n);
         let right: Vec<usize> = order
             .into_iter()
             .filter(|n| of.get(*n).is_some_and(|t| t.copy.is_ok()))
@@ -990,6 +1004,14 @@ fn one_source(a: &Proof, b: &Proof) -> bool {
 /// keep saying what they said?
 fn rests_on_all(p: &Proved) -> bool {
     matches!(p.applied.proof, Proof::Only(_) | Proof::Fact(_))
+}
+
+/// May a proof take this fix at all?
+fn allowed(of: &[Trial], verdict: &Json, n: usize) -> bool {
+    verdict["never"].is_null()
+        && verdict["barred"][n].is_null()
+        && verdict["gaps"][n] != json!(true)
+        && of[n].facts["access"] == json!(0)
 }
 
 /// The first of `right` when all of them mean the same.

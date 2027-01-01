@@ -720,6 +720,29 @@ pub const LOWERED_HEADS: &[&str] = &[
     "line_break",
 ];
 
+/// Is this call the tree of a piece of syntax? `[a, b]` and `list(a, b)` are
+/// one tree, as are `m[:k]` and `get(m, :k)`, and `blue fmt` writes the
+/// syntax for both. Its head is the builtin whatever the author named the
+/// same: a parameter `list` is a value, and `[1, 2]` beside it is a list.
+#[must_use]
+pub fn is_lowered_call(items: &[Spanned]) -> bool {
+    let Some(head) = items.first().and_then(Spanned::as_symbol) else {
+        return false;
+    };
+    let args = &items[1..];
+    match (head, args) {
+        ("list", _)
+        | ("not", [_])
+        | ("and" | "or" | "mod" | "equal?" | "not=", [_, _])
+        | ("join_lines" | "unlines", [_]) => true,
+        ("get", [_, key]) => is_index_key(key),
+        ("nth", [key, _]) => !is_index_key(key),
+        ("apply", [callee, _, ..]) => callee.as_symbol().is_some_and(is_callable_name),
+        (LOWERED_CONCAT, [first, _]) => items[0].span.end > first.span.start,
+        _ => false,
+    }
+}
+
 pub const RESCUED: &str = "rescued-error";
 
 pub const SURFACE_KEYWORDS: &[&str] = &[

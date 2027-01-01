@@ -2585,6 +2585,8 @@ mod tests {
 
     const RUNAWAY: &str = "def spin(n)\n  spin(n + 1)\nend\n\nspin(0)\n";
 
+    const SLOW_LOAD: &str = "def turn(n)\n  if n == 0\n    0\n  else\n    turn(n - 1)\n  end\nend\n\nturned = turn(300_000)\n\n@doc \"\"\"\ninc adds one.\n\n    inc(1) #=> 3\n\"\"\"\ndef inc(n)\n  n + 1\nend\n";
+
     fn host_write(target: &std::path::Path) -> String {
         format!("write_file(\"{}\", \"y\")\n", target.display())
     }
@@ -2696,6 +2698,28 @@ mod tests {
         assert_eq!(live[0]["range"]["start"]["line"], json!(4));
         let shift = c.request("blue/shift", json!({ "textDocument": { "uri": uri } }));
         assert!(shift["result"]["rung"].is_string(), "{shift:#?}");
+    }
+
+    #[test]
+    fn live_eval_does_not_count_the_load_against_the_wall() {
+        let mut c = Client::start_with(json!({}), || {
+            let mut server = Server::new();
+            server.live.limits.wall = std::time::Duration::from_millis(100);
+            server.live.limits.steps = 100_000_000;
+            server
+        });
+        let uri = "file:///live/slow-load.b";
+        c.open(uri, SLOW_LOAD);
+        let push = c.until(live_push(uri));
+        let live: Vec<&Value> = push["params"]["diagnostics"]
+            .as_array()
+            .expect("diagnostics")
+            .iter()
+            .filter(|d| d["source"] == json!("live"))
+            .collect();
+        assert_eq!(live.len(), 1, "{live:#?}");
+        let said = live[0]["message"].as_str().expect("a message");
+        assert!(!said.contains("stopped"), "{said}");
     }
 
     #[test]

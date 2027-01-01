@@ -1469,7 +1469,7 @@ fn infer(s: &Spanned, env: &BTreeMap<String, Ty>, cx: &Cx<'_>, out: &mut Outcome
                 return ret;
             }
 
-            if head == "list" && cx.builtin(head, env) {
+            if head == "list" {
                 return Ty::List(Box::new(joined(items[1..].iter(), env, cx, out)));
             }
 

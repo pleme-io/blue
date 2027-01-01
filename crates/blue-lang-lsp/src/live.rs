@@ -239,7 +239,6 @@ pub fn evaluate(
         return Some(Vec::new());
     }
     let cut = Arc::new(AtomicBool::new(false));
-    let (finished, watchdog) = watch(limits.wall, &cancel.interrupt, &cut);
     let found = catch_unwind(AssertUnwindSafe(|| {
         let session = Session::new(Config {
             frame: pure_frame(),
@@ -256,6 +255,7 @@ pub fn evaluate(
             limits,
             cancel,
             cut: &cut,
+            wall: None,
             halted: false,
             halt: None,
             found: Vec::new(),
@@ -263,8 +263,6 @@ pub fn evaluate(
         run.all(&forms, &expressions, &examples).map(|()| run.found)
     }))
     .unwrap_or_else(|_| Some(Vec::new()));
-    drop(finished);
-    let _ = watchdog.join();
     found
 }
 
@@ -297,7 +295,7 @@ pub fn witness(
         return None;
     }
     let cut = Arc::new(AtomicBool::new(false));
-    let (finished, watchdog) = watch(limits.wall, &cancel.interrupt, &cut);
+    let wall = Wall::over(limits.wall, &cancel.interrupt, &cut);
     let guard = Guard {
         hold: Some(Hold::from(pure_frame())),
         steps: Some(limits.steps),
@@ -317,29 +315,45 @@ pub fn witness(
         witness.witnessed()
     }))
     .unwrap_or_default();
-    drop(finished);
-    let _ = watchdog.join();
+    drop(wall);
     if cancel.superseded() {
         return None;
     }
     Some(seen)
 }
 
-fn watch(
-    wall: Duration,
-    interrupt: &Arc<AtomicBool>,
-    cut: &Arc<AtomicBool>,
-) -> (mpsc::Sender<()>, std::thread::JoinHandle<()>) {
-    let (finished, done) = mpsc::channel::<()>();
-    let interrupt = Arc::clone(interrupt);
-    let cut = Arc::clone(cut);
-    let watchdog = std::thread::spawn(move || {
-        if let Err(mpsc::RecvTimeoutError::Timeout) = done.recv_timeout(wall) {
-            cut.store(true, Ordering::SeqCst);
-            interrupt.store(true, Ordering::SeqCst);
+/// A clock over one evaluation, which ends when this is dropped. The load
+/// before it is held by the step budget alone.
+struct Wall {
+    finished: Option<mpsc::Sender<()>>,
+    watchdog: Option<std::thread::JoinHandle<()>>,
+}
+
+impl Wall {
+    fn over(wall: Duration, interrupt: &Arc<AtomicBool>, cut: &Arc<AtomicBool>) -> Self {
+        let (finished, done) = mpsc::channel::<()>();
+        let interrupt = Arc::clone(interrupt);
+        let cut = Arc::clone(cut);
+        let watchdog = std::thread::spawn(move || {
+            if let Err(mpsc::RecvTimeoutError::Timeout) = done.recv_timeout(wall) {
+                cut.store(true, Ordering::SeqCst);
+                interrupt.store(true, Ordering::SeqCst);
+            }
+        });
+        Self {
+            finished: Some(finished),
+            watchdog: Some(watchdog),
         }
-    });
-    (finished, watchdog)
+    }
+}
+
+impl Drop for Wall {
+    fn drop(&mut self) {
+        drop(self.finished.take());
+        if let Some(watchdog) = self.watchdog.take() {
+            let _ = watchdog.join();
+        }
+    }
 }
 
 fn is_expression(form: &Spanned) -> bool {
@@ -412,7 +426,8 @@ struct Run<'a> {
     path: PathBuf,
     limits: Limits,
     cancel: &'a Cancel,
-    cut: &'a AtomicBool,
+    cut: &'a Arc<AtomicBool>,
+    wall: Option<Wall>,
     halted: bool,
     halt: Option<Verdict>,
     found: Vec<Finding>,
@@ -428,6 +443,11 @@ impl<'a> Run<'a> {
         if !self.load(forms)? {
             return Some(());
         }
+        self.wall = Some(Wall::over(
+            self.limits.wall,
+            &self.cancel.interrupt,
+            self.cut,
+        ));
         for &span in expressions {
             match self.eval(self.source(span))? {
                 Answer::Value(v) => self.push(span, Subject::Expression, Verdict::Value(v)),

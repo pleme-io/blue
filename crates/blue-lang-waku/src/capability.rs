@@ -153,6 +153,10 @@ macro_rules! capability_table {
 /// interface and stays silent about who implements it.
 pub const HOST_MODULE: &str = "blue:host";
 
+/// The file a package's manifest lives in, the one file that may call the
+/// words of [`Capability::ManifestDeclaration`].
+pub const MANIFEST_FILE: &str = "Bluefile";
+
 /// One entry in a module's import table.
 ///
 /// Deliberately just the two names a wasm import is keyed by. **No signature**:

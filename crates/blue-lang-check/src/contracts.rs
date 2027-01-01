@@ -406,6 +406,19 @@ impl<'a> Program<'a> {
         Callee::Builtin(head)
     }
 
+    fn resolve_call<'s>(
+        &self,
+        head: &'s str,
+        items: &[Spanned],
+        top: usize,
+        locals: &BTreeSet<String>,
+    ) -> Callee<'s> {
+        if locals.contains(head) && blue_lang_syntax::is_lowered_call(items) {
+            return Callee::Builtin(head);
+        }
+        self.resolve(head, top, locals)
+    }
+
     fn yields_value(&self, s: &Spanned, top: usize, locals: &BTreeSet<String>) -> bool {
         if matches!(s.form, SpannedForm::Nil) {
             return true;
@@ -577,7 +590,7 @@ impl Use<'_> {
                 }
             }
         }
-        if is_alias(head, &self.aliases) {
+        if is_alias(head, &self.aliases) && !blue_lang_syntax::is_lowered_call(items) {
             self.need.meet(&[Kind::Fn]);
             self.open();
             for a in &items[1..] {
@@ -628,7 +641,7 @@ impl Use<'_> {
             return;
         }
         let program = self.program;
-        let callee = program.resolve(head, self.top, self.locals);
+        let callee = program.resolve_call(head, items, self.top, self.locals);
         match callee {
             Callee::Builtin(b) => {
                 if program.sigs.guards.contains(b) {
@@ -924,7 +937,7 @@ fn calls(s: &Spanned, cx: &Site<'_>, in_test: bool, out: &mut Vec<Diagnostic>) {
     }
     let in_test = in_test || h == Some("deftest");
     if let Some(h) = h {
-        let callee = program.resolve(h, top, locals);
+        let callee = program.resolve_call(h, items, top, locals);
         arity(h, &callee, s, items.len() - 1, cx, out);
         for j in 0..items.len() - 1 {
             contract(h, &callee, j, &items[1..], cx, out);

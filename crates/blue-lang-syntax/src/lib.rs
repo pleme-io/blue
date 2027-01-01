@@ -45,8 +45,8 @@ pub use lex::{lex, lex_lossless, LexError, Span, Token, TokenKind};
 // tatara-lisp directly just to name the node types blue emits.
 pub use parse::{
     comments, comments_in, constant_text, documented_copies, is_callable_name, is_index_key,
-    is_nested, is_one_segment, is_reserved_word, keyword_doc, lower_documented, parse_expr,
-    parse_program, parse_program_checked, parse_program_documented,
+    is_lowered_call, is_nested, is_one_segment, is_reserved_word, keyword_doc, lower_documented,
+    parse_expr, parse_program, parse_program_checked, parse_program_documented,
     parse_program_documented_with_depth, parse_program_in, parse_program_spanned,
     parse_program_spanned_with_depth, parse_program_surface, parse_program_tree,
     parse_program_tree_in, parse_program_tree_with_depth, parse_program_with_depth,

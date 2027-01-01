@@ -314,6 +314,34 @@ fn a_rule_is_applied_when_the_file_holds_its_proof() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
 }
 
+/// Each of these faults hides the tests from the others.
+#[test]
+fn faults_that_hide_the_tests_from_each_other_are_told_together() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../gen/proved.b");
+    let near = LoadPath::for_entry(&path);
+    let two = "def tally(words)\n  kept = filter((w) -> lenght(w) > 3, words)\n  lenght(kept)\nend\n\ndef shout(text)\n  upcas(text)\nend\n\ntest \"tally\"\n  assert tally(%w[a blue]) == 1\nend\n\ntest \"shout\"\n  assert shout(\"a\") == \"A\"\nend\n";
+    let end = fixed(two, &near, &path);
+    let was = two.replace("lenght", "length").replace("upcas(", "upcase(");
+    assert_eq!(end.text, was, "{:?} {:?}", end.applied, end.left);
+    assert_eq!(end.applied.len(), 3, "{:?}", end.applied);
+    assert!(end.applied.iter().all(|a| a.proof.kind() == "told"));
+}
+
+#[test]
+fn a_fault_no_test_reaches_leaves_every_fault_beside_it_to_the_person() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../gen/proved.b");
+    let near = LoadPath::for_entry(&path);
+    for text in [
+        "def tally(words)\n  lenght(words)\nend\n\ndef shout(text)\n  upcas(text)\nend\n\ntest \"tally\"\n  assert tally([\"a\", \"blue\"]) == 2\nend\n",
+        "def tally(words)\n  lenght(words)\nend\n\ndef shout(text)\n  upcas(text)\nend\n",
+        "def tally(words)\n  lenght(words)\nend\n\ndef shout(text)\n  upcas(text)\nend\n\ntest \"both\"\n  assert tally([\"a\"]) == 7\n  assert shout(\"a\") == \"A\"\nend\n",
+    ] {
+        let end = fixed(text, &near, &path);
+        assert_eq!(end.text, text, "{:?}", end.applied);
+        assert_eq!(end.left.iter().filter(|l| l.finding.code == Code::B0001).count(), 2);
+    }
+}
+
 /// What no proof may take, whatever the tests of the file say.
 #[test]
 fn a_stand_in_and_a_false_example_are_left_to_the_person() {

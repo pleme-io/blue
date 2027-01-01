@@ -43,7 +43,7 @@ pub mod capability;
 pub mod imports;
 pub mod provision;
 
-pub use capability::{Capability, Import, HOST_MODULE};
+pub use capability::{Capability, Import, HOST_MODULE, MANIFEST_FILE};
 pub use imports::imports_of;
 pub use provision::{Channel, Provided, Provision, ProvisionError, Provisions};
 

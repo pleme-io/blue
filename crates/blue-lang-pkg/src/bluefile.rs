@@ -111,8 +111,7 @@ use tatara_lisp_eval::{EvalError, Interpreter, Value};
 use crate::solve::Manifest;
 use crate::version::{Range, Version};
 
-/// The file a package's manifest lives in.
-pub const MANIFEST_FILE: &str = "Bluefile";
+pub use blue_lang_waku::MANIFEST_FILE;
 
 /// What a Bluefile declared.
 #[derive(Clone, Debug, PartialEq)]

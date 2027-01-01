@@ -1097,7 +1097,9 @@ impl Walker<'_> {
                             if let Some((n, s)) = var {
                                 self.pass.bind(&n, s, BinderKind::Catch);
                             }
-                            self.walk_all(c.get(2..).unwrap_or(&[]), opaque);
+                            let handler = c.get(2..).unwrap_or(&[]);
+                            self.hoist(handler);
+                            self.walk_all(handler, opaque);
                             self.close();
                         }
                         Some("finally") => {

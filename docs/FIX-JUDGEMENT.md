@@ -56,6 +56,7 @@ A proof is an obligation the fix owes. The fixer is an author; the check that fo
 
 - **An open set never gives "only".** A misspelled name may be a definition not written yet. One near name is not a proof, so B0001 needs **told**.
 - **A test decides only when it tells candidates apart.** It passes with one and fails with each other one. A test that passes with all of them decides nothing, and so does any test of a file whose tests were red before the fix.
+- **Faults that hide the tests from each other are told together.** No test runs on a copy that still has an unknown name, so two misspelled names block each other. Every combination of their fixes is tried, 64 at most. One is applied when the tests pass with it alone, and each fix in it has a test that fails without it.
 - **"Same" is never shown by tests.** It is the same definition reached, the same expanded form, or an engine's proof.
 - **Every proof ends the same way:** the file is read and checked again, no finding is new, and the tests give the results they gave.
 - **The proof runs on a copy in memory.** The file is written once, after it.

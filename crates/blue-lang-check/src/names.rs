@@ -1647,6 +1647,7 @@ impl Resolved {
     pub fn resolved_tree(&self, forms: &[Spanned], rule: Rule) -> Vec<Spanned> {
         let mut map: std::collections::HashMap<usize, (String, bool)> =
             std::collections::HashMap::new();
+        let mut hiding: BTreeMap<usize, BTreeSet<&str>> = BTreeMap::new();
         for d in &self.defs {
             map.insert(d.node, (d.key.clone(), false));
         }
@@ -1655,12 +1656,22 @@ impl Resolved {
                 Rule::Flat => &r.flat,
                 Rule::Namespaced => &r.ns,
             };
+            if let Target::Builtin(name) = target {
+                if r.locals.contains(name) {
+                    hiding.entry(r.top_level).or_default().insert(name);
+                }
+            }
             if let Some(sym) = target.resolved_symbol() {
                 let nullary = match rule {
                     Rule::Flat => r.nullary_flat,
                     Rule::Namespaced => r.nullary_ns,
                 };
                 map.insert(r.node, (sym, r.called_bare_under(nullary)));
+            }
+        }
+        for (i, names) in &hiding {
+            if let Some(form) = forms.get(*i) {
+                rename_locals(form, names, &mut map);
             }
         }
         forms.iter().map(|f| rewrite(f, &map)).collect()
@@ -1701,6 +1712,49 @@ impl Reference {
 
     fn called_bare_under(&self, nullary: bool) -> bool {
         nullary && self.position == Position::Value && !self.opaque
+    }
+}
+
+/// In a form where a local hides a builtin the syntax beside it needs, the
+/// local is the one renamed: every symbol `names` holds that the map does not
+/// bind is the local's binder or a read of it. The new name is one no source
+/// can spell, and only the tree that runs carries it.
+fn rename_locals(
+    form: &Spanned,
+    names: &BTreeSet<&str>,
+    map: &mut std::collections::HashMap<usize, (String, bool)>,
+) {
+    match &form.form {
+        SpannedForm::Atom(Atom::Symbol(s)) if names.contains(s.as_str()) => {
+            map.entry(std::ptr::from_ref(form) as usize)
+                .or_insert_with(|| (format!("{s}-local"), false));
+        }
+        SpannedForm::List(items) => {
+            if items.first().and_then(Spanned::as_symbol) != Some("quote") {
+                for i in items {
+                    rename_locals(i, names, map);
+                }
+            }
+        }
+        SpannedForm::Quasiquote(i) => rename_unquoted(i, names, map),
+        SpannedForm::Unquote(i) | SpannedForm::UnquoteSplice(i) => rename_locals(i, names, map),
+        _ => {}
+    }
+}
+
+fn rename_unquoted(
+    form: &Spanned,
+    names: &BTreeSet<&str>,
+    map: &mut std::collections::HashMap<usize, (String, bool)>,
+) {
+    match &form.form {
+        SpannedForm::Unquote(i) | SpannedForm::UnquoteSplice(i) => rename_locals(i, names, map),
+        SpannedForm::List(items) => {
+            for i in items {
+                rename_unquoted(i, names, map);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -2020,6 +2074,10 @@ impl<'t> Walker<'t> {
         false
     }
 
+    fn is_local(&self, name: &str) -> bool {
+        self.frames.iter().flatten().any(|l| l.name == name)
+    }
+
     /// Record a non-local reference under both rules.
     fn record(&mut self, node: &Spanned, name: &str, opaque: bool) {
         let ns = self.table.ns_target(name, &self.own, self.top_level);
@@ -2028,6 +2086,22 @@ impl<'t> Walker<'t> {
 
     fn record_as(&mut self, node: &Spanned, name: &str, opaque: bool, ns: Target) {
         let flat = self.flat_target(name);
+        self.record_targets(node, name, opaque, flat, ns);
+    }
+
+    fn record_builtin(&mut self, node: &Spanned, name: &str, opaque: bool) {
+        let builtin = Target::Builtin(name.to_string());
+        self.record_targets(node, name, opaque, builtin.clone(), builtin);
+    }
+
+    fn record_targets(
+        &mut self,
+        node: &Spanned,
+        name: &str,
+        opaque: bool,
+        flat: Target,
+        ns: Target,
+    ) {
         // B0012: another bidama's definition, reached bare only because the
         // one global environment holds it.
         if let Target::Def(Namespace::Bidama(owner), n) = &flat {
@@ -2659,7 +2733,8 @@ impl Walker<'_> {
             if self.table.builtin(n) {
                 self.resolved += 1;
                 let builtin = Target::Builtin(n.to_string());
-                if self.table.ns_target(n, &self.own, self.top_level) == builtin
+                if !self.is_local(n)
+                    && self.table.ns_target(n, &self.own, self.top_level) == builtin
                     && self.flat_target(n) == builtin
                     && !TWINS.get().is_some_and(|twinned| twinned(n))
                 {
@@ -3123,6 +3198,17 @@ impl Scopes for Walker<'_> {
             .and_then(|items| items.last())
             .map(|a| a.span.end);
         let before = self.references.len();
+        if self.is_local(name)
+            && whole
+                .as_list()
+                .is_some_and(blue_lang_syntax::is_lowered_call)
+        {
+            self.resolved += 1;
+            self.record_builtin(node, name, opaque);
+            self.position = Position::Value;
+            self.call_tail = None;
+            return;
+        }
         self.reference_at(node, name, opaque);
         self.position = Position::Value;
         self.call_tail = None;

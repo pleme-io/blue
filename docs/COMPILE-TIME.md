@@ -113,7 +113,7 @@ shape; they share one surface (§6).
 | L3 | One `lua_State` per thread, no locks inside | no allocation and no lock per call | `Mutex<HashMap>` behind `Arc` per frame | one interpreter per blue process (already share-nothing); frames become a stack window |
 | L4 | Interned strings | a name or key compare is a pointer compare | SipHash + `memcmp` per read | intern symbols and keyword keys at parse; map keys of keyword type compare by id |
 | L5 | Native calls VM closures without leaving the VM | `map(f, xs)` costs one VM call per element | a callback runs on one VM for the whole traversal (tatara-lisp-eval 0.4.21), and the tree-walker still runs each program the door sends it | the VM is the only evaluator; builtins take a VM call handle |
-| L6 | Asymmetric coroutines (`resume`/`yield`) | generators, lazy pipelines, cooperative tasks | `chan`/`go` with no blue spelling for run, put or take | `coroutine(f)`, `resume(co, x)`, `yield(x)`: stackful, inside one process |
+| L6 | Asymmetric coroutines (`resume`/`yield`) | generators, lazy pipelines, cooperative tasks | `coroutine` since tatara-lisp 0.4.36; `chan`/`go` with no blue spelling for run, put or take | `coroutine(f)`, `coroutine_resume(c, x)`, `coroutine_yield(x)`: stackful, inside one process |
 | L7 | Small, stable embedding API; sol2's one-line `new_usertype` | a host type becomes a script type with no glue | bidamas written by hand per library | a derive in `blue-lang-host-macros` that exposes a Rust type and its methods as a bidama |
 | L8 | Tiny core, small binary, fast start | embed anywhere | 6.4 ms `hello`, faster than Python already | keep: a start-up budget row in `PERFORMANCE.md` |
 | L9 | Incremental, generational GC | short pauses | `Arc` reference counting | keep RC: values are immutable, so no cycles form except through closures; measure before changing |
@@ -217,7 +217,7 @@ axis; the language does not fork.
 | 3 | Lock-free frames and upvalues (L2, L3) | the 24% allocation + 12% lock cost |
 | 4 | VM-native callbacks; VM on for `blue run` (L5) | the lift cost in `map`/`filter`/`reduce` |
 | 5 | Resolved-program cache by content hash (R15) | four resolutions per run |
-| 6 | Coroutines: `coroutine`, `resume`, `yield` (L6) | missing generators; unspelled fiber words |
+| 6 | Coroutines: `coroutine`, `coroutine_resume`, `coroutine_yield` (L6) | missing generators; unspelled fiber words |
 | 7 | `record` / `enum` / `protocol` surface (R4, R5, R7) + `case` destructuring (R6) | missing-field, bad-variant, missing-method bugs at run time |
 | 8 | Local inference and type variables (R3, R8) | kind errors in untyped code |
 | 9 | Hygienic `defmacro` (R9), const folding (R10), dead-code rules (R11) | capture bugs, run-time constants, dead code |
@@ -238,7 +238,7 @@ and a row in `docs/PERFORMANCE.md` or `docs/DIAGNOSTICS.md`.
 | phase 3: lock-free frames and upvalues (L2, L3) | ❌ not built | The work is in tatara-lisp-eval. |
 | phase 4: VM-native callbacks; the VM on for `blue run` (L5) | ⏳ in progress | Built: `blue run` takes the VM by the door rule of `docs/PERFORMANCE.md` 1.4 (`crates/blue-lang-runtime/src/door.rs`, `crates/blue-lang-cli/tests/door.rs`), and since tatara-lisp-eval 0.4.21 a callback a native word calls runs on one VM for the whole traversal, so a lambda argument keeps a program on the VM. Not built: the VM as the only evaluator; a callback that falls back to the walker's evaluation, or runs under a call observer, is still lifted (`docs/PERFORMANCE.md` 3.3). |
 | phase 5: resolved-program cache by content hash (R15) | ⏳ in progress | A check cache keyed by definition hash is on by default (`crates/blue-lang-runtime/src/check_cache.rs`). No measurement shows one resolution per run (`docs/PERFORMANCE.md` 3.5). |
-| phase 6: coroutines (`coroutine`, `resume`, `yield`) (L6) | ❌ not built | No such word in `crates/`. |
+| phase 6: coroutines (`coroutine`, `coroutine_resume`, `coroutine_yield`) (L6) | ✅ built | `spec/rows/coroutines.b`, on every evaluator. |
 | phase 7: `record` (R4) | ✅ built | B0079; `spec/rows/records.b`. |
 | phase 7: `case` destructuring and totality over a union (R6) | ✅ built | B0081; `spec/rows/unions.b`, `spec/rows/patterns.b`. |
 | phase 7: `enum` and `protocol` (R5, R7) | ❌ not built | The parser has neither. |

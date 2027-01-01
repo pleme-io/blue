@@ -132,6 +132,10 @@ const NONDETERMINISTIC: &[&str] = &[
     "cell",
     "cell_get",
     "cell_put",
+    "coroutine",
+    "coroutine_done?",
+    "coroutine_resume",
+    "coroutine_yield",
 ];
 
 /// The host capability that grants `name`, if one does.

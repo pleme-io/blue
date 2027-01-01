@@ -10,15 +10,19 @@
 //! a message copies what it carries, and a cell has no data form to copy, so
 //! it never crosses a process.
 
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use tatara_lisp_eval::ffi::Arity;
 use tatara_lisp_eval::{EvalError, Interpreter, Value};
 
 use crate::errors::raise_kind;
 
-/// What a `cell` value holds.
-pub struct Cell(Mutex<Value>);
+/// What a `cell` value holds, and the number the cell got when it was first
+/// asked for one.
+pub struct Cell(Mutex<Value>, OnceLock<i64>);
+
+static NUMBERS: AtomicI64 = AtomicI64::new(1);
 
 fn cell_of<'a>(
     v: &'a Value,
@@ -41,10 +45,13 @@ fn not_a_cell(v: &Value, word: &'static str, span: tatara_lisp::Span) -> EvalErr
     )
 }
 
-/// Bind `cell`, `cell_get`, `cell_put` and `cell?`.
+/// Bind `cell`, `cell_get`, `cell_put`, `cell_number` and `cell?`.
 pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
     interp.register_fn("cell", Arity::Exact(1), |a: &[Value], _h: &mut H, _s| {
-        Ok(Value::Foreign(Arc::new(Cell(Mutex::new(a[0].clone())))))
+        Ok(Value::Foreign(Arc::new(Cell(
+            Mutex::new(a[0].clone()),
+            OnceLock::new(),
+        ))))
     });
     interp.register_fn(
         "cell_get",
@@ -63,6 +70,15 @@ pub fn install<H: 'static>(interp: &mut Interpreter<H>) {
                 *g = a[1].clone();
             }
             Ok(a[1].clone())
+        },
+    );
+    interp.register_fn(
+        "cell_number",
+        Arity::Exact(1),
+        |a: &[Value], _h: &mut H, span| {
+            let c = cell_of(&a[0], "cell_number", span)?;
+            let n = c.1.get_or_init(|| NUMBERS.fetch_add(1, Ordering::Relaxed));
+            Ok(Value::Int(*n))
         },
     );
     interp.register_fn("cell?", Arity::Exact(1), |a: &[Value], _h: &mut H, _s| {

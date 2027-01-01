@@ -660,6 +660,7 @@ pub const NAMES: &[NameDoc] = names! {
     Cell: "cell" "cell(v)" "A cell holding v: the one value that changes in place. Read it with cell_get, replace its content with cell_put. A cell is local to the process that made it.";
     Cell: "cell_get" "cell_get(c)" "The value a cell holds.";
     Cell: "cell_put" "cell_put(c, v)" "Replace a cell's content with v; the answer is v.";
+    Cell: "cell_number" "cell_number(c)" "A number that belongs to this cell alone while the program runs, whatever it holds: a key to find the cell by in a map. Only whether two numbers are equal has a meaning; the numbers of another run may differ.";
     Cell: "cell?" "cell?(x)" "Whether x is a cell.";
     // ── concurrency ───────────────────────────────────────────────────────
     Concurrency: "chan" "chan([capacity])" "A tatara-lisp channel. Its put and take words (>! and <!) have no blue spelling.";

@@ -131,6 +131,7 @@ const NONDETERMINISTIC: &[&str] = &[
     "def_hash",
     "cell",
     "cell_get",
+    "cell_number",
     "cell_put",
     "coroutine",
     "coroutine_done?",

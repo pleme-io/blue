@@ -43,6 +43,21 @@ row(
 )
 
 row(
+  "cells.a_number_belongs_to_one_cell",
+  join_lines(
+    [
+      "a = cell(1)",
+      "b = cell(1)",
+      "n = cell_number(a)",
+      "cell_put(a, 2)",
+      "[n == cell_number(a), n == cell_number(b), integer?(n)]"
+    ]
+  ),
+  value("[true, false, true]"),
+  covers("builtin:cell_number")
+)
+
+row(
   "cells.reading_a_non_cell_raises_a_type_error",
   join_lines(
     ["caught = begin", "  cell_get(1)", "rescue e", "  e.kind", "end", "caught"]

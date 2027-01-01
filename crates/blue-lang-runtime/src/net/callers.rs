@@ -7,13 +7,17 @@
 //! |---|---|---|---|
 //! | refused | and thrown away, so the answer arrives | after 1 s | first, at once |
 //! | head | at most 64 KiB | 408 after 5 s | second, after 250 ms |
-//! | body, small | with its head at most 64 KiB | 408 after 5 slow seconds | third, after 1 s |
-//! | body, large | only on its turn, when there is room for all of it | 408 after 5 slow seconds; 503 after 30 s without a turn, and at once when it hung up | its turn, after 2 slow seconds, or 2 s and a second for each 256 KiB at any speed; its place, only when no file is left |
+//! | body, open | at most 64 KiB with its head: all of a small one, the beginning of a large one | 408 after 5 slow seconds | third, after 1 s |
+//! | body, in line | nothing, until there is room for all of it | 503 after 30 s, and at once when it hung up | when the line is too long: who stands in it longest, after 250 ms, else who came last; its place, only when no file is left |
+//! | body, its turn | all of it | 408 after 5 slow seconds | its turn, after 2 slow seconds, or 2 s and a second for each 256 KiB at any speed |
 //! | whole | nothing | never | never |
 //!
 //! **One rule for giving way: while somebody waits, who has held it longest leaves, however
 //! fast they send.** Speed says nothing about it, since a caller just above any limit would
 //! keep a place for ever. Speed only ends those nobody waits for.
+//!
+//! **A large body is a small one until its first 64 KiB are here.** What a head announces takes
+//! no turn and no place in the line, so callers who only announce shut nobody out.
 //!
 //! A slow second brings fewer bytes than `slowest`, and does not end the body. Turns are given
 //! before anybody is judged, and what has arrived is read before that, so the time a handler
@@ -69,12 +73,19 @@ impl Rules {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Stage {
+    Open,
+    InLine,
+    Turn,
+}
+
 struct Body {
     head: Request,
     length: usize,
     /// The request with its head: what a large one takes of the room.
     size: usize,
-    turn: bool,
+    stage: Stage,
     /// When the present second began, and with how many bytes.
     second: (Instant, usize),
     slow: u32,
@@ -99,7 +110,6 @@ type Refusal = (u16, String);
 
 #[derive(Default, Clone, Copy)]
 struct Crowd {
-    larges: usize,
     /// A large body waits for its turn.
     contended: bool,
 }
@@ -133,6 +143,7 @@ impl<L: Line> Callers<L> {
         let last = self.all.len() - 1;
         let crowd = self.crowd();
         self.hear_one(last, now, crowd);
+        self.shorten_the_line(now);
     }
 
     /// Read what has come, judge everybody, and give out turns. Whether anything came.
@@ -148,7 +159,9 @@ impl<L: Line> Callers<L> {
             }
             i += usize::from(news.is_some());
         }
-        came | self.give_turns(now)
+        came |= self.give_turns(now);
+        self.shorten_the_line(now);
+        came
     }
 
     /// The oldest whole request.
@@ -172,11 +185,11 @@ impl<L: Line> Callers<L> {
         at.is_some_and(|i| self.all.remove(i).is_some())
     }
 
-    /// Whether `hear` or `take` would do something now.
-    pub fn stirs(&self, now: Instant) -> bool {
+    /// Whether `hear` would do something now, or `take`, when the server `takes` a request.
+    pub fn stirs(&self, now: Instant, takes: bool) -> bool {
         let next = self.next_turn();
         self.all.iter().enumerate().any(|(i, c)| {
-            matches!(c.state, State::Whole { .. })
+            (takes && matches!(c.state, State::Whole { .. }))
                 || Some(i) == next
                 || now >= c.since + c.lasts()
                 || (c.reads() && c.line.has_news())
@@ -187,7 +200,7 @@ impl<L: Line> Callers<L> {
         let gives_way = |c: &Caller<L>| match &c.state {
             State::Refused => true,
             State::Head { .. } => now - c.since >= PATIENCE,
-            State::Body(b) => b.size <= SMALL && now - c.since >= SECOND,
+            State::Body(b) => b.stage == Stage::Open && now - c.since >= SECOND,
             State::Whole { .. } => false,
         };
         let at = [0, 1, 2].into_iter().find_map(|rank| {
@@ -200,17 +213,16 @@ impl<L: Line> Callers<L> {
 
     fn larges(&self) -> impl Iterator<Item = (usize, bool)> + '_ {
         self.all.iter().filter_map(|c| match &c.state {
-            State::Body(b) if b.size > SMALL => Some((b.size, b.turn)),
+            State::Body(b) if b.stage != Stage::Open => Some((b.size, b.stage == Stage::Turn)),
             State::Whole { size, .. } if *size > SMALL => Some((*size, true)),
             _ => None,
         })
     }
 
     fn crowd(&self) -> Crowd {
-        self.larges().fold(Crowd::default(), |c, (_, turn)| Crowd {
-            larges: c.larges + 1,
-            contended: c.contended || !turn,
-        })
+        Crowd {
+            contended: self.larges().any(|(_, turn)| !turn),
+        }
     }
 
     /// The large body whose turn is next, when there is room for it.
@@ -224,11 +236,37 @@ impl<L: Line> Callers<L> {
             .all
             .iter()
             .enumerate()
-            .find_map(|(i, c)| match &c.state {
-                State::Body(b) if !b.turn => Some((i, b.size)),
+            .filter_map(|(i, c)| match &c.state {
+                State::Body(b) if b.stage == Stage::InLine => Some((c.since, i, b.size)),
                 _ => None,
-            })?;
+            })
+            .min()
+            .map(|(_, i, size)| (i, size))?;
         (taken.saturating_add(size) <= self.rules.room()).then_some(at)
+    }
+
+    /// Too many large bodies: of those in line, who waited longest gives way to who came,
+    /// unless nobody waited at all yet.
+    fn shorten_the_line(&mut self, now: Instant) {
+        let too_many = self
+            .larges()
+            .count()
+            .saturating_sub(self.rules.large_places());
+        for _ in 0..too_many {
+            let line = self
+                .all
+                .iter()
+                .enumerate()
+                .filter_map(|(i, c)| match &c.state {
+                    State::Body(b) if b.stage == Stage::InLine => Some((c.since, i)),
+                    _ => None,
+                });
+            let (first, last) = (line.clone().min(), line.max());
+            let Some((_, at)) = first.filter(|(since, _)| now - *since >= PATIENCE).or(last) else {
+                return;
+            };
+            self.all[at].refuse(503, "too many large requests at once", now);
+        }
     }
 
     fn give_turns(&mut self, now: Instant) -> bool {
@@ -237,10 +275,9 @@ impl<L: Line> Callers<L> {
             let one = &mut self.all[at];
             one.since = now;
             if let State::Body(b) = &mut one.state {
-                b.turn = true;
+                b.stage = Stage::Turn;
                 one.buf.reserve_exact(b.length - one.buf.len());
                 b.second = (now, one.buf.len());
-                b.go_on(&one.line);
             }
             gave = true;
         }
@@ -267,7 +304,7 @@ impl<L: Line> Callers<L> {
                 Ok(n) => {
                     came = true;
                     room_in_pass -= n;
-                    if let Err(refusal) = one.take_in(&chunk[..n], now, rules, crowd) {
+                    if let Err(refusal) = one.take_in(&chunk[..n], now, rules) {
                         break Some(refusal);
                     }
                 }
@@ -316,6 +353,11 @@ impl<L: Line> Callers<L> {
 }
 
 impl Body {
+    /// How much of the request is here, its head with it, when `body` bytes of the body are.
+    fn arrived(&self, body: usize) -> usize {
+        self.size - self.length + body
+    }
+
     fn go_on<L: Line>(&self, line: &L) {
         let asked =
             |(k, v): &(String, String)| k == "expect" && v.eq_ignore_ascii_case("100-continue");
@@ -330,7 +372,7 @@ impl<L: Line> Caller<L> {
         match &self.state {
             State::Refused => 0,
             State::Head { .. } => 1,
-            State::Body(b) if b.size <= SMALL => 2,
+            State::Body(b) if b.stage == Stage::Open => 2,
             State::Body(_) => 3,
             State::Whole { .. } => 4,
         }
@@ -339,13 +381,16 @@ impl<L: Line> Caller<L> {
     fn reads(&self) -> bool {
         match &self.state {
             State::Refused | State::Head { .. } => true,
-            State::Body(b) => b.turn,
+            State::Body(b) => b.stage != Stage::InLine,
             State::Whole { .. } => false,
         }
     }
 
     fn wants(&self) -> usize {
         match &self.state {
+            State::Body(b) if b.stage == Stage::Open && b.size > SMALL => {
+                SMALL - b.arrived(self.buf.len())
+            }
             State::Body(b) => b.length - self.buf.len(),
             _ => CHUNK,
         }
@@ -355,7 +400,7 @@ impl<L: Line> Caller<L> {
         match &self.state {
             State::Refused => SECOND,
             State::Head { .. } => HEAD_TIME,
-            State::Body(b) if b.turn => b.second.0 + SECOND - self.since,
+            State::Body(b) if b.stage != Stage::InLine => b.second.0 + SECOND - self.since,
             State::Body(_) => TURN_TIME,
             State::Whole { .. } => TURN_TIME,
         }
@@ -365,13 +410,7 @@ impl<L: Line> Caller<L> {
         matches!(self.state, State::Refused) && now - self.since >= SECOND
     }
 
-    fn take_in(
-        &mut self,
-        bytes: &[u8],
-        now: Instant,
-        rules: Rules,
-        crowd: Crowd,
-    ) -> Result<(), Refusal> {
+    fn take_in(&mut self, bytes: &[u8], now: Instant, rules: Rules) -> Result<(), Refusal> {
         if matches!(self.state, State::Refused) {
             return Ok(());
         }
@@ -404,21 +443,17 @@ impl<L: Line> Caller<L> {
                 .and_then(|n| start.checked_add(n))
                 .filter(|n| *n <= rules.max_request)
                 .ok_or_else(|| (413, "request too large".to_string()))?;
-            let large = size > SMALL;
-            if large && crowd.larges >= rules.large_places() {
-                return Err((503, "too many large requests at once".into()));
-            }
             self.buf = self.buf.split_off(start);
             self.since = now;
             let body = Body {
                 head,
                 length: size - start,
                 size,
-                turn: !large,
+                stage: Stage::Open,
                 second: (now, self.buf.len()),
                 slow: 0,
             };
-            if !large && self.buf.len() < body.length {
+            if self.buf.len() < body.length {
                 body.go_on(&self.line);
             }
             self.state = State::Body(Box::new(body));
@@ -433,6 +468,10 @@ impl<L: Line> Caller<L> {
                     size: b.size,
                 };
                 self.since = now;
+            } else if b.stage == Stage::Open && b.size > SMALL && b.arrived(self.buf.len()) >= SMALL
+            {
+                b.stage = Stage::InLine;
+                self.since = now;
             }
         }
         Ok(())
@@ -443,8 +482,9 @@ impl<L: Line> Caller<L> {
         let late = || Some((408, "the request took too long".to_string()));
         match &mut self.state {
             State::Head { .. } if now - self.since >= HEAD_TIME => late(),
-            State::Body(b) if !b.turn => (now - self.since >= TURN_TIME || self.line.is_gone())
-                .then(|| (503, "too many large requests at once".to_string())),
+            State::Body(b) if b.stage == Stage::InLine => (now - self.since >= TURN_TIME
+                || self.line.is_gone())
+            .then(|| (503, "too many large requests at once".to_string())),
             State::Body(b) => {
                 let (began, had) = b.second;
                 if now - began >= SECOND {
@@ -463,7 +503,7 @@ impl<L: Line> Caller<L> {
                 }
                 let turn =
                     TURN_AT_LEAST + SECOND * u32::try_from(b.size / TURN_BYTES).unwrap_or(u32::MAX);
-                let waited_for = crowd.contended && b.size > SMALL;
+                let waited_for = crowd.contended && b.stage == Stage::Turn;
                 let slow = if waited_for {
                     SLOW_SECONDS_CONTENDED
                 } else {
@@ -692,7 +732,7 @@ mod tests {
                 t += work();
             } else if !came {
                 assert!(
-                    !callers.stirs(now),
+                    !callers.stirs(now, true),
                     "asleep with something to do: {:?}",
                     callers
                         .all
@@ -1063,7 +1103,7 @@ mod tests {
     }
 
     #[test]
-    fn a_large_body_is_asked_for_when_its_turn_comes() {
+    fn a_large_body_is_asked_for_at_once() {
         let rules = Rules {
             places: 64,
             max_request: 6_000_000,
@@ -1084,6 +1124,57 @@ mod tests {
             Duration::ZERO
         });
         let said: Vec<_> = clients.iter().map(told).collect();
-        assert_eq!(said, ["HTTP/1.1 100 Continue", "HTTP/1.1 100 Continue", ""]);
+        assert_eq!(said, ["HTTP/1.1 100 Continue"; 3]);
+    }
+
+    /// Comes again `every` so often and sends nothing but the head of a large body.
+    fn announces(from: u64, every: u64, until: u64) -> impl Iterator<Item = Client> {
+        (from..until)
+            .step_by(usize::try_from(every).unwrap())
+            .map(|at| {
+                let bytes = post(1_000_000);
+                Client::new(Kind::Bad, Duration::from_millis(at), bytes, 60, 0, 1)
+            })
+    }
+
+    #[test]
+    fn who_only_announces_a_large_body_shuts_no_other_out() {
+        let mut clients: Vec<_> = announces(0, 13, 20_000).collect();
+        clients.extend((0..30).map(|i| {
+            let at = Duration::from_millis(1_000 + 500 * i);
+            Client::new(Kind::Upload, at, post(300_000), 0, 5_000_000, 0)
+        }));
+        play(USUAL, &mut clients, Duration::from_secs(60), || {
+            Duration::ZERO
+        });
+        for c in clients.iter().filter(|c| c.kind == Kind::Upload) {
+            let took = c.answered.map(|t| t - c.at);
+            assert!(
+                took.is_some_and(|t| t <= Duration::from_millis(1_500)),
+                "{took:?}, told {:?}",
+                told(c)
+            );
+        }
+    }
+
+    #[test]
+    fn a_line_that_is_too_long_lets_go_who_stood_in_it_longest() {
+        let paid = |at: u64| {
+            let bytes = post(1_000_000);
+            Client::new(Kind::Bad, Duration::from_millis(at), bytes, 70_000, 0, 1)
+        };
+        let mut clients: Vec<_> = (0..64).map(paid).collect();
+        clients.push(paid(400));
+        play(USUAL, &mut clients, Duration::from_millis(600), || {
+            Duration::ZERO
+        });
+        let refused: Vec<_> = (0..65)
+            .filter(|i| told(&clients[*i]).contains("503"))
+            .collect();
+        assert_eq!(
+            refused,
+            [8],
+            "the first eight have a turn, the ninth waits longest"
+        );
     }
 }

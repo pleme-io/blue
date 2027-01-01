@@ -20,8 +20,15 @@ const ACCEPT_POLL_MS: u64 = 5;
 const ANSWER_MS: u64 = 5_000;
 /// How long a caller may take nothing of an answer.
 const STILL: Duration = Duration::from_secs(10);
-/// What an answer may take before another one can have its place, as with a large body's turn.
-const LEAVES_IN: Duration = Duration::from_secs(2);
+/// While room is needed, a caller may be this long behind `PACE` in taking an answer.
+const BEHIND: Duration = Duration::from_millis(500);
+/// And this long it may take nothing: what a system keeps for its caller counts as taken, and
+/// that can be megabytes.
+const QUIET: Duration = Duration::from_secs(2);
+/// Bytes a second that keep an answer its room, as with a large body's turn.
+const PACE: u64 = 256 * 1024;
+/// What is given to the connection at once, so that what a caller took is known as it goes.
+const PIECE: usize = 64 * 1024;
 /// How long the end of a program waits for the answers that are on their way.
 const LAST_ANSWERS: Duration = Duration::from_secs(10);
 const MOST_BESIDE: usize = 64;
@@ -333,7 +340,8 @@ fn always_ready() -> std::io::Result<(
 impl std::os::fd::AsFd for Listener {
     fn as_fd(&self) -> std::os::fd::BorrowedFd<'_> {
         let callers = self.callers.lock().unwrap_or_else(PoisonError::into_inner);
-        if callers.stirs(Instant::now()) {
+        let now = Instant::now();
+        if callers.stirs(now, self.leaving.has_room(now)) {
             self.always.0.as_fd()
         } else {
             self.inner.as_fd()
@@ -381,7 +389,8 @@ impl Listener {
         loop {
             self.let_in(&mut callers)?;
             let came = callers.hear(Instant::now());
-            if let Some((request, stream)) = callers.take() {
+            let room = self.leaving.has_room(Instant::now());
+            if let Some((request, stream)) = room.then(|| callers.take()).flatten() {
                 stream
                     .set_nonblocking(false)
                     .map_err(|e| ServeError::Io(e.to_string()))?;
@@ -491,17 +500,12 @@ impl Listener {
     ) -> Result<(), ServeError> {
         let io = |e: std::io::Error| ServeError::Io(format!("responding: {e}"));
         let ours = stream.try_clone().map_err(io)?;
-        let Some(place) = Place::take(&self.leaving, ours, bytes.len(), Instant::now()) else {
-            return Err(ServeError::Io(
-                "responding: too many answers are on their way".into(),
-            ));
-        };
+        let place = Place::take(&self.leaving, ours, bytes.len(), Instant::now());
         let slowest = self.slowest;
         std::thread::Builder::new()
             .name("blue-answer".into())
             .spawn(move || {
-                let _place = place;
-                let _ = send(&stream, &bytes, file, slowest, STILL);
+                let _ = send(&stream, &bytes, file, slowest, STILL, &place.taken);
             })
             .map(|_| ())
             .map_err(io)
@@ -525,6 +529,7 @@ struct Within<'a> {
     stream: &'a TcpStream,
     until: Instant,
     still: Duration,
+    taken: &'a Taken,
 }
 
 impl Write for Within<'_> {
@@ -537,7 +542,9 @@ impl Write for Within<'_> {
             ));
         }
         self.stream.set_write_timeout(Some(left.min(self.still)))?;
-        self.stream.write(bytes)
+        let n = self.stream.write(&bytes[..bytes.len().min(PIECE)])?;
+        self.taken.more(n, Instant::now());
+        Ok(n)
     }
 
     fn flush(&mut self) -> std::io::Result<()> {
@@ -551,12 +558,14 @@ fn send(
     file: Option<(File, u64)>,
     slowest: u64,
     still: Duration,
+    taken: &Taken,
 ) -> Result<(), ServeError> {
     let length = bytes.len() as u64 + file.as_ref().map_or(0, |(_, n)| *n);
     let mut out = Within {
         stream,
         until: Instant::now() + within(length, slowest),
         still,
+        taken,
     };
     out.write_all(bytes)
         .and_then(|()| match file {
@@ -573,14 +582,69 @@ fn send(
 #[derive(Default)]
 struct Leaving(Mutex<Vec<OnItsWay>>);
 
+/// What a caller took of an answer, and when something last went.
+struct Taken {
+    since: Instant,
+    bytes: AtomicU64,
+    last_ms: AtomicU64,
+}
+
+impl Taken {
+    fn new(since: Instant) -> Self {
+        Taken {
+            since,
+            bytes: AtomicU64::new(0),
+            last_ms: AtomicU64::new(0),
+        }
+    }
+
+    fn more(&self, bytes: usize, now: Instant) {
+        self.bytes.fetch_add(bytes as u64, Ordering::Relaxed);
+        let ms = u64::try_from(now.saturating_duration_since(self.since).as_millis());
+        self.last_ms
+            .store(ms.unwrap_or(u64::MAX), Ordering::Relaxed);
+    }
+
+    /// How long its caller is behind or quiet, when that is long enough to give way.
+    fn behind(&self, now: Instant) -> Option<Duration> {
+        let gone = now.saturating_duration_since(self.since);
+        let ms = |a: &AtomicU64| Duration::from_millis(a.load(Ordering::Relaxed));
+        let paid = Duration::from_millis(self.bytes.load(Ordering::Relaxed) * 1_000 / PACE);
+        let late = gone.checked_sub(paid).filter(|d| *d >= BEHIND);
+        let quiet = gone.checked_sub(ms(&self.last_ms)).filter(|d| *d >= QUIET);
+        late.max(quiet)
+    }
+}
+
 struct OnItsWay {
     id: u64,
-    since: Instant,
     bytes: usize,
+    taken: Arc<Taken>,
     stream: TcpStream,
 }
 
 impl Leaving {
+    /// Whether another answer may begin. When there are too many, callers who are behind are
+    /// cut off, who is furthest behind first. Who keeps the pace is never cut: the next
+    /// request waits instead, so no answer is made that has nowhere to go.
+    fn has_room(&self, now: Instant) -> bool {
+        let mut all = self.all();
+        while all.len() >= MOST_BESIDE
+            || all.iter().map(|a| a.bytes).sum::<usize>() >= MOST_BESIDE_BYTES
+        {
+            let last = all
+                .iter()
+                .enumerate()
+                .filter_map(|(i, a)| a.taken.behind(now).map(|late| (late, i)))
+                .max();
+            let Some((_, at)) = last else {
+                return false;
+            };
+            let _ = all.remove(at).stream.shutdown(std::net::Shutdown::Both);
+        }
+        true
+    }
+
     fn all(&self) -> std::sync::MutexGuard<'_, Vec<OnItsWay>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -589,37 +653,27 @@ impl Leaving {
 struct Place {
     leaving: Arc<Leaving>,
     id: u64,
+    taken: Arc<Taken>,
 }
 
 impl Place {
-    /// A place for `bytes`; one answer alone may be larger than all the room. When there is
-    /// none, the answers that are on their way longest are cut off, once they had `LEAVES_IN`.
-    fn take(leaving: &Arc<Leaving>, stream: TcpStream, bytes: usize, now: Instant) -> Option<Self> {
+    /// A place for `bytes`. It is always there: a request is taken only while there is room,
+    /// so what stands over it are the answers to requests that were being worked on.
+    fn take(leaving: &Arc<Leaving>, stream: TcpStream, bytes: usize, now: Instant) -> Self {
         static NEXT: AtomicU64 = AtomicU64::new(0);
-        let mut all = leaving.all();
-        let fits = |all: &[OnItsWay]| {
-            let held: usize = all.iter().map(|a| a.bytes).sum();
-            all.is_empty()
-                || (all.len() < MOST_BESIDE && held.saturating_add(bytes) <= MOST_BESIDE_BYTES)
-        };
-        while !fits(&all) {
-            // They stand in the order they came.
-            if now.saturating_duration_since(all[0].since) < LEAVES_IN {
-                return None;
-            }
-            let _ = all.remove(0).stream.shutdown(std::net::Shutdown::Both);
-        }
         let id = NEXT.fetch_add(1, Ordering::Relaxed);
-        all.push(OnItsWay {
+        let taken = Arc::new(Taken::new(now));
+        leaving.all().push(OnItsWay {
             id,
-            since: now,
             bytes,
+            taken: taken.clone(),
             stream,
         });
-        Some(Place {
+        Place {
             leaving: leaving.clone(),
             id,
-        })
+            taken,
+        }
     }
 }
 
@@ -883,10 +937,12 @@ mod tests {
         let mut c = TcpStream::connect(l.local_addr().unwrap()).unwrap();
         c.write_all(b"GET / HTTP/1.1\r\n\r\n").unwrap();
         let (_req, stream) = l.next(Duration::from_secs(2)).unwrap().unwrap();
+        let taken = Taken::new(Instant::now());
         let mut out = Within {
             stream: &stream,
             until: Instant::now() + Duration::from_millis(300),
             still: STILL,
+            taken: &taken,
         };
         let began = Instant::now();
         assert!(out.write_all(&vec![0u8; 64 * 1024 * 1024]).is_err());
@@ -928,7 +984,10 @@ mod tests {
         assert!(l.next(Duration::ZERO).unwrap().is_none());
         assert_eq!(l.as_fd().as_raw_fd(), quiet);
         c.write_all(b" HTTP/1.1\r\n\r\n").unwrap();
-        std::thread::sleep(Duration::from_millis(50));
+        let until = Instant::now() + Duration::from_secs(5);
+        while l.as_fd().as_raw_fd() == quiet && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(5));
+        }
         assert_eq!(l.as_fd().as_raw_fd(), l.always.0.as_raw_fd());
         let (req, _stream) = l.next(Duration::from_secs(2)).unwrap().unwrap();
         assert_eq!(req.path, "/later");
@@ -1011,26 +1070,47 @@ mod tests {
         let wire = || TcpStream::connect(there).unwrap();
         let leaving = Arc::new(Leaving::default());
         let now = Instant::now();
-        let all: Vec<_> = (0..MOST_BESIDE)
-            .map(|_| Place::take(&leaving, wire(), 1, now).unwrap())
+        let places: Vec<_> = (0..MOST_BESIDE)
+            .map(|_| Place::take(&leaving, wire(), 1, now))
             .collect();
-        assert!(Place::take(&leaving, wire(), 1, now + LEAVES_IN / 2).is_none());
-        assert!(Place::take(&Arc::new(Leaving::default()), wire(), 1, now).is_some());
-        let later = Place::take(&leaving, wire(), 1, now + LEAVES_IN).unwrap();
-        assert_eq!(leaving.all().len(), MOST_BESIDE);
-        drop((all, later));
+        assert!(!leaving.has_room(now + BEHIND / 2));
+        assert!(Arc::new(Leaving::default()).has_room(now));
+        let later = now + Duration::from_secs(4);
+        for p in &places[1..] {
+            p.taken.more(usize::try_from(4 * PACE).unwrap(), later);
+        }
+        assert!(leaving.has_room(later), "who took nothing gives way");
+        assert_eq!(leaving.all().len(), MOST_BESIDE - 1);
+        let _more = Place::take(&leaving, wire(), 1, later);
+        assert!(!leaving.has_room(later), "who keeps the pace is not cut");
+        for p in &places[1..] {
+            p.taken.more(usize::try_from(40 * PACE).unwrap(), later);
+        }
+        assert!(
+            leaving.has_room(later + QUIET),
+            "who took much and then nothing gives way"
+        );
+        drop((places, _more));
         assert!(leaving.all().is_empty());
-        let large = Place::take(&leaving, wire(), 2 * MOST_BESIDE_BYTES, now).unwrap();
-        assert!(Place::take(&leaving, wire(), 1, now).is_none());
+        let large = Place::take(&leaving, wire(), 2 * MOST_BESIDE_BYTES, now);
+        assert!(!leaving.has_room(now));
         drop(large);
-        assert!(Place::take(&leaving, wire(), 1, now).is_some());
+        assert!(leaving.has_room(now));
 
         let (l, addr) = with(ListenOptions::default());
         let _deaf = half(addr, b"GET / HTTP/1.1\r\n\r\n");
         let (_req, stream) = l.next(Duration::from_secs(2)).unwrap().unwrap();
         let began = Instant::now();
         let big = vec![b'x'; 32 * 1024 * 1024];
-        assert!(send(&stream, &big, None, SLOWEST, Duration::from_millis(300)).is_err());
+        assert!(send(
+            &stream,
+            &big,
+            None,
+            SLOWEST,
+            Duration::from_millis(300),
+            &Taken::new(Instant::now())
+        )
+        .is_err());
         assert!(began.elapsed() < Duration::from_secs(3));
     }
 
@@ -1146,7 +1226,6 @@ mod tests {
                 "the loop waited for a caller"
             );
         }
-        std::thread::sleep(LEAVES_IN + Duration::from_millis(100));
         let mut good = half(addr, b"GET /big HTTP/1.1\r\n\r\n");
         let (_req, stream) = l.next(Duration::from_secs(5)).unwrap().unwrap();
         l.respond(stream, 200, &[], &big).unwrap();
@@ -1174,5 +1253,34 @@ mod tests {
         drop(l);
         assert!(leaving.all().is_empty(), "the end did not wait");
         assert!(slow.join().unwrap() > big.len());
+    }
+
+    #[test]
+    fn many_who_read_at_a_usual_speed_all_get_the_whole_answer() {
+        let (l, addr) = with(ListenOptions::default());
+        let big = vec![b'x'; 5_000_000];
+        let readers: Vec<_> = (0..24)
+            .map(|_| {
+                std::thread::spawn(move || {
+                    let mut c = half(addr, b"GET /big HTTP/1.1\r\n\r\n");
+                    let (began, mut got, mut buf) = (Instant::now(), 0, vec![0; 65_536]);
+                    loop {
+                        match c.read(&mut buf).unwrap_or(0) {
+                            0 => return got,
+                            n => got += n,
+                        }
+                        let due = Duration::from_micros(got as u64 / 2);
+                        std::thread::sleep(due.saturating_sub(began.elapsed()));
+                    }
+                })
+            })
+            .collect();
+        for _ in 0..24 {
+            let (_req, stream) = l.next(Duration::from_secs(30)).unwrap().unwrap();
+            l.respond(stream, 200, &[], &big).unwrap();
+        }
+        for r in readers {
+            assert!(r.join().unwrap() > big.len());
+        }
     }
 }

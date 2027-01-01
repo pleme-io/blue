@@ -109,3 +109,15 @@ row(
   value("[true, false]"),
   covers("builtin:coroutine?")
 )
+
+row(
+  "coroutines.a_process_that_waits_inside_a_built_ins_callback_is_told",
+  join_lines(
+    [
+      "me = self",
+      "spawn(() -> send(me, map((_x) -> receive(), [1]) rescue :refused))",
+      "receive(:_, 200, :silent)"
+    ]
+  ),
+  value(":refused")
+)

@@ -461,6 +461,62 @@ fn every_bidama_has_a_name_ledger_row() {
     );
 }
 
+/// A ledger row is the record of a mint, and the mint is what makes the name
+/// a namespace marker (`BIDAMA-COHESION.md` §1.2): the existence gate above
+/// proves the question was asked, this proves the answer was written. A mint
+/// records the word's own writing (kanji, kana, the word itself, or `—` for a
+/// language that shows none), a gloss that passes Law 2, the date of its
+/// sweep, and a verdict. A row missing any of these is filler, not a mint.
+/// Tier: CI-caught, like the ledger gate itself — a determined author can
+/// still write a careless row; an unminted name cannot pass silently.
+#[test]
+fn every_ledger_row_records_its_mint() {
+    let ledger = std::fs::read_to_string(dist().join("NAMES.md"))
+        .expect("bidamas/NAMES.md must exist — it is the name adjudication ledger");
+    let mut thin = Vec::new();
+    for line in ledger.lines() {
+        let Some(rest) = line.strip_prefix("| `") else {
+            continue;
+        };
+        let Some(name) = rest.split('`').next() else {
+            continue;
+        };
+        let cols: Vec<&str> = line.split('|').collect();
+        if cols.len() < 7 {
+            continue;
+        }
+        let field = |n: usize| cols.get(n).map_or("", |c| c.trim());
+        for (at, what) in [
+            (2, "writing"),
+            (3, "gloss"),
+            (4, "swept date"),
+            (5, "verdict"),
+        ] {
+            if field(at).is_empty() {
+                thin.push(format!(
+                    "{name}: a mint records its {what} — run /naming and record the row"
+                ));
+            }
+        }
+        let swept = field(4);
+        let dated = swept.len() == 10
+            && swept
+                .chars()
+                .enumerate()
+                .all(|(i, c)| matches!((i, c), (4, '-') | (7, '-') | (_, '0'..='9')));
+        if !swept.is_empty() && !dated {
+            thin.push(format!(
+                "{name}: the sweep reads {swept:?}, not a date — a mint records when it was swept"
+            ));
+        }
+    }
+    assert!(
+        thin.is_empty(),
+        "ledger rows that record no mint:\n{}",
+        thin.join("\n")
+    );
+}
+
 /// Which duplicates the name gate refuses.
 ///
 /// `Distribution` is the rule blue's single global environment needed: no

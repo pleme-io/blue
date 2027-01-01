@@ -698,3 +698,15 @@ row(
   ),
   value("3")
 )
+
+row(
+  "cells.a_cell_is_equal_to_itself_alone",
+  join_lines(
+    [
+      "c = cell(1)",
+      "r = {at: c}",
+      "[c == c, r == {at: c}, c == cell(1), member?(c, [cell(1), c]), length(distinct([c, c]))]"
+    ]
+  ),
+  value("[true, true, false, true, 1]")
+)

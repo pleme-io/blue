@@ -106,7 +106,7 @@ pub(crate) fn as_str(v: &Value, span: tatara_lisp::Span) -> Result<String, EvalE
 /// Ruby's answer: numbers compare by value across Int and Float (`4 == 4.0`),
 /// strings, symbols and keywords by text (each only with its own kind), lists
 /// element by element, maps by their entries whatever order they were built in,
-/// nil only with nil (not with `[]`, D0004), functions by identity. Until
+/// nil only with nil (not with `[]`, D0004), functions and cells by identity. Until
 /// 2026-09-27 `==` was tatara's Scheme `equal?`, under which `4 == 4.0` was
 /// false and two equal maps were unequal unless they were the same object.
 /// tatara keeps Scheme's `equal?` for its own programs; blue redefines the
@@ -133,6 +133,7 @@ pub fn blue_equal(a: &Value, b: &Value) -> bool {
                     .all(|(k, v)| y.get(k).is_some_and(|w| blue_equal(v, w)))
         }
         (Value::Sexp(x, _), Value::Sexp(y, _)) => x == y,
+        (Value::Foreign(x), Value::Foreign(y)) if std::sync::Arc::ptr_eq(x, y) => true,
         _ => blue_lang_proc::function::same(a, b),
     }
 }
@@ -147,6 +148,7 @@ pub(crate) fn blue_identical(a: &Value, b: &Value) -> bool {
         | (Value::Symbol(x), Value::Symbol(y))
         | (Value::Keyword(x), Value::Keyword(y)) => x == y,
         (Value::List(x), Value::List(y)) => std::sync::Arc::ptr_eq(x, y) || x.ptr_eq(y),
+        (Value::Foreign(x), Value::Foreign(y)) if std::sync::Arc::ptr_eq(x, y) => true,
         _ => blue_lang_proc::function::same(a, b),
     }
 }

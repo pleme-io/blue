@@ -1,7 +1,7 @@
 @moduledoc """
 watched: three watched cases for every claim the IR can make (`crates/blue-lang-ir/src/goals.rs`): `CLAIM_proved` must be proved, `CLAIM_broken` must be owed, because a run breaks it, and `CLAIM_unread` must be said to be out of the prover's sight. A prover that quietly stops proving, or that calls its own gap the def's fault, turns this red. The words of the output may change; which of the three a case is may not.
 
-The file also keeps the soundness ledger: each time the prover paid a goal that a run breaks, a wrong yes, its def stays here as `found_N` with a row in `FOUND`. The prover must never pay it again, and `docs/SOUNDNESS.md` is rendered from the rows.
+The file also keeps the soundness ledger: each time the prover paid a goal that a run breaks, a wrong yes, its def stays here as `found_N` with a row in `FOUND`. The prover must never pay it again, and `docs/SOUNDNESS.md` is rendered from the rows. A row that is `mended` holds the change to blue that made the yes a right one: its run must not break any more.
 """
 
 use("junjo", [:sort])
@@ -259,7 +259,8 @@ FOUND = [
     goal: "nonzero",
     believed: "a comparison is exact",
     shown: "an Int and a float compare as floats, so 2^53 + 1 is at most 2^53",
-    run: () -> found_1(9_007_199_254_740_993, 9007199254740992.0)
+    run: () -> found_1(9_007_199_254_740_993, 9007199254740992.0),
+    mended: "2027-01-01: an Int and a float compare as the numbers they are"
   },
   {
     id: 2,
@@ -538,7 +539,7 @@ test "a claim with a case missing is named"
 end
 
 test "each wrong yes is broken by its run, and the ledger counts the runs that broke"
-  assert length(FOUND) == length(filter((r) -> breaks?(r.run), FOUND))
+  map((r) -> assert [r.id, breaks?(r.run)] == [r.id, r[:mended].nil?], FOUND)
   assert reduce((n, m) -> n + m[1], 0, by_month(FOUND)) == length(FOUND)
 end
 

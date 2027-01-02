@@ -314,6 +314,25 @@ fn a_rule_is_applied_when_the_file_holds_its_proof() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n\n"));
 }
 
+#[test]
+fn a_repair_is_not_blamed_for_the_descriptions_a_broken_file_hid() {
+    let dir = std::env::temp_dir().join(format!("blue-settle-hid-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join(".git")).expect("a repository");
+    let path = dir.join("third.b");
+    let broken =
+        "def third(xs)\n  xs[2]\nend\n\ntest \"third\"\n  assert third([1, 2, 3] == 3\nend\n";
+    std::fs::write(&path, broken).expect("writes the program");
+    let end = fixed(broken, &LoadPath::for_entry(&path), &path);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(
+        end.text.contains("assert third([1, 2, 3]) == 3"),
+        "{}",
+        end.text
+    );
+    let left: Vec<Code> = end.left.iter().map(|l| l.finding.code).collect();
+    assert_eq!(left, [Code::B0104], "the description is still asked for");
+}
+
 /// Each of these faults hides the tests from the others.
 #[test]
 fn faults_that_hide_the_tests_from_each_other_are_told_together() {

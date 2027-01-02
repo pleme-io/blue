@@ -75,3 +75,17 @@ fn a_name_built_up_line_by_line_is_described_once() {
     assert_eq!(codes(&dir, &told), vec![]);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_text_with_no_file_behind_its_name_is_not_kept_yet() {
+    let dir = scratch("draft");
+    std::fs::create_dir_all(dir.join(".git")).expect("a repository");
+    let path = dir.join("tools/draft.b");
+    let entry = Entry {
+        path: Some(&path),
+        text: BARE,
+    };
+    let checked = check_entry(entry, &LoadPath::default(), None, Checking::WithTests);
+    assert!(checked.expect("checks").outcome.diagnostics.is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}

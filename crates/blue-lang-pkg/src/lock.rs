@@ -493,11 +493,10 @@ pub fn roles_of(entry: &Path) -> Vec<blue_lang_runtime::uses::Role> {
     named_by(entry).map_or_else(Vec::new, |(_, roles)| roles)
 }
 
-/// Whether a git repository or a locked project holds `entry`.
+/// Whether `entry` is a file that a git repository or a locked project holds.
 #[must_use]
 pub fn kept(entry: &Path) -> bool {
-    let whole = std::fs::canonicalize(entry).or_else(|_| std::path::absolute(entry));
-    whole.is_ok_and(|p| {
+    std::fs::canonicalize(entry).is_ok_and(|p| {
         p.ancestors()
             .skip(1)
             .any(|d| d.join(".git").exists() || d.join(LOCK_FILE).is_file())

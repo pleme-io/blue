@@ -11,14 +11,29 @@ use("moji", %i[includes lines])
 use("retsu", %i[first is_empty last size])
 use("shisutemu", [:read_or])
 
+@doc """
+KIND: The name of the rows this gate records.
+"""
 KIND = "rust-lines"
 
+@doc """
+KEY: What is counted.
+"""
 KEY = "crates"
 
+@doc """
+BASELINE: The file of the record.
+"""
 BASELINE = "gen/rust-lines.baseline"
 
+@doc """
+SLACK: How far the count may fall before it must be recorded.
+"""
 SLACK = 100
 
+@doc """
+RECORD: The command that records.
+"""
 RECORD = "blue gen/rust-lines.b record [--receipt \"<kind>: <why>\"]"
 
 @doc """
@@ -99,6 +114,9 @@ def judged(rows, ms)
   append(map((f) -> f[1], failures(rows, KIND, ms)), unbanked(rows, ms))
 end
 
+@doc """
+record: Records the count, and refuses a rise without a reason.
+"""
 def record(receipt)
   at = getenv("GEN_ROOT", ".")
   got = hadome::record(path_join(at, BASELINE), measured(at), {receipt:})
@@ -112,6 +130,9 @@ def record(receipt)
   end
 end
 
+@doc """
+main: Records, or says how it is called.
+"""
 def main()
   if argv_get(0) == "record"
     record(flag(argv, "--receipt"))

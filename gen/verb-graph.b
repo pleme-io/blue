@@ -15,10 +15,16 @@ use(
 use("retsu", %i[concat_lists first reject size])
 use("shisutemu", %i[status_of stderr_of stdout_of])
 
+@doc """
+graph_home: Where the graph of words is kept.
+"""
 def graph_home()
   mokuroku::graph_home(getenv("BLUE_PATH", ""))
 end
 
+@doc """
+fixture: A graph for the tests.
+"""
 def fixture(name)
   d = path_join(graph_home, "fixtures/#{name}")
   graph_from_tsv(
@@ -28,6 +34,9 @@ def fixture(name)
   )
 end
 
+@doc """
+lines_of: What is wrong with a graph, as lines.
+"""
 def lines_of(g)
   map((f) -> "#{f[:kind]}\t#{f[:subject]}", graph_findings(g))
 end
@@ -68,6 +77,9 @@ test "the same fixture with its bad rows removed breaks no gate"
   assert fixture("green")[:refusals] == []
 end
 
+@doc """
+live_lines_of: The same, where blue itself is asked too.
+"""
 def live_lines_of(g)
   map((f) -> "#{f[:kind]}\t#{f[:subject]}", graph_findings_live(g, self_exe))
 end
@@ -95,6 +107,9 @@ test "a probe with no blue to run it raises instead of reporting nothing"
   assert s == "caught"
 end
 
+@doc """
+zed_root: A package for the tests.
+"""
 def zed_root(tested)
   root = path_join(temp_dir("verb-graph-zed"), "verb-graph-zed")
   rm_rf(root)
@@ -126,6 +141,9 @@ def zed_root(tested)
   root
 end
 
+@doc """
+untested_lines: The words of that package without a test.
+"""
 def untested_lines(tested)
   root = zed_root(tested)
   found = untested_probe(fixture("untested"), [root])
@@ -187,6 +205,9 @@ test "a probe with no bidama to read raises instead of calling every verb untest
   assert r == "caught"
 end
 
+@doc """
+verbs_program: The program that shows the graph.
+"""
 def verbs_program()
   root = getenv("GEN_ROOT", cwd)
   base = if starts_with?(root, "/")
@@ -197,6 +218,9 @@ def verbs_program()
   path_join(base, "bidamas/zenbu/cli/verbs.b")
 end
 
+@doc """
+verbs_run: Runs it. It raises when the program failed.
+"""
 def verbs_run(args)
   cap = exec_capture(self_exe, "run", "--quiet", verbs_program, *args)
   if status_of(cap) != 0
@@ -208,6 +232,9 @@ def verbs_run(args)
   cap
 end
 
+@doc """
+unlike: A value that differs from the default.
+"""
 def unlike(type, default)
   if type == "str" or type == "strnil"
     "kept by import"
@@ -221,6 +248,9 @@ def unlike(type, default)
   end
 end
 
+@doc """
+with_every_field: A row with every field filled.
+"""
 def with_every_field(word, values)
   mokuroku::row_model(
     word,
@@ -232,6 +262,9 @@ def with_every_field(word, values)
   )
 end
 
+@doc """
+import_fixture: A graph for the tests of reading and writing.
+"""
 def import_fixture()
   root = path_join(temp_dir("verb-graph-import"), "verb-graph-import")
   rm_rf(root)
@@ -285,10 +318,16 @@ def import_fixture()
   root
 end
 
+@doc """
+row_texts: The files of a graph.
+"""
 def row_texts(dir)
   map((p) -> [path_basename(p), read_file(p)], mokuroku::graph_files(dir))
 end
 
+@doc """
+import_round_trip: Whether a graph is the same after it was written and read.
+"""
 def import_round_trip(flags)
   root = import_fixture
   dir = path_join(root, "graph")

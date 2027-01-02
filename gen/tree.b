@@ -134,6 +134,9 @@ test "an adopted root keeps its rows, drops needs on its new levels and copies n
   ) == "package(\"k\", \"0.1.0\")"
 end
 
+@doc """
+version_rank: A version as one number.
+"""
 def version_rank(v)
   parts = map(to_int, split(v, "."))
   parts[0] * 1_000_000 + parts[1] * 1000 + parts[2]
@@ -149,6 +152,9 @@ def root_version(versions)
   last(junjo::sort_by(version_rank, versions))
 end
 
+@doc """
+package_version: The version of a package.
+"""
 def package_version(dir)
   text = read_file(path_join(dir, "Bluefile"))
   before_first(after_first(after_first(text, ","), "\""), "\"")
@@ -178,6 +184,9 @@ def row_name(line, head)
   end
 end
 
+@doc """
+peel_waivers: Waivers moved to what stands below them.
+"""
 def peel_waivers(head, tail)
   if head != [] and starts_with?(last(head), "# waive")
     peel_waivers(take(size(head) - 1, head), concat_lists([last(head)], tail))
@@ -272,6 +281,9 @@ def keyed_under(line, root, children)
   end
 end
 
+@doc """
+fold_rows: Many rows of the ledger as one.
+"""
 def fold_rows(rows, root, kanji, date, gloss, sweep, children)
   mine = (l) -> any?((c) -> starts_with?(l, "| `#{c}` |"), children)
   notes = map(level_note, filter(mine, rows))
@@ -287,6 +299,9 @@ def fold_rows(rows, root, kanji, date, gloss, sweep, children)
   end
 end
 
+@doc """
+ledger: Writes that into the ledger of names.
+"""
 def ledger(root, kanji, date, gloss, sweep, children)
   path = "bidamas/NAMES.md"
   write_file(
@@ -342,6 +357,9 @@ def rehome_with(text, root, children, sep)
   )
 end
 
+@doc """
+rehome: A text with words called by their new place.
+"""
 def rehome(text, root, children)
   rehome_with(text, root, children, "::")
 end
@@ -382,6 +400,9 @@ test "self_rehome moves every self-reference form and never double-prefixes"
   assert not contains?(out, "kaaneru::kaaneru::bpf")
 end
 
+@doc """
+tree_files: The files of a package.
+"""
 def tree_files(root)
   filter((p) -> ends_with?(p, ".b"), walk_dir(path_join("bidamas", root)))
 end
@@ -468,6 +489,9 @@ def debt_rows(lines, root, children)
   end
 end
 
+@doc """
+debt: Moves the recorded debt of the packages.
+"""
 def debt(root, children)
   path = "gen/test-beside.b"
   write_program(
@@ -476,6 +500,9 @@ def debt(root, children)
   )
 end
 
+@doc """
+mutation_sets: Moves their mutations.
+"""
 def mutation_sets(root, children)
   dir = "bidamas/heni/mutations"
   map(
@@ -537,6 +564,9 @@ def embedded_uses(text, root, children)
   )
 end
 
+@doc """
+strings: Moves the names inside texts.
+"""
 def strings(root, children)
   map(
     fn(p)
@@ -553,6 +583,9 @@ def strings(root, children)
   )
 end
 
+@doc """
+tracked_text: The files that may name a package.
+"""
 def tracked_text()
   out = shisutemu::stdout_of(
     must(exec_capture("git", "ls-files"), "git ls-files")
@@ -572,6 +605,9 @@ def tracked_text()
   )
 end
 
+@doc """
+paths: Moves the paths in those files.
+"""
 def paths(root, children)
   map(
     fn(p)
@@ -585,6 +621,9 @@ def paths(root, children)
   )
 end
 
+@doc """
+rewrite_callers: Moves the names in everybody who calls.
+"""
 def rewrite_callers(blue, root, children)
   callers = callers_of(children)
   map(
@@ -599,6 +638,9 @@ def rewrite_callers(blue, root, children)
   callers
 end
 
+@doc """
+facade: Names the new package in the one that gathers them.
+"""
 def facade(root, children)
   b = "bidamas/zenbu/zenbu.b"
   write_program(
@@ -628,6 +670,9 @@ def facade(root, children)
   )
 end
 
+@doc """
+must: A command's result. It ends the program when the command failed.
+"""
 def must(r, what)
   if status_of(r) != 0
     write_stderr(unlines(["❌ tree: #{what}", stderr_of(r)]))
@@ -636,6 +681,9 @@ def must(r, what)
   r
 end
 
+@doc """
+move: Puts packages below another one.
+"""
 def move(blue, root, children)
   dir = path_join("bidamas", root)
   existing = is_file?(path_join(dir, "Bluefile"))
@@ -710,6 +758,9 @@ def move(blue, root, children)
   )
 end
 
+@doc """
+main: Runs the command the caller names.
+"""
 def main()
   verb = argv_get(0, "")
   if verb == "move" and size(argv) >= 3

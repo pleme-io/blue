@@ -11,14 +11,23 @@ use("retsu", %i[concat_lists flat_map])
 # the static tier. The closure must hold blue itself, so a scan of the wrong
 # list fails rather than passing over nothing.
 
+@doc """
+shells: Where a shell can be.
+"""
 def shells()
   %w[bin/sh bin/bash bin/dash bin/ash bin/zsh bin/busybox]
 end
 
+@doc """
+closure: Every path of an image.
+"""
 def closure(file)
   filter((p) -> p != "", split(read_file(file), line_break))
 end
 
+@doc """
+shells_in: The shells in a path.
+"""
 def shells_in(path)
   map(
     (s) -> path_join(path, s),
@@ -26,14 +35,23 @@ def shells_in(path)
   )
 end
 
+@doc """
+glibc?: Whether a path is the C library.
+"""
 def glibc?(path)
   count(split(path_basename(path), "-glibc-")) > 1
 end
 
+@doc """
+blue?: Whether a path holds blue.
+"""
 def blue?(path)
   is_file?(path_join(path, "bin/blue"))
 end
 
+@doc """
+findings: What is in an image that should not be.
+"""
 def findings(paths, tier)
   shell = if tier == "shell"
     []
@@ -51,6 +69,9 @@ def findings(paths, tier)
   concat_lists(shell, libc)
 end
 
+@doc """
+gate: Refuses an image that holds such a thing.
+"""
 def gate(file, tier)
   paths = closure(file)
   if not any?(blue?, paths)

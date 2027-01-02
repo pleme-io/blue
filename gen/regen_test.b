@@ -2,6 +2,9 @@ use("retsu", [:size])
 use("shisutemu", %i[read_or status_of stderr_of stdout_of])
 use("tesuto", [:needs_blue])
 
+@doc """
+regen_program: The program under test.
+"""
 def regen_program()
   root = getenv("GEN_ROOT", cwd)
   if starts_with?(root, "/")
@@ -11,6 +14,9 @@ def regen_program()
   end
 end
 
+@doc """
+git: What git did in a directory. It raises when git failed.
+"""
 def git(dir, args)
   cap = exec_capture("git", "-C", dir, *args)
   if status_of(cap) != 0
@@ -19,6 +25,9 @@ def git(dir, args)
   cap
 end
 
+@doc """
+fixture: A project for the tests, with a file git does not know.
+"""
 def fixture()
   dir = path_join(temp_dir("regen-untracked"), "regen-untracked")
   mkdir_p(path_join(dir, "bidamas/zed"))
@@ -72,6 +81,9 @@ def fixture()
   dir
 end
 
+@doc """
+regen_in: Runs the program in a project.
+"""
 def regen_in(dir, env)
   exec_with_env(
     env,
@@ -85,6 +97,9 @@ def regen_in(dir, env)
   )
 end
 
+@doc """
+generating_fixture: A project that writes a file.
+"""
 def generating_fixture()
   dir = path_join(temp_dir("regen-self"), "regen-self")
   mkdir_p(path_join(dir, "fake"))
@@ -123,10 +138,16 @@ def generating_fixture()
   dir
 end
 
+@doc """
+fake_first: The setting that puts made-up tools first.
+"""
 def fake_first(dir)
   ["PATH", "#{path_join(dir, "fake")}:#{getenv("PATH")}"]
 end
 
+@doc """
+rooted_fixture: A project that finds a package outside it.
+"""
 def rooted_fixture()
   dir = fixture
   outside = path_join(temp_dir("regen-outside"), "regen-outside")
@@ -227,6 +248,9 @@ test "allow renders without the refusal, and an unknown setting is refused"
   rm_rf(dir)
 end
 
+@doc """
+history_of: What blue knows of a file's history.
+"""
 def history_of(file)
   cap = exec_capture(self_exe, "obligations", "history", file)
   if status_of(cap) != 0
@@ -235,12 +259,18 @@ def history_of(file)
   stdout_of(cap)
 end
 
+@doc """
+rows_in: How many rows a file has.
+"""
 def rows_in(text)
   size(
     filter((l) -> l != "" and not starts_with?(l, "#"), split(text, line_break))
   )
 end
 
+@doc """
+head_fixture: A project whose file comes from a build.
+"""
 def head_fixture()
   dir = path_join(temp_dir("regen-head"), "regen-head")
   mkdir_p(path_join(dir, "nix"))
@@ -298,6 +328,9 @@ def head_fixture()
   dir
 end
 
+@doc """
+head_regen: Runs the program there, for a system.
+"""
 def head_regen(dir, system)
   regen_in(
     dir,

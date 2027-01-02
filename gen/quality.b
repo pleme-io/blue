@@ -1,14 +1,23 @@
 use("mokuroku", %i[catalog_of quality_drift quality_section registered_only])
 use("retsu", %i[concat_lists first is_empty rest size])
 
+@doc """
+bidamas_root: The directory of the packages.
+"""
 def bidamas_root()
   path_join(getenv("GEN_ROOT", "."), "bidamas")
 end
 
+@doc """
+records_at: The packages that are registered.
+"""
 def records_at(root)
   registered_only(read_file(path_join(root, "NAMES.md")), catalog_of([root]))
 end
 
+@doc """
+drift_text: What the catalogue says wrong, as lines.
+"""
 def drift_text(drift)
   unlines(
     map((d) -> "#{d[0]} #{d[1]}: CATALOG says #{d[2]}, computed #{d[3]}", drift)

@@ -1,5 +1,8 @@
 # Map spread: `{**a, b: 1}` and its call form `f(x, **a, b: 1)`.
 
+@doc """
+show: Both values, to see what a call was given.
+"""
 def show(a, opts)
   [a, opts]
 end

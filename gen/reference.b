@@ -20,10 +20,16 @@ use("shisutemu", %i[status_of stderr_of stdout_of])
 # the build that rendered it. The bidamas are read under $GEN_ROOT, the one
 # input the Bluefile declares, to say which built-in names a bidama redefines.
 
+@doc """
+repository_root: The repository.
+"""
 def repository_root()
   getenv("GEN_ROOT", ".")
 end
 
+@doc """
+reference_json: What blue says of itself.
+"""
 def reference_json()
   cap = exec_capture(self_exe, "reference")
   if status_of(cap) != 0
@@ -32,10 +38,16 @@ def reference_json()
   json_parse(stdout_of(cap))
 end
 
+@doc """
+field: A field of a value.
+"""
 def field(obj, key)
   json_get(obj, key)
 end
 
+@doc """
+text: A field as text, empty when it is not there.
+"""
 def text(obj, key)
   v = json_get(obj, key)
   if v.nil?
@@ -45,10 +57,16 @@ def text(obj, key)
   end
 end
 
+@doc """
+code: A text as code in a table.
+"""
 def code(s)
   md_code_cell(s)
 end
 
+@doc """
+table: Rows as a table.
+"""
 def table(head, rows)
   rule = join(map((_h) -> "---", head), "|")
   lines = concat_lists(
@@ -58,6 +76,9 @@ def table(head, rows)
   join(lines, line_break)
 end
 
+@doc """
+forms: The chapter on the forms.
+"""
 def forms(data)
   rows = map(
     fn(f)
@@ -72,6 +93,9 @@ def forms(data)
   table(["write", "lowers to", "meaning"], rows)
 end
 
+@doc """
+operators: The chapter on the operators.
+"""
 def operators(data)
   rows = map(
     fn(o)
@@ -87,6 +111,9 @@ def operators(data)
   table(["operator", "binding power", "lowers to", "meaning"], rows)
 end
 
+@doc """
+keywords: The chapter on the reserved words.
+"""
 def keywords(data)
   rows = map(
     (k) -> [code(text(k, "word")), md_cell(text(k, "doc"))],
@@ -95,6 +122,9 @@ def keywords(data)
   table(%w[word meaning], rows)
 end
 
+@doc """
+words: The chapter on the words of a Bluefile.
+"""
 def words(data)
   rows = map(
     (w) -> [code(text(w, "signature")), md_cell(text(w, "doc"))],
@@ -105,6 +135,9 @@ end
 
 # [name, [package…]] for each built-in name a bidama also defines. Inside a
 # program that imports that bidama, its definition replaces the built-in.
+@doc """
+redefined_builtins: The words that a package defines anew, with those packages.
+"""
 def redefined_builtins(names)
   records = catalog_of(
     package_roots(
@@ -119,6 +152,9 @@ def redefined_builtins(names)
   )
 end
 
+@doc """
+note: What is said of such a word.
+"""
 def note(redefined, name)
   hit = find_first((r) -> first(r) == name, redefined)
   if hit.nil? or is_empty(last(hit))
@@ -128,6 +164,9 @@ def note(redefined, name)
   end
 end
 
+@doc """
+arity: How many values a word takes, or a dash.
+"""
 def arity(n)
   a = text(n, "arity")
   if a == ""
@@ -137,6 +176,9 @@ def arity(n)
   end
 end
 
+@doc """
+home: Whether a word is made in Rust, or a dash.
+"""
 def home(n, natives)
   if member?(text(n, "name"), natives)
     "native"
@@ -145,6 +187,9 @@ def home(n, natives)
   end
 end
 
+@doc """
+topic_section: The chapter on one subject.
+"""
 def topic_section(topic, names, redefined, natives)
   slug = text(topic, "slug")
   mine = filter((n) -> text(n, "topic") == slug, names)
@@ -169,6 +214,9 @@ def topic_section(topic, names, redefined, natives)
   )
 end
 
+@doc """
+names_section: The chapters on every word.
+"""
 def names_section(data)
   names = field(data, "names")
   redefined = redefined_builtins(map((n) -> text(n, "name"), names))
@@ -181,6 +229,9 @@ def names_section(data)
   join_lines([intro, "", join(sections, unlines(["", ""]))])
 end
 
+@doc """
+nullary: The chapter on words that take nothing.
+"""
 def nullary(names)
   bare = filter((n) -> text(n, "arity") == "0", names)
   rows = map((n) -> [code(text(n, "name")), md_cell(text(n, "doc"))], bare)
@@ -193,6 +244,9 @@ def nullary(names)
   )
 end
 
+@doc """
+rules: The chapter on the rules.
+"""
 def rules(data)
   rows = map(
     fn(r)
@@ -214,6 +268,9 @@ def rules(data)
   )
 end
 
+@doc """
+render: The whole page.
+"""
 def render(data)
   parts = [
     "# blue language reference",

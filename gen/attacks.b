@@ -28,6 +28,9 @@ def one_of(seed, ways)
   way()
 end
 
+@doc """
+CONSTANTS: The numbers that a made-up program may hold.
+"""
 CONSTANTS = %w[0 1 2 3 5 -1 -2 64 9_007_199_254_740_993]
 
 @doc """
@@ -220,10 +223,16 @@ def wrong_yeses(said, ran)
   )
 end
 
+@doc """
+runner: The program that runs the made-up ones.
+"""
 def runner()
   read_file(path_join(getenv("GEN_ROOT", "."), "gen/fixtures/attack-runner.b"))
 end
 
+@doc """
+checked: What the checker says of a program.
+"""
 def checked(source)
   path = path_join(temp_dir("attacks"), "attacks.b")
   write_program(path, source)
@@ -262,6 +271,9 @@ def foretold(said, ran)
   filter((l) -> get(OWED, split(l, "|")[1]) != nil and not member?(l, bad), ran)
 end
 
+@doc """
+main: Attacks the prover with made-up programs, and prints every wrong yes.
+"""
 def main()
   n = to_int!(getenv("ATTACKS", "200"))
   a = attacked(seeds(to_int!(getenv("SEED", "11")), n))

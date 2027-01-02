@@ -33,12 +33,18 @@ use(
 
 use("retsu", %i[first flat_map repeat size])
 
+@doc """
+scratch_dir: An empty directory for the test.
+"""
 def scratch_dir()
   dir = path_join(temp_dir("blue-object"), "blue-object")
   mkdir_p(dir)
   dir
 end
 
+@doc """
+tool: A command's result. It raises when the command failed.
+"""
 def tool(name, args)
   got = exec_capture(name, *args)
   if got.status != 0
@@ -47,6 +53,9 @@ def tool(name, args)
   got
 end
 
+@doc """
+pair_packet: A packet that holds two numbers.
+"""
 def pair_packet(a, b)
   append(*[int_bytes(a, 8, :big), int_bytes(b, 8, :big), repeat(0, 48)])
 end
@@ -78,6 +87,9 @@ test "the default still inlines: one function, no BTF, and the same answers"
   assert bytes_int(got[:packet], 16, 8, :big) == 38
 end
 
+@doc """
+stack_reader: A program whose second part reads the first one's stack.
+"""
 def stack_reader(linkage)
   with_funcs(
     assemble(
@@ -170,6 +182,9 @@ test "a spin lock taken in the real kernel: every add counted over a thousand ru
   assert bytes_int(map_get(totals, int_bytes(0, 4)), 8, 8) == 5005
 end
 
+@doc """
+lock_program: A program that takes a lock and ends this way.
+"""
 def lock_program(ending)
   assemble(
     [
@@ -209,6 +224,9 @@ test "the kernel holds the lock's rules: a map with no BTF is refused, and so is
   assert contains?(held, "spin")
 end
 
+@doc """
+loop_program: A program that goes round three times.
+"""
 def loop_program()
   with_funcs(
     assemble(
@@ -239,12 +257,18 @@ test "a callback in the real kernel: bpf_loop runs it, and the machine counts th
   assert kaaneru::bpf::run(p, {packet: repeat(0, 64)}).ret == 3
 end
 
+@doc """
+object_of: A program as an object file.
+"""
 def object_of(file, entry, globals)
   kaaneru::erufu::object(
     compile(file, {entry:, kind: :xdp, on_fault: 0, global: globals})
   )
 end
 
+@doc """
+bpftool_run: What a loaded program makes of a packet.
+"""
 def bpftool_run(pin, input_path, output_path)
   got = tool(
     "bpftool",
@@ -392,15 +416,15 @@ test "a refusal names the blue line and the reason, and the verifier's own log h
   rescue :kernel_refused as e
     e
   end
-  assert contains?(caught.message, "kernel/programs/refused.b:11")
+  assert contains?(caught.message, "kernel/programs/refused.b:14")
   assert contains?(caught.message, "invalid bpf_context access")
-  assert caught.data.at.line == 11
+  assert caught.data.at.line == 14
   assert contains?(caught.data.at.text, "ctx_int(c, 1000, 4)")
   assert caught.data.reason == "invalid bpf_context access off=1000 size=4"
   assert contains?(caught.data.log, "; far = ctx_int(c, 1000, 4)")
   names = verifier_names_file?(kaaneru::kernel_release)
   if names != nil
-    assert contains?(caught.data.log, "ctx_int(c, 1000, 4) @ refused.b:11") ==
+    assert contains?(caught.data.log, "ctx_int(c, 1000, 4) @ refused.b:14") ==
       names
   end
 end
@@ -423,10 +447,10 @@ test "a refusal names the blue file and line for each kind the program loads as"
   caught = map(refusal_of, kinds)
   assert every?((e) -> e != nil, caught)
   assert every?(
-    (e) -> contains?(e.message, "kernel/programs/refused.b:11"),
+    (e) -> contains?(e.message, "kernel/programs/refused.b:14"),
     caught
   )
-  assert every?((e) -> e.data.at.line == 11, caught)
+  assert every?((e) -> e.data.at.line == 14, caught)
   assert every?(
     (e) -> contains?(e.data.reason, "invalid bpf_context access off=1000"),
     caught
@@ -498,6 +522,9 @@ test "a program with BTF loads with its source lines, and bpftool reads them bac
   rm_rf(dir)
 end
 
+@doc """
+field_object: An object file that reads a field of the kernel.
+"""
 def field_object(dir)
   path = path_join(dir, "core.o")
   write_bytes(
@@ -513,6 +540,9 @@ def field_object(dir)
   path
 end
 
+@doc """
+xlated_of: A loaded program as the kernel rewrote it.
+"""
 def xlated_of(path, extra)
   pin = "/sys/fs/bpf/blue_core_#{to_s(now_ms)}"
   tool("bpftool", append(append(["prog", "load", path, pin], extra), []))
@@ -615,6 +645,9 @@ test "a clang object's CO-RE record for the same field equals blue's, and blue r
   rm_rf(dir)
 end
 
+@doc """
+value_program: A program that keeps a number in a global.
+"""
 def value_program()
   assoc(
     assoc(

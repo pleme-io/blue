@@ -61,11 +61,17 @@ def env_words(env)
   map((e) -> "#{first(e)}=#{second(e)}", map_entries(env))
 end
 
+@doc """
+captured: How a command ended, and what it printed.
+"""
 def captured(argv)
   r = exec_capture(first(argv), *rest(argv))
   {status: status_of(r), output: "#{stdout_of(r)}#{stderr_of(r)}"}
 end
 
+@doc """
+main: Runs a plan inside a virtual machine, and judges it.
+"""
 def main()
   plan = json_read(read_file(argv[0]))
   env = append(["env"], env_words(get_or(plan, "env", {})))
@@ -102,6 +108,9 @@ def main()
   write_stdout(unlines(["🟢 vm: #{release}: control red, program green"]))
 end
 
+@doc """
+plan: A plan for the tests.
+"""
 def plan()
   {
     "release" => "6.6.",
@@ -110,6 +119,9 @@ def plan()
   }
 end
 
+@doc """
+good: A run with nothing wrong, for the tests.
+"""
 def good()
   {
     release: "6.6.119",

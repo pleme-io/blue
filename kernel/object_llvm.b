@@ -650,6 +650,9 @@ end}"
   filter((v) -> not v[:same], seen) == [] and accepted and not control[:same]
 end
 
+@doc """
+main: Compares our object file with what LLVM's tools read in it.
+"""
 def main()
   args = argv
   tools = {clang: args[0], objdump: args[1], readobj: args[2], readelf: args[3]}

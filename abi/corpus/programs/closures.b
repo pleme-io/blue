@@ -45,6 +45,9 @@ def expected()
   [7, 7, 6, 15, [6, 8]]
 end
 
+@doc """
+main: Prints what this family gives, and whether that is right.
+"""
 def main()
   v = run(input_value)
   write_stdout(

@@ -27,10 +27,16 @@ use(
 use("retsu", %i[first flat_map size zip])
 use("shinsuu", [:from_base])
 
+@doc """
+extending_ops: The moves that widen a small number.
+"""
 def extending_ops()
   %i[movsx8 movsx16 movsx32]
 end
 
+@doc """
+every_alu: Every arithmetic instruction.
+"""
 def every_alu()
   flat_map(
     regular_ops,
@@ -40,6 +46,9 @@ def every_alu()
   )
 end
 
+@doc """
+every_extension: Every move that widens a number.
+"""
 def every_extension()
   append(
     map((op) -> alu(op, 1, r(2)), extending_ops),
@@ -47,6 +56,9 @@ def every_extension()
   )
 end
 
+@doc """
+every_swap: Every instruction that turns bytes around.
+"""
 def every_swap()
   flat_map(
     [16, 32, 64],
@@ -54,6 +66,9 @@ def every_swap()
   )
 end
 
+@doc """
+every_jump: Every jump, near and far.
+"""
 def every_jump()
   conds = map(first, jump_ops)
   flat_map(
@@ -69,6 +84,9 @@ def every_jump()
   )
 end
 
+@doc """
+every_memory: Every read and write of memory.
+"""
 def every_memory()
   flat_map(
     %i[b h w dw],
@@ -84,10 +102,16 @@ def every_memory()
   )
 end
 
+@doc """
+every_signed_load: Every read of a number with a sign.
+"""
 def every_signed_load()
   map((size) -> load_signed(size, 1, 2, 4), %i[b h w])
 end
 
+@doc """
+every_atomic: Every instruction that no other processor can interrupt.
+"""
 def every_atomic()
   flat_map(
     map(first, atomic_ops),
@@ -95,6 +119,9 @@ def every_atomic()
   )
 end
 
+@doc """
+every_other: The rest of the instructions.
+"""
 def every_other()
   [
     neg(1),
@@ -109,6 +136,9 @@ def every_other()
   ]
 end
 
+@doc """
+variants: All of them.
+"""
 def variants()
   append(
     *[
@@ -124,6 +154,9 @@ def variants()
   )
 end
 
+@doc """
+resolved_of: An instruction with its jump as a number.
+"""
 def resolved_of(i)
   fixed = if i[:target] != nil
     dissoc(assoc(i, :off, i[:target]), :target)
@@ -135,6 +168,9 @@ def resolved_of(i)
   fixed
 end
 
+@doc """
+encoding_of: The bytes LLVM gives an instruction, or nil.
+"""
 def encoding_of(line)
   at = split(line, "encoding: [")
   if size(at) < 2
@@ -145,6 +181,9 @@ def encoding_of(line)
   end
 end
 
+@doc """
+main: Compares our bytes with LLVM's for every instruction.
+"""
 def main()
   all = map(resolved_of, variants)
   source = join(map(text, all), line_break)

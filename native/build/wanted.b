@@ -20,6 +20,9 @@ def native_root_from(xdg, home)
   end
 end
 
+@doc """
+native_root: Where native definitions are kept.
+"""
 def native_root()
   given = getenv("NATIVE_ROOT", "")
   if given == ""
@@ -66,6 +69,9 @@ def buildable?(d, root)
   end
 end
 
+@doc """
+build: Builds one wanted definition, and puts it there.
+"""
 def build(d, root, seam)
   hex = hex_of(d["hash"])
   work = path_join(root, "building", hex)
@@ -109,6 +115,9 @@ def seed(program)
   exec_capture(self_exe, "test", "--no-cache", program).status == 0
 end
 
+@doc """
+main: Builds every definition that somebody asked for.
+"""
 def main()
   root = native_root
   wanted = path_join(root, "wanted")

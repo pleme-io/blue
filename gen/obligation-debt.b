@@ -21,6 +21,9 @@ def debt_text(file)
   stdout_of(cap)
 end
 
+@doc """
+main: Writes what is still owed.
+"""
 def main()
   write_file(
     getenv("GEN_OUT", "gen/obligation-debt.tsv"),

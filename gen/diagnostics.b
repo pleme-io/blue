@@ -125,6 +125,9 @@ def reference_fact(reference, fact)
   end
 end
 
+@doc """
+reference: What blue says of itself.
+"""
 def reference()
   cap = exec_capture(self_exe, "reference")
   if status_of(cap) != 0
@@ -133,6 +136,9 @@ def reference()
   json_read(stdout_of(cap))
 end
 
+@doc """
+main: Writes the page on the rules.
+"""
 def main()
   source = read_file(path_join(getenv("GEN_ROOT", "."), "gen/diagnostics.md"))
   r = reference

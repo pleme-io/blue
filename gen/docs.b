@@ -16,10 +16,16 @@ use(
 use("retsu", [:flat_map])
 use("tesuto", [:needs_blue])
 
+@doc """
+project_root: The repository.
+"""
 def project_root()
   getenv("GEN_ROOT", ".")
 end
 
+@doc """
+pages: Every page of the documentation.
+"""
 def pages()
   doc_pages(project_root)
 end

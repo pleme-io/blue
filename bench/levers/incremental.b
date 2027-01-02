@@ -1,9 +1,21 @@
+@doc """
+CHUNKS: How many pieces the work has.
+"""
 CHUNKS = 64
 
+@doc """
+WORK: How much work one piece is.
+"""
 WORK = 50000
 
+@doc """
+EDIT: The number that is changed between two runs.
+"""
 EDIT = 0
 
+@doc """
+chunk: One piece of the work.
+"""
 def chunk(seed)
   reduce((acc, i) -> (acc * 31 + seed + i) % 1_000_003, 0, range(WORK))
 end

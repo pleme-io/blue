@@ -11,10 +11,16 @@ use("kiwari", %i[blue render])
 use("retsu", %i[flat_map size])
 use("tesuto", [:needs_blue])
 
+@doc """
+main: Writes blue's grammar for one kind of reader.
+"""
 def main()
   write_file(getenv("GEN_OUT", "grammar/blue.gbnf"), render(blue, "blue.gbnf"))
 end
 
+@doc """
+root: The repository.
+"""
 def root()
   getenv("GEN_ROOT", ".")
 end
@@ -50,6 +56,9 @@ def short_programs()
   )
 end
 
+@doc """
+grammar_file: That grammar in a file, for the tests.
+"""
 def grammar_file()
   path = path_join(temp_dir("gbnf"), "blue.gbnf")
   write_file(path, render(blue, "blue.gbnf"))
@@ -71,6 +80,9 @@ def verdict(grammar, file)
   end
 end
 
+@doc """
+program: A program in a file, for the tests.
+"""
 def program(name, text)
   path = path_join(temp_dir("gbnf-programs"), name)
   write_file(path, text)

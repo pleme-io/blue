@@ -5,6 +5,9 @@
 # functions were unreachable in practice — `map` worked only if you happened to
 # want a named stdlib function.
 
+@doc """
+with_local: A sum with a name for its middle step.
+"""
 def with_local(n)
   doubled = n * 2
   doubled + 1

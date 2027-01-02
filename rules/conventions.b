@@ -9,6 +9,9 @@
 # indices from the root. A quoted form is data, not code: it is a node, and
 # nothing inside it is. `blue check` on this file is the test: its own tests
 # quote nil? as input, and without this it reported them.
+@doc """
+nodes: Every piece of a tree with its place.
+"""
 def nodes(tree, path)
   here = [[path, tree]]
   if tree.nil? or not list?(tree) or quoted?(tree)
@@ -22,11 +25,17 @@ def nodes(tree, path)
   end
 end
 
+@doc """
+quoted?: Whether a piece is quoted.
+"""
 def quoted?(node)
   call?(node, "quote", 1) or call?(node, "quasiquote", 1)
 end
 
 # Is `node` a call to `name` with `arity` arguments?
+@doc """
+call?: Whether a piece calls this word.
+"""
 def call?(node, name, arity)
   node != nil and
     list?(node) and
@@ -37,6 +46,9 @@ end
 
 # `x.nil?` over `nil?(x)` (B0047). They mean the same, so the fix is
 # machine-applicable.
+@doc """
+nil_predicate: Every `nil?(x)` that should be `x.nil?`.
+"""
 def nil_predicate(form)
   hits = filter((p) -> call?(last(p), "nil?", 1), nodes(form, []))
   map(

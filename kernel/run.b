@@ -469,6 +469,9 @@ def run_suites(config)
   end
 end
 
+@doc """
+suites_on: Runs every suite on this machine.
+"""
 def suites_on(config)
   root = cwd
   cache = private_cache(config[:build], root)
@@ -612,6 +615,9 @@ def ssh_argv(host)
   ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", host, "/bin/sh -s"]
 end
 
+@doc """
+on_host_sh: What a script did on another machine.
+"""
 def on_host_sh(host, script)
   exec_with_stdin(unlines([script]), *ssh_argv(host))
 end
@@ -842,6 +848,9 @@ def follow_step(state, status, text, print)
   end
 end
 
+@doc """
+follow: Shows the log of a run there until it ends.
+"""
 def follow(host, dir, poll_seconds, deadline_seconds)
   reduce(
     fn(state, _at)
@@ -866,10 +875,16 @@ def follow(host, dir, poll_seconds, deadline_seconds)
   )
 end
 
+@doc """
+gone_on_host?: Whether a directory is gone there.
+"""
 def gone_on_host?(host, dir)
   status_of(on_host_sh(host, "test ! -e #{dir}")) == 0
 end
 
+@doc """
+settled: What a step printed. It raises when the step failed.
+"""
 def settled(step, run)
   write_stdout(unlines(["kernel/run: #{step}"]))
   r = run()
@@ -879,10 +894,16 @@ def settled(step, run)
   stdout_of(r)
 end
 
+@doc """
+must: The same, for a command here.
+"""
 def must(step, argv)
   settled(step, () -> exec_capture(first(argv), *rest(argv)))
 end
 
+@doc """
+must_on: The same, for a script there.
+"""
 def must_on(step, host, script)
   settled(step, () -> on_host_sh(host, script))
 end
@@ -921,6 +942,9 @@ def fetch_line(dir, origin, sha)
   )
 end
 
+@doc """
+send_tree: Sends a revision of the repository there.
+"""
 def send_tree(host, dir, sha, id)
   tree = "#{getenv("TMPDIR") or "/tmp"}/blue-kernel-#{id}.tar"
   must("archive #{sha}", ["git", "archive", "--format=tar", "-o", tree, sha])
@@ -1032,6 +1056,9 @@ def on_host(host, ref, config)
   exit_with(final[:code])
 end
 
+@doc """
+main: Runs the suites here or on another machine.
+"""
 def main()
   config = settei::settled("kernel-run", config_model)
   args = argv

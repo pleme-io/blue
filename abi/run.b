@@ -25,15 +25,34 @@ use("retsu", [:last])
 use("shisutemu", %i[blue_exe read_or status_of stdout_of])
 use("shuugou", [:unique])
 
+@doc """
+REFERENCE_ID: The way of running that the others are compared with.
+"""
 REFERENCE_ID = "B0"
 
+@doc """
+REFERENCE_DOOR: The setting that runs a program that way.
+"""
 REFERENCE_DOOR = "walker"
 
+@doc """
+SEAM_ID: The name of the way through the seam.
+"""
 SEAM_ID = "SEAM"
 
+@doc """
+SEAM_DOOR: The setting that runs a program that way.
+"""
 SEAM_DOOR = "seam"
 
+@doc """
+SCHEMA: The name of the matrix's form.
+"""
 SCHEMA = "blue-abi-matrix/1"
+
+@doc """
+WASM_STACK: How much stack a wasm program gets.
+"""
 WASM_STACK = 268_435_456
 
 @doc """
@@ -67,6 +86,9 @@ def wall_ids()
   ids_under("corpus/walls")
 end
 
+@doc """
+ids_under: The programs in a part of the corpus.
+"""
 def ids_under(sub)
   sort_keyed(
     (p) -> p,
@@ -312,6 +334,9 @@ def run_row(backend, id, args, scratch, index)
   end
 end
 
+@doc """
+reference_shape: The reference as a way of running.
+"""
 def reference_shape()
   {"id" => REFERENCE_ID, "door" => REFERENCE_DOOR}
 end
@@ -473,6 +498,9 @@ def answered_count(row)
   end
 end
 
+@doc """
+silent_failures: The ways that should answer and never did.
+"""
 def silent_failures(rows, backends)
   retsu::flat_map(
     filter((b) -> b["native"] == true, backends),
@@ -598,6 +626,9 @@ def triangle_agrees?(buffers, exits)
     not retsu::first(buffers).nil?
 end
 
+@doc """
+triangles: Whether every way reads what every other one wrote.
+"""
 def triangles(backends, scratch)
   emits = from_entries(
     map(
@@ -661,6 +692,9 @@ def wall_holds?(id, status, stdout, stderr)
     includes(stderr or "", "reaches the host (#{last(split(id, "/"))})")
 end
 
+@doc """
+walls: Whether every way refuses what a program has no right to.
+"""
 def walls(backends, scratch)
   retsu::flat_map(
     wall_ids,
@@ -701,6 +735,9 @@ def wall_failures(ws)
   )
 end
 
+@doc """
+CATALOGUES: The sets of values, the second with more than the first.
+"""
 CATALOGUES = %w[shipping overlap-fixture]
 
 @doc """
@@ -757,6 +794,9 @@ def version_cells(v1, v2)
   ]
 end
 
+@doc """
+emitted: What every way writes for a set of values.
+"""
 def emitted(backends, catalogue, scratch)
   map(
     fn(b)
@@ -812,6 +852,9 @@ def retired_emissions(schema, tags)
   filter((code) -> member?(code, retired), tags)
 end
 
+@doc """
+evolution: Whether old and new can read each other.
+"""
 def evolution(backends, scratch)
   reference = retsu::first(backends)
   emits = map((c) -> emitted(backends, c, scratch), CATALOGUES)
@@ -920,6 +963,9 @@ def evolution_failures(e)
   )
 end
 
+@doc """
+emitter_failures_of: The ways that write something else than the others.
+"""
 def emitter_failures_of(emits)
   retsu::flat_map(
     unique(map((x) -> x[:catalogue], emits)),
@@ -1074,6 +1120,9 @@ def table(m)
   )
 end
 
+@doc """
+main: Runs the whole matrix, and writes it down.
+"""
 def main()
   m = matrix
   write_stdout(table(m))

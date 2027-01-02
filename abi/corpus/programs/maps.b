@@ -43,6 +43,9 @@ def expected()
   [1, nil, {a: 1, b: 2, c: 3}, [[:a, 1], [:b, 2]], 1, 3]
 end
 
+@doc """
+main: Prints what this family gives, and whether that is right.
+"""
 def main()
   v = run(input_value)
   write_stdout(

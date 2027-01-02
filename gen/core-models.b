@@ -89,6 +89,9 @@ def schemas()
   )
 end
 
+@doc """
+root: The repository.
+"""
 def root()
   getenv("GEN_ROOT", ".")
 end
@@ -236,6 +239,9 @@ def schema_output?(path)
   ends_with?(path, ".json") or ends_with?(path, "-settings-schema")
 end
 
+@doc """
+out: Where the models are written.
+"""
 out = getenv("GEN_OUT")
 
 if out != nil and schema_output?(out)

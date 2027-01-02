@@ -15,18 +15,30 @@ use(
   ]
 )
 
+@doc """
+keys_default: The file of the keys we trust.
+"""
 def keys_default()
   "keys/bidama-release.pub"
 end
 
+@doc """
+hidden?: Whether a path has a part that begins with a dot.
+"""
 def hidden?(rel)
   any?((s) -> starts_with?(s, "."), split(rel, "/"))
 end
 
+@doc """
+relative: A path without its directory.
+"""
 def relative(dir, path)
   join(drop(size(chars(dir)) + 1, chars(path)), "")
 end
 
+@doc """
+content_rows: Every file with its hash.
+"""
 def content_rows(dir)
   map(
     (p) -> [relative(dir, p), hash_message(read_bytes(p))],
@@ -34,15 +46,24 @@ def content_rows(dir)
   )
 end
 
+@doc """
+content_root: One hash for all of them.
+"""
 def content_root(dir)
   content_root_of(content_rows(dir))
 end
 
+@doc """
+identity: The name and the version of a package.
+"""
 def identity(dir)
   manifest = json_read(read_file(path_join(dir, "Bluefile.lock")))["manifest"]
   [manifest["name"], manifest["version"]]
 end
 
+@doc """
+seed_of: The secret key in a file.
+"""
 def seed_of(path)
   seed = trim(read_file(path))
   if not is_hash_hex(seed)
@@ -51,16 +72,25 @@ def seed_of(path)
   seed
 end
 
+@doc """
+sign: The signed note of a release.
+"""
 def sign(dir, seed)
   kp = signing_keypair(seed)
   id = identity(dir)
   release_note(first(id), id[1], content_root(dir), first(kp), second(kp))
 end
 
+@doc """
+trusted_in: The keys in a text.
+"""
 def trusted_in(text)
   filter(is_hash_hex, map(trim, split(text, line_break)))
 end
 
+@doc """
+trusted_at: The keys in a file, or none.
+"""
 def trusted_at(path)
   if is_file?(path)
     trusted_in(read_file(path))
@@ -69,10 +99,16 @@ def trusted_at(path)
   end
 end
 
+@doc """
+verify: Why a release is not to be trusted, or nil.
+"""
 def verify(dir, note, trusted)
   release_refusal(note, first(identity(dir)), content_root(dir), trusted)
 end
 
+@doc """
+git: What git printed in a repository. It raises when git failed.
+"""
 def git(repo, args)
   cap = exec_capture("git", "-C", repo, *args)
   if status_of(cap) != 0
@@ -81,11 +117,17 @@ def git(repo, args)
   stdout_of(cap)
 end
 
+@doc """
+tag_note: The note of a tag.
+"""
 def tag_note(repo, tag)
   text = git(repo, ["cat-file", "tag", tag])
   join(rest(split(text, unlines(["", ""]))), unlines(["", ""]))
 end
 
+@doc """
+tag: Makes the signed tag of a release.
+"""
 def tag(repo, rel, seed, rev)
   dir = path_join(repo, rel)
   id = identity(dir)
@@ -96,6 +138,9 @@ def tag(repo, rel, seed, rev)
   name
 end
 
+@doc """
+verify_tag: Why a tag is not to be trusted, or nil.
+"""
 def verify_tag(repo, rel, tag, trusted)
   at = path_join(temp_dir("release-verify"), "tree")
   git(repo, ["worktree", "add", "--detach", at, tag])
@@ -104,6 +149,9 @@ def verify_tag(repo, rel, tag, trusted)
   verdict
 end
 
+@doc """
+say: Prints the verdict, and exits 1 when it is a no.
+"""
 def say(verdict)
   if verdict.nil?
     print("verified")
@@ -113,10 +161,16 @@ def say(verdict)
   end
 end
 
+@doc """
+main: Runs the command the caller names.
+"""
 def main()
   dispatch(argv)
 end
 
+@doc """
+dispatch: The same, from a list of words.
+"""
 def dispatch(args)
   verb = first(args)
   if verb == "content"
@@ -143,6 +197,9 @@ def dispatch(args)
   end
 end
 
+@doc """
+fixture_bidama: A package for the tests.
+"""
 def fixture_bidama(label)
   root = path_join(temp_dir(label), "dist")
   dir = path_join(root, "zed")
@@ -179,6 +236,9 @@ def fixture_bidama(label)
   [root, dir]
 end
 
+@doc """
+test_seed: A secret key for the tests.
+"""
 def test_seed(label)
   hash_message("gen/release.b test key: #{label}")
 end

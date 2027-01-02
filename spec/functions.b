@@ -3,10 +3,16 @@
 # `fact` is annotated and `add` is not. Both run; the annotated one additionally
 # buys analysis. That is the whole sliding-scale claim, stated in blue.
 
+@doc """
+add: The sum of two values.
+"""
 def add(a, b)
   a + b
 end
 
+@doc """
+fact: A factorial, with types.
+"""
 def fact(n: Int) -> Int
   if n < 2
     1
@@ -15,6 +21,9 @@ def fact(n: Int) -> Int
   end
 end
 
+@doc """
+sum: The sum of the first numbers.
+"""
 def sum(n, acc)
   if n == 0
     acc
@@ -35,6 +44,9 @@ test "recursion with an accumulator"
   assert sum(10, 0) == 55
 end
 
+@doc """
+classify: The sign of a number.
+"""
 def classify(n)
   if n < 0
     -1
@@ -56,6 +68,9 @@ test "unless is a negated if"
   end == 7
 end
 
+@doc """
+halved: Half of an even number, or a refusal.
+"""
 def halved(n)
   if n % 2 == 0
     {ok: true, value: n / 2}
@@ -64,6 +79,9 @@ def halved(n)
   end
 end
 
+@doc """
+quartered: A quarter, or the first refusal on the way.
+"""
 def quartered(n)
   h = halved(n)?
   halved(h)

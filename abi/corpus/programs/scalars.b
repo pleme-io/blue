@@ -21,6 +21,9 @@ def input_value()
   {a: 1071, b: 462, n: 20}
 end
 
+@doc """
+gcd: The largest number that divides both.
+"""
 def gcd(a, b)
   if b == 0
     a
@@ -29,6 +32,9 @@ def gcd(a, b)
   end
 end
 
+@doc """
+fib_step: A Fibonacci number, counted up.
+"""
 def fib_step(n, a, b)
   if n == 0
     a
@@ -37,16 +43,25 @@ def fib_step(n, a, b)
   end
 end
 
+@doc """
+signs: The remainders under every mix of signs, as one number.
+"""
 def signs(a, b)
   a % b * 1000 + -a % b * 100 + a % -b * 10 + -a % -b
 end
 
+@doc """
+box: A sum over the fields of two records.
+"""
 def box(a, b)
   r = {lo: min(a, b), hi: max(a, b)}
   s = {span: r.hi - r.lo, mid: r.lo + (r.hi - r.lo) % 7}
   s.span * 10 + s.mid
 end
 
+@doc """
+small?: Whether a number lies near zero, or nil for nil.
+"""
 def small?(a)
   if a.nil?
     nil
@@ -55,11 +70,17 @@ def small?(a)
   end
 end
 
+@doc """
+fact_of: A factorial from a table.
+"""
 def fact_of(i)
   t = [1, 1, 2, 6, 24, 120, 720]
   t[i]
 end
 
+@doc """
+sum_from: The sum of a list from a place on.
+"""
 def sum_from(l, i, acc)
   if i >= length(l)
     acc
@@ -68,10 +89,16 @@ def sum_from(l, i, acc)
   end
 end
 
+@doc """
+table_sum: The sum of a table from a place on.
+"""
 def table_sum(i)
   sum_from([3, 1, 4, 1, 5, 9, 2, 6], i, 0)
 end
 
+@doc """
+count_down: A number, counted with one call for each step.
+"""
 def count_down(n)
   if n == 0
     0
@@ -113,6 +140,9 @@ def expected()
   [21, 6765, 1212, 6552, true, nil, false, 20000, 120, nil, 31]
 end
 
+@doc """
+main: Prints what this family gives, and whether that is right.
+"""
 def main()
   v = run(input_value)
   write_stdout(

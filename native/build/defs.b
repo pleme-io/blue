@@ -30,11 +30,17 @@ def row(program, d)
   )
 end
 
+@doc """
+rows: The definitions of a program as rows.
+"""
 def rows(path)
   program = replace(path_basename(path), ".b", "")
   map((d) -> row(program, d), cz_defs(path))
 end
 
+@doc """
+main: Writes every definition with its hash.
+"""
 def main()
   dir = path_join(env_required("GEN_ROOT"), "defs")
   programs = filter((p) -> ends_with?(p, ".b"), ls(dir))

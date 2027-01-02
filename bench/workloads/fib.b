@@ -1,5 +1,11 @@
+@doc """
+N: Which number is asked for.
+"""
 N = 27
 
+@doc """
+fib: A Fibonacci number, the slow way.
+"""
 def fib(n)
   if n < 2
     n

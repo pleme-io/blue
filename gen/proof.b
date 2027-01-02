@@ -233,14 +233,23 @@ def proof_gap(text, tree, flake, cargo)
   end
 end
 
+@doc """
+say: Prints one line.
+"""
 def say(line)
   write_stderr(unlines(["proof: #{line}"]))
 end
 
+@doc """
+fetch_notes: Fetches the proofs.
+"""
 def fetch_notes()
   exec_capture("git", "fetch", "-q", "origin", "+#{notes_ref}:#{notes_ref}")
 end
 
+@doc """
+note_of: The proof of a revision, or nil.
+"""
 def note_of(rev)
   cap = exec_capture("git", "notes", "--ref=blue-suite", "show", rev)
   if status_of(cap) == 0
@@ -248,6 +257,9 @@ def note_of(rev)
   end
 end
 
+@doc """
+gap_at: What a revision's proof does not cover, or nil.
+"""
 def gap_at(rev)
   proof_gap(
     note_of(rev),
@@ -273,10 +285,16 @@ def verify(rev)
   end
 end
 
+@doc """
+clean?: Whether everything is committed.
+"""
 def clean?()
   ask(%w[status --porcelain --untracked-files=no]) == ""
 end
 
+@doc """
+run_suite: Runs every test, and ends when one is red.
+"""
 def run_suite()
   if exec_check(*suite_words) != 0
     say("the suite is red; no proof is written")
@@ -293,6 +311,9 @@ def run_suite()
   {binaries: binaries_in(stderr_of(built)), rustc:}
 end
 
+@doc """
+push_notes: Pushes the proofs, and tries again when another was faster.
+"""
 def push_notes(left)
   if exec_check("git", "push", "-q", "origin", notes_ref) == 0
     0
@@ -364,6 +385,9 @@ def prove()
   end
 end
 
+@doc """
+main: Writes a proof, checks one, or tells what must still be tested.
+"""
 def main()
   if count(argv) == 2 and first(argv) == "--verify"
     verify(argv_get(1))
@@ -465,6 +489,9 @@ test "the note names the command it proves and counts its binaries"
   ) == 2
 end
 
+@doc """
+verify_in: Checks the proof in a directory.
+"""
 def verify_in(work)
   exec_capture(
     "env",

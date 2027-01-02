@@ -45,6 +45,9 @@ def expected()
   [5, "HELLO", "hello", "olleh", ["he", "", "o"], "he--o", -1, "hellohelp"]
 end
 
+@doc """
+main: Prints what this family gives, and whether that is right.
+"""
 def main()
   v = run(input_value)
   write_stdout(

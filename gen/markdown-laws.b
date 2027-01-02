@@ -4,9 +4,19 @@ use("moji", %i[after_first before_first drop_chars made_of text_of])
 use("retsu", %i[find_first first flat_map last push])
 use("shuugou", [:frequencies])
 
+@doc """
+LETTERS: The letters a word may have.
+"""
 LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_"
+
+@doc """
+DIGITS: The ten digits.
+"""
 DIGITS = "0123456789"
 
+@doc """
+BOUND_WORDS: The words that blue itself binds.
+"""
 BOUND_WORDS = %w[
   and
   begin
@@ -27,6 +37,9 @@ BOUND_WORDS = %w[
   when
 ]
 
+@doc """
+root: The repository.
+"""
 def root()
   getenv("GEN_ROOT", ".")
 end
@@ -284,6 +297,9 @@ def name_back(cs, i)
   end
 end
 
+@doc """
+declared_inputs: The files this check is declared to read.
+"""
 def declared_inputs(at)
   get(
     get(
@@ -297,6 +313,9 @@ def declared_inputs(at)
   )
 end
 
+@doc """
+leaves_project?: Whether a link leads out of the repository.
+"""
 def leaves_project?(target)
   target == "" or
     starts_with?(target, "/") or
@@ -304,6 +323,9 @@ def leaves_project?(target)
     contains?(target, "://")
 end
 
+@doc """
+anchors_in: The places in a page that a link can lead to.
+"""
 def anchors_in(text)
   anchors_of(parse(text))
 end
@@ -354,6 +376,9 @@ def reaches_in?(at, path, roots)
       )
 end
 
+@doc """
+reaches?: Whether a path leads to something.
+"""
 def reaches?(at, path)
   reaches_in?(
     at,
@@ -380,6 +405,9 @@ test "a bidamas path reaches a file through a package root, as the load path fin
   )
 end
 
+@doc """
+link_failure: What is wrong with a link, or nil.
+"""
 def link_failure(at, inputs, page, link, anchors)
   target = link[:target]
   file = before_first(target, "#")
@@ -426,6 +454,9 @@ def link_failures(at, inputs, trees)
   )
 end
 
+@doc """
+VERBS: The words between an example and its value.
+"""
 VERBS = [" is ", " gives ", " answers ", " returns "]
 
 @doc """
@@ -597,6 +628,9 @@ def page_claims(tree)
   )
 end
 
+@doc """
+REPO_TOPS: The names that stand at the top of the repository.
+"""
 REPO_TOPS = %w[
   .cargo
   .githooks
@@ -986,14 +1020,29 @@ def authoring_page(at)
   ["bidamas/AUTHORING.md", read_file(path_join(at, "bidamas/AUTHORING.md"))]
 end
 
+@doc """
+DOC_PAGES: Every page of the documentation.
+"""
 DOC_PAGES = doc_pages(root)
 
+@doc """
+DOC_TREES: Those pages, read.
+"""
 DOC_TREES = parsed(DOC_PAGES)
 
+@doc """
+FACT_TREES: Those pages with the one on writing packages.
+"""
 FACT_TREES = push(DOC_TREES, first(parsed([authoring_page(root)])))
 
+@doc """
+ROWS: What the spec says, row by row.
+"""
 ROWS = spec_rows
 
+@doc """
+REFERENCE: What blue says of itself.
+"""
 REFERENCE = reference
 
 test "every runtime fact a page or a reference line states is a spec row that agrees"

@@ -21,12 +21,24 @@ use("retsu", %i[find_first first flat_map is_empty last reject size])
 use("shisutemu", [:read_or])
 use("shuugou", [:unique])
 
+@doc """
+CAUGHT: The ledger row that says how many mutants the tests caught.
+"""
 CAUGHT = "heni-caught"
 
+@doc """
+TOTAL: The ledger row that says how many mutants there are.
+"""
 TOTAL = "heni-total"
 
+@doc """
+RECORD: The command that records the mutants that stand.
+"""
 RECORD = "blue gen/heni-gate.b record"
 
+@doc """
+off?: Whether this gate is turned off.
+"""
 def off?()
   v = getenv("BLUE_HENI_OFF")
   if v.nil?
@@ -38,6 +50,9 @@ def off?()
   end
 end
 
+@doc """
+bidamas_root: The directory of the packages.
+"""
 def bidamas_root()
   here = find_first(
     (r) -> path_exists(path_join(r, "heni/mutations")),
@@ -50,6 +65,9 @@ def bidamas_root()
   end
 end
 
+@doc """
+specs: Every file of mutations.
+"""
 def specs()
   reject(
     (p) -> not ends_with?(p, ".json"),
@@ -57,14 +75,23 @@ def specs()
   )
 end
 
+@doc """
+name_of: A file of mutations by its name.
+"""
 def name_of(spec_path)
   last(split(spec_path, "heni/mutations/"))
 end
 
+@doc """
+key_of: The package that a file is for.
+"""
 def key_of(spec_path)
   replace(name_of(spec_path), ".json", "")
 end
 
+@doc """
+chosen: The files to run: all, or the one that is asked for.
+"""
 def chosen(all, want)
   if want.nil?
     all
@@ -94,14 +121,23 @@ def target_of(spec_path)
   end
 end
 
+@doc """
+package_of: The directory of that package.
+"""
 def package_of(spec_path)
   target_of(spec_path)[:package]
 end
 
+@doc """
+baseline_path: Where the results are recorded.
+"""
 def baseline_path()
   path_join(bidamas_root, "heni/ratio.baseline")
 end
 
+@doc """
+report: The result of one file of mutations.
+"""
 def report(spec_path)
   target = target_of(spec_path)
   run(
@@ -115,10 +151,16 @@ def report(spec_path)
   )
 end
 
+@doc """
+ratio_text: How many were caught, as text.
+"""
 def ratio_text(q)
   "#{to_s(q[:caught])}/#{to_s(q[:total])}"
 end
 
+@doc """
+recorded_ratio: How many were caught when it was recorded, or nil.
+"""
 def recorded_ratio(rows, key)
   c = recorded(rows, CAUGHT, key)
   t = recorded(rows, TOTAL, key)
@@ -129,6 +171,9 @@ def recorded_ratio(rows, key)
   end
 end
 
+@doc """
+survived_text: The mutants that no test caught.
+"""
 def survived_text(r)
   names = survivors(r)
   if is_empty(names)
@@ -138,6 +183,9 @@ def survived_text(r)
   end
 end
 
+@doc """
+problems: What is wrong with a result.
+"""
 def problems(rows, key, r)
   if not sound?(r)
     ["#{key}: #{trim(report_text(r))}"]
@@ -211,19 +259,31 @@ def survivors_held(rows)
   )
 end
 
+@doc """
+rose?: Whether more were caught than is recorded.
+"""
 def rose?(rows, key, r)
   was = recorded_ratio(rows, key)
   was != nil and sound?(r) and fell?(score(r), was)
 end
 
+@doc """
+measure: The result of each file.
+"""
 def measure(paths)
   map((s) -> {key: key_of(s), r: report(s)}, paths)
 end
 
+@doc """
+judge: What is wrong with all of them.
+"""
 def judge(rows, measured)
   flat_map(measured, (m) -> problems(rows, m[:key], m[:r]))
 end
 
+@doc """
+advisories: What may be recorded now.
+"""
 def advisories(rows, measured, keys)
   append(
     map(
@@ -239,6 +299,9 @@ def advisories(rows, measured, keys)
   )
 end
 
+@doc """
+rendered: The results as rows.
+"""
 def rendered(measured)
   entries(measured, [])
 end
@@ -262,6 +325,9 @@ def kept(rows, measured)
   )
 end
 
+@doc """
+entries: The results as rows, with the rows of others.
+"""
 def entries(measured, others)
   join(
     map(
@@ -289,6 +355,9 @@ def entries(measured, others)
   )
 end
 
+@doc """
+baseline_text: The record with new results.
+"""
 def baseline_text(old, receipt, measured, partial)
   notes = append(
     filter((l) -> starts_with?(l, "#"), split(old, line_break)),
@@ -310,6 +379,9 @@ def baseline_text(old, receipt, measured, partial)
   end
 end
 
+@doc """
+receipt_of: The reason that was given, or nil.
+"""
 def receipt_of(args)
   at = position("--receipt", args)
   if at < 0
@@ -319,6 +391,9 @@ def receipt_of(args)
   end
 end
 
+@doc """
+record: Records the results, and refuses a fall without a reason.
+"""
 def record(receipt)
   path = baseline_path
   old = read_or(path, "")
@@ -439,6 +514,9 @@ def finds(changed)
   end
 end
 
+@doc """
+main: Runs the command the caller names.
+"""
 def main()
   if argv_get(0) == "record"
     record(receipt_of(drop(1, argv)))
@@ -488,6 +566,9 @@ test "a mutation file may name one file of a package, and that file's own tests 
   assert target_of("bidamas/heni/mutations/shuusei.json")[:test].nil?
 end
 
+@doc """
+fixture_run: A run's result from pairs of a number and a verdict, for the tests.
+"""
 def fixture_run(verdicts)
   {
     control: 0,

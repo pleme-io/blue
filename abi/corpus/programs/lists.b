@@ -58,6 +58,9 @@ def expected()
   ]
 end
 
+@doc """
+main: Prints what this family gives, and whether that is right.
+"""
 def main()
   v = run(input_value)
   write_stdout(

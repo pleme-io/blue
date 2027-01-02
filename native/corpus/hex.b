@@ -1,9 +1,18 @@
 use("kiban", %i[put_byte put_int])
 
+@doc """
+SEED: The number the bytes are made from.
+"""
 SEED = 7
 
+@doc """
+CASES: How many lists are tried.
+"""
 CASES = 64
 
+@doc """
+digit: The letter of a hexadecimal digit.
+"""
 def digit(n: Int) -> Int
   if n < 10
     48 + n
@@ -12,6 +21,9 @@ def digit(n: Int) -> Int
   end
 end
 
+@doc """
+nibble: The value of such a letter.
+"""
 def nibble(c: Int) -> Int
   if c < 58
     c - 48
@@ -20,6 +32,9 @@ def nibble(c: Int) -> Int
   end
 end
 
+@doc """
+encode: Bytes as hexadecimal letters.
+"""
 def encode(bytes: List, i: Int, out: List) -> List
   if i == count(bytes)
     out
@@ -32,6 +47,9 @@ def encode(bytes: List, i: Int, out: List) -> List
   end
 end
 
+@doc """
+decode: Hexadecimal letters as bytes.
+"""
 def decode(text: List, i: Int, out: List) -> List
   if i >= count(text)
     out
@@ -44,6 +62,9 @@ def decode(text: List, i: Int, out: List) -> List
   end
 end
 
+@doc """
+bytes_of: Made-up bytes, the same each time.
+"""
 def bytes_of(seed: Int, n: Int, i: Int, xs: List) -> List
   if i == n
     xs
@@ -57,6 +78,9 @@ def bytes_of(seed: Int, n: Int, i: Int, xs: List) -> List
   end
 end
 
+@doc """
+same: 1 when two lists are equal, and 0 when not.
+"""
 def same(a: List, b: List, i: Int) -> Int
   if i == count(a)
     1
@@ -67,6 +91,9 @@ def same(a: List, b: List, i: Int) -> Int
   end
 end
 
+@doc """
+show: Prints letters and a line break.
+"""
 def show(xs: List, i: Int) -> Int
   if i == count(xs)
     put_byte(10)
@@ -76,11 +103,17 @@ def show(xs: List, i: Int) -> Int
   end
 end
 
+@doc """
+trial: 1 when a list comes back as it was.
+"""
 def trial(bytes: List) -> Int
   show(encode(bytes, 0, []), 0)
   same(bytes, decode(encode(bytes, 0, []), 0, []), 0)
 end
 
+@doc """
+run: How many lists came back as they were.
+"""
 def run(k: Int, held: Int) -> Int
   if k == CASES
     held

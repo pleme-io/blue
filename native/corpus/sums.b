@@ -4,8 +4,14 @@ reclaim(:arena, "fill_region")
 reclaim(:arena, "add_region")
 reclaim(:arena, "in_region")
 
+@doc """
+N: How long the list is.
+"""
 N = 100_000
 
+@doc """
+fill: A list with more numbers.
+"""
 def fill(n: Int, xs: List) -> List
   if n == 0
     xs
@@ -14,6 +20,9 @@ def fill(n: Int, xs: List) -> List
   end
 end
 
+@doc """
+add: The sum of a list, from its start.
+"""
 def add(xs: List, i: Int, acc: Int) -> Int
   if i == count(xs)
     acc
@@ -22,6 +31,9 @@ def add(xs: List, i: Int, acc: Int) -> Int
   end
 end
 
+@doc """
+fill_region: The same list, where its memory is freed at once.
+"""
 def fill_region(n: Int, xs: List) -> List
   if n == 0
     xs
@@ -30,6 +42,9 @@ def fill_region(n: Int, xs: List) -> List
   end
 end
 
+@doc """
+add_region: The sum of a list, from its end.
+"""
 def add_region(xs: List, i: Int, acc: Int) -> Int
   if i == -1
     acc
@@ -38,6 +53,9 @@ def add_region(xs: List, i: Int, acc: Int) -> Int
   end
 end
 
+@doc """
+in_region: Both of those together.
+"""
 def in_region(n: Int) -> Int
   add_region(fill_region(n, []), n - 1, 0)
 end

@@ -72,6 +72,9 @@ def tests_waiver()
   "skip-release-tests: every commit on main passed every ship check of checks.<system> in git land (gen/land.b) before main moved"
 end
 
+@doc """
+main: Writes the release workflow.
+"""
 def main()
   write_file(
     getenv("GEN_OUT", ".github/workflows/auto-release.yml"),

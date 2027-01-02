@@ -4,12 +4,18 @@ kernel-new: holds `blue new --kernel` to the kernel words as they change. It mak
 
 use("shisutemu", %i[status_of stderr_of stdout_of])
 
+@doc """
+fresh: An empty directory for one test.
+"""
 def fresh(tag)
   dir = path_join(temp_dir("kernel-new-#{tag}"), "kernel-new-#{tag}")
   mkdir_p(dir)
   dir
 end
 
+@doc """
+project: A new kernel project, as blue makes it.
+"""
 def project(dir)
   path = path_join(dir, "probe")
   made = exec_capture(self_exe, "new", "--kernel", path)
@@ -19,6 +25,9 @@ def project(dir)
   path
 end
 
+@doc """
+blue_in: What blue did in a project.
+"""
 def blue_in(root, args)
   exec_with_env([["GEN_ROOT", root], %w[BLUE_TEST_CACHE off]], self_exe, *args)
 end

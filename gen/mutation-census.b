@@ -8,6 +8,9 @@ use("retsu", %i[first is_empty size])
 use("shisutemu", %i[read_or status_of stderr_of stdout_of])
 use("shuugou", [:unique])
 
+@doc """
+BASELINE: The file of the record.
+"""
 BASELINE = "gen/mutation-census.baseline"
 
 @doc """
@@ -19,14 +22,26 @@ def root()
   getenv("GEN_ROOT", ".")
 end
 
+@doc """
+RECORD: The command that records.
+"""
 RECORD = "blue gen/mutation-census.b record [--receipt \"<kind>: <why>\"]"
 
+@doc """
+KINDS: The ways a program can change a value in place.
+"""
 KINDS = %w[mutation-set mutation-while mutation-redefine]
 
+@doc """
+zero: A count of nothing.
+"""
 def zero()
   [0, 0, 0]
 end
 
+@doc """
+plus: Two counts together.
+"""
 def plus(a, b)
   [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 end
@@ -58,6 +73,9 @@ def redefined(names)
   length(names) - length(unique(names))
 end
 
+@doc """
+own: What one piece of a program counts for.
+"""
 def own(node)
   if head_is?(node, "set!")
     [1, 0, 0]
@@ -98,10 +116,16 @@ def read_of(r)
   end
 end
 
+@doc """
+counts_of: The counts of a program.
+"""
 def counts_of(path)
   read_of(exec_capture(self_exe, "ast", path_join(root, path)))
 end
 
+@doc """
+blue_files: Every blue program of the repository.
+"""
 def blue_files()
   sort_by(
     (p) -> p,
@@ -140,6 +164,9 @@ def rows_of(path, read)
   end
 end
 
+@doc """
+measured: The counts as rows.
+"""
 def measured(paths)
   retsu::flat_map(paths, (p) -> rows_of(p, counts_of(p)))
 end
@@ -156,6 +183,9 @@ def failed(rows, ms)
   )
 end
 
+@doc """
+record: Records the counts, and refuses a rise without a reason.
+"""
 def record(receipt)
   got = hadome::record(
     path_join(root, BASELINE),
@@ -172,6 +202,9 @@ def record(receipt)
   end
 end
 
+@doc """
+main: Records, or says how it is called.
+"""
 def main()
   if argv_get(0) == "record"
     record(flag(argv, "--receipt"))

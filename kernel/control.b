@@ -10,6 +10,9 @@ use("kaaneru/bpf", %i[alu assemble exit_program])
 
 use("retsu", [:repeat])
 
+@doc """
+answer: What a small program answers when the kernel runs it.
+"""
 def answer()
   get(
     run(

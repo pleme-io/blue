@@ -1,22 +1,37 @@
 use("gamen", [:labels])
 use("toriyose/danpen")
 
+@doc """
+card: The fields a user's card shows.
+"""
 card = toriyose::danpen::fragment(
   :user_card,
   {on: "User", fields: [:name, :tone, {avatar: [:url]}]}
 )
 
+@doc """
+page: The fields the whole page shows.
+"""
 page = toriyose::danpen::fragment(
   :profile,
   {on: "Query", fields: [{user: [:id, "...user_card"]}]}
 )
 
+@doc """
+TONES: What a person reads for each tone.
+"""
 TONES = labels(:Tone, {WARM: "Warm", COOL: "Cool"})
 
+@doc """
+user_card: A user as a line.
+"""
 def user_card(user: UserCard)
   "#{user.name} (#{get(TONES.entries, user.tone)}) #{user.avatar.url}"
 end
 
+@doc """
+profile: The page of a user.
+"""
 def profile(data: Profile)
   user_card(data.user)
 end

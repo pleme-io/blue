@@ -362,6 +362,9 @@ def check_package(name, packages)
   first(beside_owner(name, packages))
 end
 
+@doc """
+beside_owner: The package that a check belongs to.
+"""
 def beside_owner(name, packages)
   filter((p) -> beside_attrs([name], [p]) != [], packages)
 end
@@ -554,6 +557,9 @@ def scope_verb(words)
   end
 end
 
+@doc """
+answer_scope: Says what a change must be checked for.
+"""
 def answer_scope(words)
   if scope_verb(words) == :scope
     changed = lines_of(
@@ -865,6 +871,9 @@ def expected(lines, labels)
   end
 end
 
+@doc """
+off?: Whether these checks are turned off.
+"""
 def off?()
   v = getenv("BLUE_PREPUSH_OFF")
   if v.nil?
@@ -922,6 +931,9 @@ def lock_projects(manifests)
   )
 end
 
+@doc """
+home_source: The flake of this repository.
+"""
 def home_source()
   "github:pleme-io/blue"
 end
@@ -997,14 +1009,23 @@ def confirm_locks(bin, root, dirs, ldirs)
   end
 end
 
+@doc """
+lines_of: The lines of a text that are not empty.
+"""
 def lines_of(text)
   reject((l) -> l == "", split(text, line_break))
 end
 
+@doc """
+git: What git printed.
+"""
 def git(args)
   stdout_of(exec_capture("git", *args))
 end
 
+@doc """
+dir_of: The directory of a path.
+"""
 def dir_of(path)
   parts = split(path, "/")
   if count(parts) == 1
@@ -1014,6 +1035,9 @@ def dir_of(path)
   end
 end
 
+@doc """
+verdict: Green, or red with what was printed.
+"""
 def verdict(cap)
   if status_of(cap) == 0
     [:green, ""]
@@ -1022,10 +1046,16 @@ def verdict(cap)
   end
 end
 
+@doc """
+manifest: What the lock in a directory says.
+"""
 def manifest(dir)
   json_read(read_file("#{dir}/Bluefile.lock"))["manifest"]
 end
 
+@doc """
+regenerates?: Whether a project writes files from programs.
+"""
 def regenerates?(dir)
   m = manifest(dir)
   any?(
@@ -1034,10 +1064,16 @@ def regenerates?(dir)
   )
 end
 
+@doc """
+absent_tools: The tools a project needs and does not find.
+"""
 def absent_tools(dir)
   reject((t) -> exec_ok?("which", t), manifest(dir)["tools"] or [])
 end
 
+@doc """
+changed: Everything that is not committed.
+"""
 def changed()
   "#{git(%w[status --porcelain --untracked-files=all])}#{git(["diff"])}"
 end
@@ -1108,6 +1144,9 @@ def build_words(store, refs)
   )
 end
 
+@doc """
+nix_build: Builds these.
+"""
 def nix_build(refs)
   exec_capture(*build_words(nil, refs))
 end
@@ -1131,6 +1170,9 @@ def gate_system()
   build_system(getenv("BLUE_LAND_SYSTEM"))
 end
 
+@doc """
+build_toolchain: Builds the tools a project needs.
+"""
 def build_toolchain(root, dir)
   nix_build([toolchain_ref(root, value(current_system), dir)])
 end
@@ -1146,6 +1188,9 @@ def gate_ref(root, system, id)
   "#{root}#packages.#{system}.prepush-#{id}"
 end
 
+@doc """
+gate_build: Builds one check.
+"""
 def gate_build(root, id)
   verdict(gate_nix_build([gate_ref(root, gate_system, id)]))
 end
@@ -1167,6 +1212,9 @@ def mirrored(root, attr)
   verdict(gate_nix_build(["#{root}#checks.#{gate_system}.#{attr}"]))
 end
 
+@doc """
+beside_runs: Puts the checks' programs where they can run.
+"""
 def beside_runs(dir, outs, packages)
   map(
     fn(o)
@@ -1265,6 +1313,9 @@ def beside(bin, root, paths, whole)
   end
 end
 
+@doc """
+regen: Writes the generated files, and is red when one changed.
+"""
 def regen(bin, root, dir)
   step = toolchain_step(absent_tools(dir), () -> build_toolchain(root, dir))
   if first(step) == :red
@@ -1290,6 +1341,9 @@ def head_blue(root, dir)
   end
 end
 
+@doc """
+regen_with: The same, with these tools.
+"""
 def regen_with(bin, root, dir, tools)
   was = lines_of(git(%w[status --porcelain --untracked-files=all]))
   before = changed
@@ -1336,6 +1390,9 @@ def regen_with(bin, root, dir, tools)
   end
 end
 
+@doc """
+gen_pin: The version of `gen` that we use.
+"""
 def gen_pin()
   pin = exec_capture(
     "nix",
@@ -1369,6 +1426,9 @@ def gen_pin()
   end
 end
 
+@doc """
+gen_confirm: Whether the two Cargo locks agree.
+"""
 def gen_confirm()
   if not exec_ok?("which", "gen")
     [:blind, unlines(["gen is not on PATH"])]
@@ -1390,6 +1450,9 @@ def gen_confirm()
   end
 end
 
+@doc """
+gen_tie: The same, and repairs them when they do not.
+"""
 def gen_tie()
   confirmed = gen_confirm
   if first(confirmed) != :red
@@ -1414,6 +1477,9 @@ def gen_tie()
   end
 end
 
+@doc """
+main: Checks what is being pushed, or answers a question about it.
+"""
 def main()
   if not scope_verb(argv).nil?
     answer_scope(argv)
@@ -2208,6 +2274,9 @@ test "the host gates hold at 19 and only fall: a gate leaves gate_table when a B
   assert count(reject((g) -> g[:weight] == :none, gate_table)) == 19
 end
 
+@doc """
+source_fixture_tree: A copy of the repository's locks, for the tests.
+"""
 def source_fixture_tree()
   from = getenv("GEN_ROOT", ".")
   tree = path_join(temp_dir("locks"), "tree")
@@ -2223,6 +2292,9 @@ def source_fixture_tree()
   tree
 end
 
+@doc """
+absent_pins: Makes a lock point at sources that are not there.
+"""
 def absent_pins(lock_path)
   lock = json_read(read_file(lock_path))
   srcs = lock["sources"]

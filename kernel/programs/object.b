@@ -11,8 +11,14 @@ use(
   ]
 )
 
+@doc """
+COUNTS: How many packets came.
+"""
 COUNTS = declare_map(:object_counts, :array, 4, 8, 4)
 
+@doc """
+TOTALS: The sums, behind a lock.
+"""
 TOTALS = declare_locked(:object_totals, :array, 4, 1)
 
 @doc """

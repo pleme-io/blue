@@ -27,8 +27,14 @@ use(
 use("shisutemu", %i[read_or status_of stderr_of stdout_of])
 use("tesuto", [:raises?])
 
+@doc """
+FACADE: The package that only gathers the others.
+"""
 FACADE = "zenbu"
 
+@doc """
+CORE_DIRS: The directories of blue itself.
+"""
 CORE_DIRS = %w[abi bench crates eval examples gen kernel native nix rules spec]
 
 @doc """
@@ -121,6 +127,9 @@ def package_dirs(root)
   )
 end
 
+@doc """
+lines_in: How many lines of blue a directory has.
+"""
 def lines_in(dir)
   files = filter((p) -> ends_with?(p, ".b"), walk_dir(dir))
   reduce((acc, f) -> acc + count(split(read_file(f), line_break)), 0, files)
@@ -182,6 +191,9 @@ def batches(g)
   end
 end
 
+@doc """
+place: The packages in the order they can leave.
+"""
 def place(g, placed, k)
   done = map((p) -> p[0], placed)
   open = filter((r) -> not member?(r.name, done), g)
@@ -209,6 +221,9 @@ def place(g, placed, k)
   end
 end
 
+@doc """
+core_uses: The packages that blue itself uses.
+"""
 def core_uses(repo)
   files = flat_map(
     filter((d) -> is_dir?(path_join(repo, d)), CORE_DIRS),
@@ -254,6 +269,9 @@ def plan_rows(g, reached)
   )
 end
 
+@doc """
+cell: Words in a table, or a dash.
+"""
 def cell(xs)
   if is_empty(xs)
     "-"
@@ -319,6 +337,9 @@ def render_plan(rows)
   )
 end
 
+@doc """
+plan: The plan of the split as a page.
+"""
 def plan(repo)
   g = graph(path_join(repo, "bidamas"))
   names = map((r) -> r.name, g)
@@ -399,6 +420,9 @@ def heni_rows(text, name)
   filter((l) -> heni_row?(l, name), split(text, line_break))
 end
 
+@doc """
+TOOL_SIGNS: The signs in a text that a tool is needed.
+"""
 TOOL_SIGNS = [
   ["git", ["\"git\"", "gitto"]],
   ["duckdb", %w[duckdb kueri]],
@@ -452,6 +476,9 @@ def heni_check?(line)
   starts_with?(line, "check(\"heni-mutations\"")
 end
 
+@doc """
+heni_row?: Whether a recorded row is about a package's mutants.
+"""
 def heni_row?(line, name)
   any?(
     (p) -> starts_with?(line, p),
@@ -510,6 +537,9 @@ def debt_rows(text, name)
   )
 end
 
+@doc """
+debt_row?: Whether a recorded row is about a package's debt.
+"""
 def debt_row?(line, name)
   starts_with?(trim(line), "\"unbranched: #{name} ") or
     starts_with?(trim(line), "\"untested: #{name} ")
@@ -587,6 +617,9 @@ def with_org_row(text, name, description)
   join(concat_lists(concat_lists(take(at, ls), row), drop(at, ls)), line_break)
 end
 
+@doc """
+json_text: A text as JSON.
+"""
 def json_text(s)
   json_stringify(s)
 end
@@ -655,11 +688,17 @@ def with_leaf(text, name, description)
   "#{head}#{line_break}    },#{line_break}#{leaf_record(name, description)}#{line_break}  ]#{line_break}}#{rest_text}"
 end
 
+@doc """
+before_last_text: A text up to the last mark.
+"""
 def before_last_text(s, sep)
   parts = split(s, sep)
   join(take(count(parts) - 1, parts), sep)
 end
 
+@doc """
+after_last_text: A text after the last mark.
+"""
 def after_last_text(s, sep)
   last(split(s, sep))
 end
@@ -695,6 +734,9 @@ def description_of(row, name)
   end
 end
 
+@doc """
+ledger_row: What the ledger of names says of a package.
+"""
 def ledger_row(blue_root, name)
   tables = names_rows(read_file(path_join(blue_root, "bidamas/NAMES.md")), name)
   rows = flat_map(
@@ -708,6 +750,9 @@ def ledger_row(blue_root, name)
   found
 end
 
+@doc """
+must: What a command printed. It raises when the command failed.
+"""
 def must(cap, what)
   if status_of(cap) != 0
     raise(:failed, "#{what}: #{trim(stderr_of(cap))}")
@@ -715,6 +760,9 @@ def must(cap, what)
   stdout_of(cap)
 end
 
+@doc """
+declare: Declares a package's new repository.
+"""
 def declare(blue_root, name, arch, forge)
   description = description_of(ledger_row(blue_root, name), name)
   ws = path_join(arch, "workspaces/pleme-io-opensource")
@@ -737,6 +785,9 @@ def declare(blue_root, name, arch, forge)
   )
 end
 
+@doc """
+extract: Makes that repository, with the package's history.
+"""
 def extract(blue_root, name, dest, forge_bin, scrub)
   if is_dir?(dest)
     raise(:exists, "#{dest} exists; extract writes a fresh clone")
@@ -936,6 +987,9 @@ def import_words(use_line)
   end
 end
 
+@doc """
+balanced?: Whether a line closes every bracket it opens.
+"""
 def balanced?(line)
   count(split(line, "(")) == count(split(line, ")")) and
     count(split(line, "[")) == count(split(line, "]"))
@@ -1043,6 +1097,9 @@ def retire_edits(blue_root, name)
   edit(path_join(blue_root, "Bluefile"), (t) -> with_source(t, name))
 end
 
+@doc """
+retire: Takes a package out of blue.
+"""
 def retire(blue_root, name)
   retire_edits(blue_root, name)
   map(
@@ -1058,6 +1115,9 @@ def retire(blue_root, name)
   )
 end
 
+@doc """
+consumers: Prints who uses a package.
+"""
 def consumers(name, root)
   cap = exec_capture(
     "rg",
@@ -1081,6 +1141,9 @@ def consumers(name, root)
   write_stdout(stdout_of(cap))
 end
 
+@doc """
+main: Writes the plan, or runs the command the caller names.
+"""
 def main()
   here = getenv("GEN_ROOT", cwd)
   verb = argv_get(0)

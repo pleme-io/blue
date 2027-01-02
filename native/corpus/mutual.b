@@ -1,5 +1,8 @@
 use("kiban", %i[put_byte put_int])
 
+@doc """
+is_even: 1 for an even number, found through the other one.
+"""
 def is_even(n: Int) -> Int
   if n == 0
     1
@@ -8,6 +11,9 @@ def is_even(n: Int) -> Int
   end
 end
 
+@doc """
+is_odd: 1 for an odd number, found through the other one.
+"""
 def is_odd(n: Int) -> Int
   if n == 0
     0

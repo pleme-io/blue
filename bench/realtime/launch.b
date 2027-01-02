@@ -26,6 +26,9 @@ def with_scene(command, addr)
   )
 end
 
+@doc """
+port_of: The port in a file, when it is there.
+"""
 def port_of(file, tries)
   if path_exists(file) and trim(read_file(file)) != ""
     trim(read_file(file))
@@ -37,6 +40,9 @@ def port_of(file, tries)
   end
 end
 
+@doc """
+main: Starts the listener, and then the program that is measured.
+"""
 def main()
   blue = argv[0]
   file = argv[2]

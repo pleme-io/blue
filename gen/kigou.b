@@ -20,6 +20,9 @@ use("yomi", [:operator_aliases])
 # blue, and the Rust compiler then checks the result like any other source.
 
 # [symbol, what it names], the symbols welcome inside identifiers.
+@doc """
+welcome: The symbols that mean something, without being operators.
+"""
 def welcome()
   [
     ["λ", "lambda — the traditional name for an anonymous function"],
@@ -65,10 +68,16 @@ def welcome()
   ]
 end
 
+@doc """
+str_ref: The Rust type of a text.
+"""
 def str_ref()
   sabi::ty_ref(sabi::ty("str"))
 end
 
+@doc """
+tables: The symbols as a Rust file.
+"""
 def tables()
   sabi::file(
     "gen/kigou.b",
@@ -116,6 +125,9 @@ def tables()
   )
 end
 
+@doc """
+bad: The names in that file that Rust would not take.
+"""
 bad = sabi::invalid_names(tables)
 
 if is_empty(bad)

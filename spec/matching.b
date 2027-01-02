@@ -9,6 +9,9 @@
 
 record point(x, y)
 
+@doc """
+describe: A number in words.
+"""
 def describe(n)
   case n
   when 1
@@ -76,6 +79,9 @@ test "a map pattern binds a key it holds"
   end == "a"
 end
 
+@doc """
+only: The one item of a list.
+"""
 def only(xs)
   [c] = xs
   c

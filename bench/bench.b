@@ -23,34 +23,58 @@ use("moji", %i[after_first before_first includes lines trim])
 use("retsu", %i[first is_empty size])
 use("shisutemu", %i[read_or status_of stderr_of])
 
+@doc """
+BASELINE: The file of the recorded costs.
+"""
 BASELINE = "bench/cost.baseline"
 
+@doc """
+record: One record of the made-up data.
+"""
 def record(i)
   "{\"id\": #{i}, \"value\": #{i % 1000}, \"name\": \"item-#{i}\", \"tags\": [\"alpha\", \"beta\"]}"
 end
 
+@doc """
+json_text: A file of such records.
+"""
 def json_text(n)
   unlines(["[#{join(map(record, range(n)), unlines([","]))}]"])
 end
 
+@doc """
+vocabulary: The words of the made-up text.
+"""
 def vocabulary()
   map((i) -> "w#{i * 7919 % 1009}x", range(600))
 end
 
+@doc """
+word: A word by its number, the same each time.
+"""
 def word(words, i)
   words[i * 2_654_435_761 % 4_294_967_296 % length(words)]
 end
 
+@doc """
+text: A text of so many words.
+"""
 def text(words, n)
   join(map((i) -> word(words, i), range(n)), " ")
 end
 
+@doc """
+write_data: Writes the made-up data.
+"""
 def write_data(dir)
   mkdir_p(dir)
   write_file(path_join(dir, "records.json"), json_text(17000))
   write_file(path_join(dir, "words.txt"), unlines([text(vocabulary, 800_000)]))
 end
 
+@doc """
+workloads: The programs that are measured, with what they read.
+"""
 def workloads()
   [
     ["empty", nil],
@@ -64,6 +88,9 @@ def workloads()
   ]
 end
 
+@doc """
+hyperfine: Times a command.
+"""
 def hyperfine(command, runs, out)
   exec_capture(
     "hyperfine",
@@ -79,10 +106,16 @@ def hyperfine(command, runs, out)
   json_get(json_parse(read_file(out)), :results)[0]
 end
 
+@doc """
+ms: Seconds as milliseconds.
+"""
 def ms(seconds)
   round(seconds * 10000) / 10
 end
 
+@doc """
+measure: The time of a command.
+"""
 def measure(command, runs, out)
   r = hyperfine(command, runs, out)
   {
@@ -92,6 +125,9 @@ def measure(command, runs, out)
   }
 end
 
+@doc """
+command: The call that runs a program.
+"""
 def command(exe, file, arg, data)
   if arg.nil?
     "#{exe} #{file}"
@@ -100,14 +136,23 @@ def command(exe, file, arg, data)
   end
 end
 
+@doc """
+cell: A time as text.
+"""
 def cell(m)
   "#{m.mean} ± #{m.sd} (user #{m.user})"
 end
 
+@doc """
+ratio: How many times longer one took than another.
+"""
 def ratio(a, b)
   round(a.mean / max(b.mean, 0.1) * 10) / 10
 end
 
+@doc """
+language_row: One program in every language, as a row.
+"""
 def language_row(langs, w, work, runs)
   name = w[0]
   arg = w[1]
@@ -133,6 +178,9 @@ def language_row(langs, w, work, runs)
   )
 end
 
+@doc """
+copy_workloads: Copies the programs to where they run.
+"""
 def copy_workloads(src, work, names)
   map(
     fn(n)
@@ -150,6 +198,9 @@ def copy_workloads(src, work, names)
   )
 end
 
+@doc """
+tooling_rows: The time of blue's own tools.
+"""
 def tooling_rows(blue, work)
   files = filter(
     (f) -> f != "",
@@ -185,10 +236,16 @@ def tooling_rows(blue, work)
   )
 end
 
+@doc """
+stdout_of: What a command printed.
+"""
 def stdout_of(cap)
   json_get(cap, :stdout)
 end
 
+@doc """
+timed_build: How long a build takes.
+"""
 def timed_build(target, profile)
   started = now_ms
   cap = exec_with_env(
@@ -210,11 +267,17 @@ def timed_build(target, profile)
   (now_ms - started) / 1000
 end
 
+@doc """
+touched: A file, written again so that it counts as changed.
+"""
 def touched(file)
   write_file(file, read_file(file))
   file
 end
 
+@doc """
+compile_row: The time of a clean build and of two small ones.
+"""
 def compile_row(target, profile)
   rm_rf(target)
   clean = timed_build(target, profile)
@@ -226,6 +289,9 @@ def compile_row(target, profile)
   unlines(["| #{profile} | #{clean} | #{leaf} | #{runtime} |"])
 end
 
+@doc """
+compile_rows: Those times for each kind of build.
+"""
 def compile_rows(target)
   join(
     [
@@ -240,6 +306,9 @@ def compile_rows(target)
   )
 end
 
+@doc """
+scripts: Compares blue with other languages.
+"""
 def scripts(blue, langs, work, runs)
   names = map((w) -> w[0], workloads)
   write_data(path_join(work, "data"))
@@ -314,6 +383,9 @@ def count_of(text)
   end
 end
 
+@doc """
+cost_of: What a program cost, from blue's own count.
+"""
 def cost_of(name, rows)
   {
     name:,
@@ -328,6 +400,9 @@ def cost_of(name, rows)
   }
 end
 
+@doc """
+run_cost: Runs a program, and counts what it cost.
+"""
 def run_cost(blue, w, work)
   name = w[0]
   data = path_join(work, "data")
@@ -437,6 +512,9 @@ def with_line(text, prefix, value)
   )
 end
 
+@doc """
+lever_file: A program with one number changed.
+"""
 def lever_file(spec, work, value)
   file = path_join(work, "levers", "#{spec.name}-#{to_s(value)}.b")
   mkdir_p(path_join(work, "levers"))
@@ -452,6 +530,9 @@ def lever_file(spec, work, value)
   file
 end
 
+@doc """
+lever_store: Where such a program keeps what it remembers.
+"""
 def lever_store(spec, work)
   path_join(work, "store-#{spec.name}")
 end
@@ -483,6 +564,9 @@ def lever_run(blue, spec, store, extra, file)
   )
 end
 
+@doc """
+run_checked: A command's result. It raises when the command failed.
+"""
 def run_checked(command, what)
   cap = exec_capture(*command)
   if status_of(cap) != 0
@@ -491,6 +575,9 @@ def run_checked(command, what)
   cap
 end
 
+@doc """
+prime: Runs a program once before it is measured.
+"""
 def prime(blue, spec, work)
   store = lever_store(spec, work)
   rm_rf(store)
@@ -503,6 +590,9 @@ def prime(blue, spec, work)
   store
 end
 
+@doc """
+lever_cost: What a program costs after such a change.
+"""
 def lever_cost(blue, spec, work)
   store = prime(blue, spec, work)
   cap = run_checked(
@@ -531,6 +621,9 @@ def row_key(g, name, host)
   end
 end
 
+@doc """
+measures_of: The costs as rows.
+"""
 def measures_of(g, costs, host)
   map((c) -> measurement(row_key(g, c[:name], host), get(c, g[:field])), costs)
 end
@@ -657,6 +750,9 @@ def raises(rows, costs, host)
   )
 end
 
+@doc """
+baseline_text: The record with new costs.
+"""
 def baseline_text(old, receipt, rows, costs, host)
   receipted(
     old,
@@ -668,14 +764,23 @@ def baseline_text(old, receipt, rows, costs, host)
   )
 end
 
+@doc """
+cost_line: A cost as a line.
+"""
 def cost_line(c)
   "| #{c[:name]} | #{to_s(c[:steps])} | #{to_s(c[:allocs])} | #{to_s(c[:bytes])} | #{to_s(c[:ms])} |"
 end
 
+@doc """
+host_name: The system this runs on.
+"""
 def host_name()
   downcase(trim(json_get(exec_capture("uname", "-s"), :stdout)))
 end
 
+@doc """
+chosen: The programs to measure.
+"""
 def chosen(flags)
   if member?("--quick", flags)
     filter((w) -> member?(w[0], quick), workloads)
@@ -684,6 +789,9 @@ def chosen(flags)
   end
 end
 
+@doc """
+chosen_levers: The changes to measure.
+"""
 def chosen_levers(flags)
   if member?("--quick", flags)
     []
@@ -692,10 +800,16 @@ def chosen_levers(flags)
   end
 end
 
+@doc """
+needs_data: Whether some program reads the made-up data.
+"""
 def needs_data(ws)
   not is_empty(filter((w) -> not w[1].nil?, ws))
 end
 
+@doc """
+cost_command: Counts every cost, and compares it with the record.
+"""
 def cost_command(blue, work, flags)
   ws = chosen(flags)
   data = path_join(work, "data")
@@ -748,6 +862,9 @@ def unhosted_advice(book, k, host)
   "advisory: #{book.path} has no #{k} row for #{host}, so #{k} is not judged here; record it: #{book.run} --record --receipt \"first-measure: #{host} #{k}\""
 end
 
+@doc """
+record_costs: Records the costs, and refuses a rise without a reason.
+"""
 def record_costs(book, old, rows, costs, host, flags)
   receipt = flag(flags, "--receipt")
   up = raises(rows, costs, host)
@@ -781,6 +898,9 @@ def record_costs(book, old, rows, costs, host, flags)
   end
 end
 
+@doc """
+check_costs: Whether no cost rose.
+"""
 def check_costs(book, rows, costs, host, n)
   j = judged(rows, costs, host)
   bad = j[:refusals]
@@ -815,6 +935,9 @@ def check_costs(book, rows, costs, host, n)
   end
 end
 
+@doc """
+NATIVE_BASELINE: The file of the recorded native times.
+"""
 NATIVE_BASELINE = "bench/native.baseline"
 
 @doc """
@@ -929,10 +1052,16 @@ def bluec_image(blue, program, out)
   end
 end
 
+@doc """
+cpu_ms: The processor time of a run.
+"""
 def cpu_ms(r)
   ms(json_get(r, :user) + json_get(r, :system))
 end
 
+@doc """
+timed: The time of a command, on the clock and on the processor.
+"""
 def timed(command, runs, out)
   r = hyperfine(command, runs, out)
   {wall: ms(json_get(r, :mean)), cpu: cpu_ms(r)}
@@ -947,6 +1076,9 @@ def per_mille(a, b)
   round(a * 1000 / max(b, 0.1))
 end
 
+@doc """
+output_of: What a command printed. It raises when the command failed.
+"""
 def output_of(command)
   cap = exec_capture(*command)
   if status_of(cap) != 0
@@ -986,6 +1118,9 @@ def tree_command(blue, bidamas, program)
   ["env", bidamas, "BLUE_NATIVE=off", blue, "run", "--quiet", program]
 end
 
+@doc """
+native_commands: The calls that run a program in every way.
+"""
 def native_commands(blue, spec, work, host)
   name = spec.name
   bidamas = "BLUE_PATH=#{path_join(cwd, "native/bidamas")}"
@@ -1097,10 +1232,16 @@ def bluec_line(r)
   end
 end
 
+@doc """
+native_cell: A time as text.
+"""
 def native_cell(t)
   "#{t.wall} (cpu #{t.cpu})"
 end
 
+@doc """
+native_line: The times of a program as a line.
+"""
 def native_line(r)
   "| #{r.name} | #{native_cell(r.tree)} | #{native_cell(r.vm)} | #{native_cell(r.chuuzou)} | #{native_cell(r.rust)} | #{per_mille(r.chuuzou.cpu, r.rust.cpu)} | #{per_mille(r.vm.cpu * r.work, r.rust.cpu)} | #{per_mille(r.tree.cpu * r.work, r.rust.cpu)} |"
 end
@@ -1165,6 +1306,9 @@ def work_of(r, path)
   end
 end
 
+@doc """
+native_refusals: The times that rose.
+"""
 def native_refusals(rows, results, host)
   reduce(
     fn(acc, p)
@@ -1330,6 +1474,9 @@ def native_verdict(rows, results, host, machine)
   {lines: append(advice, map((b) -> second(b), bad)), held: is_empty(bad)}
 end
 
+@doc """
+native_command: Compares native programs with the other ways.
+"""
 def native_command(blue, work, flags)
   runs = 3
   host = host_name
@@ -1401,8 +1548,14 @@ def native_command(blue, work, flags)
   end
 end
 
+@doc """
+LEVER_BASELINE: The file of the recorded changes.
+"""
 LEVER_BASELINE = "bench/lever.baseline"
 
+@doc """
+timed_prepared: The time of a command that needs something done before.
+"""
 def timed_prepared(command, prepare, runs, out)
   exec_capture(
     "hyperfine",
@@ -1463,10 +1616,16 @@ def lever_measures(results, host)
   )
 end
 
+@doc """
+lever_line: The time of a change as a line.
+"""
 def lever_line(r)
   "| #{r.name} | #{r.lever} | #{native_cell(r.blue)} | #{native_cell(r.rust)} | #{per_mille(r.blue.cpu, r.rust.cpu)} |"
 end
 
+@doc """
+lever_command: Compares small changes with the same in Rust.
+"""
 def lever_command(blue, work, flags)
   results = map((l) -> lever_row(blue, l, work, 5), levers)
   write_stdout(
@@ -1505,6 +1664,9 @@ def lever_command(blue, work, flags)
   end
 end
 
+@doc """
+REALTIME_BASELINE: The file of the recorded times of a live program.
+"""
 REALTIME_BASELINE = "bench/realtime.baseline"
 
 @doc """
@@ -1676,6 +1838,9 @@ def cab_fixture(cabine)
   }
 end
 
+@doc """
+pinned_cabine: The live program, at a fixed revision.
+"""
 def pinned_cabine(repo, work)
   dir = path_join(work, "cabine")
   if not path_exists(path_join(dir, "Bluefile"))
@@ -1716,6 +1881,9 @@ def realtime_cost(row, label, rows)
   )
 end
 
+@doc """
+launcher: A small project that starts it.
+"""
 def launcher(blue, work)
   dir = path_join(work, "launch")
   mkdir_p(dir)
@@ -1731,6 +1899,9 @@ def launcher(blue, work)
   dir
 end
 
+@doc """
+scened: Runs it with a window that only listens.
+"""
 def scened(blue, work, command, what)
   dir = launcher(blue, work)
   out = path_join(work, "launch.json")
@@ -1764,6 +1935,9 @@ def scened(blue, work, command, what)
   {stderr: cap["stderr"]}
 end
 
+@doc """
+realtime_measure: The cost of one part of it.
+"""
 def realtime_measure(blue, c, work, dir, r)
   tris = path_join(work, "tris.json")
   if r.name != "tessellation" and r.input == :tris and not path_exists(tris)
@@ -1800,6 +1974,9 @@ def in_dir(dir, command)
   append(["env", "-C", dir], drop(1, command))
 end
 
+@doc """
+run_in: Runs a command in a directory.
+"""
 def run_in(dir, command, what)
   run_checked(in_dir(dir, command), what)
 end
@@ -1829,10 +2006,16 @@ def receipt_verdict(cost)
   )
 end
 
+@doc """
+realtime_line: Such a cost as a line.
+"""
 def realtime_line(c)
   "| #{c[:row]} | #{c[:config]} | #{c[:tier]} | #{to_s(c[:ms])} | #{to_s(c[:steps])} | #{to_s(c[:allocs])} | #{to_s(c[:bytes])} |"
 end
 
+@doc """
+realtime_report: Prints those costs, and writes them down.
+"""
 def realtime_report(costs, out)
   write_stdout(
     unlines(
@@ -1850,6 +2033,9 @@ def realtime_report(costs, out)
   end
 end
 
+@doc """
+receipt_check: Whether the costs are those of the receipt.
+"""
 def receipt_check(costs)
   up = retsu::find_first((c) -> c[:row] == "upload", costs)
   if up.nil?
@@ -1896,6 +2082,9 @@ def realtime_command(blue, repo, work, flags)
   end
 end
 
+@doc """
+main: Runs the comparison the caller names.
+"""
 def main()
   if argv[0] == "lever"
     if not lever_command(argv[1], argv[2], drop(3, argv))
@@ -1922,6 +2111,9 @@ def main()
   end
 end
 
+@doc """
+example_rows: A record for the tests.
+"""
 def example_rows()
   parse(
     unlines(
@@ -1936,6 +2128,9 @@ def example_rows()
   )
 end
 
+@doc """
+example_cost: A cost for the tests.
+"""
 def example_cost(steps, allocs, bytes)
   {name: "fib", steps:, allocs:, bytes:, ms: 1.0}
 end

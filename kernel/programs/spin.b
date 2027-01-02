@@ -1,5 +1,8 @@
 use("kaaneru/bpf", %i[declare_locked locked_add packet_put xdp_pass])
 
+@doc """
+TOTALS: The sums, behind a lock.
+"""
 TOTALS = declare_locked(:spin_totals, :array, 4, 1)
 
 @doc """

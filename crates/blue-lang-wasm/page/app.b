@@ -24,6 +24,9 @@ def sum_of_squares(n)
   reduce((acc, i) -> acc + i * i, 0, range(1, n + 1))
 end
 
+@doc """
+main: Shows a few squares on the page.
+"""
 def main()
   render(
     view(

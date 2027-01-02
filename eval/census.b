@@ -4,10 +4,19 @@ use("moji", [:trim])
 use("retsu", %i[first flat_map is_empty last])
 use("shisutemu", [:read_or])
 
+@doc """
+KIND: The name of the rows this census records.
+"""
 KIND = "model-eval-passed"
 
+@doc """
+RECORD: The command that records.
+"""
 RECORD = "blue run eval/census.b -- record"
 
+@doc """
+REASONS: Why a number of passed tasks may fall.
+"""
 REASONS = %w[task-added task-changed rule-tightened answers-replaced]
 
 @doc """

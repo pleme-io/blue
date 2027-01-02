@@ -72,6 +72,9 @@ def answer_of(st)
   end
 end
 
+@doc """
+entry_file: The program as the kernel can run it, in a file.
+"""
 def entry_file(row)
   path = path_join(temp_dir("abi-bpf"), "kernel_entry.b")
   write_program(
@@ -86,6 +89,9 @@ def entry_file(row)
   path
 end
 
+@doc """
+inputs_of: What the program must be run with.
+"""
 def inputs_of(row)
   cap = exec_capture(
     blue_exe,
@@ -103,6 +109,9 @@ def inputs_of(row)
   json_read(stdout_of(cap))
 end
 
+@doc """
+receipt: How the program was run.
+"""
 def receipt(answered)
   {
     answered:,
@@ -114,6 +123,9 @@ def receipt(answered)
   }
 end
 
+@doc """
+main: Runs a program of the matrix as a kernel program.
+"""
 def main()
   args = argv
   if length(args) < 3 or

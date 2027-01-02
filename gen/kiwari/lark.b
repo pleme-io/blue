@@ -9,6 +9,9 @@ under it, and a spelling a B-code refuses does not.
 use("kiwari", %i[blue render])
 use("retsu", %i[flat_map size])
 
+@doc """
+main: Writes blue's grammar for another kind of reader.
+"""
 def main()
   write_file(getenv("GEN_OUT", "grammar/blue.lark"), render(blue, "blue.lark"))
 end
@@ -21,6 +24,9 @@ def root()
   getenv("GEN_ROOT", ".")
 end
 
+@doc """
+corpus_roots: Where the programs are that it must read.
+"""
 def corpus_roots()
   map((d) -> path_join(root, d), %w[spec bidamas examples])
 end
@@ -93,6 +99,9 @@ def judge()
   )
 end
 
+@doc """
+grammar_file: That grammar in a file, for the tests.
+"""
 def grammar_file()
   path = path_join(temp_dir("lark"), "blue.lark")
   write_file(path, render(blue, "blue.lark"))
@@ -110,6 +119,9 @@ def refused_by_lark(files)
   filter((l) -> l != "", split(r.stdout, line_break))
 end
 
+@doc """
+program: A program in a file, for the tests.
+"""
 def program(name, text)
   path = path_join(temp_dir("lark-programs"), name)
   write_file(path, text)

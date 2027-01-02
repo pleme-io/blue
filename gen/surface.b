@@ -1,5 +1,8 @@
 use("retsu", [:flat_map])
 
+@doc """
+surface: Every command of blue, with what it takes.
+"""
 def surface()
   {
     about: "The blue language: a Ruby/Elixir surface on tatara-lisp and Rust.",
@@ -2564,6 +2567,9 @@ def surface()
   }
 end
 
+@doc """
+main: Writes it as JSON.
+"""
 def main()
   write_file(
     getenv("GEN_OUT", "crates/blue-lang-cli/surface.json"),
@@ -2571,18 +2577,33 @@ def main()
   )
 end
 
+@doc """
+TAKES: How many values an argument can take.
+"""
 TAKES = %w[flag one many]
 
+@doc """
+TYPES: The kinds of value an argument can have.
+"""
 TYPES = %w[string path usize u64 u32 choice]
 
+@doc """
+commands_of: A command with those below it.
+"""
 def commands_of(c)
   append([c], flat_map(c["commands"] or [], commands_of))
 end
 
+@doc """
+optional?: Whether a value is good, or not there.
+"""
 def optional?(v, valid)
   v.nil? or valid(v)
 end
 
+@doc """
+reads?: Whether an argument is declared right.
+"""
 def reads?(a)
   string?(a["id"]) and
     optional?(a["takes"], (t) -> member?(t, TAKES)) and

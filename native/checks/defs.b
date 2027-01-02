@@ -23,12 +23,18 @@ def cases()
   [["square", [12]], ["sum_squares", [100, 0]], ["fib", [20]]]
 end
 
+@doc """
+printed: What a command printed, or nil when it failed.
+"""
 def printed(r)
   if second(first(r)) == 0
     second(second(r))
   end
 end
 
+@doc """
+hashes: Every definition with its hash.
+"""
 def hashes()
   r = exec_capture(
     self_exe,
@@ -40,14 +46,23 @@ def hashes()
   map((d) -> [d["key"], replace(d["hash"], "b3:", "")], json_read(printed(r)))
 end
 
+@doc """
+hex_of: The hash of a definition.
+"""
 def hex_of(name)
   second(find(hashes, (h) -> first(h) == "%root/#{name}"))
 end
 
+@doc """
+artifact: Where a built definition is.
+"""
 def artifact(root, name)
   path_join(root, "native", "v1", hex_of(name), "def")
 end
 
+@doc """
+driver: A program that calls one definition.
+"""
 def driver(work, name, args)
   file = path_join(work, "#{name}.b")
   call = "#{name}(#{join(map(literal, args), ", ")})"
@@ -63,12 +78,18 @@ def driver(work, name, args)
   file
 end
 
+@doc """
+interpreted: What a definition gives when blue runs it.
+"""
 def interpreted(work, name, args, env)
   printed(
     exec_with_env(env, self_exe, "run", "--quiet", driver(work, name, args))
   )
 end
 
+@doc """
+native: What a definition gives when it runs natively.
+"""
 def native(name, args)
   printed(
     exec_capture(artifact(env_required("DEFS_ROOT"), name), *map(to_s, args))

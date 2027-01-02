@@ -26,6 +26,9 @@ use("kaaneru/bpf", [:compile])
 
 use("retsu", [:first])
 
+@doc """
+sh: What a command printed. It raises when the command failed.
+"""
 def sh(cmd, args)
   got = exec_capture(*append([cmd], args))
   if got.status != 0
@@ -34,6 +37,9 @@ def sh(cmd, args)
   got.stdout
 end
 
+@doc """
+veth_up: Two network cards that are tied, one of them in a room of its own.
+"""
 def veth_up(tag)
   ns = "blue_ns_#{tag}"
   host = "blue_h#{tag}"
@@ -58,11 +64,17 @@ def veth_up(tag)
   }
 end
 
+@doc """
+veth_down: Removes them.
+"""
 def veth_down(v)
   exec_capture("ip", "link", "del", v[:host])
   exec_capture("ip", "netns", "del", v[:ns])
 end
 
+@doc """
+ping_works?: Whether one reaches the other.
+"""
 def ping_works?(v)
   got = exec_capture(
     "ip",
@@ -123,6 +135,9 @@ test "a blue tcx program on ingress drops ping the same way, through a link and 
   assert result[2] == true
 end
 
+@doc """
+cgroup_up: A new group of processes.
+"""
 def cgroup_up(tag)
   if not path_exists("/sys/fs/cgroup/cgroup.controllers")
     sh("mount", %w[-t cgroup2 cgroup2 /sys/fs/cgroup])
@@ -132,23 +147,38 @@ def cgroup_up(tag)
   path
 end
 
+@doc """
+cgroup_down: Removes that group.
+"""
 def cgroup_down(path)
   sh("rmdir", [path])
 end
 
+@doc """
+in_cgroup: How a command ends inside a group.
+"""
 def in_cgroup(path, argv)
   script = "echo $$ > #{path}/cgroup.procs && exec \"$@\""
   exec_capture("sh", "-c", script, "sh", *argv).status
 end
 
+@doc """
+ping_argv: The call that asks an address for a sign of life.
+"""
 def ping_argv(address)
   ["ping", "-c", "1", "-W", "1", address]
 end
 
+@doc """
+ping_status: How that call ends.
+"""
 def ping_status(address)
   exec_capture(*ping_argv(address)).status
 end
 
+@doc """
+l3_decision: Whether a filter in the kernel stops what it should.
+"""
 def l3_decision(attach_kind, tag)
   compiled = compile(
     "kernel/programs/l3_filter.b",
@@ -340,10 +370,16 @@ test "a netfilter program in this namespace drops only marked ICMP, decided from
   assert got[:after] == 0
 end
 
+@doc """
+congestion_names: The ways to avoid a jam that the kernel has now.
+"""
 def congestion_names()
   read_file("/proc/sys/net/ipv4/tcp_available_congestion_control")
 end
 
+@doc """
+cc_programs: Our own way, compiled.
+"""
 def cc_programs()
   map(
     fn(row)

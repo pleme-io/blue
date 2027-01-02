@@ -1,3 +1,6 @@
+@doc """
+eval_t05_caught: Whether the tests see that the program was broken.
+"""
 def eval_t05_caught(src, from, to)
   dir = path_join(temp_dir("eval-t05"), "eval-t05")
   mkdir_p(dir)

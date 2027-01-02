@@ -1,5 +1,8 @@
 use("shisutemu", %i[blue_exe status_of stderr_of])
 
+@doc """
+main: Writes what the word search knows of every package.
+"""
 def main()
   root = path_join(getenv("GEN_ROOT", "."), "bidamas")
   out = getenv("RUN_OUT", "result-arika")

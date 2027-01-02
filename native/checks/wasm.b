@@ -1,5 +1,8 @@
 use("chuuzou", [:cz_wasm_image])
 
+@doc """
+printed: What a command printed, or nil when it failed.
+"""
 def printed(args)
   r = exec_capture(*args)
   if second(first(r)) == 0
@@ -7,6 +10,9 @@ def printed(args)
   end
 end
 
+@doc """
+seeded: The program with another seed.
+"""
 def seeded(seed, work)
   text = join(
     map(
@@ -28,10 +34,16 @@ def seeded(seed, work)
   file
 end
 
+@doc """
+interpret: What a program prints when blue runs it.
+"""
 def interpret(program)
   printed([self_exe, "run", "--quiet", "--door", "walker", program])
 end
 
+@doc """
+component: What a program prints as a wasm component.
+"""
 def component(program)
   image = cz_wasm_image(
     program,
@@ -41,6 +53,9 @@ def component(program)
   printed(["wasmtime", "run", "-S", "cli-exit-with-code=y", image])
 end
 
+@doc """
+seeds: The seeds that are tried.
+"""
 def seeds()
   [1, 7, 255, 2026]
 end

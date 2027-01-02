@@ -15,6 +15,9 @@ when the seam does.
 use("retsu", [:flat_map])
 use("shuugou", [:unique])
 
+@doc """
+HEADER_BYTES: How many bytes stand before a value.
+"""
 HEADER_BYTES = 1
 
 @doc """
@@ -101,6 +104,9 @@ def faults(values)
   )
 end
 
+@doc """
+main: Prints what happens to each broken value.
+"""
 def main()
   write_stdout(json_stringify(faults(json_read(argv_get(0, "[]")))))
 end

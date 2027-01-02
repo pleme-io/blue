@@ -34,6 +34,9 @@ def encoding_of(line)
   end
 end
 
+@doc """
+main: Compares our x86 bytes with LLVM's.
+"""
 def main()
   insns = corpus
   path = path_join(temp_dir("x86-llvm"), "corpus.s")

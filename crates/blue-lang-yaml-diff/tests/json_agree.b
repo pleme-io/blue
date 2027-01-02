@@ -1,5 +1,8 @@
 use("deeta", %i[read stringify write])
 
+@doc """
+agrees: Whether two readers of JSON agree on a text.
+"""
 def agrees(text)
   want = json_parse(text) rescue :refused
   got = read(text) rescue :refused

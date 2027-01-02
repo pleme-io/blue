@@ -21,6 +21,9 @@ use(
 # entries are the configuration: each is judged alone, a bad one is refused
 # and named, its siblings stand. `level("*", :off, why)` turns the gate off.
 
+@doc """
+entries: How strictly each package is held.
+"""
 def entries()
   [
     level(
@@ -33,6 +36,9 @@ end
 
 # The distribution's waivers: each names one definition no test can reach,
 # with why and until when.
+@doc """
+waivers: The words that need no test, each with its reason and its end.
+"""
 def waivers()
   [
     waive(
@@ -46,16 +52,25 @@ end
 # Untested definitions and untaken arms per bidama, measured by `blue test
 # --coverage` on 2026-11-13. A row may shrink or hold, never grow; a package with no row
 # holds at zero.
+@doc """
+recorded: The debt that was known when the record was made.
+"""
 def recorded()
   unlines(
     ["untested: todokede 16", "unbranched: heni 6", "unbranched: todokede 20"]
   )
 end
 
+@doc """
+today: The date of this day.
+"""
 def today()
   join(take(10, chars(now_rfc3339)), "")
 end
 
+@doc """
+bidamas_root: The directory of the packages.
+"""
 def bidamas_root()
   here = find_first(
     (r) -> path_exists(path_join(r, "tesuto/Bluefile")),
@@ -70,6 +85,9 @@ end
 
 # One package measured: the names its tests do not reach, or blind when its
 # tests did not run green (no evidence is not a pass).
+@doc """
+measure: What the tests of a package reach.
+"""
 def measure(exe, dir)
   package = last(split(dir, "/"))
   cap = exec_capture(exe, "test", dir, "--coverage", "--json")
@@ -85,6 +103,9 @@ def measure(exe, dir)
   end
 end
 
+@doc """
+measure_all: The same for every package.
+"""
 def measure_all(exe, root)
   map((d) -> measure(exe, d), sort_keyed((d) -> d, package_dirs(root)))
 end
@@ -98,6 +119,9 @@ def policy()
   {entries: concat_lists(entries, waivers), recorded:}
 end
 
+@doc """
+main: Prints the policy.
+"""
 def main()
   if argv == ["policy"]
     write_stdout(json_stringify(policy))
@@ -106,18 +130,30 @@ def main()
   end
 end
 
+@doc """
+judge_all: What is wrong with what the tests reach.
+"""
 def judge_all(entries, baseline, measured, day)
   judge_coverage(entries, baseline, measured, day)
 end
 
+@doc """
+red?: Whether something is wrong.
+"""
 def red?(r)
   coverage_red?(r)
 end
 
+@doc """
+report: That as text.
+"""
 def report(r, baseline)
   coverage_report(r, baseline, "gen/test-beside.b")
 end
 
+@doc """
+zed_root: A package for the tests, from its text.
+"""
 def zed_root(source)
   root = path_join(temp_dir("test-beside-zed"), "test-beside-zed")
   rm_rf(root)
@@ -130,6 +166,9 @@ def zed_root(source)
   root
 end
 
+@doc """
+zed: The text of a package with these tests.
+"""
 def zed(tests)
   join_lines(
     [
@@ -152,6 +191,9 @@ def zed(tests)
   )
 end
 
+@doc """
+zed_judged: What is wrong with that package.
+"""
 def zed_judged(entries, baseline, tests)
   root = zed_root(zed(tests))
   r = judge_all(entries, baseline, measure_all(self_exe, root), "2026-10-24")
@@ -159,10 +201,16 @@ def zed_judged(entries, baseline, tests)
   r
 end
 
+@doc """
+lower_only: A test that reaches one of its two words.
+"""
 def lower_only()
   unlines(["test \"lower\"", "  assert lower(\"A\") == \"A\"", "end"])
 end
 
+@doc """
+both: A test that reaches both.
+"""
 def both()
   unlines(
     [

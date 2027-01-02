@@ -1,7 +1,13 @@
 use("kiban", %i[put_byte put_int])
 
+@doc """
+N: How many turns the loop takes.
+"""
 N = 3_000_000
 
+@doc """
+walk: A loop with a few branches.
+"""
 def walk(i: Int, acc: Int) -> Int
   if i == 0
     acc

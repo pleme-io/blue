@@ -10,12 +10,21 @@ use("retsu", %i[first flat_map])
 use("shisutemu", %i[status_of stdout_of])
 use("tesuto", [:needs_blue])
 
+@doc """
+ANSWERS: What the prover can say.
+"""
 ANSWERS = %w[proved broken unread]
 
+@doc """
+MOST: The largest whole number.
+"""
 MOST = 9_223_372_036_854_775_807
 
 # What the prover does not see into: another definition's answer. ────────
 
+@doc """
+same: The value itself. The prover cannot see through it.
+"""
 def same(x)
   x
 end
@@ -23,6 +32,9 @@ end
 # The cases. ─────────────────────────────────────────────────────────────
 
 @proof :audit
+@doc """
+fits_proved: A sum that always fits.
+"""
 def fits_proved(a)
   if integer?(a)
     if a < 10
@@ -34,16 +46,25 @@ def fits_proved(a)
 end
 
 @proof :audit
+@doc """
+fits_broken: A sum that may not fit.
+"""
 def fits_broken(a, b)
   a + b
 end
 
 @proof :audit
+@doc """
+fits_unread: A value the prover cannot judge.
+"""
 def fits_unread(a)
   round(a)
 end
 
 @proof :audit
+@doc """
+nonzero_proved: A division that is never by zero.
+"""
 def nonzero_proved(a)
   if a == 0
     0
@@ -53,16 +74,25 @@ def nonzero_proved(a)
 end
 
 @proof :audit
+@doc """
+nonzero_broken: A division that may be by zero.
+"""
 def nonzero_broken(a)
   1 / a
 end
 
 @proof :audit
+@doc """
+nonzero_unread: A division the prover cannot judge.
+"""
 def nonzero_unread(a)
   1 / same(a)
 end
 
 @proof :audit
+@doc """
+atleast_proved: A second item that is always there.
+"""
 def atleast_proved(xs)
   if length(xs) >= 2
     second(xs)
@@ -70,16 +100,25 @@ def atleast_proved(xs)
 end
 
 @proof :audit
+@doc """
+atleast_broken: A second item that may be missing.
+"""
 def atleast_broken(xs)
   second(xs)
 end
 
 @proof :audit
+@doc """
+atleast_unread: A second item the prover cannot judge.
+"""
 def atleast_unread(xs)
   second(same(xs))
 end
 
 @proof :audit
+@doc """
+within_proved: A shift that is always in range.
+"""
 def within_proved(n)
   if integer?(n)
     if n >= 0
@@ -91,62 +130,98 @@ def within_proved(n)
 end
 
 @proof :audit
+@doc """
+within_broken: A shift that may be out of range.
+"""
 def within_broken(n)
   shift_left(1, n)
 end
 
 @proof :audit
+@doc """
+within_unread: A shift the prover cannot judge.
+"""
 def within_unread(n)
   shift_left(1, same(n))
 end
 
 @proof :audit
+@doc """
+bytes_proved: Bytes that are always bytes.
+"""
 def bytes_proved()
   bytes_text([104, 105])
 end
 
 @proof :audit
+@doc """
+bytes_broken: A number that may be no byte.
+"""
 def bytes_broken(n)
   bytes_text([104, n])
 end
 
 @proof :audit
+@doc """
+bytes_unread: Bytes the prover cannot judge.
+"""
 def bytes_unread(ns)
   bytes_text(same(ns))
 end
 
 @proof :audit
+@doc """
+reads_proved: A text that always reads as a number.
+"""
 def reads_proved()
   to_int!("42")
 end
 
 @proof :audit
+@doc """
+reads_broken: A text that may be no number.
+"""
 def reads_broken(s)
   to_int!(s)
 end
 
 @proof :audit
+@doc """
+reads_unread: A text the prover cannot judge.
+"""
 def reads_unread(s)
   to_int!(same(s))
 end
 
 @proof :audit
+@doc """
+has_proved: A field that is always there.
+"""
 def has_proved()
   r = {name: "a"}
   r.name
 end
 
 @proof :audit
+@doc """
+has_broken: A field that may be missing.
+"""
 def has_broken(r)
   r.name
 end
 
 @proof :audit
+@doc """
+has_unread: A field the prover cannot judge.
+"""
 def has_unread(r)
   same(r).name
 end
 
 @proof :audit
+@doc """
+unreached_proved: An error that can never come.
+"""
 def unreached_proved(a)
   if a < 1
     if a > 2
@@ -156,6 +231,9 @@ def unreached_proved(a)
 end
 
 @proof :audit
+@doc """
+unreached_broken: An error that can come.
+"""
 def unreached_broken(a)
   if a < 1
     raise(:odd, "below 1")
@@ -163,6 +241,9 @@ def unreached_broken(a)
 end
 
 @proof :audit
+@doc """
+unreached_unread: An error the prover cannot judge.
+"""
 def unreached_unread(a)
   if same(a)
     raise(:odd, "same said so")
@@ -171,6 +252,9 @@ end
 
 # A run that breaks each broken case, and one that each other case stands. ──
 
+@doc """
+BREAKS: A call that breaks each goal, to show that the no was right.
+"""
 BREAKS = {
   "fits" => () -> fits_broken(MOST, 1),
   "nonzero" => () -> nonzero_broken(0),
@@ -182,6 +266,9 @@ BREAKS = {
   "unreached" => () -> unreached_broken(0)
 }
 
+@doc """
+STANDS: Calls that hold each goal, to show that the yes was right.
+"""
 STANDS = {
   "fits" => [() -> fits_proved(9), () -> fits_unread(2.5)],
   "nonzero" => [() -> nonzero_proved(0), () -> nonzero_unread(2)],
@@ -193,6 +280,9 @@ STANDS = {
   "unreached" => [() -> unreached_proved(0), () -> unreached_unread(false)]
 }
 
+@doc """
+breaks?: Whether a call fails.
+"""
 def breaks?(f)
   f()
   false
@@ -203,6 +293,9 @@ end
 # The soundness ledger: every wrong yes, as a def the prover once paid. ──
 
 @proof :audit
+@doc """
+found_1: A wrong yes: large numbers that round.
+"""
 def found_1(a, b)
   if integer?(a) and a <= b and b <= 9_007_199_254_740_992
     1 / (9_007_199_254_740_993 - a)
@@ -210,6 +303,9 @@ def found_1(a, b)
 end
 
 @proof :audit
+@doc """
+found_2: A wrong yes: a half in place of a whole number.
+"""
 def found_2(n: Int)
   if n > 0
     1 / (2 * n - 1)
@@ -217,6 +313,9 @@ def found_2(n: Int)
 end
 
 @proof :audit
+@doc """
+found_3: A wrong yes: a value that is not itself.
+"""
 def found_3(a, b)
   if a != a
     1 / b
@@ -224,6 +323,9 @@ def found_3(a, b)
 end
 
 @proof :audit
+@doc """
+found_4: A wrong yes: a thing that is not empty and has no length.
+"""
 def found_4(s)
   if not empty?(s)
     1 / length(s)
@@ -231,11 +333,17 @@ def found_4(s)
 end
 
 @proof :audit
+@doc """
+found_5: A wrong yes: a length after something was put in front.
+"""
 def found_5(x)
   1 / (length(cons(1, x)) - length(x))
 end
 
 @proof :audit
+@doc """
+found_6: A wrong yes: a list that is not empty and is no list.
+"""
 def found_6(xs)
   if xs != []
     butlast(xs)
@@ -243,6 +351,9 @@ def found_6(xs)
 end
 
 @proof :audit
+@doc """
+found_7: A wrong yes: a name that was given a new value in one branch.
+"""
 def found_7(a, b)
   if integer?(b)
     a = 1
@@ -252,6 +363,9 @@ def found_7(a, b)
   end
 end
 
+@doc """
+FOUND: Every wrong yes that was found, with its story.
+"""
 FOUND = [
   {
     id: 1,
@@ -312,6 +426,9 @@ FOUND = [
   }
 ]
 
+@doc """
+not_a_number: A number that is no number.
+"""
 def not_a_number()
   huge = 1.0e308 * 10
   huge - huge
@@ -406,6 +523,9 @@ def page(rows)
   )
 end
 
+@doc """
+main: Writes the page on what the prover can be trusted with.
+"""
 def main()
   write_file(getenv("GEN_OUT", "docs/SOUNDNESS.md"), page(FOUND))
 end
@@ -486,6 +606,9 @@ def wrong(claims, out)
   )
 end
 
+@doc """
+goals_source: The Rust file with the goals.
+"""
 def goals_source()
   read_file(
     path_join(getenv("GEN_ROOT", "."), "crates/blue-lang-ir/src/goals.rs")
@@ -511,6 +634,9 @@ test "the prover proves, owes and says it cannot read, each where it must, twice
   assert stdout_of(ask()) == stdout_of(said)
 end
 
+@doc """
+out_of: What the audit prints, for the tests.
+"""
 def out_of(answers)
   unlines(
     map(

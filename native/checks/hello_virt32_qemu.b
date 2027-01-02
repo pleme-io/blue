@@ -10,6 +10,9 @@
 # exit status alone.
 use("kiban", [:kb_board])
 
+@doc """
+boot: What an image prints on a simulated board.
+"""
 def boot(elf)
   q = kb_board("qemu-virt32")[:qemu]
   r = exec_capture(
@@ -31,6 +34,9 @@ def boot(elf)
   [second(first(r)), second(second(r))]
 end
 
+@doc """
+interpret: What the same program prints when blue runs it.
+"""
 def interpret(program)
   r = exec_capture(self_exe, "run", "--quiet", program)
   [second(first(r)), second(second(r))]

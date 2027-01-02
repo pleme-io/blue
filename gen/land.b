@@ -797,10 +797,16 @@ def stale_verdicts(text, ref, since)
   )
 end
 
+@doc """
+reap_minutes: After how long a ticket with no sign of life is removed.
+"""
 def reap_minutes()
   30
 end
 
+@doc """
+reap: Removes the tickets whose lands are gone.
+"""
 def reap(ref, runs)
   text = queue_refs
   if not text.nil?
@@ -863,6 +869,9 @@ def reap(ref, runs)
   end
 end
 
+@doc """
+marks_of: The marks of a kind in the queue.
+"""
 def marks_of(text, kind, cutoff)
   filter(
     (t) -> not t[:at].nil? and t[:at] >= cutoff,
@@ -1107,6 +1116,9 @@ def held_by_release(workflow, releases, touched)
   end
 end
 
+@doc """
+auto_release_workflow: The text of the release workflow.
+"""
 def auto_release_workflow()
   path = ".github/workflows/auto-release.yml"
   if path_exists(path)
@@ -1627,10 +1639,16 @@ def stale_lock(path, made, started, holders)
   end
 end
 
+@doc """
+git_lines: What git printed, line by line.
+"""
 def git_lines(args)
   filter((l) -> l != "", moji::lines(ask(args)))
 end
 
+@doc """
+own_commits: The commits that belong to this land.
+"""
 def own_commits(head, base)
   own_of(
     ask(
@@ -1662,6 +1680,9 @@ def lacks(head, tip)
   end
 end
 
+@doc """
+held_out: Why a land cannot join a batch, or nil.
+"""
 def held_out(m, tip)
   if not has_own_commits?(m[:head])
     "#{take_chars(m[:head] or "", 10)} has no commits beyond main"
@@ -1670,6 +1691,9 @@ def held_out(m, tip)
   end
 end
 
+@doc """
+index_lock: The file with which git locks its index.
+"""
 def index_lock()
   ask(%w[rev-parse --path-format=absolute --git-path index.lock])
 end
@@ -1715,6 +1739,9 @@ def internal_verb?(words)
     member?(first(words), %w[--turn --stop-on-red --budget --absorb-release])
 end
 
+@doc """
+state_of: Where this land keeps its state, or nil.
+"""
 def state_of(words)
   if not internal_verb?(words) and
       ask(%w[rev-parse --is-inside-work-tree]) == "true"
@@ -1729,16 +1756,28 @@ def state_of(words)
   end
 end
 
+@doc """
+kept: Where this land keeps its state.
+"""
 kept = state_of(argv)
 
+@doc """
+log_of: The log of a land.
+"""
 def log_of(dir)
   path_join(dir, "land.log")
 end
 
+@doc """
+tell: Prints one line.
+"""
 def tell(line)
   write_stderr(unlines(["land: #{line}"]))
 end
 
+@doc """
+say: Prints one line, and keeps it in the log.
+"""
 def say(line)
   tell(line)
   if not kept.nil? and path_exists(kept)
@@ -1760,6 +1799,9 @@ def exit_text(code, why)
   unlines([to_s(code), why])
 end
 
+@doc """
+exit_of: How a land ended, from its file, or nil.
+"""
 def exit_of(text)
   code = to_int(trim(before_first(text, line_break)))
   if not code.nil?
@@ -1767,14 +1809,23 @@ def exit_of(text)
   end
 end
 
+@doc """
+own_pid: The number of this process.
+"""
 def own_pid()
   trim(stdout_of(exec_capture("sh", "-c", "echo $PPID")))
 end
 
+@doc """
+running?: Whether a process runs.
+"""
 def running?(pid)
   pid != "" and exec_ok?("kill", "-0", pid)
 end
 
+@doc """
+held_dir: The directory that shows a land is running.
+"""
 def held_dir(dir)
   path_join(dir, "held")
 end
@@ -1798,6 +1849,9 @@ def holder_of(text)
   end
 end
 
+@doc """
+holder: The land that runs there, or nil.
+"""
 def holder(dir)
   file = path_join(held_dir(dir), "pid")
   if path_exists(file)
@@ -1825,6 +1879,9 @@ def quit(code, why)
   exit_with(code)
 end
 
+@doc """
+run_of: The run that a push started, or nothing.
+"""
 def run_of(ref, sha)
   reduce(
     fn(id, _)
@@ -1859,6 +1916,9 @@ def run_of(ref, sha)
   )
 end
 
+@doc """
+runs_of: The last runs of a workflow.
+"""
 def runs_of(workflow, fields)
   cap = net(
     :gh,
@@ -1877,10 +1937,16 @@ def runs_of(workflow, fields)
   end
 end
 
+@doc """
+land_runs: The last lands.
+"""
 def land_runs()
   runs_of("land.yml", "databaseId,headBranch,status,createdAt")
 end
 
+@doc """
+queue_refs: The queue as it stands on GitHub, or nil.
+"""
 def queue_refs()
   cap = net(
     :fetch,
@@ -1897,6 +1963,9 @@ def queue_refs()
   end
 end
 
+@doc """
+tickets: The lands that wait, or nil.
+"""
 def tickets()
   text = queue_refs
   if not text.nil?
@@ -1904,6 +1973,9 @@ def tickets()
   end
 end
 
+@doc """
+tickets_since: The tickets since a time, or nil.
+"""
 def tickets_since(cutoff)
   text = queue_refs
   if not text.nil?
@@ -1911,10 +1983,16 @@ def tickets_since(cutoff)
   end
 end
 
+@doc """
+beats: The signs of life in the queue.
+"""
 def beats()
   beats_of(queue_refs or "")
 end
 
+@doc """
+beat: Gives a sign of life.
+"""
 def beat(ref)
   old = map(
     (b) -> ":refs/heads/#{b[:name]}",
@@ -1965,6 +2043,9 @@ def enqueue(ref, head)
   at
 end
 
+@doc """
+dequeue: Takes a land out of the queue.
+"""
 def dequeue(ref)
   map(
     fn(t)
@@ -1992,19 +2073,31 @@ def dequeue(ref)
   )
 end
 
+@doc """
+leave: Takes a land out of the queue, and ends.
+"""
 def leave(ref, code, why)
   dequeue(ref)
   quit(code, why)
 end
 
+@doc """
+release_runs: The last releases.
+"""
 def release_runs()
   runs_of("auto-release.yml", "databaseId,event,status,displayTitle")
 end
 
+@doc """
+touched_since_main: The files this land changes.
+"""
 def touched_since_main()
   git_lines(%w[diff --name-only origin/main...HEAD])
 end
 
+@doc """
+verdict_on: What was decided on a ticket, or nil.
+"""
 def verdict_on(ticket)
   said = beside(ticket, verdict_name)
   if not said.nil?
@@ -2012,6 +2105,9 @@ def verdict_on(ticket)
   end
 end
 
+@doc """
+beside: What is written beside a ticket, or nil.
+"""
 def beside(ticket, named)
   text = queue_refs
   if not text.nil? and not ticket.nil?
@@ -2034,6 +2130,9 @@ def beside(ticket, named)
   end
 end
 
+@doc """
+take_alone: Lets a land go alone when its batch asked for that.
+"""
 def take_alone(ref, ticket)
   why = beside(ticket, alone_name)
   if not why.nil?
@@ -2096,6 +2195,9 @@ def blind_hold(since, now, limit, poll)
   }
 end
 
+@doc """
+blind_minutes: How long to go on when GitHub cannot be read.
+"""
 def blind_minutes()
   n = to_int(getenv("BLUE_LAND_BLIND_MINUTES", "20"))
   if n.nil? or n < 1
@@ -2520,6 +2622,9 @@ def absorb_release(sha, ref, left)
   end
 end
 
+@doc """
+read_until: Reads again until there is an answer.
+"""
 def read_until(reader, left)
   got = reader()
   if got.nil? and left > 0
@@ -2530,6 +2635,9 @@ def read_until(reader, left)
   end
 end
 
+@doc """
+ahead_of: The commits that main has and this land does not.
+"""
 def ahead_of(sha)
   map(
     fn(c)
@@ -2544,6 +2652,9 @@ def ahead_of(sha)
   )
 end
 
+@doc """
+wait_release: Waits while a release needs main to stand still.
+"""
 def wait_release(touched, deadline)
   releases = read_until(() -> release_runs, 10)
   if releases.nil?
@@ -2617,6 +2728,9 @@ def hold_turn(id, ref, sha)
   end
 end
 
+@doc """
+contains_main?: Whether this land stands on main.
+"""
 def contains_main?()
   exec_ok?("git", "merge-base", "--is-ancestor", "origin/main", "HEAD")
 end
@@ -2718,6 +2832,9 @@ def deadline_text(step, kind, seconds)
   "deadline: #{step} did not finish in #{to_s(seconds)} s (#{net_setting(kind)}); the remote did not answer, so land stops rather than wait"
 end
 
+@doc """
+deadline_code: How the program exits when its time is up.
+"""
 def deadline_code()
   75
 end
@@ -2745,6 +2862,9 @@ def net(kind, *words)
   r
 end
 
+@doc """
+net_check: Runs a command over the network, and answers with its exit code.
+"""
 def net_check(kind, *words)
   r = net(kind, *words)
   write_stdout(stdout_of(r))
@@ -2777,6 +2897,9 @@ def pushed_line(ref, sha)
   "refs/heads/#{ref} #{sha} refs/heads/#{ref} 0000000000000000000000000000000000000000"
 end
 
+@doc """
+gate_push: Runs the checks that stand before a push.
+"""
 def gate_push(ref, sha, settings)
   if not member?("BLUE_PREPUSH_OFF=1", settings) and
       path_exists("gen/prepush.b") and
@@ -2814,6 +2937,9 @@ def fetch_main()
   fetch_tries(4, 1)
 end
 
+@doc """
+fetch_tries: Fetches main, and tries again when another git is in the way.
+"""
 def fetch_tries(left, wait)
   r = net(:fetch, "git", "fetch", "-q", "origin", "main")
   if status_of(r) != 0
@@ -2830,6 +2956,9 @@ def fetch_tries(left, wait)
   end
 end
 
+@doc """
+driver_args: How git merges generated files here.
+"""
 def driver_args(dir)
   if path_exists(path_join(dir, ".githooks/merge-generated"))
     [
@@ -2841,6 +2970,9 @@ def driver_args(dir)
   end
 end
 
+@doc """
+blue_here: The blue that a checkout pins.
+"""
 def blue_here(dir)
   if path_exists(path_join(dir, ".githooks/blue"))
     ".githooks/blue"
@@ -2849,10 +2981,16 @@ def blue_here(dir)
   end
 end
 
+@doc """
+git_at: What git did in a directory.
+"""
 def git_at(dir, args)
   exec_capture("git", "-C", dir, *args)
 end
 
+@doc """
+ask_at: What git printed in a directory, or nothing.
+"""
 def ask_at(dir, args)
   gitto::out_or(dir, args, "")
 end
@@ -3092,6 +3230,9 @@ def dirty_step(dirty, generated, adopt)
   end
 end
 
+@doc """
+regenerate: Writes the generated files, and ends when that fails.
+"""
 def regenerate()
   failed = regen_failure(".")
   if not failed.nil?
@@ -3151,6 +3292,9 @@ def rebase_stop(paths, why, settling)
   end
 end
 
+@doc """
+settle_locks: Settles the lock files after a conflict.
+"""
 def settle_locks(dir, paths)
   map(
     (p) -> git_at(dir, ["checkout", "--ours", "--", p]),
@@ -3185,6 +3329,9 @@ def settle_locks(dir, paths)
   failure
 end
 
+@doc """
+continue_rebase: Goes on with a rebase.
+"""
 def continue_rebase(dir)
   if status_of(git_at(dir, %w[diff --cached --quiet])) == 0
     git_at(dir, append(driver_args(dir), %w[rebase --skip]))
@@ -3200,6 +3347,9 @@ def continue_rebase(dir)
   end
 end
 
+@doc """
+through: Takes a rebase through conflicts that can be settled by machine.
+"""
 def through(a, dir, r)
   if status_of(r) != 0
     paths = filter(
@@ -3246,6 +3396,9 @@ def catch_up(a)
   end
 end
 
+@doc """
+settle: Brings this land onto main, when its turn has come.
+"""
 def settle(a, left, minutes)
   ref = ref_for(a)
   told = if a[:watch] and a[:queue] and not a[:dry]
@@ -3271,6 +3424,9 @@ def settle(a, left, minutes)
   end
 end
 
+@doc """
+prove: Refuses to go on without a proof of this tree.
+"""
 def prove(a)
   if a[:proven] and
       exec_check(self_exe, "run", "--quiet", "gen/proof.b", "--", "--prove") !=
@@ -3282,6 +3438,9 @@ def prove(a)
   end
 end
 
+@doc """
+ref_for: The branch this land is pushed to.
+"""
 def ref_for(a)
   ref_at(
     a,
@@ -3294,6 +3453,9 @@ def ref_for(a)
   )
 end
 
+@doc """
+ref_at: The same, for a revision.
+"""
 def ref_at(a, rev, slug)
   scoped = exec_capture(
     self_exe,
@@ -3326,10 +3488,16 @@ def repush?(listed, sha)
   first(split(trim(listed), "\t")) == sha
 end
 
+@doc """
+push_land: Pushes this land.
+"""
 def push_land(ref)
   push_at(ref, ask(%w[rev-parse HEAD]), [])
 end
 
+@doc """
+push_at: Pushes a revision, once its checks are green.
+"""
 def push_at(ref, sha, settings)
   gated = gate_push(ref, sha, settings)
   if repush?(
@@ -3371,6 +3539,9 @@ def push_at(ref, sha, settings)
   sha
 end
 
+@doc """
+older_than: The lands before this one that still run.
+"""
 def older_than(a, ref, found)
   if a[:queue] and not a[:dry]
     queue = tickets or []
@@ -3390,6 +3561,9 @@ def older_than(a, ref, found)
   end
 end
 
+@doc """
+jobs_of: The jobs of a run.
+"""
 def jobs_of(found)
   json_parse(
     stdout_of(
@@ -3420,6 +3594,9 @@ def batch_off?(jobs)
   find_first((j) -> json_get(j, :off) == true, jobs) != nil
 end
 
+@doc """
+has_own_commits?: Whether a revision has something main does not.
+"""
 def has_own_commits?(sha)
   if sha.nil?
     false
@@ -3428,6 +3605,9 @@ def has_own_commits?(sha)
   end
 end
 
+@doc """
+batch_members: The lands that can go together with this one.
+"""
 def batch_members(ref, ticket)
   text = queue_refs
   queue = if text.nil?
@@ -3515,6 +3695,9 @@ def compose(a, b)
   end
 end
 
+@doc """
+compose_at: Many lands as one, in a directory.
+"""
 def compose_at(a, b, dir)
   got = reduce(
     fn(acc, m)
@@ -3561,6 +3744,9 @@ def compose_at(a, b, dir)
   {tip: ask_at(dir, %w[rev-parse HEAD]), stop:}
 end
 
+@doc """
+try_batch: Lands many at once, and finds who is to blame when that fails.
+"""
 def try_batch(a, b, left, minutes)
   names = join(map((m) -> m[:ref], b), ", ")
   home = ref_for(a)
@@ -3650,6 +3836,9 @@ def try_batch(a, b, left, minutes)
   end
 end
 
+@doc """
+give_alone: Tells a land to go alone, and why.
+"""
 def give_alone(m, why)
   pushed = mark_beside(m, alone_name(m[:name]), why)
   say(
@@ -3661,6 +3850,9 @@ end}"
   )
 end
 
+@doc """
+mark_beside: Writes something beside a ticket.
+"""
 def mark_beside(m, name, message)
   sha = ask(
     ["commit-tree", "#{m[:head]}^{tree}", "-p", m[:head], "-m", message]
@@ -3684,6 +3876,9 @@ def mark_beside(m, name, message)
   end
 end
 
+@doc """
+give_verdict: Writes what was decided on a land.
+"""
 def give_verdict(m, landed, why)
   pushed = mark_beside(m, verdict_name(m[:name]), verdict_text(landed, why))
   say(
@@ -3809,6 +4004,9 @@ def await_run(ref, sha)
   await_run_step(ref, sha, now_ms)
 end
 
+@doc """
+await_run_step: Waits for the run that a push should start.
+"""
 def await_run_step(ref, sha, since)
   found = run_of(ref, sha)
   if found != ""
@@ -3851,6 +4049,9 @@ def local_drain(a, ref)
   )
 end
 
+@doc """
+follow: Follows a land until it is done.
+"""
 def follow(given, left, minutes)
   if not given[:home].nil?
     moved = moved_home(given[:home], ask(%w[symbolic-ref -q --short HEAD]))
@@ -3911,6 +4112,9 @@ def follow(given, left, minutes)
   end
 end
 
+@doc """
+main: Lands this branch, or runs the command the caller names.
+"""
 def main()
   if count(argv) == 2 and first(argv) == "--stop-on-red"
     stop_on_red(argv_get(1))
@@ -4023,6 +4227,9 @@ def main()
   end
 end
 
+@doc """
+poll_seconds: How long to wait between two looks.
+"""
 def poll_seconds()
   n = to_int(getenv("BLUE_LAND_POLL_SECONDS", "60"))
   if n.nil? or n < 1
@@ -4071,6 +4278,9 @@ def grace_of(given)
   end
 end
 
+@doc """
+grace_ms: How long the checks may stay silent.
+"""
 def grace_ms()
   grace_of(getenv("BLUE_LAND_CI_GRACE"))
 end
@@ -4149,6 +4359,9 @@ def attach(dir, h)
   watch_log(dir, h[:pid], 0)
 end
 
+@doc """
+watch_log: Shows the log of a land while it runs.
+"""
 def watch_log(dir, pid, seen)
   ls = if path_exists(log_of(dir))
     moji::lines(read_file(log_of(dir)))
@@ -4799,21 +5012,33 @@ test "a misspelt off switch stops the land, and each off switch is one flag"
   assert count_flag(["--queue-minutes=x"], "--queue-minutes=", 240).nil?
 end
 
+@doc """
+source: A program of this repository.
+"""
 def source(name)
   read_file(path_join(getenv("GEN_ROOT", cwd), name))
 end
 
+@doc """
+script: Writes a program that can be run.
+"""
 def script(path, text)
   write_file(path, text)
   exec_capture("chmod", "+x", path)
 end
 
+@doc """
+committed: Commits these files.
+"""
 def committed(dir, paths, message)
   map((p) -> write_file(path_join(dir, first(p)), retsu::last(p)), paths)
   as_tester(dir, %w[add -A])
   as_tester(dir, ["commit", "-q", "-m", message])
 end
 
+@doc """
+landing_fixture: A repository for the tests, with its origin.
+"""
 def landing_fixture()
   root = path_join(temp_dir("land"), "land")
   work = path_join(root, "work")
@@ -4876,6 +5101,9 @@ def landing_fixture()
   root
 end
 
+@doc """
+main_moves: Puts a commit on main while a land is under way.
+"""
 def main_moves(root, paths)
   work = path_join(root, "work")
   as_tester(work, %w[checkout -q main])
@@ -4884,10 +5112,16 @@ def main_moves(root, paths)
   as_tester(work, %w[checkout -q topic])
 end
 
+@doc """
+land_in: Runs a land in that repository.
+"""
 def land_in(root, flags)
   land_with([], root, flags)
 end
 
+@doc """
+flatten_args: The words that start a land.
+"""
 def flatten_args(flags)
   append(
     [
@@ -4901,6 +5135,9 @@ def flatten_args(flags)
   )
 end
 
+@doc """
+land_with: Runs a land there with these settings.
+"""
 def land_with(settings, root, flags)
   exec_capture(
     "env",
@@ -4912,6 +5149,9 @@ def land_with(settings, root, flags)
   )
 end
 
+@doc """
+landed: A file as it was landed.
+"""
 def landed(root, name)
   as_tester(
     path_join(root, "work"),
@@ -5045,6 +5285,9 @@ test "a direct land builds every check CI builds, on CI's system, before main mo
   assert direct_steps(direct_check_of("prepush-only"), true) == []
 end
 
+@doc """
+fake_nix_listing: A nix for the tests that lists these checks.
+"""
 def fake_nix_listing(root, listing, judge)
   bin = path_join(root, "bin")
   mkdir_p(bin)
@@ -5069,10 +5312,16 @@ def fake_nix_listing(root, listing, judge)
   ]
 end
 
+@doc """
+fake_nix_with: A nix for the tests that judges this way.
+"""
 def fake_nix_with(root, judge)
   fake_nix_listing(root, "echo '[\"blue-fmt\",\"project\"]'; exit 0", judge)
 end
 
+@doc """
+fake_nix: A nix for the tests that exits with this code.
+"""
 def fake_nix(root, code)
   fake_nix_with(root, ["exit #{to_s(code)}"])
 end
@@ -5330,6 +5579,9 @@ test "--requeue=0 refuses a land behind main, as land did before it rebased"
   rm_rf(root)
 end
 
+@doc """
+locking_git: A git for the tests that finds a lock in its way.
+"""
 def locking_git(root, held)
   real = trim(stdout_of(exec_capture("sh", "-c", "command -v git")))
   bin = path_join(root, "git-bin")
@@ -5360,6 +5612,9 @@ def locking_git(root, held)
   bin
 end
 
+@doc """
+land_locked: A land that meets such a git.
+"""
 def land_locked(root, held)
   work = path_join(root, "work")
   committed(work, [%w[other.txt other]], "topic")
@@ -5404,10 +5659,16 @@ test "a ref lock that outlasts the tries, or any other fetch failure, ends the l
   rm_rf(root)
 end
 
+@doc """
+fast_forward: The test whether a commit can go onto main.
+"""
 def fast_forward(sha, root)
   "exec_check(\"git\", \"-C\", \"#{root}/origin.git\", \"merge-base\", \"--is-ancestor\", \"main\", #{sha}) == 0 and exec_check(\"git\", \"-C\", \"#{root}/origin.git\", \"update-ref\", \"refs/heads/main\", #{sha}) == 0"
 end
 
+@doc """
+fake_gh: A GitHub for the tests.
+"""
 def fake_gh(root)
   bin = path_join(root, "bin")
   mkdir_p(bin)
@@ -5488,6 +5749,9 @@ test "--watch yields to an older land that took the same turn, then lands and fo
   rm_rf(root)
 end
 
+@doc """
+fake_runs_gh: A GitHub for the tests with these runs.
+"""
 def fake_runs_gh(root, lands, releases)
   bin = path_join(root, "turn-bin")
   mkdir_p(bin)
@@ -5515,6 +5779,9 @@ def fake_runs_gh(root, lands, releases)
   bin
 end
 
+@doc """
+turn_in: Asks whose turn it is, in the tests.
+"""
 def turn_in(root, bin)
   work = path_join(root, "work")
   exec_capture(
@@ -5592,6 +5859,9 @@ test "a land again of the same HEAD clears its ref and pushes, so a run cancelle
   rm_rf(root)
 end
 
+@doc """
+manifest: A project file for the tests.
+"""
 def manifest(top, bottom)
   dep = (n) -> "dep #{n}"
   unlines(
@@ -5602,6 +5872,9 @@ def manifest(top, bottom)
   )
 end
 
+@doc """
+cargo_files: The project file with its two locks.
+"""
 def cargo_files(top, bottom)
   names = retsu::concat_lists(top, bottom)
   [
@@ -5614,6 +5887,9 @@ def cargo_files(top, bottom)
   ]
 end
 
+@doc """
+locks_on_main: Puts those files on main.
+"""
 def locks_on_main(root)
   work = path_join(root, "work")
   as_tester(work, %w[checkout -q main])
@@ -5623,6 +5899,9 @@ def locks_on_main(root)
   as_tester(work, %w[reset -q --hard main])
 end
 
+@doc """
+fake_locks: Tools for the tests that write the locks.
+"""
 def fake_locks(root)
   bin = path_join(root, "lock-bin")
   mkdir_p(bin)
@@ -5684,6 +5963,9 @@ def fake_locks(root)
   bin
 end
 
+@doc """
+calls_of: How a tool was called.
+"""
 def calls_of(root, name)
   log = path_join(root, "#{name}.log")
   if path_exists(log)
@@ -5693,6 +5975,9 @@ def calls_of(root, name)
   end
 end
 
+@doc """
+on_path: The setting that puts these tools first.
+"""
 def on_path(bin)
   ["PATH=#{bin}:#{getenv("PATH")}"]
 end
@@ -5906,6 +6191,9 @@ test "a verdict is read back as it was written, so a blamed land's watch exits w
   assert not batch_ref?(land_ref(scoped_slug("x", "whole"), false))
 end
 
+@doc """
+batch_gh: A GitHub for the tests of lands that go together.
+"""
 def batch_gh(root, on_list)
   bin = path_join(root, "batch-bin")
   mkdir_p(bin)
@@ -5963,6 +6251,9 @@ def batch_gh(root, on_list)
   bin
 end
 
+@doc """
+queued: A land that waits in the queue.
+"""
 def queued(root, branch, files, at)
   work = path_join(root, "work")
   as_tester(work, ["checkout", "-q", "-b", branch, "main"])
@@ -5973,14 +6264,23 @@ def queued(root, branch, files, at)
   name
 end
 
+@doc """
+recently: A time a few seconds ago.
+"""
 def recently(seconds)
   stamp(rfc3339_of_ms(now_ms - seconds * 1000))
 end
 
+@doc """
+watched: Runs a land and follows it.
+"""
 def watched(root, bin, flags)
   land_with(["PATH=#{bin}:#{getenv("PATH")}"], root, append(["--watch"], flags))
 end
 
+@doc """
+branch_calls: How GitHub was asked about branches.
+"""
 def branch_calls(root)
   filter(
     (l) -> contains?(l, "--branch"),
@@ -5988,6 +6288,9 @@ def branch_calls(root)
   )
 end
 
+@doc """
+remote_message: The message of a commit in the origin.
+"""
 def remote_message(work, name)
   as_tester(work, ["fetch", "-q", "origin", "refs/heads/#{name}"])
   as_tester(work, %w[log -1 --format=%B FETCH_HEAD])
@@ -6212,6 +6515,9 @@ test "the turn refuses a batch while BLUE_LAND_BATCH is off and holds the same l
   rm_rf(root)
 end
 
+@doc """
+lead_topic: A land at the head of the queue.
+"""
 def lead_topic(root, files)
   work = path_join(root, "work")
   committed(work, files, "topic")
@@ -6220,6 +6526,9 @@ def lead_topic(root, files)
   lead
 end
 
+@doc """
+between: The commits that were landed.
+"""
 def between(work, ref)
   as_tester(work, %w[fetch -q origin])
   trim(
@@ -6236,10 +6545,16 @@ def between(work, ref)
   )
 end
 
+@doc """
+pushed_refs: The branches that were asked about.
+"""
 def pushed_refs(root)
   map((l) -> before_first(after_first(l, "--branch "), " "), branch_calls(root))
 end
 
+@doc """
+alone_mark: The mark that tells a land to go alone.
+"""
 def alone_mark(work, ticket)
   as_tester(
     work,
@@ -6388,10 +6703,16 @@ test "a stale index lock in the land's own worktree stops the land before it reb
   rm_rf(root)
 end
 
+@doc """
+land_state: Where a land of the tests keeps its state.
+"""
 def land_state(root, slug)
   path_join(path_join(path_join(root, "work"), ".git/land"), slug)
 end
 
+@doc """
+quick: The same as `watched`, without waiting.
+"""
 def quick(root, bin, flags)
   land_with(
     ["PATH=#{bin}:#{getenv("PATH")}", "BLUE_LAND_POLL_SECONDS=1"],
@@ -6400,6 +6721,9 @@ def quick(root, bin, flags)
   )
 end
 
+@doc """
+lands_of: The branches of lands in the origin.
+"""
 def lands_of(root)
   work = path_join(root, "work")
   as_tester(work, %w[ls-remote origin refs/heads/land/*])
@@ -6546,6 +6870,9 @@ test "a lock whose land no longer runs is taken over and the land goes on"
   rm_rf(root)
 end
 
+@doc """
+machine_fixture: A machine with a land that runs.
+"""
 def machine_fixture(pid)
   dir = temp_dir("machine")
   mkdir_p(held_dir(dir))
@@ -6556,6 +6883,9 @@ def machine_fixture(pid)
   dir
 end
 
+@doc """
+live_pid: A process that lives for some seconds.
+"""
 def live_pid(seconds)
   trim(
     stdout_of(
@@ -6568,6 +6898,9 @@ def live_pid(seconds)
   )
 end
 
+@doc """
+machine_pid: The process of the land that runs.
+"""
 def machine_pid(dir)
   machine_holder_of(read_file(path_join(held_dir(dir), "pid")))[:pid]
 end
@@ -6692,6 +7025,9 @@ test "a push the remote never answers ends at its deadline with a typed error na
   rm_rf(root)
 end
 
+@doc """
+fake_blue_regen: A repository whose blue only writes down how it was called.
+"""
 def fake_blue_regen()
   dir = path_join(temp_dir("pins"), "pins")
   mkdir_p(path_join(dir, ".githooks"))
@@ -6712,6 +7048,9 @@ test "a land's regen keeps every pin the lock holds, so a docs-only land rewrite
   rm_rf(got[:dir])
 end
 
+@doc """
+head_regen_seen: How the generated files were asked for at a revision.
+"""
 def head_regen_seen(head)
   dir = path_join(temp_dir("head-regen"), "head-regen")
   mkdir_p(path_join(dir, ".githooks"))

@@ -14,14 +14,23 @@ def run_of(args)
   {status: status_of(r), out: stdout_of(r)}
 end
 
+@doc """
+interpret: What a program does when blue runs it.
+"""
 def interpret(program)
   run_of([self_exe, "run", "--quiet", program])
 end
 
+@doc """
+image_of: Where a program is built.
+"""
 def image_of(program, work)
   path_join(work, replace(path_basename(program), ".b", ""))
 end
 
+@doc """
+native: What a program does when it runs natively.
+"""
 def native(program, work)
   run_of(
     [
@@ -95,6 +104,9 @@ def difference(program, got)
   end
 end
 
+@doc """
+programs: Every program of the corpus.
+"""
 def programs()
   filter((p) -> ends_with?(p, ".b"), ls(env_required("CORPUS_DIR")))
 end
@@ -163,6 +175,9 @@ def ledger_text(builds)
   )
 end
 
+@doc """
+main: Compares both for every program, or records what cannot be built.
+"""
 def main()
   if argv_get(0) == "record"
     work = temp_dir("hashiru-record")

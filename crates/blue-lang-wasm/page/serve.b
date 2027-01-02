@@ -35,6 +35,9 @@ def mount()
   )
 end
 
+@doc """
+named_file: The answer with a file that a setting names.
+"""
 def named_file(var, content_type)
   path = getenv(var)
   if path.nil?
@@ -48,6 +51,9 @@ def named_file(var, content_type)
   end
 end
 
+@doc """
+site: The routes of the page.
+"""
 def site()
   router(
     [
@@ -85,6 +91,9 @@ def site()
   )
 end
 
+@doc """
+handler: The routes behind the house's defences.
+"""
 def handler()
   app = site
   get(
@@ -103,10 +112,16 @@ def handler()
   )
 end
 
+@doc """
+visit: What the page answers, for the tests.
+"""
 def visit(path)
   answer(request("GET", path, ""), "/healthz", handler)
 end
 
+@doc """
+addr: Where the page is served, or nil.
+"""
 addr = getenv("BLUE_PAGE_SITE")
 
 if addr != nil

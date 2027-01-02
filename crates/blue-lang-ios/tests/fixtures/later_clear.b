@@ -1,7 +1,13 @@
+@doc """
+init: The state at the start.
+"""
 def init()
   0
 end
 
+@doc """
+frame: A square, then a clear, then another square.
+"""
 def frame(s, i)
   {
     state: s,
@@ -13,6 +19,9 @@ def frame(s, i)
   }
 end
 
+@doc """
+event: The state after a touch, which changes nothing.
+"""
 def event(s, e)
   s
 end

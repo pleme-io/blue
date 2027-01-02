@@ -44,6 +44,9 @@ def frame_size(bytes)
   end
 end
 
+@doc """
+line_at: Where the next line ends, or nil.
+"""
 def line_at(bytes, i)
   if i >= count(bytes)
     nil
@@ -54,6 +57,9 @@ def line_at(bytes, i)
   end
 end
 
+@doc """
+more: What came so far with more, or nil at the end.
+"""
 def more(c, acc)
   got = tcp_read(c, 4_194_304)
   if got.nil?
@@ -66,6 +72,9 @@ def more(c, acc)
   end
 end
 
+@doc """
+frame: The next whole message, or nil at the end.
+"""
 def frame(c, acc)
   f = frame_size(acc)
   if f.nil? or count(acc) < f[:size]
@@ -80,6 +89,9 @@ def frame(c, acc)
   end
 end
 
+@doc """
+serve: Answers every message until the end.
+"""
 def serve(c, acc)
   f = frame(c, acc)
   if f.nil?
@@ -94,6 +106,9 @@ def serve(c, acc)
   end
 end
 
+@doc """
+accept_one: The next connection.
+"""
 def accept_one(l)
   c = tcp_accept(l)
   if c.nil?
@@ -104,12 +119,18 @@ def accept_one(l)
   end
 end
 
+@doc """
+run: Serves one connection after another.
+"""
 def run(l)
   if serve(accept_one(l), []) != :closed
     run(l)
   end
 end
 
+@doc """
+main: Listens, and writes its port down.
+"""
 def main()
   l = tcp_listen("127.0.0.1:0")
   write_file(argv[0], to_s(tcp_port(l)))

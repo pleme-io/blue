@@ -49,10 +49,16 @@ def picked_label(label)
   end
 end
 
+@doc """
+git: What git printed.
+"""
 def git(args)
   stdout_of(exec_capture("git", *args))
 end
 
+@doc """
+as_text: Merges a file as text.
+"""
 def as_text(ancestor, ours, theirs)
   exit_with(
     exec_check(
@@ -71,6 +77,9 @@ def as_text(ancestor, ours, theirs)
   )
 end
 
+@doc """
+pick_of: The commit that is being picked, or nil.
+"""
 def pick_of(label)
   short = picked_label(label)
   on = getenv("BLUE_MERGE_PICK", "on") != "off"
@@ -89,6 +98,9 @@ def pick_of(label)
   end
 end
 
+@doc """
+their_commit: The commit whose change comes in, with the one before it.
+"""
 def their_commit(label)
   done = "#{trim(git(%w[rev-parse --path-format=absolute --git-dir]))}/rebase-merge/done"
   if path_exists(done)
@@ -106,6 +118,9 @@ def their_commit(label)
   end
 end
 
+@doc """
+merged_tree: The tree that the merge gives, without generated files.
+"""
 def merged_tree(pick)
   base = if last(pick).nil?
     []
@@ -124,6 +139,9 @@ def merged_tree(pick)
   end
 end
 
+@doc """
+in_tree: What a command did in a tree.
+"""
 def in_tree(tree, args)
   exec_with_env(
     [["PATH", "#{path_dirname(self_exe)}:#{getenv("PATH")}"]],
@@ -154,6 +172,9 @@ def pinned(tree, dir)
   end
 end
 
+@doc """
+regenerate: Writes a generated file anew in a tree.
+"""
 def regenerate(tree, path)
   is_lock = path_basename(path) == "Bluefile.lock"
   dir = if is_lock and path_dirname(path) != ""
@@ -266,6 +287,9 @@ def main()
   write_stderr(unlines(["merge: #{path} regenerated from the merged tree"]))
 end
 
+@doc """
+program: A program of this repository.
+"""
 def program(name)
   root = getenv("GEN_ROOT", cwd)
   if starts_with?(root, "/")
@@ -275,6 +299,9 @@ def program(name)
   end
 end
 
+@doc """
+in_repo: What git did in a repository of the tests.
+"""
 def in_repo(dir, args)
   exec_capture(
     "git",
@@ -288,6 +315,9 @@ def in_repo(dir, args)
   )
 end
 
+@doc """
+must: The same. It raises when git failed.
+"""
 def must(dir, args)
   cap = in_repo(dir, args)
   if status_of(cap) != 0
@@ -296,6 +326,9 @@ def must(dir, args)
   cap
 end
 
+@doc """
+fixture: A repository for the tests, with a generated file.
+"""
 def fixture(attributed)
   dir = path_join(temp_dir("merge"), "merge")
   mkdir_p(path_join(dir, "gen"))
@@ -354,6 +387,9 @@ def fixture(attributed)
   dir
 end
 
+@doc """
+note: A branch that adds a note.
+"""
 def note(dir, branch, start, name)
   must(dir, ["checkout", "-q", "-b", branch, start])
   write_file(path_join(dir, "notes/#{name}"), name)
@@ -362,6 +398,9 @@ def note(dir, branch, start, name)
   must(dir, ["commit", "-q", "-m", name])
 end
 
+@doc """
+two_branches: Two branches that each add a note.
+"""
 def two_branches(attributed)
   dir = fixture(attributed)
   note(dir, "one", "main", "ant")
@@ -500,6 +539,9 @@ test "a merge regenerates from a fresh lock as it is and reaches no network"
   rm_rf(outside)
 end
 
+@doc """
+ledger_note: A branch that adds a note to a ledger.
+"""
 def ledger_note(dir, branch, start, name)
   must(dir, ["checkout", "-q", "-b", branch, start])
   write_file(path_join(dir, "notes/#{name}"), name)

@@ -7,10 +7,19 @@ use("moji", [:includes])
 use("retsu", %i[is_empty size])
 use("shisutemu", [:read_or])
 
+@doc """
+KIND: The name of the rows this gate records.
+"""
 KIND = "purity-bytes"
 
+@doc """
+BASELINE: The file of the record.
+"""
 BASELINE = "gen/purity.baseline"
 
+@doc """
+LOCK: The file that says what is generated.
+"""
 LOCK = "Bluefile.lock"
 
 @doc """
@@ -22,6 +31,9 @@ def root()
   getenv("GEN_ROOT", ".")
 end
 
+@doc """
+RECORD: The command that records.
+"""
 RECORD = "blue gen/purity.b record [--receipt \"<kind>: <why>\"]"
 
 @doc """
@@ -161,6 +173,9 @@ def advice(found)
   append(blind, grew)
 end
 
+@doc """
+record: Records how much is written by hand, and refuses a rise without a reason.
+"""
 def record(receipt)
   got = hadome::record(path_join(root, BASELINE), measured(root), {receipt:})
   if ok?(got)
@@ -173,6 +188,9 @@ def record(receipt)
   end
 end
 
+@doc """
+main: Records, or says how it is called.
+"""
 def main()
   if argv_get(0) == "record"
     record(flag(argv, "--receipt"))
@@ -221,6 +239,9 @@ test "a growth is reported as its message"
     ["purity-bytes: crates/a measures 101, past its recorded 100 by 1"]
 end
 
+@doc """
+lock_text: A lock for the tests.
+"""
 def lock_text(outputs)
   json_stringify(
     {
@@ -235,6 +256,9 @@ def lock_text(outputs)
   )
 end
 
+@doc """
+tree_at: A repository for the tests.
+"""
 def tree_at(name, files, outputs)
   away = path_join(temp_dir("purity"), name)
   map(

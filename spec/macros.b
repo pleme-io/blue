@@ -1,11 +1,17 @@
 # Macros: the metaprogramming surface, specified in blue itself.
 
+@doc """
+double: An expression written twice and added.
+"""
 defmacro double(x)
   quote
     unquote(x) + unquote(x)
   end
 end
 
+@doc """
+square: An expression written twice and multiplied.
+"""
 defmacro square(e)
   quote
     unquote(e) * unquote(e)

@@ -72,6 +72,9 @@ def policy_of(text)
   }
 end
 
+@doc """
+read_policy: How strictly tests are asked for.
+"""
 def read_policy(blue, file)
   if file == ""
     default_policy
@@ -151,6 +154,9 @@ def judged_policy(policy, runs, words)
   end
 end
 
+@doc """
+main: Fails when a word has no test.
+"""
 def main()
   measured = runs_of(first(argv))
   file = argv_get(1, "")

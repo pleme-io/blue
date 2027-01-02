@@ -1,7 +1,13 @@
+@doc """
+init: The state at the start.
+"""
 def init()
   {taps: 0}
 end
 
+@doc """
+frame: What is drawn now.
+"""
 def frame(state, input)
   w = input[:width]
   h = input[:height]
@@ -21,6 +27,9 @@ def frame(state, input)
   }
 end
 
+@doc """
+event: The state after a touch.
+"""
 def event(state, ev)
   if ev[:phase] == :ended
     {taps: state[:taps] + 1}

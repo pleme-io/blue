@@ -25,10 +25,16 @@ def workloads(docs)
   )
 end
 
+@doc """
+named: The row with this name.
+"""
 def named(rows, name)
   first(filter((r) -> r["name"] == name, as_set(rows)))
 end
 
+@doc """
+check_mount: What is wrong with a mount.
+"""
 def check_mount(pod, container, name, path, read_only)
   mount = named(container["volumeMounts"], name)
   volume = named(pod["volumes"], name)
@@ -45,6 +51,9 @@ def check_mount(pod, container, name, path, read_only)
   end
 end
 
+@doc """
+host_paths: The directories of the machine that a pod sees.
+"""
 def host_paths(pod)
   map(
     (v) -> v["hostPath"]["path"],
@@ -52,10 +61,16 @@ def host_paths(pod)
   )
 end
 
+@doc """
+propagation: How far each mount reaches.
+"""
 def propagation(container)
   map((m) -> m["mountPropagation"], as_set(container["volumeMounts"]))
 end
 
+@doc """
+added: The rights a container gets beside the usual ones.
+"""
 def added(container)
   sc = container["securityContext"]
   if sc.nil? or sc["capabilities"].nil?
@@ -65,6 +80,9 @@ def added(container)
   end
 end
 
+@doc """
+posture_faults: What is wrong with a container's rights.
+"""
 def posture_faults(pod, container)
   sc = container["securityContext"]
   flags = [
@@ -83,6 +101,9 @@ def posture_faults(pod, container)
   map((f) -> second(f), filter((f) -> first(f), flags))
 end
 
+@doc """
+network_faults: What is wrong with a pod's network.
+"""
 def network_faults(pod, host_network)
   if host_network and pod["hostNetwork"] != true
     [:host_network_missing]
@@ -93,6 +114,9 @@ def network_faults(pod, host_network)
   end
 end
 
+@doc """
+kernel_faults: What is wrong with a pod that works with the kernel.
+"""
 def kernel_faults(pod, container)
   caps = added(container)
   widened = if retsu::reject(
@@ -144,6 +168,9 @@ def kernel_faults(pod, container)
   )
 end
 
+@doc """
+plain_faults: What is wrong with a pod that does not.
+"""
 def plain_faults(pod, container)
   caps = if added(container) != []
     [:capability_widened]
@@ -198,6 +225,9 @@ def faults(docs, declared)
   end
 end
 
+@doc """
+main: Fails when a chart gives a pod more than it declares.
+"""
 def main()
   docs = parse(read_file(argv[0]), :yaml, {documents: :all})
   found = faults(
@@ -216,6 +246,9 @@ def main()
   )
 end
 
+@doc """
+agent: A pod for the tests.
+"""
 def agent()
   {
     "kind" => "DaemonSet",
@@ -262,26 +295,41 @@ def agent()
   }
 end
 
+@doc """
+declared: What that pod declares.
+"""
 def declared()
   {kernel: true, host_network: true, per_node: true}
 end
 
+@doc """
+with_pod: That pod with one field changed.
+"""
 def with_pod(k, v)
   a = agent
   pod = assoc(a["spec"]["template"]["spec"], k, v)
   assoc(a, "spec", {"template" => {"spec" => pod}})
 end
 
+@doc """
+with_container: That pod with its container changed.
+"""
 def with_container(k, v)
   c = assoc(first(agent["spec"]["template"]["spec"]["containers"]), k, v)
   with_pod("containers", [c])
 end
 
+@doc """
+with_security: That pod with its container's rights changed.
+"""
 def with_security(k, v)
   sc = first(agent["spec"]["template"]["spec"]["containers"])["securityContext"]
   with_container("securityContext", assoc(sc, k, v))
 end
 
+@doc """
+with_caps: That pod with other rights added.
+"""
 def with_caps(add)
   with_security("capabilities", {"drop" => ["ALL"], "add" => add})
 end

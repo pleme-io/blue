@@ -5,6 +5,9 @@ use("shisutemu", %i[status_of stderr_of stdout_of])
 use("tesuto", %i[level level_of settle])
 use("yomi")
 
+@doc """
+entries: How strictly each consumer is held.
+"""
 def entries()
   [
     level(
@@ -15,6 +18,9 @@ def entries()
   ]
 end
 
+@doc """
+recorded: The failures that were known when the record was made.
+"""
 def recorded()
   unlines(
     [
@@ -64,10 +70,16 @@ def recorded()
   )
 end
 
+@doc """
+producer: The repository the others use.
+"""
 def producer()
   "blue"
 end
 
+@doc """
+registry_path: Where the consumers are listed.
+"""
 def registry_path()
   path_join(getenv("GEN_ROOT", "."), "gen/consumers.json")
 end
@@ -155,24 +167,39 @@ def ls_remote_argv(remote, open)
   end
 end
 
+@doc """
+answers?: Whether a repository can be read, with or without a credential.
+"""
 def answers?(remote, open)
   status_of(exec_capture(*ls_remote_argv(remote, open))) == 0
 end
 
+@doc """
+visibility_of: Whether a repository is public, private or not to be seen.
+"""
 def visibility_of(name)
   remote = "https://github.com/pleme-io/#{name}.git"
   open = answers?(remote, true)
   visibility_from(open, not open and answers?(remote, false))
 end
 
+@doc """
+with_visibility: A consumer with that answer.
+"""
 def with_visibility(c)
   {**c, visibility: visibility_of(c[:name])}
 end
 
+@doc """
+lines_of: The lines of a text that are not empty.
+"""
 def lines_of(text)
   reject((l) -> trim(l) == "", split(text or "", line_break))
 end
 
+@doc """
+blue_pin?: Whether a locked input is blue.
+"""
 def blue_pin?(locked)
   map?(locked) and
     locked["type"] == "github" and
@@ -180,12 +207,18 @@ def blue_pin?(locked)
     locked["repo"] == "blue"
 end
 
+@doc """
+direct_inputs: The inputs a flake names itself.
+"""
 def direct_inputs(doc)
   root = get(doc["nodes"] or {}, doc["root"]) or {}
   inputs = root["inputs"] or {}
   filter(string?, map(retsu::last, map_entries(inputs)))
 end
 
+@doc """
+flake_pins: The blues that a flake locks.
+"""
 def flake_pins(text)
   if text.nil?
     []
@@ -213,6 +246,9 @@ def flake_pins(text)
   end
 end
 
+@doc """
+flake_inputs: The repositories that a flake locks.
+"""
 def flake_inputs(text)
   if text.nil?
     []
@@ -233,6 +269,9 @@ def flake_inputs(text)
   end
 end
 
+@doc """
+blue_source: The revision of blue in a line of a Cargo lock, or nil.
+"""
 def blue_source(line)
   prefix = "source = \"git+https://github.com/pleme-io/blue"
   l = trim(line)
@@ -246,6 +285,9 @@ def blue_source(line)
   end
 end
 
+@doc """
+field: A field of a block, or nil.
+"""
 def field(block, key)
   hit = filter((l) -> starts_with?(trim(l), "#{key} = \""), lines_of(block))
   if hit != []
@@ -253,6 +295,9 @@ def field(block, key)
   end
 end
 
+@doc """
+crate_pin: The published blue in a block of a Cargo lock, or nil.
+"""
 def crate_pin(block)
   name = field(block, "name") or ""
   source = field(block, "source") or ""
@@ -261,6 +306,9 @@ def crate_pin(block)
   end
 end
 
+@doc """
+cargo_pins: The blues that a Cargo lock holds.
+"""
 def cargo_pins(text)
   revs = distinct(reject((r) -> r.nil?, map(blue_source, lines_of(text))))
   crates = distinct(
@@ -269,6 +317,9 @@ def cargo_pins(text)
   append(map((r) -> {kind: :cargo, rev: r}, revs), crates)
 end
 
+@doc """
+setup_pins: The blue that a workflow sets up.
+"""
 def setup_pins(texts)
   if any?((t) -> contains?(t, "pleme-io/actions/blue-setup@"), texts)
     [{kind: :setup, rev: "main"}]
@@ -277,10 +328,16 @@ def setup_pins(texts)
   end
 end
 
+@doc """
+consumer: A repository with its files, its blues and its inputs.
+"""
 def consumer(name, files, pins, inputs)
   {name:, files:, pins:, inputs:}
 end
 
+@doc """
+pin_refusal: What is wrong with a pin, or nil.
+"""
 def pin_refusal(p)
   if not map?(p)
     "has a pin that is not an entry"
@@ -291,6 +348,9 @@ def pin_refusal(p)
   end
 end
 
+@doc """
+consumer_refusal: What is wrong with a consumer, or nil.
+"""
 def consumer_refusal(c)
   if not map?(c)
     "is not an entry"
@@ -323,6 +383,9 @@ def public_refusal(c)
   end
 end
 
+@doc """
+find_first_refusal: The first thing that is wrong, or nil.
+"""
 def find_first_refusal(rs)
   hit = reject((r) -> r.nil?, rs)
   if hit != []
@@ -330,6 +393,9 @@ def find_first_refusal(rs)
   end
 end
 
+@doc """
+settle_consumers: The consumers that are listed right, and the refused ones.
+"""
 def settle_consumers(cs, judge)
   judged = map((c) -> [c, judge(c)], cs)
   names = map((j) -> j[0][:name], filter((j) -> j[1].nil?, judged))
@@ -349,6 +415,9 @@ def settle_consumers(cs, judge)
   }
 end
 
+@doc """
+carriers: The consumers through which another one gets blue.
+"""
 def carriers(c, cs)
   map(
     (o) -> o[:name],
@@ -356,6 +425,9 @@ def carriers(c, cs)
   )
 end
 
+@doc """
+pin_text: A pin as text.
+"""
 def pin_text(p)
   if p[:kind] == :flake
     "flake #{p[:node]}@#{take_text(p[:rev], 7)}"
@@ -368,10 +440,16 @@ def pin_text(p)
   end
 end
 
+@doc """
+take_text: The first letters of a text.
+"""
 def take_text(s, n)
   join(take(n, chars(s)), "")
 end
 
+@doc """
+pins_text: How a consumer gets blue, as text.
+"""
 def pins_text(c, cs)
   if c[:pins] != []
     join(map(pin_text, c[:pins]), ", ")
@@ -382,6 +460,9 @@ def pins_text(c, cs)
   end
 end
 
+@doc """
+to_row: A consumer as the registry keeps it.
+"""
 def to_row(c)
   {
     "name" => c[:name],
@@ -402,6 +483,9 @@ def to_row(c)
   }
 end
 
+@doc """
+kind_of: The kind of a pin, from its word.
+"""
 def kind_of(text)
   if text == "flake"
     :flake
@@ -416,6 +500,9 @@ def kind_of(text)
   end
 end
 
+@doc """
+from_row: A consumer read from the registry.
+"""
 def from_row(r)
   c = consumer(
     r["name"],
@@ -436,6 +523,9 @@ def from_row(r)
   {**c, visibility: r["visibility"]}
 end
 
+@doc """
+read_registry: What the registry holds.
+"""
 def read_registry(text)
   doc = json_read(text)
   {
@@ -464,12 +554,18 @@ def render_registry(cs, held, swept)
   )
 end
 
+@doc """
+read_private: What the private registry holds, or nil when there is none.
+"""
 def read_private(path)
   if path != "" and is_file?(path)
     read_private_text(read_file(path))
   end
 end
 
+@doc """
+read_private_text: The same, from its text.
+"""
 def read_private_text(text)
   doc = json_read(text)
   {
@@ -479,6 +575,9 @@ def read_private_text(text)
   }
 end
 
+@doc """
+render_private: The private registry as text.
+"""
 def render_private(cs, recorded, holds)
   json_stringify(
     {
@@ -528,6 +627,9 @@ def private_levels(priv)
   end
 end
 
+@doc """
+recorded_name: The consumer a recorded failure is about.
+"""
 def recorded_name(line)
   trim(before_first(after_first(trim(line), "refused:"), ":"))
 end
@@ -562,6 +664,9 @@ def leaked_rows(lines, public_cs)
   reject((l) -> member?(recorded_name(l), names), lines)
 end
 
+@doc """
+codes_of: The rules in a listing.
+"""
 def codes_of(listing)
   distinct(
     filter(
@@ -571,18 +676,30 @@ def codes_of(listing)
   )
 end
 
+@doc """
+unswept: The rules that no sweep has covered.
+"""
 def unswept(codes, swept)
   reject((c) -> member?(c, swept["codes"] or []), codes)
 end
 
+@doc """
+known_codes: Every rule this blue has.
+"""
 def known_codes(blue)
   codes_of(stdout_of(exec_capture(blue, "explain", "--list")))
 end
 
+@doc """
+unswept_line: What is said when rules were not swept.
+"""
 def unswept_line(missing)
   "unswept: #{join(missing, ", ")}. Run blue gen/consumers.b sweep --record once every consumer is green at this blue"
 end
 
+@doc """
+swept: Refuses a rule that no sweep has covered.
+"""
 def swept(blue)
   missing = unswept(
     known_codes(blue),
@@ -600,6 +717,9 @@ def swept(blue)
   end
 end
 
+@doc """
+error_codes: The rules that refuse a file.
+"""
 def error_codes(check_out)
   diags = map(
     json_read,
@@ -611,6 +731,9 @@ def error_codes(check_out)
   )
 end
 
+@doc """
+node_tree: A tree in the form both readers share.
+"""
 def node_tree(n)
   if n[2] == :nil
     [n[0], n[1], :nil]
@@ -623,6 +746,9 @@ def node_tree(n)
   end
 end
 
+@doc """
+reads_alike?: Whether blue's own reader reads a file as the Rust one does.
+"""
 def reads_alike?(rust_status, rust_out, text)
   mine = begin
     json_read(json_stringify(map(node_tree, yomi::parse(text))))
@@ -636,6 +762,9 @@ def reads_alike?(rust_status, rust_out, text)
   end
 end
 
+@doc """
+measure: What is wrong with one file.
+"""
 def measure(name, file, fmt_status, check_out, alike)
   codes = error_codes(check_out)
   fmt = if fmt_status != 0
@@ -659,6 +788,9 @@ def measure(name, file, fmt_status, check_out, alike)
   )
 end
 
+@doc """
+verdict: How one consumer stands.
+"""
 def verdict(level, rows, measurements, reached)
   if level == :off
     {state: :off, failures: []}
@@ -676,6 +808,9 @@ def verdict(level, rows, measurements, reached)
   end
 end
 
+@doc """
+judge_all: How every consumer stands.
+"""
 def judge_all(settled, rows, measured)
   verdicts = map(
     fn(m)
@@ -708,10 +843,16 @@ def judge_all(settled, rows, measured)
   }
 end
 
+@doc """
+symbol: The symbol of a state.
+"""
 def symbol(state)
   get({green: "✅", red: "❌", audit: "⚠️", off: "➖", blind: "➖"}, state)
 end
 
+@doc """
+report_lines: The report, one line for each consumer.
+"""
 def report_lines(judged, cs, refused)
   append(
     map(
@@ -748,6 +889,9 @@ def report_lines(judged, cs, refused)
   )
 end
 
+@doc """
+find_first_named: The consumer with this name, or nil.
+"""
 def find_first_named(n, cs)
   hit = filter((c) -> c[:name] == n, cs)
   if hit != []
@@ -755,10 +899,16 @@ def find_first_named(n, cs)
   end
 end
 
+@doc """
+git_in: What git did in a repository.
+"""
 def git_in(dir, args)
   exec_capture("git", "-C", dir, *args)
 end
 
+@doc """
+ref_of: The ref that stands for a repository's main branch.
+"""
 def ref_of(dir)
   if status_of(git_in(dir, %w[rev-parse -q --verify origin/HEAD])) == 0
     "origin/HEAD"
@@ -769,6 +919,9 @@ def ref_of(dir)
   end
 end
 
+@doc """
+show: A file at a ref, or nil.
+"""
 def show(dir, ref, path)
   cap = git_in(dir, ["show", "#{ref}:#{path}"])
   if status_of(cap) == 0
@@ -776,10 +929,16 @@ def show(dir, ref, path)
   end
 end
 
+@doc """
+tracked: Every file at a ref.
+"""
 def tracked(dir, ref)
   lines_of(stdout_of(git_in(dir, ["ls-tree", "-r", "--name-only", ref])))
 end
 
+@doc """
+probe: A repository as a consumer, or nil when it holds no blue.
+"""
 def probe(dir)
   ref = ref_of(dir)
   all = tracked(dir, ref)
@@ -805,6 +964,9 @@ def probe(dir)
   end
 end
 
+@doc """
+derive: Every consumer in the workspace.
+"""
 def derive(root)
   dirs = filter(
     (d) -> is_dir?(path_join(d, ".git")) and path_basename(d) != producer,
@@ -813,6 +975,9 @@ def derive(root)
   reject((c) -> c.nil?, map(probe, dirs))
 end
 
+@doc """
+workspace: The directory of the repositories.
+"""
 def workspace()
   getenv(
     "BLUE_CONSUMERS_ROOT",
@@ -820,10 +985,16 @@ def workspace()
   )
 end
 
+@doc """
+scratch: Where a consumer's files are put for a sweep.
+"""
 def scratch(name)
   path_join(getenv("TMPDIR", "/tmp"), "blue-consumers", name)
 end
 
+@doc """
+reach: Whether a consumer's repository is here, after a clone when one is asked for.
+"""
 def reach(root, name, clone)
   dir = path_join(root, name)
   if clone and not path_exists(dir)
@@ -891,6 +1062,9 @@ def checked(blue, f, path)
   end
 end
 
+@doc """
+extract: The files of a consumer, put where they can be checked.
+"""
 def extract(root, name)
   dir = path_join(root, name)
   ref = ref_of(dir)
@@ -917,6 +1091,9 @@ def extract(root, name)
   end
 end
 
+@doc """
+measure_one: What is wrong with one consumer.
+"""
 def measure_one(blue, root, name, level, clone)
   if level == :off
     {name:, reached: true, measurements: []}
@@ -947,6 +1124,9 @@ def measure_one(blue, root, name, level, clone)
   end
 end
 
+@doc """
+sweep: Checks every consumer, and exits by what it found.
+"""
 def sweep(blue, root, clone, record)
   reg = read_registry(read_file(registry_path))
   priv = read_private(private_path)
@@ -1103,10 +1283,16 @@ def conclude(verdicts, reds, refused, record)
   end
 end
 
+@doc """
+blue_rev: The revision of this blue.
+"""
 def blue_rev()
   trim(stdout_of(exec_capture("git", "rev-parse", "HEAD")))
 end
 
+@doc """
+registry_drift: The consumers that are missing from the registry, or wrong in it.
+"""
 def registry_drift(registered, derived, whole)
   have = map((c) -> c[:name], registered)
   live = map((c) -> c[:name], derived)
@@ -1131,6 +1317,9 @@ def registry_drift(registered, derived, whole)
   )
 end
 
+@doc """
+write_registry: Writes the registry from the workspace.
+"""
 def write_registry(root)
   old = if is_file?(registry_path)
     read_registry(read_file(registry_path))[:swept]
@@ -1151,6 +1340,9 @@ def write_registry(root)
   )
 end
 
+@doc """
+store: Writes both registries: private names go only into the private one.
+"""
 def store(cs, swept)
   hidden = reject(public?, cs)
   priv = read_private(private_path)
@@ -1179,6 +1371,9 @@ def store(cs, swept)
   end
 end
 
+@doc """
+partition: Moves each consumer into the registry it belongs in.
+"""
 def partition()
   reg = read_registry(read_file(registry_path))
   priv = read_private(private_path)
@@ -1193,10 +1388,16 @@ def partition()
   )
 end
 
+@doc """
+erased: A program without its types, to compare two versions.
+"""
 def erased(blue, path)
   stdout_of(exec_capture(blue, "erase", path))
 end
 
+@doc """
+rewrite: Lays a file out anew, and says whether it still means the same.
+"""
 def rewrite(blue, path)
   before = erased(blue, path)
   written = exec_capture(blue, "fmt", "--write", path)
@@ -1208,6 +1409,9 @@ def rewrite(blue, path)
   }
 end
 
+@doc """
+fix: Lays a consumer's files out anew.
+"""
 def fix(blue, root, name)
   pol = settle(
     concat_lists(entries, private_levels(read_private(private_path))),
@@ -1271,6 +1475,9 @@ def fix(blue, root, name)
   end
 end
 
+@doc """
+usage: Prints how the program is called, and exits.
+"""
 def usage()
   write_stderr(
     unlines(
@@ -1310,6 +1517,9 @@ def clone_root(args)
   end
 end
 
+@doc """
+main: Runs the command the caller names.
+"""
 def main()
   verb = argv_get(0, "")
   args = drop(1, argv)
@@ -1334,6 +1544,9 @@ def main()
   end
 end
 
+@doc """
+lock_fixture: A flake lock for the tests.
+"""
 def lock_fixture()
   json_stringify(
     {
@@ -1572,6 +1785,9 @@ test "debt that shrank is named for tightening, and a recorded row nothing measu
   assert r[:orphans] == ["tend:t.b:fmt"]
 end
 
+@doc """
+old_spelling: Writes a file with an old spelling.
+"""
 def old_spelling(path)
   write_file(path, unlines(["m = {k: 1}", "get(m, :k)"]))
 end
@@ -1696,6 +1912,9 @@ test "a public registry row not recorded public is refused alone, and its siblin
   assert map((r) -> r[:entry][:name], s[:refused]) == %w[hidden old]
 end
 
+@doc """
+every?: Whether something holds for every item.
+"""
 def every?(f, xs)
   not any?((x) -> not f(x), xs)
 end

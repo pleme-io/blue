@@ -1,5 +1,8 @@
 use("junjo", [:sort])
 
+@doc """
+median: The middle of a list of numbers, or nil.
+"""
 def median(xs)
   s = sort(xs)
   n = count(s)

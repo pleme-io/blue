@@ -1,3 +1,6 @@
+@doc """
+worker: A process that sends one number.
+"""
 def worker(parent, i)
   send(parent, i)
 end

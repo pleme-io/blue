@@ -2,6 +2,9 @@
 use("mokuroku", [:package_roots])
 use("shisutemu", %i[blue_exe status_of stderr_of])
 
+@doc """
+main: Writes the word search's snapshot of every package.
+"""
 def main()
   roots = package_roots(
     path_join(getenv("GEN_ROOT", "."), "bidamas"),

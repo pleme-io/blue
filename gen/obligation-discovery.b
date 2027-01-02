@@ -20,6 +20,9 @@ def paths(manifest)
   )
 end
 
+@doc """
+root: The repository.
+"""
 def root()
   getenv("GEN_ROOT", ".")
 end
@@ -54,6 +57,9 @@ def table_widths(text)
   )
 end
 
+@doc """
+main: Writes what could be proved and is not.
+"""
 def main()
   m = json_read(read_file(path_join(root, "Bluefile.lock")))["manifest"]
   write_file(

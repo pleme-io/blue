@@ -65,8 +65,14 @@ use(
 
 use("retsu", %i[first flat_map repeat size])
 
+@doc """
+SEED: A number that is mixed in.
+"""
 SEED = 7
 
+@doc """
+mix: A sum with every kind of whole number work.
+"""
 def mix(a, b)
   low = bit_and(a, 255)
   high = bit_and(b, 65535)
@@ -82,14 +88,23 @@ def mix(a, b)
   end
 end
 
+@doc """
+fold_step: One turn of the loop.
+"""
 def fold_step(i, acc)
   bit_xor(acc + i, shift_left(i, 3))
 end
 
+@doc """
+fold_packet: The loop over two numbers.
+"""
 def fold_packet(a, b)
   loop_fold(bit_and(b, 255), a, fold_step)
 end
 
+@doc """
+fold_entry: Runs the loop on a packet.
+"""
 def fold_entry(ctx)
   packet_put(
     ctx,
@@ -100,19 +115,31 @@ def fold_entry(ctx)
   xdp_pass
 end
 
+@doc """
+mix_entry: Runs the sum on a packet.
+"""
 def mix_entry(ctx)
   packet_put(ctx, 16, 8, mix(packet_int(ctx, 0, 8), packet_int(ctx, 8, 8)))
   xdp_pass
 end
 
+@doc """
+packet: An empty packet.
+"""
 def packet()
   repeat(0, 64)
 end
 
+@doc """
+xdp: A loaded program from instructions.
+"""
 def xdp(items)
   load(assemble(items), {kind: :xdp, name: "suite"})
 end
 
+@doc """
+in_packet_then: Instructions behind the check that the packet is long enough.
+"""
 def in_packet_then(body)
   [
     kaaneru::bpf::load(:w, 6, 1, 0),
@@ -128,6 +155,9 @@ def in_packet_then(body)
   ]
 end
 
+@doc """
+kernel_out: What the kernel makes of a program.
+"""
 def kernel_out(p)
   get(
     kaaneru::run(
@@ -138,14 +168,23 @@ def kernel_out(p)
   )
 end
 
+@doc """
+model_out: What our model makes of it.
+"""
 def model_out(p)
   packet_of(kaaneru::bpf::run(p, {packet:}))
 end
 
+@doc """
+agree?: Whether both make the same.
+"""
 def agree?(p)
   kernel_out(p) == model_out(p)
 end
 
+@doc """
+edge_values: The numbers where such work goes wrong first.
+"""
 def edge_values()
   [
     0,
@@ -167,10 +206,16 @@ def edge_values()
   ]
 end
 
+@doc """
+edge_pairs: Every pair of those.
+"""
 def edge_pairs()
   flat_map(edge_values, (a) -> map((b) -> [a, b], edge_values))
 end
 
+@doc """
+alu_probe: A program with one instruction on a pair.
+"""
 def alu_probe(form, op, pair)
   assemble(
     in_packet_then(
@@ -179,6 +224,9 @@ def alu_probe(form, op, pair)
   )
 end
 
+@doc """
+lowest_by_minus_one?: Whether a pair is the lowest number and -1.
+"""
 def lowest_by_minus_one?(pair, width)
   if width == 64
     first(pair) == shift_left(1, 63) and pair[1] == -1
@@ -188,16 +236,25 @@ def lowest_by_minus_one?(pair, width)
   end
 end
 
+@doc """
+traps_here?: Whether this kernel dies on that division.
+"""
 def traps_here?(op, pair, width)
   kaaneru::division_traps?(kaaneru::kernel_release) and
     member?(op, %i[sdiv smod]) and
     lowest_by_minus_one?(pair, width)
 end
 
+@doc """
+safe_pairs: The pairs this kernel survives.
+"""
 def safe_pairs(op, width)
   retsu::reject((pair) -> traps_here?(op, pair, width), edge_pairs)
 end
 
+@doc """
+disagreements: The programs on which the two differ.
+"""
 def disagreements(probes)
   filter((row) -> not agree?(row[1]), probes)
 end
@@ -243,6 +300,9 @@ test "the machine and the kernel agree on every 32-bit ALU operation over edge v
   assert map(first, bad) == []
 end
 
+@doc """
+lowest_by_minus_one: A program that divides that pair.
+"""
 def lowest_by_minus_one(form)
   assemble(
     in_packet_then(
@@ -513,6 +573,9 @@ test "a tracepoint program attached in blue sees this machine exec, and detach e
   assert next_event(ring, 200).nil?
 end
 
+@doc """
+ip_packet: A packet of a protocol.
+"""
 def ip_packet(proto)
   append(*[repeat(0, 12), [8, 0], repeat(0, 9), [proto], repeat(0, 20)])
 end
@@ -538,6 +601,9 @@ test "a filter written in blue and compiled by blue drops ICMP in the real kerne
   assert model[:ret] == xdp_drop
 end
 
+@doc """
+mix_inputs: Everything the sum is run with.
+"""
 def mix_inputs()
   append(
     edge_pairs,
@@ -550,10 +616,16 @@ def mix_inputs()
   )
 end
 
+@doc """
+interpreted: What blue itself answers.
+"""
 def interpreted(pair)
   {ret: xdp_pass, out: mix(first(pair), pair[1])} rescue {ret: 0}
 end
 
+@doc """
+mix_packet: A pair as a packet.
+"""
 def mix_packet(pair)
   append(
     *[
@@ -564,6 +636,9 @@ def mix_packet(pair)
   )
 end
 
+@doc """
+answer_of: The answer in a packet.
+"""
 def answer_of(ret, bytes)
   if ret == 0
     {ret: 0}
@@ -832,10 +907,16 @@ def all_ran(out)
   end
 end
 
+@doc """
+current_tid: The number of this thread.
+"""
 def current_tid()
   to_int(first_word(read_file("/proc/thread-self/stat")))
 end
 
+@doc """
+first_word: The first word of a text.
+"""
 def first_word(text)
   first(split(text, " "))
 end
@@ -854,6 +935,9 @@ test "compile refuses a file that does not check, naming why"
   assert contains?(refused, "does not check")
 end
 
+@doc """
+ip_frame: A packet of a protocol, with a lifetime and a length.
+"""
 def ip_frame(proto, ttl, pad)
   append(
     *[
@@ -867,10 +951,16 @@ def ip_frame(proto, ttl, pad)
   )
 end
 
+@doc """
+other_frame: A packet that is not one of IPv4.
+"""
 def other_frame(pad)
   append(*[repeat(0, 12), [18, 52], repeat(0, pad)])
 end
 
+@doc """
+frames: Every packet the filters are run with.
+"""
 def frames()
   append(
     flat_map(
@@ -881,6 +971,9 @@ def frames()
   )
 end
 
+@doc """
+parity_row: Where a filter in the kernel differs from our model.
+"""
 def parity_row(kind, file, entry)
   compiled = compile(file, {entry:, kind:, on_fault: 1})
   live = install(compiled)
@@ -913,6 +1006,9 @@ test "the machine and the kernel agree on every socket-buffer program type over 
   assert got == map((row) -> [first(row), 0], rows)
 end
 
+@doc """
+cgroup_skb_reads?: Whether this kernel lets such a filter read packets, or nil when unknown.
+"""
 def cgroup_skb_reads?(release)
   if starts_with?(release, "6.6.") or starts_with?(release, "6.12.")
     false
@@ -958,6 +1054,9 @@ test "a socket-buffer program's map counts in the kernel what the machine counts
   assert model == 4
 end
 
+@doc """
+lookup_ctx: What the kernel hands over for a new connection.
+"""
 def lookup_ctx(family, protocol, port)
   append(
     *[
@@ -1116,6 +1215,9 @@ test "an LSM program has no BPF_PROG_RUN, and the refusal names it"
   assert got == "ENOTSUPP"
 end
 
+@doc """
+task_ids_program: A program that reads a process number from the kernel.
+"""
 def task_ids_program(pid_offset)
   assemble(
     [

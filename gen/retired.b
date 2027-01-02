@@ -2,6 +2,9 @@ use("moji", %i[before_first strip_prefix trim])
 use("retsu", %i[concat_lists first reject])
 use("shisutemu", %i[status_of stdout_of])
 
+@doc """
+words_of: The words a file defines.
+"""
 def words_of(text)
   starts = filter(
     (l) -> starts_with?(l, "def ") or starts_with?(l, "defmacro "),
@@ -16,6 +19,9 @@ def words_of(text)
   )
 end
 
+@doc """
+fixed?: Whether somebody says what became of a word.
+"""
 def fixed?(word, texts)
   any?(
     fn(t)
@@ -26,6 +32,9 @@ def fixed?(word, texts)
   )
 end
 
+@doc """
+stranded: The words that went away without a word on it.
+"""
 def stranded(before, after)
   now = distinct(reduce(concat_lists, [], map(words_of, after)))
   gone = reject(
@@ -35,14 +44,23 @@ def stranded(before, after)
   reject((w) -> fixed?(w, after), gone)
 end
 
+@doc """
+git: What git printed.
+"""
 def git(args)
   stdout_of(exec_capture("git", *args))
 end
 
+@doc """
+lines_of: The lines of a text that are not empty.
+"""
 def lines_of(text)
   reject((l) -> l == "", split(text, line_break))
 end
 
+@doc """
+package_of: The package a path belongs to, or nil.
+"""
 def package_of(path)
   parts = split(path, "/")
   if count(parts) >= 3 and first(parts) == "bidamas"
@@ -50,6 +68,9 @@ def package_of(path)
   end
 end
 
+@doc """
+texts_at: The files of a package at a revision.
+"""
 def texts_at(rev, pkg)
   files = filter(
     (f) -> ends_with?(f, ".b"),
@@ -68,6 +89,9 @@ def moved?(pkg, bluefile)
   contains?(bluefile, "source(\"bidama-#{pkg}\",")
 end
 
+@doc """
+findings: The stranded words of every changed package.
+"""
 def findings(base, head)
   changed = lines_of(git(["diff", "--name-only", base, head, "--", "bidamas"]))
   bluefile = git(["show", "#{head}:Bluefile"])
@@ -92,6 +116,9 @@ def findings(base, head)
   )
 end
 
+@doc """
+main: Refuses a change that drops a word and does not say so.
+"""
 def main()
   base = if count(argv) > 0
     first(argv)

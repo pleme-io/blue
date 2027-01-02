@@ -18,17 +18,29 @@ use("tesuto")
 #
 # The paths after `--` narrow it to those files (gen/merge.b regenerates one).
 
+@doc """
+only: The files that are asked for, or none for all.
+"""
 only = argv
 
+@doc """
+wanted?: Whether a file is asked for.
+"""
 def wanted?(path)
   only == [] or member?(path, only)
 end
 
+@doc """
+manifest: What the lock says of this project.
+"""
 def manifest()
   json_get(json_parse(read_file("Bluefile.lock")), :manifest)
 end
 
 # [name, output, program] for every `generate` in the Bluefile.
+@doc """
+generated: Every generated file with its program.
+"""
 def generated()
   g = json_get(manifest, :generated)
   if g.nil?
@@ -47,6 +59,9 @@ def generated()
   end
 end
 
+@doc """
+roots_path: Where programs look for packages.
+"""
 def roots_path(packages, dir, inherited)
   own = map((p) -> path_join(dir, p), packages or [])
   join(
@@ -131,6 +146,9 @@ def generator_blue(name, heads, head, own)
   end
 end
 
+@doc """
+tier_heads: The checks that need the blue of this tree.
+"""
 def tier_heads()
   if path_exists("nix/ship-tier.json")
     head_checks(read_file("nix/ship-tier.json"))
@@ -185,6 +203,9 @@ def read_words(path, store)
   end
 end
 
+@doc """
+nix_out: What nix printed. It raises when nix failed.
+"""
 def nix_out(words, g)
   cap = exec_capture(*words)
   if status_of(cap) != 0
@@ -196,6 +217,9 @@ def nix_out(words, g)
   stdout_of(cap)
 end
 
+@doc """
+regenerate_built: Takes a generated file from a build.
+"""
 def regenerate_built(g, system)
   store = getenv("BLUE_REGEN_HEAD_STORE")
   path = trim(nix_out(built_words(g[0], system, store), g))
@@ -203,6 +227,9 @@ def regenerate_built(g, system)
   g[1]
 end
 
+@doc """
+regenerate: Writes one generated file.
+"""
 def regenerate(g)
   system = head_system(
     g[0],
@@ -219,6 +246,9 @@ end
 
 # Run one generator with $GEN_OUT set to the output the lock names, so the
 # declaration, not the program's own default, decides where the file goes.
+@doc """
+regenerate_here: Writes one with its program, on this machine.
+"""
 def regenerate_here(g)
   status = exec_check(
     "env",
@@ -234,6 +264,9 @@ def regenerate_here(g)
   g[1]
 end
 
+@doc """
+inputs_of: The files an entry reads.
+"""
 def inputs_of(entry)
   i = json_get(entry, :inputs)
   if i.nil?
@@ -243,6 +276,9 @@ def inputs_of(entry)
   end
 end
 
+@doc """
+entries_of: Entries as a list.
+"""
 def entries_of(obj)
   if list?(obj)
     obj
@@ -251,6 +287,9 @@ def entries_of(obj)
   end
 end
 
+@doc """
+inputs_of_packages: The directories of the packages.
+"""
 def inputs_of_packages()
   p = json_get(manifest, :packages)
   if p.nil?
@@ -260,6 +299,9 @@ def inputs_of_packages()
   end
 end
 
+@doc """
+read_paths: Everything that some program reads.
+"""
 def read_paths()
   g = json_get(manifest, :generated)
   c = json_get(manifest, :checks)
@@ -278,6 +320,9 @@ def read_paths()
   distinct(concat_lists(inputs_of_packages, inputs))
 end
 
+@doc """
+untracked_files: The files there that git does not know.
+"""
 def untracked_files(paths)
   if is_empty(paths) or not path_exists(".git")
     []
@@ -298,6 +343,9 @@ def untracked_files(paths)
   end
 end
 
+@doc """
+untracked_setting: What to do about those.
+"""
 def untracked_setting()
   v = getenv("BLUE_REGEN_UNTRACKED", "refuse")
   if v != "refuse" and v != "allow"
@@ -309,6 +357,9 @@ def untracked_setting()
   v
 end
 
+@doc """
+untracked: The files that git does not know.
+"""
 untracked = untracked_files(read_paths)
 
 if untracked != [] and untracked_setting == "refuse"
@@ -321,8 +372,14 @@ end
 # The catalogue covers the project's own `packages` roots, not every root on
 # BLUE_PATH: a project composed over the public distribution catalogues only
 # its own packages (the flake renders the same roots; nix/project.nix).
+@doc """
+catalog: Where the catalogue is written, or nil.
+"""
 catalog = json_get(manifest, :catalog)
 
+@doc """
+registered_catalog: The packages that are registered.
+"""
 def registered_catalog(catalog)
   records = catalog_of(json_get(manifest, :packages))
   ledger = path_join(path_dirname(catalog), "NAMES.md")
@@ -333,6 +390,9 @@ def registered_catalog(catalog)
   end
 end
 
+@doc """
+written: The catalogue, when it was written.
+"""
 written = if catalog.nil? or not wanted?(catalog)
   []
 else
@@ -340,14 +400,23 @@ else
   [catalog]
 end
 
+@doc """
+written: The same with every generated file.
+"""
 written = concat_lists(
   written,
   map(regenerate, filter((g) -> wanted?(g[1]), generated))
 )
 
 # Every `workload` file, rendered from the same lock by blue itself.
+@doc """
+workloads: The declared workloads, or nil.
+"""
 workloads = json_get(manifest, :workloads)
 
+@doc """
+written: The same with the workloads.
+"""
 written = if workloads.nil? or only != []
   written
 else
@@ -357,6 +426,9 @@ else
   concat_lists(written, map((w) -> json_get(last(w), :output), workloads))
 end
 
+@doc """
+written: The same with the registries.
+"""
 written = if json_get(manifest, :registries).nil? or only != []
   written
 else
@@ -369,8 +441,14 @@ else
   )
 end
 
+@doc """
+lock_manifest: What the lock says of this project.
+"""
 lock_manifest = json_read(read_file("Bluefile.lock"))["manifest"]
 
+@doc """
+written: The same with the services.
+"""
 written = if lock_manifest["services"].nil? or only != []
   written
 else

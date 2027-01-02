@@ -1,22 +1,37 @@
 use("retsu", %i[first rest])
 use("shisutemu", %i[status_of stderr_of stdout_of])
 
+@doc """
+sim_target: The processor of the simulator.
+"""
 def sim_target()
   "aarch64-apple-ios-sim"
 end
 
+@doc """
+bundle_id: The app's name on the phone.
+"""
 def bundle_id()
   "io.pleme.blue.example"
 end
 
+@doc """
+out_dir: Where the app is put together.
+"""
 def out_dir()
   "target/blue-ios"
 end
 
+@doc """
+app_dir: The app itself.
+"""
 def app_dir()
   "#{out_dir}/Blue.app"
 end
 
+@doc """
+info: What the app tells the phone of itself.
+"""
 def info()
   {
     "CFBundleExecutable" => "blue-ios",
@@ -49,10 +64,16 @@ def info()
   }
 end
 
+@doc """
+escape: A text made safe to stand in XML.
+"""
 def escape(s)
   replace(replace(replace(s, "&", "&amp;"), "<", "&lt;"), ">", "&gt;")
 end
 
+@doc """
+plist_value: One value as a property list.
+"""
 def plist_value(v)
   if v == true
     "<true/>"
@@ -73,6 +94,9 @@ def plist_value(v)
   end
 end
 
+@doc """
+plist: A whole property list.
+"""
 def plist(v)
   join(
     [
@@ -85,6 +109,9 @@ def plist(v)
   )
 end
 
+@doc """
+must: A step's result. It raises when the step failed.
+"""
 def must(step, cap)
   if status_of(cap) != 0
     raise(:red, "#{step}: #{stdout_of(cap)}#{stderr_of(cap)}")
@@ -92,6 +119,9 @@ def must(step, cap)
   cap
 end
 
+@doc """
+ios_env: What cargo must know to build for an iPhone.
+"""
 def ios_env()
   [
     ["LIBRARY_PATH", ""],
@@ -103,6 +133,9 @@ def ios_env()
   ]
 end
 
+@doc """
+build: Builds the app.
+"""
 def build(target)
   must(
     "cargo build #{target}",
@@ -120,6 +153,9 @@ def build(target)
   )
 end
 
+@doc """
+bundle: Puts the app together around a program.
+"""
 def bundle(program)
   must("clean", exec_capture("/bin/rm", "-rf", app_dir))
   mkdir_p(app_dir)
@@ -146,11 +182,17 @@ def bundle(program)
   )
 end
 
+@doc """
+simctl: A call to the simulator.
+"""
 def simctl(args)
   tool = split(getenv("BLUE_IOS_SIMCTL", "xcrun simctl"), " ")
   exec_capture(first(tool), *append(rest(tool), args))
 end
 
+@doc """
+udid: The number of the simulated iPhone, which must be given.
+"""
 def udid()
   id = getenv("BLUE_IOS_SIM_UDID")
   if id.nil?
@@ -159,6 +201,9 @@ def udid()
   id
 end
 
+@doc """
+deploy: Installs the app, starts it and waits for it to settle.
+"""
 def deploy(settle)
   id = udid
   must("install", simctl(["install", id, app_dir]))
@@ -179,6 +224,9 @@ def deploy(settle)
   write_stdout(read_file("#{data}/Documents/blue-ios-console.txt"))
 end
 
+@doc """
+golden: Compares the picture with the one it must match.
+"""
 def golden()
   must(
     "golden diff",
@@ -198,6 +246,9 @@ def golden()
   )
 end
 
+@doc """
+main: Runs the step the caller names.
+"""
 def main()
   args = argv
   verb = first(args) or "run"

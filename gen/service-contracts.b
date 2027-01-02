@@ -55,6 +55,9 @@ def held?(service, checks)
   find_first(f, checks) != nil
 end
 
+@doc """
+covers?: Whether a check is about a service.
+"""
 def covers?(check, service)
   # Rung 1: the check's file is the contract candidate — the lock's
   # check row naming any file, with the service's program appearing in
@@ -87,6 +90,9 @@ def covers?(check, service)
   end
 end
 
+@doc """
+services_of: The declared services.
+"""
 def services_of(manifest)
   names = keys(manifest["services"])
   reduce(
@@ -101,11 +107,17 @@ def services_of(manifest)
   )
 end
 
+@doc """
+checks_of: The declared checks.
+"""
 def checks_of(manifest)
   names = keys(manifest["checks"])
   reduce((acc, n) -> append(acc, [get(manifest["checks"], n)]), [], names)
 end
 
+@doc """
+main: Fails when a service has no check of its contract.
+"""
 def main()
   lock = json_read(read_file(first(argv)))
   verdict = judge(lock)

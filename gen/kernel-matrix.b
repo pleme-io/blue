@@ -113,6 +113,9 @@ def workflow(kernels)
   }
 end
 
+@doc """
+main: Writes the workflow that tries every kernel.
+"""
 def main()
   lock = path_join(getenv("GEN_ROOT", "."), "Bluefile.lock")
   manifest = json_get(json_read(read_file(lock)), :manifest)

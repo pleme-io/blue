@@ -7,10 +7,16 @@
 # Blue is the only language that can report this, because blueshift is its own
 # model of itself — the continuum is the design, not a lint.
 
+@doc """
+shifted: Twice a number, with types.
+"""
 def shifted(n: Int) -> Int
   n * 2
 end
 
+@doc """
+loose: Three times a number, without types.
+"""
 def loose(n)
   n * 3
 end

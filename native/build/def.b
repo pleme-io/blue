@@ -1,5 +1,8 @@
 use("chuuzou", [:cz_def_image])
 
+@doc """
+main: Builds one definition as a program.
+"""
 def main()
   write_stdout(
     unlines(

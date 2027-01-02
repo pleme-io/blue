@@ -109,6 +109,9 @@ def plan_field(field, order)
   end
 end
 
+@doc """
+index_of: The place of a name, or nil.
+"""
 def index_of(name, names, i)
   if i >= count(names)
     nil
@@ -131,6 +134,9 @@ def plan_record(order)
   append([:make_record, count(order)], [row])
 end
 
+@doc """
+main: Prints how small operations are turned into code.
+"""
 def main()
   write_stdout(
     json_write(

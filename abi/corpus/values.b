@@ -155,6 +155,9 @@ def exchange(args)
   end
 end
 
+@doc """
+main: Prints every value as it travels, or trades one with another program.
+"""
 def main()
   if argv == []
     write_stdout(json_stringify(map(row_receipt, corpus)))

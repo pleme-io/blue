@@ -4,6 +4,9 @@ record point(x, y)
 record circle(r)
 record rect(w, h)
 
+@doc """
+area: The area of a shape, 0 for a point.
+"""
 def area(s) -> Int
   if circle?(s)
     s.r * s.r * 3
@@ -14,14 +17,23 @@ def area(s) -> Int
   end
 end
 
+@doc """
+shift: A point further up.
+"""
 def shift(p: point, d: Int) -> point
   point(**p, y: p.y + d)
 end
 
+@doc """
+mirror: A point with its two numbers exchanged.
+"""
 def mirror(p: point) -> point
   point({x: p.y, y: p.x})
 end
 
+@doc """
+pick: A shape by its number.
+"""
 def pick(n: Int)
   if n % 3 == 0
     circle(n)
@@ -32,6 +44,9 @@ def pick(n: Int)
   end
 end
 
+@doc """
+P: The point of this program.
+"""
 P = point(3, 4)
 
 put_int(area(circle(2)))

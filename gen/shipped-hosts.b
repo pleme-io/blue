@@ -10,6 +10,9 @@ would let a test pass on a binary nobody ships; this check refuses that.
 
 use("moji", %i[includes trim])
 
+@doc """
+DEFINITION: The line that says how a shipped blue is made.
+"""
 DEFINITION = "shippedHostFor = host: system: standardWith (hostCoreFor host system) system;"
 
 @doc """
@@ -49,6 +52,9 @@ def unshipped(lines, hosts)
   )
 end
 
+@doc """
+flake_lines: The lines of the flake.
+"""
 def flake_lines()
   split(read_file(path_join(getenv("GEN_ROOT", "."), "flake.nix")), line_break)
 end

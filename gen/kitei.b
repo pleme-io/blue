@@ -42,6 +42,9 @@ def rendered(all)
   )
 end
 
+@doc """
+main: Writes the decision tables as Rust.
+"""
 def main()
   write_file(
     getenv("GEN_OUT", "crates/blue-lang-runtime/src/kitei/tables.rs"),

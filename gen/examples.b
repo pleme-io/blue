@@ -15,20 +15,32 @@ use("retsu", %i[concat_lists drop_while first flat_map last rest take_while])
 # the rest is the prose. A bidama under examples/bidamas is shown in full just
 # before the first example that uses it.
 
+@doc """
+examples_dir: The directory of the examples.
+"""
 def examples_dir()
   path_join(getenv("GEN_ROOT", "."), "examples")
 end
 
+@doc """
+comment?: Whether a line is a comment.
+"""
 def comment?(line)
   starts_with?(line, "#")
 end
 
+@doc """
+uncomment: A comment without its mark.
+"""
 def uncomment(line)
   strip_prefix(strip_prefix(line, "#"), " ")
 end
 
 # [title, prose lines, code] for one example's text. A script's shebang line
 # is not its title: it stays at the top of the code.
+@doc """
+split_example: An example's title, its words and its code.
+"""
 def split_example(text)
   all = lines(text)
   bang = filter((l) -> starts_with?(l, "#!"), take(1, all))
@@ -42,19 +54,31 @@ def split_example(text)
   ]
 end
 
+@doc """
+prose_lines: Comments as paragraphs.
+"""
 def prose_lines(prose)
   paras = split(join(prose, line_break), unlines(["", ""]))
   map((p) -> squish(p), filter((p) -> not is_blank(p), paras))
 end
 
+@doc """
+fenced: Text as a block of code.
+"""
 def fenced(lang, text)
   join_lines(["```#{lang}", trim(text), "```"])
 end
 
+@doc """
+files: Every example.
+"""
 def files()
   filter((p) -> ends_with?(p, ".b"), ls(examples_dir))
 end
 
+@doc """
+packages: The packages among the examples.
+"""
 def packages()
   root = path_join(examples_dir, "bidamas")
   if is_dir?(root)
@@ -64,12 +88,18 @@ def packages()
   end
 end
 
+@doc """
+uses?: Whether a program uses a package.
+"""
 def uses?(text, pkg)
   includes(text, "use(\"#{pkg}\")")
 end
 
 # Every other source of the bidama, its levels at any depth, each under its
 # path. A bidama with one file shows nothing more.
+@doc """
+level_sections: The parts of a package, one chapter each.
+"""
 def level_sections(name, dir)
   own = path_join(dir, "#{name}.b")
   sources = sort_by(
@@ -87,6 +117,9 @@ def level_sections(name, dir)
   )
 end
 
+@doc """
+package_section: The chapter on a package.
+"""
 def package_section(dir)
   name = path_basename(dir)
   source = read_file(path_join(dir, "#{name}.b"))
@@ -104,6 +137,9 @@ def package_section(dir)
   )
 end
 
+@doc """
+example_section: The chapter on an example.
+"""
 def example_section(path)
   parts = split_example(read_file(path))
   concat_lists(
@@ -114,6 +150,9 @@ end
 
 # The sections in order: each example, preceded by any bidama it is the first
 # to use.
+@doc """
+example_sections: Every chapter, each package before the first example that uses it.
+"""
 def example_sections()
   step = reduce(
     fn(acc, path)
@@ -133,6 +172,9 @@ def example_sections()
   concat_lists(last(step), flat_map(first(step), package_section))
 end
 
+@doc """
+render: The whole page.
+"""
 def render()
   header = [
     "# blue examples",

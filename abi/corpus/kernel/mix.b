@@ -9,8 +9,14 @@ the pure machine. A raise is a fault, and every backend prints it as
     answer([9_223_372_036_854_775_807, -1]) #=> "fault"
 """
 
+@doc """
+SEED: A number that is mixed in.
+"""
 SEED = 7
 
+@doc """
+kernel: A sum with every kind of whole number work.
+"""
 def kernel(a, b)
   low = bit_and(a, 255)
   high = bit_and(b, 65535)
@@ -26,6 +32,9 @@ def kernel(a, b)
   end
 end
 
+@doc """
+edges: The numbers where such work goes wrong first.
+"""
 def edges()
   [
     0,
@@ -44,6 +53,9 @@ def edges()
   ]
 end
 
+@doc """
+inputs: Everything the sum is run with.
+"""
 def inputs()
   append(
     reduce((acc, a) -> append(acc, map((b) -> [a, b], edges)), [], edges),
@@ -59,10 +71,16 @@ def inputs()
   )
 end
 
+@doc """
+answer: The sum of a pair, or that it failed.
+"""
 def answer(pair)
   kernel(pair[0], pair[1]) rescue "fault"
 end
 
+@doc """
+main: Prints the inputs, or the answers.
+"""
 def main()
   if argv == ["inputs"]
     write_stdout(json_stringify(inputs))

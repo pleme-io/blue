@@ -12,26 +12,41 @@ use("shisutemu", %i[status_of stdout_of])
 #
 #   blue run gen/heni-anchors.b -- BASE     (BASE: the commit before the rewrite)
 
+@doc """
+occurrences: How often a text holds another.
+"""
 def occurrences(text, part)
   length(split(text, part)) - 1
 end
 
+@doc """
+replace_once: A text with the first such place changed.
+"""
 def replace_once(text, part, by)
   pieces = split(text, part)
   concat(pieces[0], by, join(drop(1, pieces), part))
 end
 
+@doc """
+canonical: A program as blue writes it.
+"""
 def canonical(text)
   path = path_join(temp_dir("heni-anchors"), "heni-anchors.b")
   write_program(path, text)
   read_file(path)
 end
 
+@doc """
+common_prefix: How many lines two texts share at their start.
+"""
 def common_prefix(a, b)
   bound = min(length(a), length(b))
   length(take_while((i) -> a[i] == b[i], range(0, bound)))
 end
 
+@doc """
+common_suffix: How many lines they share at their end.
+"""
 def common_suffix(a, b, prefix)
   bound = min(length(a), length(b)) - prefix
   length(
@@ -42,10 +57,16 @@ def common_suffix(a, b, prefix)
   )
 end
 
+@doc """
+span: The lines from one place to another, as text.
+"""
 def span(lines, from, to)
   join(map((i) -> concat(lines[i], line_break), range(from, to)), "")
 end
 
+@doc """
+widened: The smallest piece of a file that stands there only once, with its change.
+"""
 def widened(now, a, b, from, a_to, b_to)
   find = span(a, from, a_to)
   if find != "" and occurrences(now, find) == 1
@@ -59,6 +80,9 @@ def widened(now, a, b, from, a_to, b_to)
   end
 end
 
+@doc """
+reanchored: A mutation's place in the file as it is now, or nil.
+"""
 def reanchored(now, old, find, replace)
   if occurrences(old, find) != 1
     nil
@@ -73,10 +97,16 @@ def reanchored(now, old, find, replace)
   end
 end
 
+@doc """
+field: A field of an entry.
+"""
 def field(entry, key)
   json_get(entry, key)
 end
 
+@doc """
+with_anchor: An entry with a new place.
+"""
 def with_anchor(entry, find, replace)
   map(
     fn(pair)
@@ -92,10 +122,16 @@ def with_anchor(entry, find, replace)
   )
 end
 
+@doc """
+key_order: The order of an entry's fields.
+"""
 def key_order()
   %w[name file find replace]
 end
 
+@doc """
+ordered: An entry with its fields in that order.
+"""
 def ordered(entry)
   known = filter(
     (pair) -> pair != nil,
@@ -105,6 +141,9 @@ def ordered(entry)
   retsu::concat_lists(known, rest)
 end
 
+@doc """
+entry_text: An entry as text.
+"""
 def entry_text(entry)
   fields = map(
     (pair) -> "    #{json_stringify(pair[0])}: #{json_stringify(pair[1])}",
@@ -113,10 +152,16 @@ def entry_text(entry)
   join_lines(["  {", join(fields, unlines([","])), "  }"])
 end
 
+@doc """
+spec_text: Every entry as one file.
+"""
 def spec_text(entries)
   unlines(["[", join(map(entry_text, entries), unlines([","])), "]"])
 end
 
+@doc """
+old_text: A file as it was at a revision, or nil.
+"""
 def old_text(base, path)
   cap = exec_capture("git", "show", "#{base}:#{path}")
   if status_of(cap) == 0
@@ -124,6 +169,9 @@ def old_text(base, path)
   end
 end
 
+@doc """
+placed: An entry with its place, and whether it had to move.
+"""
 def placed(base, package, entry)
   path = path_join(path_join("bidamas", package), field(entry, "file"))
   now = read_file(path)
@@ -145,10 +193,16 @@ def placed(base, package, entry)
   end
 end
 
+@doc """
+package_of: The package a file of mutations is for.
+"""
 def package_of(spec)
   replace(last(split(spec, "/")), ".json", "")
 end
 
+@doc """
+rebase_spec: Moves the places of one file of mutations.
+"""
 def rebase_spec(base, spec)
   package = package_of(spec)
   results = map((e) -> placed(base, package, e), json_parse(read_file(spec)))
@@ -164,6 +218,9 @@ def rebase_spec(base, spec)
   [length(moved), length(unplaced)]
 end
 
+@doc """
+main: Moves every mutation's place to where its code stands now.
+"""
 def main()
   base = argv_get(0) or "HEAD"
   specs = filter(

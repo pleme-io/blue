@@ -20,6 +20,9 @@ def foundation_of(locks)
   )
 end
 
+@doc """
+locks_under: The locks of every package.
+"""
 def locks_under(root)
   depth = size(split(root, "/")) + 2
   paths = filter(
@@ -29,6 +32,9 @@ def locks_under(root)
   map((p) -> json_read(read_file(p)), paths)
 end
 
+@doc """
+rank: The order in which a word is taken as the first of its shape.
+"""
 def rank(fact, foundation)
   if member?(fact["scope"], foundation)
     "0/#{fact["scope"]}/#{fact["name"]}"
@@ -37,10 +43,16 @@ def rank(fact, foundation)
   end
 end
 
+@doc """
+home_of: The word that a shape belongs to.
+"""
 def home_of(facts, foundation)
   first(sort_keyed((f) -> rank(f, foundation), facts))
 end
 
+@doc """
+row_of: A shape with its word.
+"""
 def row_of(fact, foundation)
   [
     take_chars(fact["shape"]),
@@ -49,10 +61,16 @@ def row_of(fact, foundation)
   ]
 end
 
+@doc """
+take_chars: The short form of a shape.
+"""
 def take_chars(shape)
   join(take(16, chars(shape)), "")
 end
 
+@doc """
+rows_of: Every shape with its word.
+"""
 def rows_of(facts, foundation)
   homes = map(
     (e) -> home_of(e[1], foundation),
@@ -61,6 +79,9 @@ def rows_of(facts, foundation)
   sort_keyed((r) -> r[0], map((h) -> row_of(h, foundation), homes))
 end
 
+@doc """
+facts_under: Every word with its shape.
+"""
 def facts_under(root)
   r = exec_capture(blue_exe, "census", "--reuse", "--facts", root)
   if status_of(r) != 0
@@ -69,6 +90,9 @@ def facts_under(root)
   map(json_read, filter((l) -> l != "", split(stdout_of(r), line_break)))
 end
 
+@doc """
+PROGRAMS: How the scope of a program begins.
+"""
 PROGRAMS = "%root:"
 
 @doc """
@@ -80,14 +104,23 @@ def words(facts)
   filter((f) -> not starts_with?(f["scope"], PROGRAMS), facts)
 end
 
+@doc """
+rendered: The shapes as a file.
+"""
 def rendered(rows)
   join(map((r) -> "#{r[0]}\t#{r[1]}\t#{r[2]}#{line_break}", rows), "")
 end
 
+@doc """
+roots_of: Where packages are.
+"""
 def roots_of(gen_root, blue_path)
   package_roots(path_join(gen_root, "bidamas"), blue_path)
 end
 
+@doc """
+main: Writes the shapes.
+"""
 def main()
   roots = roots_of(getenv("GEN_ROOT", "."), getenv("BLUE_PATH", ""))
   write_file(
@@ -106,10 +139,16 @@ test "the roots are the checkout's bidamas, then each BLUE_PATH root, once"
   assert roots_of("/r", "/a::/r/bidamas:/b") == %w[/r/bidamas /a /b]
 end
 
+@doc """
+fact: A word for the tests.
+"""
 def fact(scope, name, shape)
   {"scope" => scope, "name" => name, "shape" => shape}
 end
 
+@doc """
+FOUNDATION: The packages that come first, for the tests.
+"""
 FOUNDATION = %w[kazu retsu]
 
 test "each row renders as one tab-separated line, and no row as nothing"

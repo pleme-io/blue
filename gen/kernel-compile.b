@@ -12,6 +12,9 @@ use("retsu", [:first])
 
 use("shisutemu", %i[blue_exe status_of stderr_of stdout_of])
 
+@doc """
+root: The repository.
+"""
 def root()
   getenv("GEN_ROOT", ".")
 end
@@ -88,10 +91,16 @@ def check_fault(r, file)
   end
 end
 
+@doc """
+checked: What is wrong with a program when it is checked, or nil.
+"""
 def checked(file)
   check_fault(exec_capture(blue_exe, "check", "#{root}/#{file}"), file)
 end
 
+@doc """
+compile_fault: What is wrong with a program when it is compiled, or nil.
+"""
 def compile_fault(row)
   file = first(row)
   begin

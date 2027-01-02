@@ -89,6 +89,9 @@ def pending()
   []
 end
 
+@doc """
+main: Prints the ways a program can run, and those that are still to come.
+"""
 def main()
   write_stdout(json_stringify({live:, pending:}))
 end

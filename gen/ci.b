@@ -511,11 +511,17 @@ def workflow_files(root)
   end
 end
 
+@doc """
+manifest: What the lock says of this project.
+"""
 def manifest()
   lock = path_join(getenv("GEN_ROOT", "."), "Bluefile.lock")
   json_read(read_file(lock))["manifest"]
 end
 
+@doc """
+main: Writes the checks workflow.
+"""
 def main()
   write_file(
     getenv("GEN_OUT", ".github/workflows/ci.yml"),

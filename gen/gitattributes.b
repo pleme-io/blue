@@ -23,6 +23,9 @@ def attribute_lines(files)
   )
 end
 
+@doc """
+main: Writes which files git treats as generated.
+"""
 def main()
   lock = path_join(getenv("GEN_ROOT", "."), "Bluefile.lock")
   manifest = json_read(read_file(lock))["manifest"]

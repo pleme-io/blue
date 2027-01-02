@@ -1049,7 +1049,8 @@ impl<'s> Renderer<'s> {
             if items.len() == 3
                 && items[0].as_symbol() == Some("define")
                 && items[1].as_symbol().is_some_and(|n| {
-                    !blue_lang_syntax::is_reserved_word(n)
+                    n != LINE_BREAK
+                        && !blue_lang_syntax::is_reserved_word(n)
                         && blue_lang_syntax::qualified(n).is_none()
                 })
             {
@@ -2355,12 +2356,17 @@ fn is_call_head(s: &Spanned) -> bool {
             .is_some_and(|n| n == "begin" || blue_lang_syntax::OPERATOR_KEYWORDS.contains(&n))
 }
 
+/// What `"\n"` is in the tree: a value, which nothing can be named.
+const LINE_BREAK: &str = "line_break";
+
 /// A symbol a surface name can spell.
 fn is_name(s: &Spanned) -> bool {
     // A binder is a plain name: `retsu::first` can be called and referenced,
     // never bound, so a parameter list holding one has no surface spelling.
     s.as_symbol().is_some_and(|n| {
-        blue_lang_syntax::is_callable_name(n) && blue_lang_syntax::qualified(n).is_none()
+        n != LINE_BREAK
+            && blue_lang_syntax::is_callable_name(n)
+            && blue_lang_syntax::qualified(n).is_none()
     })
 }
 

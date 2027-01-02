@@ -75,10 +75,10 @@ fn verifies(key_hex: &str, message: &[u8], sig_hex: &str) -> bool {
     blue_lang_runtime::crypto::ed25519_verify(&key, message, &sig).expect("well-formed")
 }
 
-const BREACHING: &str = "use(\"fuuin\", [:generate])\n\ndef main()\n  g = generate(:threshold, {min: 2, max: 3}) rescue \"swallowed\"\n  write_stdout(to_s(g))\n  write_stdout(\"after\")\nend\n";
+const BREACHING: &str = "use(\"fuuin\", [:generate])\n\n@doc \"\"\"\nmain: Signs, and prints what came of it.\n\"\"\"\ndef main()\n  g = generate(:threshold, {min: 2, max: 3}) rescue \"swallowed\"\n  write_stdout(to_s(g))\n  write_stdout(\"after\")\nend\n";
 
 const NAMED: &str =
-    "def main()\n  g = threshold_deal(2, 3) rescue \"swallowed\"\n  write_stdout(to_s(g))\nend\n";
+    "@doc \"\"\"\nmain: Signs, and prints what came of it.\n\"\"\"\ndef main()\n  g = threshold_deal(2, 3) rescue \"swallowed\"\n  write_stdout(to_s(g))\nend\n";
 
 #[test]
 fn a_threshold_word_outside_a_hold_without_mpc_threshold_is_a_fatal_breach_no_rescue_sees() {
@@ -143,6 +143,9 @@ use("kyohi", [:raised])
 use("retsu", %i[first last])
 use("shomei", [:verify?])
 
+@doc """
+signed: What some of the shares sign together.
+"""
 def signed(g, picks, data)
   offers = map((p) -> offer(g.shares[p - 1], data), picks)
   commitments = map((o) -> o.commitment, offers)
@@ -159,6 +162,9 @@ def signed(g, picks, data)
   combine(parts, {group: g.group, data:, commitments:})
 end
 
+@doc """
+alone: What one share makes by itself.
+"""
 def alone(g, data)
   s = first(g.shares)
   o = offer(s, data)
@@ -179,6 +185,9 @@ def alone(g, data)
   ]
 end
 
+@doc """
+main: Signs, and prints what came of it.
+"""
 def main()
   g = generate(:threshold, {min: 2, max: 3})
   sigs = map(
@@ -256,6 +265,9 @@ fn shares_tameshi_deals_sign_in_blue_under_tameshi_s_group_key() {
     let program = format!(
         r#"use("fuuin", %i[combine offer sign])
 
+@doc """
+main: Signs, and prints what came of it.
+"""
 def main()
   a = threshold_share_import("{a}")
   c = threshold_share_import("{c}")
@@ -290,6 +302,9 @@ end
 const DKG: &str = r#"use("fuuin", %i[combine offer sign])
 use("retsu", [:flat_map])
 
+@doc """
+main: Signs, and prints what came of it.
+"""
 def main()
   starts = map((p) -> threshold_dkg_start(p, 2, 3), [1, 2, 3])
   broadcasts = map((s) -> s.broadcast, starts)
@@ -346,6 +361,9 @@ const SEEDED: &str = "package(\"synod-seeded\", \"0.1.0\")\nallow([])\nvirtualiz
 
 const SEEDED_PROGRAM: &str = r#"use("fuuin", %i[combine generate offer sign])
 
+@doc """
+main: Signs, and prints what came of it.
+"""
 def main()
   g = generate(:threshold, {min: 2, max: 3})
   a = g.shares[0]

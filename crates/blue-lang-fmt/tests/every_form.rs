@@ -72,6 +72,9 @@ fn round_trips(src: &str) -> Result<(), TestCaseError> {
 
 const FOUND: &[&str] = &[
     "q = define(zz, 5)",
+    "\"\\n\" |> define(a)",
+    "define(line_break(a), 1)",
+    "define(f(line_break), 1)",
     "f(define(x, 1))",
     "[define(x, 1)]",
     "fn(y) define(x, y) end",

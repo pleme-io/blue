@@ -179,3 +179,21 @@ fn a_quarantine_with_no_date_or_no_test_holds_nothing() {
         assert!(!ok, "{entry}: {out}");
     }
 }
+
+#[test]
+fn a_tree_is_tested_where_it_holds_a_test_or_an_example_not_wherever_it_is_described() {
+    let p = Place::new("described");
+    p.write(
+        "held.b",
+        "@doc \"\"\"\none: The number one.\n\"\"\"\ndef one()\n  1\nend\n\ntest \"one\"\n  assert one == 1\nend\n",
+    );
+    let elsewhere = |example: &str| {
+        format!("use(\"only_on_the_server\")\n\n@doc \"\"\"\nmain: Runs on the server.\n{example}\"\"\"\ndef main()\n  1\nend\n")
+    };
+    p.write("server.b", &elsewhere(""));
+    let (ok, out) = blue(&p.0, &["test", "."], &[]);
+    assert!(ok && !out.contains("server.b"), "{out}");
+    p.write("server.b", &elsewhere("\n    main #=> 1\n"));
+    let (ok, out) = blue(&p.0, &["test", "."], &[]);
+    assert!(!ok && out.contains("server.b"), "{out}");
+}

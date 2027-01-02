@@ -58,7 +58,7 @@ fn a_project_rule_reports_a_finding_at_its_node() {
     let out = text(&o);
     assert_eq!(o.status.code(), Some(1), "{out}");
     assert!(
-        out.contains("finding.b:10:3: error[FX0001]: loud(x) is quiet(x)"),
+        out.contains("finding.b:19:3: error[FX0001]: loud(x) is quiet(x)"),
         "{out}"
     );
     assert!(out.contains("project rules:      2"), "{out}");
@@ -230,7 +230,7 @@ fn a_file_with_no_project_rules_is_checked_as_before() {
     let file = dir.join("plain.b");
     std::fs::write(
         &file,
-        "# waive R0001: the root's rule\ndef f()\n  1 == 2\nend\n",
+        "# waive R0001: the root's rule\n@doc \"\"\"\nf: A comparison that is never true.\n\"\"\"\ndef f()\n  1 == 2\nend\n",
     )
     .expect("write");
     let o = check(&file, &[]);
@@ -247,7 +247,7 @@ fn a_warning_rule_reports_without_failing() {
     let out = text(&o);
     assert_eq!(o.status.code(), Some(0), "{out}");
     assert!(
-        out.contains("todo.b:5:1: warning[FX0002]: a todo is left"),
+        out.contains("todo.b:8:1: warning[FX0002]: a todo is left"),
         "{out}"
     );
     assert!(out.contains("help: finish it"), "{out}");

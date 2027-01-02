@@ -1,6 +1,7 @@
 use("kazu", [:max_of])
 use("moji", [:words])
 
+# waive B0104: a recorded answer of a model, kept as it was given
 def longest_word(text)
   max_of(map(length, words(text)))
 end

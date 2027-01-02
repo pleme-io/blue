@@ -18,6 +18,7 @@ const CHECK_FIX_RULES: &[Code] = &[
     Code::B0077,
     Code::B0078,
     Code::B0101,
+    Code::B0104,
 ];
 
 #[test]

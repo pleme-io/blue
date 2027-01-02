@@ -1,5 +1,6 @@
 use("retsu", %i[all_but_last push])
 
+# waive B0104: a recorded answer of a model, kept as it was given
 def step(out, ch)
   run = retsu::last(out)
   if run != nil and run[0] == ch
@@ -9,6 +10,7 @@ def step(out, ch)
   end
 end
 
+# waive B0104: a recorded answer of a model, kept as it was given
 def run_length(s)
   reduce(step, [], chars(s))
 end

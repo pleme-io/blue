@@ -73,7 +73,7 @@ const SPILL: &str =
 fn appends(log: &Path) -> String {
     let l = log.display();
     format!(
-        "{}def main()\n  append_log(\"{l}\", \"one\")\n  append_log(\"{l}\", \"two\")\n  write_stdout(join(read_log(\"{l}\"), \",\"))\nend\n",
+        "{}@doc \"\"\"\nmain: Writes two lines and reads them back.\n\"\"\"\ndef main()\n  append_log(\"{l}\", \"one\")\n  append_log(\"{l}\", \"two\")\n  write_stdout(join(read_log(\"{l}\"), \",\"))\nend\n",
         moduledoc!(
             "log appends two entries to its log, and writes what it reads back.",
             "join(%w[one two], \",\") #=> \"one,two\""
@@ -84,7 +84,7 @@ fn appends(log: &Path) -> String {
 fn both(log: &Path) -> String {
     let l = log.display();
     format!(
-        "{}def main()\n  append_file(\"{l}\", \"one\\n\")\n  append_log(\"{l}\", \"two\")\n  write_stdout(join(read_log(\"{l}\"), \",\"))\nend\n",
+        "{}@doc \"\"\"\nmain: Writes two lines and reads them back.\n\"\"\"\ndef main()\n  append_file(\"{l}\", \"one\\n\")\n  append_log(\"{l}\", \"two\")\n  write_stdout(join(read_log(\"{l}\"), \",\"))\nend\n",
         moduledoc!(
             "both appends a line as a file and an entry as a log, and writes what it reads back.",
             "join(%w[one two], \",\") #=> \"one,two\""

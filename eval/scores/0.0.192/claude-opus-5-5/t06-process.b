@@ -1,7 +1,9 @@
+# waive B0104: a recorded answer of a model, kept as it was given
 def square_to(parent, i, x)
   send(parent, [:square, i, x * x])
 end
 
+# waive B0104: a recorded answer of a model, kept as it was given
 def squares(xs)
   parent = self
   idx = range(count(xs))

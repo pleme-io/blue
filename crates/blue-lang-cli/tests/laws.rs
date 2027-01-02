@@ -5,7 +5,7 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-const CLAMP: &str = "def clamp(x: Int, lo: Int, hi: Int) -> Int
+const CLAMP: &str = "@doc \"\"\"\nclamp: The number, held between two others.\n\"\"\"\ndef clamp(x: Int, lo: Int, hi: Int) -> Int
   if x < lo
     lo
   elsif x > hi
@@ -15,27 +15,39 @@ const CLAMP: &str = "def clamp(x: Int, lo: Int, hi: Int) -> Int
   end
 end
 
+@doc \"\"\"
+law_clamp_in_range: A held number lies in its range.
+\"\"\"
 def law_clamp_in_range(x: Int, lo: Int, hi: Int) -> Bool
   lo > hi or clamp(x, lo, hi) >= lo and clamp(x, lo, hi) <= hi
 end
 ";
 
 const IDENTITY: &str = "
+@doc \"\"\"
+law_clamp_is_identity: A held number is the number itself, which is false.
+\"\"\"
 def law_clamp_is_identity(x: Int, lo: Int, hi: Int) -> Bool
   clamp(x, lo, hi) == x
 end
 ";
 
 const PRODUCT: &str = "
+@doc \"\"\"
+law_product_commutes: A product is the same either way round.
+\"\"\"
 def law_product_commutes(a: Int, b: Int) -> Bool
   a * b == b * a
 end
 ";
 
-const LISTS: &str = "def law_append_adds_lengths(xs: List(Int), ys: List(Int)) -> Bool
+const LISTS: &str = "@doc \"\"\"\nlaw_append_adds_lengths: Two lists together are as long as both.\n\"\"\"\ndef law_append_adds_lengths(xs: List(Int), ys: List(Int)) -> Bool
   length(append(xs, ys)) == length(xs) + length(ys)
 end
 
+@doc \"\"\"
+law_take_keeps_n: Taking some items gives that many, which is false.
+\"\"\"
 def law_take_keeps_n(xs: List(Int), n: Int) -> Bool
   length(take(n, xs)) == n
 end

@@ -77,7 +77,7 @@ fn shards_are_disjoint_and_together_hold_the_tree() {
     for f in ["a", "b", "c", "d", "e"] {
         p.write(
             &format!("{f}.b"),
-            &format!("def {f}()\n  1\nend\n\ntest \"{f}\"\n  assert {f} == 1\nend\n"),
+            &format!("@doc \"\"\"\n{f}: The number one.\n\"\"\"\ndef {f}()\n  1\nend\n\ntest \"{f}\"\n  assert {f} == 1\nend\n"),
         );
     }
     let count = |out: &str| {

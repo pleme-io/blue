@@ -499,6 +499,7 @@ impl Site<'_> {
             let new: Vec<String> = c
                 .counts
                 .iter()
+                .filter(|(k, _)| before.checked.is_some() || hides(**k))
                 .filter(|(k, n)| **n > count(&before.counts, **k))
                 .map(|(k, _)| k.as_str().to_string())
                 .collect();

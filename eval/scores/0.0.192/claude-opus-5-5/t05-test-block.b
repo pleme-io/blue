@@ -1,5 +1,6 @@
 use("junjo", [:sort])
 
+# waive B0104: a recorded answer of a model, kept as it was given
 def median(xs)
   s = sort(xs)
   n = count(s)

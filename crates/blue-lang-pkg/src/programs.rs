@@ -25,28 +25,35 @@ pub struct Missing {
     pub searched: String,
 }
 
-fn held(roots: &[PathBuf], name: &str) -> Option<String> {
-    roots
-        .iter()
-        .find_map(|r| std::fs::read_to_string(r.join(PROGRAMS).join(name)).ok())
+fn held(roots: &[PathBuf], name: &str) -> Option<(usize, String)> {
+    roots.iter().enumerate().find_map(|(at, r)| {
+        let text = std::fs::read_to_string(r.join(PROGRAMS).join(name)).ok()?;
+        Some((at, text))
+    })
 }
 
-/// The program `name`, read for a run in `cwd`.
+/// The program `name`, read for a run in `cwd`. Its `use`s resolve where it
+/// was found: a project's own bidama of the same name is not blue's.
 #[must_use]
 pub fn shipped_in(environment: &Environment, cwd: Option<&Path>, name: &str) -> Shipped {
     let path = format!("bidamas/{PROGRAMS}/{name}");
     let loader = environment.load_path(cwd.map(|d| d.join(&path)).as_deref());
-    let text = held(loader.roots(), name)
-        .or_else(|| crate::embedded::program(name))
-        .ok_or_else(|| Missing {
-            name: format!("{PROGRAMS}/{name}"),
-            searched: loader
-                .roots()
-                .iter()
-                .map(|r| r.display().to_string())
-                .collect::<Vec<_>>()
-                .join(", "),
-        });
+    let (loader, text) = match held(loader.roots(), name) {
+        Some((at, text)) => (loader.seen_from(at), Some(text)),
+        None => match crate::embedded::program(name) {
+            Some(text) => (LoadPath::compiled_in_alone(), Some(text)),
+            None => (loader, None),
+        },
+    };
+    let text = text.ok_or_else(|| Missing {
+        name: format!("{PROGRAMS}/{name}"),
+        searched: loader
+            .roots()
+            .iter()
+            .map(|r| r.display().to_string())
+            .collect::<Vec<_>>()
+            .join(", "),
+    });
     Shipped { path, loader, text }
 }
 
@@ -80,5 +87,25 @@ mod tests {
             "{absent}"
         );
         let _ = std::fs::remove_dir_all(dist);
+    }
+
+    #[test]
+    fn a_program_resolves_its_words_where_it_was_found_not_in_the_project() {
+        let base = std::env::temp_dir().join(format!("blue-shipped-own-{}", std::process::id()));
+        let (own, dist) = (base.join("own"), base.join("dist"));
+        for root in [&own, &dist] {
+            std::fs::create_dir_all(root.join("retsu")).expect("a bidama");
+            std::fs::write(root.join("retsu/retsu.b"), "def one()\n  1\nend\n").expect("writes");
+        }
+        let given = Environment::from_vars(own.as_os_str(), dist.as_os_str());
+        let compiled_in = shipped_in(&given, None, "repair.b");
+        if compiled_in.text.is_ok() {
+            assert!(compiled_in.loader.roots().is_empty());
+        }
+        std::fs::create_dir_all(dist.join(PROGRAMS)).expect("the programs");
+        std::fs::write(dist.join(PROGRAMS).join("repair.b"), "1\n").expect("the program");
+        let found = shipped_in(&given, None, "repair.b").loader.resolve("retsu");
+        assert!(found.is_some_and(|p| p.starts_with(&dist)));
+        let _ = std::fs::remove_dir_all(base);
     }
 }

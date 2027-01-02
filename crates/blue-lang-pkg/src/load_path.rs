@@ -311,6 +311,24 @@ impl LoadPath {
         self
     }
 
+    /// The same places, searched from root `at` on and the ones before it last,
+    /// with none of the project's pins.
+    #[must_use]
+    pub(crate) fn seen_from(mut self, at: usize) -> Self {
+        self.roots.rotate_left(at);
+        self.channels.rotate_left(at);
+        self.unpinned()
+    }
+
+    /// What was compiled in, and no directory.
+    #[must_use]
+    pub(crate) fn compiled_in_alone() -> Self {
+        Self {
+            standard: true,
+            ..Self::default()
+        }
+    }
+
     #[must_use]
     pub fn unpinned(mut self) -> Self {
         self.required.clear();

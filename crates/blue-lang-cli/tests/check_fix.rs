@@ -330,3 +330,30 @@ end
         assert!(ran.contains(part), "{part} in {ran}");
     }
 }
+
+#[test]
+fn a_project_with_its_own_retsu_is_still_repaired() {
+    let file = loose(
+        "own-retsu",
+        "def f(a)\n  lenght(a)\nend\n\ntest \"f\"\n  assert f([1, 2]) == 2\nend\n",
+    );
+    let dir = file.parent().expect("a directory");
+    let own = dir.join("bidamas/retsu");
+    std::fs::create_dir_all(&own).expect("a bidama");
+    std::fs::write(
+        dir.join("Bluefile"),
+        "package(\"app\", \"0.1.0\")\n\npackages(\"bidamas\")\n",
+    )
+    .expect("the Bluefile");
+    std::fs::write(own.join("Bluefile"), "package(\"retsu\", \"0.1.1\")\n").expect("its Bluefile");
+    std::fs::write(own.join("retsu.b"), "def only()\n  1\nend\n").expect("its one word");
+    let out = Command::new(env!("CARGO_BIN_EXE_blue"))
+        .args(["check", "--fix", "loose.b"])
+        .current_dir(dir)
+        .env_remove("BLUE_DIST")
+        .env("BLUE_PATH", dir.join("bidamas"))
+        .output()
+        .expect("blue runs");
+    let text = std::fs::read_to_string(&file).expect("the file");
+    assert!(text.contains("  length(a)"), "{text}\n{}", said(&out));
+}

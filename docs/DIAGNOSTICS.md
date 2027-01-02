@@ -118,6 +118,7 @@ it; `blue explain --list` lists them.
 | B0101 | undeclared-suspension | error | in a restricted file, a definition that can reach a suspension point is declared with `suspends(f)` |
 | B0102 | captured-rebind | error | a name a closure reads is not defined again after the closure is made |
 | B0103 | comment-form | error | a note is a `#` comment, never a call to `comment` |
+| B0104 | undocumented-program | error | a definition of a program that is kept has a `@doc` |
 
 The registry is the source of truth: `gen/diagnostics.b` renders this table
 from `blue reference`, which reads `RULES`, into this page, whose prose lives

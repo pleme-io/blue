@@ -20,6 +20,9 @@ A file is a program. `blue examples/00_script.b one two` runs this one, and so d
 use("retsu", [:is_empty])
 
 # The arguments as one shouted line, or how to call the script.
+@doc """
+shout: The words in capitals, or how to call the script when there are none.
+"""
 def shout(args)
   if is_empty(args)
     "usage: 00_script.b WORD..."
@@ -50,6 +53,9 @@ use("moji", [:lines])
 use("retsu", [:size])
 use("shisutemu", [:read_or])
 
+@doc """
+scratch_dir: A fresh, empty directory for this example.
+"""
 def scratch_dir(name)
   dir = path_join(getenv("TMPDIR", "/tmp"), "blue-example-#{name}")
   rm_rf(dir)
@@ -58,6 +64,9 @@ def scratch_dir(name)
 end
 
 # Append one line per entry, then read the file back as a list of lines.
+@doc """
+log_lines: Adds each entry to a file and answers all its lines.
+"""
 def log_lines(path, entries)
   map((e) -> append_file(path, unlines([e])), entries)
   lines(read_file(path))
@@ -97,25 +106,40 @@ use("kazu", [:sum])
 use("moji", %i[is_blank lines trim])
 use("retsu", %i[first rest size])
 
+@doc """
+order_of: One order from a line of text.
+"""
 def order_of(line)
   fields = split(line, ",")
   {id: fields[0], item: trim(fields[1]), qty: to_int(trim(fields[2]))}
 end
 
 # Every order in a CSV text with a header line; blank lines are skipped.
+@doc """
+orders_of: Every order in a text, without its header.
+"""
 def orders_of(text)
   rows = filter((l) -> not is_blank(l), rest(lines(text)))
   map(order_of, rows)
 end
 
+@doc """
+bad_orders: The orders whose quantity is not a number.
+"""
 def bad_orders(orders)
   filter((o) -> o[:qty].nil?, orders)
 end
 
+@doc """
+total_qty: How many items the orders ask for together.
+"""
 def total_qty(orders)
   sum(map((o) -> o[:qty], orders))
 end
 
+@doc """
+csv: Three orders as text, one with a quantity that is no number.
+"""
 csv = unlines(["id,item,qty", "a1,apple,3", "a2,pear,x", "a3,apple,4"])
 
 test "text becomes records"
@@ -159,12 +183,18 @@ use("junjo", [:sort_by])
 use("retsu", %i[first is_empty rest size])
 use("shuugou", %i[frequencies group_by lookup])
 
+@doc """
+squares_of_evens: The squares of the even numbers.
+"""
 def squares_of_evens(xs)
   map((x) -> x * x, filter((x) -> x % 2 == 0, xs))
 end
 
 # Tally words into a map with reduce and assoc.
 # waive B0070: the example teaches reduce and assoc by writing the word jisho::tally holds
+@doc """
+tally: How often each word appears.
+"""
 def tally(words)
   reduce((m, w) -> assoc(m, w, (get(m, w) or 0) + 1), {}, words)
 end
@@ -217,10 +247,16 @@ Interpolation renders any value with to_s, so it needs no conversion calls. join
 use("moji", %i[capitalize pad_left pad_right trim words])
 use("retsu", %i[concat_lists first last])
 
+@doc """
+row: A name and a count, lined up in two columns.
+"""
 def row(name, n)
   "#{pad_right(name, 8, " ")}#{pad_left(to_s(n), 4, " ")}"
 end
 
+@doc """
+report: A table with a heading and one line for each row.
+"""
 def report(rows)
   body = map((r) -> row(first(r), last(r)), rows)
   join(concat_lists(["name     count", "-------------"], body), line_break)
@@ -268,6 +304,9 @@ Decide what is wrong as DATA: a list of [kind, why] refusals, empty when the inp
 ```blue
 use("retsu", %i[first is_empty last])
 
+@doc """
+port_refusals: What is wrong with a port, as a list that is empty when it is fine.
+"""
 def port_refusals(text)
   n = to_int(text)
   if n.nil?
@@ -280,6 +319,9 @@ def port_refusals(text)
 end
 
 # The boundary: return the port, or raise naming every refusal.
+@doc """
+port_of: The port a text names, or an error that says what is wrong.
+"""
 def port_of(text)
   refusals = port_refusals(text)
   if not is_empty(refusals)
@@ -324,6 +366,9 @@ end
 use("kazu", [:sum])
 use("retsu", %i[is_empty size])
 
+@doc """
+mean: The mean of some numbers, or nil when there are none.
+"""
 def mean(xs)
   if is_empty(xs)
     nil
@@ -332,6 +377,9 @@ def mean(xs)
   end
 end
 
+@doc """
+variance: How far the numbers spread around their mean, or nil when there are none.
+"""
 def variance(xs)
   m = mean(xs)
   if m.nil?
@@ -388,6 +436,9 @@ use(
   ]
 )
 
+@doc """
+seed: A fixed seed, so the example answers the same every time.
+"""
 seed = repeated("07", 32)
 
 test "a hash is 64 lowercase hex characters, and stable"
@@ -433,6 +484,9 @@ defsm(
   [%i[closed open opened], %i[opened close closed]]
 )
 
+@doc """
+twice: Writes an expression two times, in a list.
+"""
 defmacro twice(e)
   quote
     [unquote(e), unquote(e)]
@@ -465,6 +519,9 @@ exec_capture runs a command with no shell and answers its status, stdout and std
 use("moji", %i[is_blank trim])
 use("shisutemu", %i[status_of stderr_of stdout_of])
 
+@doc """
+blue_version: The version of the blue that runs this, or nil when it does not say.
+"""
 def blue_version()
   cap = exec_capture(self_exe, "--version")
   if status_of(cap) == 0
@@ -584,6 +641,9 @@ use("kazoe") finds the package and brings in its definitions. The examples' Blue
 use("kazoe", [:kz_counts])
 use("retsu", [:first])
 
+@doc """
+top_word: The word that appears most often in a text.
+"""
 def top_word(text)
   first(first(kz_counts(text)))
 end
@@ -604,6 +664,9 @@ http_request makes one plain-http request and answers {status:, headers:, body:}
 `examples/11_network.b`:
 
 ```blue
+@doc """
+service_call: The request that asks a home server to do something to a device.
+"""
 def service_call(base, token, domain, service, entity)
   [
     "POST",
@@ -613,12 +676,18 @@ def service_call(base, token, domain, service, entity)
   ]
 end
 
+@doc """
+send: Sends a request and says whether it was accepted.
+"""
 def send(req)
   r = http_request(req[0], req[1], req[2], req[3], 5000)
   r[:status] < 300
 end
 
 # "home.light.kitchen" with payload "on" is light.turn_on for light.kitchen.
+@doc """
+command_of: The domain, the action and the device that a message names.
+"""
 def command_of(m)
   parts = split(m[:subject], ".")
   service = if m[:payload] == "on"
@@ -630,6 +699,9 @@ def command_of(m)
 end
 
 # One turn of the daemon's loop: the next message applied, or nil when quiet.
+@doc """
+serve_once: Waits for one message and passes it on, or answers nil when none came.
+"""
 def serve_once(sub, base, token)
   m = nats_next_message(sub, 1000)
   if m.nil?
@@ -640,6 +712,9 @@ def serve_once(sub, base, token)
   end
 end
 
+@doc """
+serve: Listens for messages and passes each one on to the home server.
+"""
 def serve(url, base, token)
   sub = nats_subscribe(nats_connect(url), "home.>")
   reduce((_acc, _i) -> serve_once(sub, base, token), nil, range(0, 3600))
@@ -690,6 +765,9 @@ spawn runs a function as a process of its own; send copies a message into its ma
 `examples/12_processes_and_supervision.b`:
 
 ```blue
+@doc """
+squarer: A process that answers each number with its square, and stops on a negative one.
+"""
 def squarer(parent)
   n = receive()
   if n < 0
@@ -699,6 +777,9 @@ def squarer(parent)
   squarer(parent)
 end
 
+@doc """
+ask: Asks a worker for a square and waits for the answer.
+"""
 def ask(worker, n)
   send(worker, n)
   receive([:square, n, :_])[2]
@@ -736,6 +817,9 @@ use("eigyou/shisei", [:silent])
 
 use("gamen", %i[page theme view])
 
+@doc """
+shell: A page with a title and a body.
+"""
 def shell(title, body)
   page(
     {
@@ -761,6 +845,9 @@ def shell(title, body)
   )
 end
 
+@doc """
+site: The pages of the site, by path.
+"""
 def site()
   router(
     [
@@ -795,15 +882,24 @@ def site()
   )
 end
 
+@doc """
+handler: The site behind its defences.
+"""
 def handler()
   app = site
   defended([], silent, (req) -> dispatch(app, req))[:handler]
 end
 
+@doc """
+visit: What the site answers to one request.
+"""
 def visit(method, path)
   answer(request(method, path, ""), "/healthz", handler)
 end
 
+@doc """
+addr: The address to serve on, or nil to only run the tests.
+"""
 addr = getenv("BLUE_SITE")
 
 if addr != nil
@@ -853,8 +949,14 @@ use(
 
 use("retsu", [:repeat])
 
+@doc """
+COUNTS: How many packets of each protocol were seen.
+"""
 COUNTS = declare_map(:counts, :array, 4, 8, 256)
 
+@doc """
+count_packets: Counts a packet under its protocol and lets it pass.
+"""
 def count_packets(ctx)
   if packet_len(ctx) >= 34
     map_add(COUNTS, packet_int(ctx, 23, 1), 1)
@@ -862,6 +964,9 @@ def count_packets(ctx)
   xdp_pass
 end
 
+@doc """
+program: The counter as a kernel program.
+"""
 def program()
   compile(
     "14_kernel_counter.b",
@@ -869,6 +974,9 @@ def program()
   )
 end
 
+@doc """
+frame: A packet of one protocol, with nothing else in it.
+"""
 def frame(protocol)
   append(*[repeat(0, 23), [protocol], repeat(0, 10)])
 end
@@ -904,10 +1012,19 @@ An LSM program answers for one operation: 0 allows it and a negative errno denie
 ```blue
 use("kaaneru/bpf", %i[compile helper])
 
+@doc """
+EPERM: The kernel's number for an operation that is not permitted.
+"""
 EPERM = 1
 
+@doc """
+THREAD: The thread that is refused.
+"""
 THREAD = 4242
 
+@doc """
+deny_one_thread: Refuses the operation for one thread and allows it for the rest.
+"""
 def deny_one_thread(_ctx)
   if bit_and(helper(:get_current_pid_tgid), 4_294_967_295) == THREAD
     -EPERM
@@ -916,6 +1033,9 @@ def deny_one_thread(_ctx)
   end
 end
 
+@doc """
+program: The rule as a kernel program.
+"""
 def program()
   compile(
     "15_kernel_deny.b",
@@ -923,6 +1043,9 @@ def program()
   )
 end
 
+@doc """
+answer_for: What the program answers to one thread.
+"""
 def answer_for(thread)
   kaaneru::bpf::run(
     program,
@@ -1253,20 +1376,35 @@ record names a structure in one line: a constructor taking the fields in order o
 ```blue
 use("chizu", %i[leg point])
 
+@doc """
+trip: A named journey over several legs.
+"""
 record trip(name: Str, legs: List(leg))
 
+@doc """
+stop: A named place on a journey.
+"""
 record stop(name: Str, at: point)
 
+@doc """
+length_of: How long a trip is, over all its legs.
+"""
 def length_of(t)
   reduce((n, l) -> n + chizu::span(l), 0, t.legs)
 end
 
+@doc """
+outing: A trip to the shop and back.
+"""
 def outing()
   home = point(0, 0)
   shop = point({x: 3, y: 4})
   trip("errand", [leg(home, shop), leg(shop, home)])
 end
 
+@doc """
+label: What a stop or a trip is called.
+"""
 def label(x)
   case x
   when stop?
@@ -1278,6 +1416,9 @@ def label(x)
   end
 end
 
+@doc """
+mover: A process that sends back the stop it gets under another name.
+"""
 def mover(parent)
   send(parent, stop(**receive(), name: "there"))
 end

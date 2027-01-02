@@ -15,12 +15,24 @@ use("kaaneru/bpf", %i[compile packet_int packet_len xdp_aborted])
 use("retsu")
 use("tesuto/tansaku", [:prove])
 
+@doc """
+IDLE: The phase of a side that wants nothing.
+"""
 IDLE = 0
 
+@doc """
+ASKS: The phase of a side that asks for the lock.
+"""
 ASKS = 1
 
+@doc """
+WAITS: The phase of a side that waits for its turn.
+"""
 WAITS = 2
 
+@doc """
+HOLDS: The phase of a side that holds the lock.
+"""
 HOLDS = 3
 
 @doc """
@@ -68,6 +80,9 @@ def step(me, s)
   end
 end
 
+@doc """
+START: Both sides idle, with the first one to go.
+"""
 START = {phases: [0, 0], turn: 0}
 
 @doc """
@@ -109,6 +124,9 @@ def questions()
   )
 end
 
+@doc """
+in_kernel: The next phase of a side, worked out as the kernel would.
+"""
 def in_kernel(ctx)
   if packet_len(ctx) >= 4
     next_phase(
@@ -139,6 +157,9 @@ def answers(kernel, asked)
   end
 end
 
+@doc """
+main: Prints the answers to every question, from blue or from the kernel.
+"""
 def main()
   asked = questions
   write_stdout(

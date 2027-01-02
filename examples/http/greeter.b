@@ -3,6 +3,9 @@
 use("eigyou/kyuuji")
 use("settei")
 
+@doc """
+greeting: The greeting for whoever the request names.
+"""
 def greeting(s, req)
   who = eigyou::kyuuji::query_param(req, "who")
   subject = if who.nil?
@@ -18,6 +21,9 @@ def greeting(s, req)
   end
 end
 
+@doc """
+handle: Greets on the front page and says not found anywhere else.
+"""
 def handle(s, req)
   if req[:path] == "/"
     eigyou::kyuuji::text(200, unlines([greeting(s, req)]))
@@ -31,6 +37,9 @@ if settei::serving?
   eigyou::kyuuji::serve_settings(s, (req) -> handle(s, req))
 end
 
+@doc """
+settings: The settings of the service, for the tests.
+"""
 def settings(shout)
   {"greeting" => "hello", "subject" => "world", "flags" => {"shout" => shout}}
 end

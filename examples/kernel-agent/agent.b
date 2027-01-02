@@ -6,6 +6,9 @@ agent: A node agent's shape, and no more: its Bluefile declares `:kernel_bpf` an
 use("eigyou/kyuuji")
 use("settei")
 
+@doc """
+handle: Says what it is on the front page and not found anywhere else.
+"""
 def handle(req)
   if req[:path] == "/"
     eigyou::kyuuji::text(200, unlines(["kernel agent"]))

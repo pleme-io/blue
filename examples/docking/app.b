@@ -36,6 +36,9 @@ def line(at: Int, r) -> Str
   end
 end
 
+@doc """
+main: Sends until the rate says no, and prints each answer.
+"""
 def main()
   out = reduce(
     fn(acc, _i)

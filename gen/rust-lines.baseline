@@ -76,4 +76,5 @@
 # receipt: capability: a function that stops in the middle and goes on later, a number for a cell, and the bits of a float: the words over tatara-lisp's own, which no blue program can write
 # receipt: capability: the coroutine words (coroutine, coroutine_resume, coroutine_yield, coroutine_done?, coroutine?) and the bits of a Float are seams over tatara-lisp 0.4.37's evaluator; blue decides nothing in Rust
 # receipt: correctness: a local named for syntax no longer changes what the syntax means, a name assigned in a rescue is bound there, a Bluefile's words are known in the editor, misspelled names are told together, a held program ends with its ask, and line_break names nothing but a line break, in a pattern too
-rust-lines: crates 180214
+# receipt: capability: a program that a repository keeps says what each of its definitions is for, a repair is not blamed for what a broken file hid, and blue test opens only the files that hold a test, a law or an example
+rust-lines: crates 180398

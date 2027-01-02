@@ -184,6 +184,13 @@ row(
 )
 
 row(
+  "numbers.float_to_bits.one",
+  "float_to_bits(1.0)",
+  value("4607182418800017408"),
+  covers("builtin:float_to_bits")
+)
+
+row(
   "numbers.a_minus_before_a_zero_keeps_its_sign",
   "to_s(-0.0)",
   value("\"-0.0\"")

@@ -18,16 +18,34 @@ use("henkan", [:head_of])
 use("kazu", [:max])
 use("retsu", %i[index_of last])
 
+@doc """
+NONE: The answer of code that raises nothing.
+"""
 NONE = {kinds: [], open: false, handed: []}
 
+@doc """
+OPEN: The answer of code that may raise anything.
+"""
 OPEN = {kinds: [], open: true, handed: []}
 
+@doc """
+FORMS: The forms that only run what stands inside them.
+"""
 FORMS = %w[and begin case else hash-map if list not or quasiquote unless when]
 
+@doc """
+BINDERS: The forms that give names to values.
+"""
 BINDERS = %w[let let* letrec letrec*]
 
+@doc """
+OPERATORS: The operators, which raise only for values they cannot take.
+"""
 OPERATORS = %w[+ - * / % < <= > >= == not= equal? mod]
 
+@doc """
+CALLERS: The words that call a function, and where that function stands.
+"""
 CALLERS = {
   "any?" => 0,
   "apply" => 0,
@@ -66,10 +84,16 @@ def both(x, y)
   }
 end
 
+@doc """
+all_of: What several pieces of code may raise together.
+"""
 def all_of(answers)
   reduce(both, NONE, answers)
 end
 
+@doc """
+named?: Whether a form begins with this word.
+"""
 def named?(form, name)
   head_of(form) == name
 end
@@ -117,6 +141,9 @@ def definitions(forms)
   )
 end
 
+@doc """
+documented: The form without the description and the waivers around it.
+"""
 def documented(form)
   if member?(head_of(form), %w[blue-doc blue-proof blue-waive]) and
       list?(last(form))
@@ -173,6 +200,9 @@ def of_form(form, at)
   end
 end
 
+@doc """
+called: What calling this may raise when nothing is known about it.
+"""
 def called(head)
   if named?(head, "lambda")
     NONE
@@ -181,6 +211,9 @@ def called(head)
   end
 end
 
+@doc """
+bound: What is known, with the same answer for some more names.
+"""
 def bound(at, names, answer)
   assoc(
     at,
@@ -241,6 +274,9 @@ def run_by(name, own, given, at)
   map((f) -> of_word(to_s(f), at), filter(symbol?, picked))
 end
 
+@doc """
+places_of: Where the arguments of one parameter stand in a call.
+"""
 def places_of(param, params, count)
   at = index_of(params, param)
   if at == length(params) - 1
@@ -250,6 +286,9 @@ def places_of(param, params, count)
   end
 end
 
+@doc """
+of_raise: What a raise may raise.
+"""
 def of_raise(form, at)
   what = form[1]
   inside = all_of(map((f) -> of_form(f, at), retsu::rest(form)))
@@ -263,6 +302,9 @@ def of_raise(form, at)
   both(raised, inside)
 end
 
+@doc """
+of_let: What a form that gives names may raise.
+"""
 def of_let(form, at)
   pairs = filter(list?, form[1])
   inner = reduce(
@@ -310,6 +352,9 @@ def of_try(form, at)
   )
 end
 
+@doc """
+of_handler: What a handler lets through of an error it holds.
+"""
 def of_handler(form, name, held, at)
   if named?(form, "cond")
     of_arms(retsu::rest(form), name, held, at)
@@ -320,6 +365,9 @@ def of_handler(form, name, held, at)
   end
 end
 
+@doc """
+of_arms: What is left of an error after each arm has taken its part.
+"""
 def of_arms(arms, name, held, at)
   if length(arms) == 0
     NONE
@@ -359,6 +407,9 @@ def of_arms(arms, name, held, at)
   end
 end
 
+@doc """
+under: What is known inside a handler that holds this error.
+"""
 def under(at, name, held)
   assoc(at, :caught, assoc(at[:caught], name, held))
 end
@@ -375,6 +426,9 @@ def settled(defs)
   )
 end
 
+@doc """
+go_round: One more pass over every definition, with what the last one found.
+"""
 def go_round(defs, known)
   params = reduce(
     (acc, e) -> assoc(acc, e[0], e[1][:params]),
@@ -436,6 +490,9 @@ end
 
 # Reading the source. ────────────────────────────────────────────────────
 
+@doc """
+outside: The packages that the definitions reach and that are not read yet.
+"""
 def outside(defs)
   reached = distinct(
     retsu::flat_map(map_entries(defs), (e) -> words_in(e[1][:body]))
@@ -445,6 +502,9 @@ def outside(defs)
   distinct(map((w) -> join(butlast(split(w, "/")), "/"), missing))
 end
 
+@doc """
+words_in: Every word a form uses, outside quoted data.
+"""
 def words_in(form)
   if symbol?(form)
     [to_s(form)]
@@ -455,6 +515,9 @@ def words_in(form)
   end
 end
 
+@doc """
+roots: The directories where packages can be found.
+"""
 def roots()
   pinned = if is_file?("Bluefile.lock")
     map(
@@ -475,11 +538,17 @@ def roots()
   )
 end
 
+@doc """
+source_of: The file of a package, or nil.
+"""
 def source_of(package)
   file = "#{package}/#{last(split(package, "/"))}.b"
   find(map((r) -> path_join(r, file), roots), is_file?)
 end
 
+@doc """
+forms_of: The resolved forms of a file, or an error that says why it has none.
+"""
 def forms_of(file)
   ran = exec_capture(self_exe, "ast", "--resolved", file)
   if ran.status == 0
@@ -512,6 +581,9 @@ def gathered(defs, read)
   end
 end
 
+@doc """
+kinds_in: What one function of a text may raise.
+"""
 def kinds_in(text, name)
   answer = get(settled(definitions(read_forms(text))), name)
   [answer[:kinds], answer[:open], answer[:handed]]
@@ -579,16 +651,28 @@ test "data that looks like a raise is not one"
   assert kinds_in("(define (f x) (quote (raise :a x)))", "f") == [[], false, []]
 end
 
+@doc """
+TRIED: The kinds of error that the made-up programs raise.
+"""
 TRIED = %w[a b c]
 
+@doc """
+pick: A number below a limit, drawn from a seed.
+"""
 def pick(seed, n)
   floor(seed / 7) % n
 end
 
+@doc """
+step: The next seed.
+"""
 def step(seed)
   (seed * 48271 + 11) % 2_147_483_647
 end
 
+@doc """
+expr: A made-up expression, drawn from a seed.
+"""
 def expr(seed, depth, me)
   s = step(seed)
   t = step(s)
@@ -625,12 +709,18 @@ def expr(seed, depth, me)
   end
 end
 
+@doc """
+program: Five made-up functions, drawn from a seed.
+"""
 def program(seed)
   bodies = map((i) -> expr(step(seed * 31 + i * 977), 3, i), range(0, 5))
   indices = range(0, 5)
   join(map((i) -> "(define (d#{i} x) #{bodies[i]})", indices), line_break)
 end
 
+@doc """
+seen_all: The errors that each made-up function really raised.
+"""
 def seen_all(text)
   asks = map(
     fn(i)
@@ -642,6 +732,9 @@ def seen_all(text)
   map((r) -> distinct(filter((k) -> k != "", r)), rows)
 end
 
+@doc """
+missed_in: The functions that raised an error the answer did not name.
+"""
 def missed_in(seed)
   text = program(seed)
   said = settled(definitions(read_forms(text)))
@@ -662,6 +755,9 @@ test "every kind a generated program really raises was said"
     300
 end
 
+@doc """
+main: Says which errors each definition of a file may raise.
+"""
 def main()
   if length(argv) < 1
     raise(:usage, "blue explain --raises FILE [--kind KIND]")

@@ -8,18 +8,39 @@ use(
 use("retsu", %i[first flat_map is_empty last size])
 use("shisutemu", %i[read_or status_of stderr_of stdout_of])
 
+@doc """
+INTS: The whole numbers that every function is tried with.
+"""
 INTS = [0, 1, 2, 3, 7, 12, 18, -1, -5, 100]
 
+@doc """
+FLOATS: The numbers with a point that every function is tried with.
+"""
 FLOATS = [0.0, 1.5, -2.25, 10.0]
 
+@doc """
+TEXTS: The texts that every function is tried with.
+"""
 TEXTS = ["", "a", "abc", "hello world", "aab", "Blue"]
 
+@doc """
+BOOLS: Both truth values.
+"""
 BOOLS = [true, false]
 
+@doc """
+LISTS: The lists that every function is tried with.
+"""
 LISTS = [[], [1], [3, 1, 2], [5, 5, -1, 0], [2, 4, 6, 8]]
 
+@doc """
+ROWS: The most examples kept for one function.
+"""
 ROWS = 40
 
+@doc """
+INT_TYPES: Rust's names for whole numbers.
+"""
 INT_TYPES = %w[i8 i16 i32 i64 i128 isize u8 u16 u32 u64 u128 usize]
 
 @doc """
@@ -278,6 +299,9 @@ def call_line(callee, params, args)
   "    row(std::panic::catch_unwind(|| J::j(&#{callee}(#{given}))));"
 end
 
+@doc """
+HARNESS: The Rust that runs the original and prints its answers.
+"""
 HARNESS = [
   "trait J { fn j(&self) -> String; }",
   "macro_rules! ints { ($($t:ty),*) => { $(impl J for $t { fn j(&self) -> String { self.to_string() } })* } }",
@@ -716,6 +740,9 @@ def naturalize(target, dir)
   )
 end
 
+@doc """
+main: Turns a Rust function into blue, with examples from the original to hold it to.
+"""
 def main()
   if size(argv) != 2
     write_stderr(

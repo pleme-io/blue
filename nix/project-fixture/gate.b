@@ -1,6 +1,9 @@
 # Not a word of the fixture: blue's `checks.project-fixture` reads the
 # fixture's built outputs with this, one test per lowering.
 
+@doc """
+fixture_read: The text of one built file of the fixture.
+"""
 def fixture_read(dir, file)
   trim(read_file(path_join(getenv(dir, ""), file)))
 end

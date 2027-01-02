@@ -7,10 +7,16 @@
 use("moji", %i[capitalize pad_left pad_right trim words])
 use("retsu", %i[concat_lists first last])
 
+@doc """
+row: A name and a count, lined up in two columns.
+"""
 def row(name, n)
   "#{pad_right(name, 8, " ")}#{pad_left(to_s(n), 4, " ")}"
 end
 
+@doc """
+report: A table with a heading and one line for each row.
+"""
 def report(rows)
   body = map((r) -> row(first(r), last(r)), rows)
   join(concat_lists(["name     count", "-------------"], body), line_break)

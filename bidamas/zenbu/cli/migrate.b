@@ -21,22 +21,37 @@
 # it spawns the blue running it (`self_exe`) for everything it asks of the
 # name table.
 
+@doc """
+run_blue: Runs this same blue with other arguments.
+"""
 def run_blue(args)
   exec_capture(*cons(self_exe, args))
 end
 
+@doc """
+status_of: How a run ended.
+"""
 def status_of(r)
   r[0][1]
 end
 
+@doc """
+stdout_of: What a run printed.
+"""
 def stdout_of(r)
   r[1][1]
 end
 
+@doc """
+stderr_of: What a run said on the error stream.
+"""
 def stderr_of(r)
   r[2][1]
 end
 
+@doc """
+resolved: A file with every name resolved, or an error that says why it has none.
+"""
 def resolved(file)
   r = run_blue(["ast", "--resolved", "--json", file])
   if status_of(r) != 0
@@ -47,16 +62,25 @@ end
 
 # The file's forms resolved under `rule` ("flat" or "ns"), without its `use`
 # declarations, which are what the migration changes.
+@doc """
+forms_under: The forms of a file under one rule of naming, without its imports.
+"""
 def forms_under(doc, rule)
   filter((f) -> not starts_with?(f, "(use "), json_get(doc, rule))
 end
 
+@doc """
+sorted: The items in order, each once.
+"""
 def sorted(xs)
   distinct(sort_keyed((x) -> x, xs))
 end
 
 # Is `r` a bare reference to another bidama's definition that per-bidama
 # namespaces would not bind to it?
+@doc """
+implicit?: Whether a reference reaches another package without saying so.
+"""
 def implicit?(r, own)
   flat = json_get(r, :flat)
   kind = json_get(json_get(r, :ns), :kind)
@@ -69,6 +93,9 @@ def implicit?(r, own)
 end
 
 # [[package, name], ...] the file must list.
+@doc """
+wanted: The words of other packages that a file uses without naming them.
+"""
 def wanted(doc)
   own = json_get(doc, :namespace)
   hits = filter((r) -> implicit?(r, own), json_get(doc, :references))
@@ -84,6 +111,9 @@ def wanted(doc)
 end
 
 # [package, [names]] for every `use` the file will have, sorted.
+@doc """
+uses_after: The imports a file needs once every word is named.
+"""
 def uses_after(doc, want)
   existing = json_get(doc, :imports)
   packages = sorted(
@@ -109,6 +139,9 @@ def uses_after(doc, want)
   )
 end
 
+@doc """
+names_list: Some names as a list in source.
+"""
 def names_list(names)
   if length(names) == 1
     "[:#{first(names)}]"
@@ -117,6 +150,9 @@ def names_list(names)
   end
 end
 
+@doc """
+render_use: One import as a line of source.
+"""
 def render_use(u)
   names = u[1]
   if empty?(names)
@@ -128,6 +164,9 @@ end
 
 # The file's text with its `use` lines replaced by `block`, written where the
 # first `use` was (or above the first form, with a blank line after).
+@doc """
+rewrite: The text with its imports replaced by a new block.
+"""
 def rewrite(text, doc, block)
   lines = split(text, line_break)
   existing = json_get(doc, :imports)
@@ -160,6 +199,9 @@ def rewrite(text, doc, block)
 end
 
 # The bidamas a bidama's Bluefile.lock records as `needs`.
+@doc """
+needs_of: The packages a project says it needs.
+"""
 def needs_of(dir)
   lock = path_join(dir, "Bluefile.lock")
   needs = if path_exists(lock)
@@ -172,6 +214,9 @@ def needs_of(dir)
   end
 end
 
+@doc """
+relock: Writes the lock of a project again.
+"""
 def relock(dir)
   r = run_blue(["lock", dir])
   if status_of(r) != 0
@@ -181,6 +226,9 @@ end
 
 # Migrate one file. Returns a line for the report; raises when the proof
 # fails, after restoring what it touched.
+@doc """
+migrate: Names every word a file takes from elsewhere, and keeps the change only when the meaning is the same.
+"""
 def migrate(file)
   before = resolved(file)
   want = wanted(before)
@@ -251,6 +299,9 @@ end
 # forms before with every renamed key rewritten (`lc/lc_x` to `lc/x`), and
 # `blue check` passes. Otherwise every file is restored.
 
+@doc """
+ident_char?: Whether a character can be part of a name.
+"""
 def ident_char?(c)
   contains?(
     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_?!",
@@ -259,6 +310,9 @@ def ident_char?(c)
 end
 
 # `s` with every whole-identifier `old` replaced by `new`.
+@doc """
+replace_word: A text with one word replaced where it stands alone.
+"""
 def replace_word(s, old, new)
   pieces = split(s, old)
   numbered = zip(range(0, length(pieces)), pieces)
@@ -298,6 +352,9 @@ end
 # span, and the literal text around them is text. Interpolations nest (a
 # string inside `#{…}` has its own), so the scan counts braces: depth 0 is
 # text, anything deeper is code.
+@doc """
+replace_ident: A line with a name replaced in code and left alone in text.
+"""
 def replace_ident(s, old, new)
   # [segments, current, depth, previous char]; a segment is [code?, text].
   step = fn(st, c)
@@ -337,6 +394,9 @@ end
 # Rewrite the span [col, end_col) of `line` by `renames` ([[old, new], …]):
 # the span is exactly one old name, or a string literal whose
 # interpolations the parser gave every name inside it the string's span.
+@doc """
+edit_at: A line with the name at one place replaced.
+"""
 def edit_at(line, col, end_col, renames)
   cs = chars(line)
   written = join(take(end_col - col, drop(col - 1, cs)), "")
@@ -356,6 +416,9 @@ end
 
 # Apply [[line, col, end_col, old, new], …] to `text`: one rewrite per span,
 # right to left within a line, so earlier columns stay valid.
+@doc """
+apply_edits: A text with all its edits made, from the last to the first.
+"""
 def apply_edits(text, edits)
   lines = split(text, line_break)
   numbered = zip(range(1, length(lines) + 1), lines)
@@ -386,6 +449,9 @@ def apply_edits(text, edits)
 end
 
 # Insert `new_lines` before line `at` (1-based).
+@doc """
+insert_lines: A text with new lines put in at a place.
+"""
 def insert_lines(text, at, new_lines)
   lines = split(text, line_break)
   join(append(take(at - 1, lines), new_lines, drop(at - 1, lines)), line_break)
@@ -394,6 +460,9 @@ end
 # The rename map over a resolved tree: every key `pkg/old` becomes
 # `pkg/new`. Quoted data (the source an assertion quotes) is elided before
 # the comparison, and strings are text the rename leaves alone.
+@doc """
+key_rewrite: A resolved tree with names replaced under their package.
+"""
 def key_rewrite(tree, pkg, renames)
   reduce(
     fn(t, r)
@@ -419,6 +488,9 @@ end
 # its failure message. The rename rewrites that source with the code, and
 # may qualify it (`blue::get`), so the proof compares what RUNS: the datum
 # is text, the evaluated copy beside it is checked like all code.
+@doc """
+unquoted: A tree without what stands inside quoted data.
+"""
 def unquoted(t)
   # [out chars (reversed), depth inside a datum, in string?, escaped?, prev]
   step = fn(st, c)
@@ -460,11 +532,17 @@ def unquoted(t)
   join(reverse(first(reduce(step, [[], 0, false, false, ""], chars(t)))), "")
 end
 
+@doc """
+settled_forms: The forms of a file that a rename must leave the same.
+"""
 def settled_forms(doc, rule)
   filter((f) -> not starts_with?(f, "(legacy_names "), forms_under(doc, rule))
 end
 
 # The source spelling of a reference: `pkg::x` for a qualified one.
+@doc """
+surface: A resolved name as people write it.
+"""
 def surface(written)
   if contains?(written, "/")
     parts = split(written, "/")
@@ -474,6 +552,9 @@ def surface(written)
   end
 end
 
+@doc """
+ref_edit: The edit that gives one reference a new name.
+"""
 def ref_edit(r, new)
   [
     json_get(r, :line),
@@ -484,10 +565,16 @@ def ref_edit(r, new)
   ]
 end
 
+@doc """
+check_ok?: Whether blue accepts a file.
+"""
 def check_ok?(file)
   status_of(run_blue(["check", file])) == 0
 end
 
+@doc """
+strip_bidama: The edits that take a prefix off a package's own names.
+"""
 def strip_bidama(prefix, file)
   doc = resolved(file)
   pkg = json_get(doc, :namespace)
@@ -630,6 +717,9 @@ end
 
 # A caller's references to renamed definitions, qualified; the old names off
 # its import list.
+@doc """
+strip_caller: The edits that a caller of the package needs.
+"""
 def strip_caller(pkg, renames, file)
   doc = resolved(file)
   old_names = map((r) -> first(r), renames)
@@ -652,6 +742,9 @@ end
 # `text` with the `use` of `package` (as `doc` found it) listing no name in
 # `dropped`: the names a rewrite made qualified. Its lines must still be
 # where `doc` saw them.
+@doc """
+relist: A text whose import of one package names the new words.
+"""
 def relist(text, doc, package, dropped)
   mine = filter(
     (u) -> json_get(u, :package) == package,
@@ -682,10 +775,16 @@ def relist(text, doc, package, dropped)
   end
 end
 
+@doc """
+bump_version: Moves a package from its first version to the next.
+"""
 def bump_version(bluefile)
   write_file(bluefile, replace(read_file(bluefile), "\"0.1.0\")", "\"0.1.1\")"))
 end
 
+@doc """
+strip: Takes the prefix off a package and its callers, and undoes it all when a meaning changes.
+"""
 def strip(prefix, file, callers)
   before = resolved(file)
   pkg = json_get(before, :namespace)
@@ -756,10 +855,16 @@ def strip(prefix, file, callers)
   end
 end
 
+@doc """
+blank_char?: Whether a character is a space or a break.
+"""
 def blank_char?(c)
   member?(c, [" ", line_break, "\t", "\r"])
 end
 
+@doc """
+leading_blanks: How many blank characters stand first.
+"""
 def leading_blanks(cs)
   first(
     reduce(
@@ -776,6 +881,9 @@ def leading_blanks(cs)
   )
 end
 
+@doc """
+padded: The blanks before, the text and the blanks after.
+"""
 def padded(seg)
   lead = leading_blanks(seg)
   trail = leading_blanks(reverse(drop(lead, seg)))
@@ -783,6 +891,9 @@ def padded(seg)
   [take(lead, seg), take(core, drop(lead, seg)), drop(lead + core, seg)]
 end
 
+@doc """
+swap_args_at: The characters with the two arguments of a call exchanged.
+"""
 def swap_args_at(cs, plan)
   open = first(plan)
   a = open + 1
@@ -803,6 +914,9 @@ def swap_args_at(cs, plan)
   )
 end
 
+@doc """
+scan_step: Where a reading of a call stands after one more character.
+"""
 def scan_step(st, c)
   stack = first(st)
   comma = st[1]
@@ -852,11 +966,17 @@ def scan_step(st, c)
   end
 end
 
+@doc """
+scan_call: Where the commas and the end of a call are.
+"""
 def scan_call(window)
   st = reduce(scan_step, [["root"], nil, 0, nil, false, false, 0, ""], window)
   [st[1], st[2], st[3], st[4]]
 end
 
+@doc """
+scan_at: The places inside a call, read from a wider window until its end is found.
+"""
 def scan_at(cs, open)
   reduce(
     fn(found, width)
@@ -876,6 +996,9 @@ def scan_at(cs, open)
   )
 end
 
+@doc """
+starts_of: Where each line begins in the text.
+"""
 def starts_of(lines)
   reverse(
     first(
@@ -888,14 +1011,23 @@ def starts_of(lines)
   )
 end
 
+@doc """
+offset_of: Where a line and a column lie in the text.
+"""
 def offset_of(starts, line, column)
   starts[line - 1] + column - 1
 end
 
+@doc """
+flag: A place that a person has to look at, with the reason.
+"""
 def flag(why)
   ["flag", why]
 end
 
+@doc """
+site_plan: How to exchange the arguments at one call, or why it cannot be done.
+"""
 def site_plan(cs, starts, r)
   line = json_get(r, :line)
   name = surface(json_get(r, :written))
@@ -930,6 +1062,9 @@ def site_plan(cs, starts, r)
   end
 end
 
+@doc """
+occurrences: Every place where one text stands in another.
+"""
 def occurrences(t, needle, from)
   at = text_index(t, needle, from)
   if at < 0
@@ -939,6 +1074,9 @@ def occurrences(t, needle, from)
   end
 end
 
+@doc """
+begun: Where the current item began, now that one more character is read.
+"""
 def begun(began, depth, i)
   if began.nil? and depth == 1
     i
@@ -947,6 +1085,9 @@ def begun(began, depth, i)
   end
 end
 
+@doc """
+sexp_step: Where a reading of a form stands after one more character.
+"""
 def sexp_step(st, c)
   i = first(st)
   depth = st[1]
@@ -997,11 +1138,17 @@ def sexp_step(st, c)
   end
 end
 
+@doc """
+sexp_items: Where each item of a form begins and ends.
+"""
 def sexp_items(cs, at)
   st = reduce(sexp_step, [at, 0, false, false, nil, [], false], drop(at, cs))
   reverse(st[5])
 end
 
+@doc """
+swap_sexp_at: A form with its two arguments exchanged, or nil when it has not two.
+"""
 def swap_sexp_at(cs, at)
   items = sexp_items(cs, at)
   if length(items) != 3
@@ -1019,6 +1166,9 @@ def swap_sexp_at(cs, at)
   end
 end
 
+@doc """
+swap_heads: A form with the arguments of every call to a word exchanged, and how many there were.
+"""
 def swap_heads(form, key)
   needle = "(#{key} "
   cs = chars(form)
@@ -1042,6 +1192,9 @@ def swap_heads(form, key)
   )
 end
 
+@doc """
+swap_form: The same for several words, one after another.
+"""
 def swap_form(form, keys)
   st = reduce(
     fn(acc, key)
@@ -1054,6 +1207,9 @@ def swap_form(form, keys)
   [join(first(st), ""), st[1]]
 end
 
+@doc """
+swap_proof: Why an exchange changed more or less than it should, or nil when it did not.
+"""
 def swap_proof(before, after, keys, planned)
   moved = map((f) -> swap_form(unquoted(f), keys), settled_forms(before, "ns"))
   want = map((m) -> first(m), moved)
@@ -1071,6 +1227,9 @@ def swap_proof(before, after, keys, planned)
   end
 end
 
+@doc """
+swap_file: Exchanges the arguments of every call in a file, and keeps it only with its proof.
+"""
 def swap_file(file, keys)
   before = resolved(file)
   sites = filter(
@@ -1111,6 +1270,9 @@ def swap_file(file, keys)
   end
 end
 
+@doc """
+args: What the command was called with.
+"""
 args = argv
 
 if not empty?(args) and first(args) == "--swap"

@@ -6,6 +6,9 @@
 use("moji", %i[is_blank trim])
 use("shisutemu", %i[status_of stderr_of stdout_of])
 
+@doc """
+blue_version: The version of the blue that runs this, or nil when it does not say.
+"""
 def blue_version()
   cap = exec_capture(self_exe, "--version")
   if status_of(cap) == 0

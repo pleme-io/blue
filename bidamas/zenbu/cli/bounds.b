@@ -21,10 +21,19 @@ named, and so is one that never ran, since nothing was measured.
 use("moji", [:lines])
 use("retsu", %i[first is_empty last rest])
 
+@doc """
+ACCEPT: The flag that writes the proposed bounds down.
+"""
 ACCEPT = "--accept"
 
+@doc """
+REPORT: How the line that carries the profile begins.
+"""
 REPORT = "{\"file\":"
 
+@doc """
+WALKED: The settings that make a run measure every call, with no shortcuts.
+"""
 WALKED = [%w[BLUE_DOOR walker], %w[BLUE_MEMO off], %w[BLUE_NATIVE off]]
 
 @doc """
@@ -112,6 +121,9 @@ def absolute(file)
   end
 end
 
+@doc """
+accept: Writes the proposed bounds into the project's Bluefile.
+"""
 def accept(file, line)
   bluefile = bluefile_of(path_dirname(absolute(file)))
   if bluefile.nil?
@@ -156,6 +168,9 @@ def budgets_in(args)
   end
 end
 
+@doc """
+argument: The argument at a place, or an empty text.
+"""
 def argument(args, at)
   if length(args) > at
     args[at]
@@ -218,6 +233,9 @@ def called?(row, name)
   row == name or ends_with?(row, "::#{name}") and not contains?(row, " ")
 end
 
+@doc """
+a_call: The bytes that one call uses on average, rounded up.
+"""
 def a_call(row)
   ceiling(row["inclusive_bytes"] / row["calls"])
 end
@@ -234,6 +252,9 @@ def report_in(text)
   end
 end
 
+@doc """
+hold: Runs a file under the given budgets and says whether each one held.
+"""
 def hold(file, budgets)
   ran = exec_with_env(
     WALKED,
@@ -272,6 +293,9 @@ def hold(file, budgets)
   end
 end
 
+@doc """
+main: Proposes memory bounds for a file, writes them, or holds it to them.
+"""
 def main(args)
   if is_empty(args)
     write_stderr(

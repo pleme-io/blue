@@ -36,6 +36,9 @@ def policy()
   }
 end
 
+@doc """
+main: Prints the coverage policy as JSON.
+"""
 def main()
   if argv == ["policy"]
     write_stdout(json_stringify(policy))

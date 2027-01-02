@@ -21,6 +21,9 @@ use(
   ]
 )
 
+@doc """
+seed: A fixed seed, so the example answers the same every time.
+"""
 seed = repeated("07", 32)
 
 test "a hash is 64 lowercase hex characters, and stable"

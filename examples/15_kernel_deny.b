@@ -6,10 +6,19 @@
 # `body` runs, and takes it away whatever `body` does.
 use("kaaneru/bpf", %i[compile helper])
 
+@doc """
+EPERM: The kernel's number for an operation that is not permitted.
+"""
 EPERM = 1
 
+@doc """
+THREAD: The thread that is refused.
+"""
 THREAD = 4242
 
+@doc """
+deny_one_thread: Refuses the operation for one thread and allows it for the rest.
+"""
 def deny_one_thread(_ctx)
   if bit_and(helper(:get_current_pid_tgid), 4_294_967_295) == THREAD
     -EPERM
@@ -18,6 +27,9 @@ def deny_one_thread(_ctx)
   end
 end
 
+@doc """
+program: The rule as a kernel program.
+"""
 def program()
   compile(
     "15_kernel_deny.b",
@@ -25,6 +37,9 @@ def program()
   )
 end
 
+@doc """
+answer_for: What the program answers to one thread.
+"""
 def answer_for(thread)
   kaaneru::bpf::run(
     program,

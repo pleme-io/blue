@@ -6,6 +6,9 @@
 # values it reads go with it. The program runs its processes while it waits in
 # receive. A supervisor restarts a crashed child with an empty mailbox, and the
 # crash writes a trace that blue replay runs again.
+@doc """
+squarer: A process that answers each number with its square, and stops on a negative one.
+"""
 def squarer(parent)
   n = receive()
   if n < 0
@@ -15,6 +18,9 @@ def squarer(parent)
   squarer(parent)
 end
 
+@doc """
+ask: Asks a worker for a square and waits for the answer.
+"""
 def ask(worker, n)
   send(worker, n)
   receive([:square, n, :_])[2]

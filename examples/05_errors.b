@@ -9,6 +9,9 @@
 # refusals / check.
 use("retsu", %i[first is_empty last])
 
+@doc """
+port_refusals: What is wrong with a port, as a list that is empty when it is fine.
+"""
 def port_refusals(text)
   n = to_int(text)
   if n.nil?
@@ -21,6 +24,9 @@ def port_refusals(text)
 end
 
 # The boundary: return the port, or raise naming every refusal.
+@doc """
+port_of: The port a text names, or an error that says what is wrong.
+"""
 def port_of(text)
   refusals = port_refusals(text)
   if not is_empty(refusals)

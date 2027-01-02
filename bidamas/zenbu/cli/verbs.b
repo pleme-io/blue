@@ -20,14 +20,23 @@ use(
 use("retsu", %i[concat_lists first is_empty last size])
 use("shisutemu", %i[status_of stderr_of stdout_of])
 
+@doc """
+graph_dir_default: The directory that holds the graph of verbs when none is given.
+"""
 def graph_dir_default()
   mokuroku::graph_home(getenv("BLUE_PATH", ""))
 end
 
+@doc """
+baseline_name: The file that holds the findings already known.
+"""
 def baseline_name()
   "graph.baseline"
 end
 
+@doc """
+flag_value: The word after a flag, or nil.
+"""
 def flag_value(args, flag)
   at = filter((i) -> args[i] == flag, range(length(args)))
   if is_empty(at) or first(at) + 1 >= length(args)
@@ -37,6 +46,9 @@ def flag_value(args, flag)
   end
 end
 
+@doc """
+or_else: The value, or another when there is none.
+"""
 def or_else(v, d)
   if v.nil?
     d
@@ -45,10 +57,16 @@ def or_else(v, d)
   end
 end
 
+@doc """
+has_flag: Whether a flag was given.
+"""
 def has_flag(args, flag)
   member?(flag, args)
 end
 
+@doc """
+positional: The arguments that are neither flags nor their values.
+"""
 def positional(args)
   value_flags = %w[--dir --out --tsv --baseline]
   keep = filter(
@@ -62,6 +80,9 @@ def positional(args)
   map((i) -> args[i], keep)
 end
 
+@doc """
+show_refusals: Says each refusal on the error stream.
+"""
 def show_refusals(refusals)
   map(
     (r) -> write_stderr(unlines(["blue verbs: #{to_s(first(r))}: #{r[1]}"])),
@@ -70,6 +91,9 @@ def show_refusals(refusals)
   nil
 end
 
+@doc """
+table_kind: What a table holds, judged by its first line.
+"""
 def table_kind(text)
   head = first(split(text, line_break))
   cols = split(head, "\t")
@@ -82,6 +106,9 @@ def table_kind(text)
   end
 end
 
+@doc """
+merged_tables: Several tables with the same columns as one.
+"""
 def merged_tables(texts)
   head = first(split(first(texts), line_break))
   if every?((t) -> first(split(t, line_break)) == head, texts)
@@ -98,10 +125,16 @@ def merged_tables(texts)
   end
 end
 
+@doc """
+of_kind: The texts of one kind of table.
+"""
 def of_kind(tables, kind)
   map((t) -> t[1], filter((t) -> first(t) == kind, tables))
 end
 
+@doc """
+single: The tables of one kind as one, or an empty text.
+"""
 def single(texts)
   if is_empty(texts)
     ""
@@ -110,6 +143,9 @@ def single(texts)
   end
 end
 
+@doc """
+format_files: Formats some files where they stand.
+"""
 def format_files(paths)
   r = exec_capture(self_exe, "fmt", "--write", *paths)
   if status_of(r) != 0
@@ -118,10 +154,16 @@ def format_files(paths)
   nil
 end
 
+@doc """
+carried_fields: What people add to the graph by hand, which an import must keep.
+"""
 def carried_fields()
   {"space" => [:gloss], "verb" => %i[enabled replaced_by]}
 end
 
+@doc """
+row_key: The name by which a row is found again.
+"""
 def row_key(r)
   if r[:word] == "space"
     r[:name]
@@ -130,10 +172,16 @@ def row_key(r)
   end
 end
 
+@doc """
+keyed: The rows by their names.
+"""
 def keyed(rows)
   reduce((acc, r) -> assoc(acc, row_key(r), r), {}, rows)
 end
 
+@doc """
+prior_rows: The graph as it stands in the directory.
+"""
 def prior_rows(dir)
   mokuroku::graph_assemble(
     map(
@@ -143,6 +191,9 @@ def prior_rows(dir)
   )
 end
 
+@doc """
+carry_row: A new row with what people had added to the old one.
+"""
 def carry_row(r, prior)
   if prior.nil?
     r
@@ -155,6 +206,9 @@ def carry_row(r, prior)
   end
 end
 
+@doc """
+carried: A new graph with what people had added to the old one.
+"""
 def carried(g, prior)
   spaces = keyed(prior[:spaces])
   verbs = keyed(prior[:verbs])
@@ -169,6 +223,9 @@ def carried(g, prior)
   )
 end
 
+@doc """
+write_import: Writes a graph to its files.
+"""
 def write_import(dir, g)
   mkdir_p(dir)
   written = map(
@@ -190,6 +247,9 @@ def write_import(dir, g)
   true
 end
 
+@doc """
+refuse_import: Says what is wrong and that nothing was written.
+"""
 def refuse_import(refusals)
   show_refusals(refusals)
   write_stderr(
@@ -198,6 +258,9 @@ def refuse_import(refusals)
   false
 end
 
+@doc """
+do_import: Builds the graph from tables, and writes it when nothing is wrong.
+"""
 def do_import(args)
   dir = or_else(flag_value(args, "--dir"), graph_dir_default)
   reset = has_flag(args, "--reset")
@@ -254,6 +317,9 @@ def do_import(args)
   end
 end
 
+@doc """
+do_export: Writes the graph out as tables.
+"""
 def do_export(args)
   dir = or_else(flag_value(args, "--dir"), graph_dir_default)
   out = flag_value(args, "--out")
@@ -284,10 +350,16 @@ def do_export(args)
   end
 end
 
+@doc """
+finding_line: One finding as a line.
+"""
 def finding_line(f)
   unlines(["#{f[:kind]}\t#{f[:subject]}"])
 end
 
+@doc """
+do_findings: Prints what is wrong in some tables.
+"""
 def do_findings(args)
   tsv = flag_value(args, "--tsv")
   if tsv.nil?
@@ -307,6 +379,9 @@ def do_findings(args)
   end
 end
 
+@doc """
+do_untested: Prints the verbs that no test uses.
+"""
 def do_untested(args)
   dir = or_else(flag_value(args, "--dir"), graph_dir_default)
   g = graph_load(dir)
@@ -332,6 +407,9 @@ def do_untested(args)
   end
 end
 
+@doc """
+do_check: Holds the graph to the findings already known.
+"""
 def do_check(args)
   dir = or_else(flag_value(args, "--dir"), graph_dir_default)
   baseline = or_else(
@@ -384,6 +462,9 @@ def do_check(args)
   end
 end
 
+@doc """
+main: Runs one of the commands on the graph of verbs.
+"""
 def main(args)
   cmd = if is_empty(args)
     ""

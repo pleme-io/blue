@@ -34,10 +34,16 @@ use("retsu", %i[first flat_map last])
 # examples from the conformance rows compiled into that blue (`blue doc
 # --rows`).
 
+@doc """
+run_blue: Runs this same blue with other arguments.
+"""
 def run_blue(args)
   exec_capture(*cons(self_exe, args))
 end
 
+@doc """
+captured: What blue prints for some arguments, or an error that says why it failed.
+"""
 def captured(args)
   r = run_blue(args)
   if r[0][1] != 0
@@ -47,6 +53,9 @@ def captured(args)
 end
 
 # The value after `flag` in the arguments, or nil.
+@doc """
+flag_value: The word after a flag, or nil.
+"""
 def flag_value(args, flag)
   at = filter((i) -> args[i] == flag, range(length(args)))
   if empty?(at) or first(at) + 1 >= length(args)
@@ -58,6 +67,9 @@ end
 
 # ── what is documented ─────────────────────────────────────────────────────
 
+@doc """
+builtins: Every builtin that the reference knows.
+"""
 def builtins()
   json_get(json_parse(captured(["reference"])), :names)
 end
@@ -77,6 +89,9 @@ def rows_for(name)
   )
 end
 
+@doc """
+builtin_entry: What there is to say about one builtin.
+"""
 def builtin_entry(b, tier)
   name = json_get(b, :name)
   rows = rows_for(name)
@@ -102,6 +117,9 @@ def builtin_entry(b, tier)
 end
 
 # Does `line` call `name`: `name(` not preceded by a name character?
+@doc """
+calls?: Whether a line calls a name.
+"""
 def calls?(line, name)
   parts = split(line, "#{name}(")
   length(parts) > 1 and
@@ -114,6 +132,9 @@ def calls?(line, name)
     )
 end
 
+@doc """
+name_char?: Whether a character can be part of a name.
+"""
 def name_char?(c)
   contains?(
     "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_?!:",
@@ -122,6 +143,9 @@ def name_char?(c)
 end
 
 # The first test in `text` that calls `name`, as an example, or nil.
+@doc """
+test_example: The first test that uses a word, as an example, or nil.
+"""
 def test_example(text, name)
   blocks = filter(
     (b) -> any?((l) -> calls?(l, name), last(b)),
@@ -140,6 +164,9 @@ end
 
 # The entry for definition `e` ([name, signature, doc_lines, waivers]) of the
 # package `pkg` (a mokuroku record, or nil for the file's own script).
+@doc """
+derived_of: What blue works out about a definition by itself, or nil.
+"""
 def derived_of(pkg, name)
   r = run_blue(
     ["doc", name, "--file", "#{pkg_dir(pkg)}/#{first(pkg)}.b", "--derived"]
@@ -149,6 +176,9 @@ def derived_of(pkg, name)
   end
 end
 
+@doc """
+def_entry: What there is to say about one definition.
+"""
 def def_entry(pkg, e, text, tier)
   name = first(e)
   qualifier = if pkg.nil?
@@ -239,6 +269,9 @@ end
 # ── tiers ──────────────────────────────────────────────────────────────────
 
 # How the file described by `ctx` reaches `name` in package `pkg`.
+@doc """
+tier_in: How a file has to write a word of this package to reach it.
+"""
 def tier_in(ctx, pkg, name)
   if ctx.nil?
     "qualified"
@@ -258,6 +291,9 @@ end
 
 # ── lookup ─────────────────────────────────────────────────────────────────
 
+@doc """
+lookup: Every meaning a name has, seen from a file when one is given.
+"""
 def lookup(name, file, records)
   ctx = if file.nil?
     nil
@@ -301,6 +337,9 @@ end
 
 # ── rendering ──────────────────────────────────────────────────────────────
 
+@doc """
+entry_text: One meaning of a name, for a person to read.
+"""
 def entry_text(e)
   where = if e[:namespace] == "blue"
     "builtin #{e[:kind]} · #{e[:topic]}"
@@ -332,6 +371,9 @@ def entry_text(e)
   join(lines, line_break)
 end
 
+@doc """
+package_entry: What there is to say about a package.
+"""
 def package_entry(r)
   {
     package: first(r),
@@ -356,6 +398,9 @@ def package_entry(r)
   }
 end
 
+@doc """
+package_text_view: A package, for a person to read.
+"""
 def package_text_view(p)
   needs = if empty?(p[:needs])
     "—"
@@ -383,6 +428,9 @@ end
 
 # What the doc says, written to stdout; true when something was found. The
 # binary exits non-zero on false.
+@doc """
+main: Explains a name or a package, as text or as JSON.
+"""
 def main(args)
   if empty?(args) or starts_with?(first(args), "--")
     raise(:usage, "usage: blue doc NAME [--file FILE] [--json]")

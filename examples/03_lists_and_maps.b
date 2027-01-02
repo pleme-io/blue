@@ -9,12 +9,18 @@ use("junjo", [:sort_by])
 use("retsu", %i[first is_empty rest size])
 use("shuugou", %i[frequencies group_by lookup])
 
+@doc """
+squares_of_evens: The squares of the even numbers.
+"""
 def squares_of_evens(xs)
   map((x) -> x * x, filter((x) -> x % 2 == 0, xs))
 end
 
 # Tally words into a map with reduce and assoc.
 # waive B0070: the example teaches reduce and assoc by writing the word jisho::tally holds
+@doc """
+tally: How often each word appears.
+"""
 def tally(words)
   reduce((m, w) -> assoc(m, w, (get(m, w) or 0) + 1), {}, words)
 end

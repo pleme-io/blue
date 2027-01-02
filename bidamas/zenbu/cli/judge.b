@@ -7,6 +7,9 @@ judge: what `blue check --fix` may decide without a person, and in what order it
 
 use("junjo", [:sort_lists])
 
+@doc """
+UNWRITTEN: What stands where a repair leaves something for the author to say.
+"""
 UNWRITTEN = ":unwritten"
 
 @doc """
@@ -124,6 +127,9 @@ def asked(finding)
   end
 end
 
+@doc """
+gapped: A repair with the count of what it leaves open.
+"""
 def gapped(fix)
   assoc(
     fix,
@@ -136,6 +142,9 @@ def gapped(fix)
   )
 end
 
+@doc """
+measures: How a repair does on each measure.
+"""
 def measures(fix)
   map((c) -> get(fix, c[0]), CRITERIA)
 end
@@ -156,6 +165,9 @@ def futile(findings)
   )
 end
 
+@doc """
+better: The first measure on which two repairs differ, or nil.
+"""
 def better(one, two)
   found = filter((c) -> get(one, c[0]) != get(two, c[0]), CRITERIA)
   if not empty?(found)

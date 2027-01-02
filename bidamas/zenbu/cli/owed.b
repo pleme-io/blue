@@ -9,8 +9,14 @@ use("moji", %i[after_first before_first lines trim])
 use("retsu", %i[first is_empty size])
 use("shisutemu", [:read_or])
 
+@doc """
+KIND: The ledger's name for tests that are owed.
+"""
 KIND = "owed"
 
+@doc """
+REPORT: The flag that carries the report.
+"""
 REPORT = "--report"
 
 @doc """
@@ -55,10 +61,16 @@ def known?(unit, rows, ledger)
   end
 end
 
+@doc """
+unknown_line: Says that a test owes something the ledger does not name.
+"""
 def unknown_line(o)
   "blue census: owes: \"#{o["unit"]}\" names no ledger unit: #{o["file"]}:#{to_s(o["line"])} test \"#{o["test"]}\""
 end
 
+@doc """
+count_line: Says that the count of owed tests is not what the ledger holds.
+"""
 def count_line(unit, measured, held, path)
   if held.nil?
     "blue census: #{unit} has #{to_s(measured)} owed stub(s) and no row: add `#{KIND}: #{unit} #{to_s(measured)}` to #{path}"
@@ -107,6 +119,9 @@ def verdict(owes, rows, ledger, path)
   {lines: append([head], rows_out), refused:, ok: is_empty(refused)}
 end
 
+@doc """
+ledger_of: The units a ledger names, or nil when there is no ledger.
+"""
 def ledger_of(path)
   if path == ""
     nil
@@ -115,6 +130,9 @@ def ledger_of(path)
   end
 end
 
+@doc """
+main: Holds the owed tests to their recorded count.
+"""
 def main(args)
   if first(args) != REPORT
     true
@@ -135,6 +153,9 @@ def main(args)
   end
 end
 
+@doc """
+stub: A made-up test that is still owed.
+"""
 def stub(unit, file, line)
   {
     "unit" => unit,
@@ -145,6 +166,9 @@ def stub(unit, file, line)
   }
 end
 
+@doc """
+paid: The same test once it is written.
+"""
 def paid(unit, file, line)
   assoc(stub(unit, file, line), "owed", false)
 end

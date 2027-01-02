@@ -19,8 +19,14 @@ use("shuugou", [:difference])
 
 # What a constraint is made of. ──────────────────────────────────────────
 
+@doc """
+LIMIT: The largest number that the prover adds as it is.
+"""
 LIMIT = 4_000_000_000_000_000_000
 
+@doc """
+ROUNDS: How many made-up programs each test tries.
+"""
 ROUNDS = 400
 
 @doc """
@@ -28,8 +34,14 @@ MAKE_LISTS: the words whose answer is a list for every argument they take.
 """
 MAKE_LISTS = %w[list cons append map filter take drop range split map_entries]
 
+@doc """
+NO_LISTS: What is known about lists before any test was read.
+"""
 NO_LISTS = {known: [], meant: []}
 
+@doc """
+konst: A whole number in two parts, so that the largest ones still fit.
+"""
 def konst(n)
   if n > LIMIT
     [1, n - 9_223_372_036_854_775_807 - 1]
@@ -40,6 +52,9 @@ def konst(n)
   end
 end
 
+@doc """
+small: The number, once it is known to be safe to add.
+"""
 def small(n)
   if n > LIMIT or n < -LIMIT
     raise(:too_large, "a number the prover does not add")
@@ -47,10 +62,16 @@ def small(n)
   n
 end
 
+@doc """
+k_add: The sum of two numbers in parts.
+"""
 def k_add(a, b)
   [small(a[0] + b[0]), small(a[1] + b[1])]
 end
 
+@doc """
+k_times: A number in parts, several times.
+"""
 def k_times(n, a)
   [small(n * a[0]), small(n * a[1])]
 end
@@ -76,6 +97,9 @@ def k_sign(a)
   end
 end
 
+@doc """
+trimmed: The terms that do not count zero times.
+"""
 def trimmed(of)
   reduce(
     fn(acc, e)
@@ -126,28 +150,46 @@ def scaled(n, x)
   }
 end
 
+@doc """
+minus: One sum less another.
+"""
 def minus(x, y)
   sum(x, scaled(-1, y))
 end
 
+@doc """
+constant: A sum that is only a number.
+"""
 def constant(n)
   {of: {}, k: konst(n)}
 end
 
+@doc """
+value: A sum that is only one unknown.
+"""
 def value(name)
   {of: {name => 1}, k: [0, 0]}
 end
 
+@doc """
+at_least: The claim that one sum is no less than another.
+"""
 def at_least(x, y)
   assoc(minus(x, y), :strict, false)
 end
 
+@doc """
+above: The claim that one sum is greater than another.
+"""
 def above(x, y)
   assoc(minus(x, y), :strict, true)
 end
 
 # What a function says. ──────────────────────────────────────────────────
 
+@doc """
+made_by: Which step made each value.
+"""
 def made_by(f)
   reduce(
     (acc, b) -> reduce((inner, i) -> assoc(inner, i["to"], i), acc, b["insts"]),
@@ -199,6 +241,9 @@ def form(f, made, ints, v)
   end
 end
 
+@doc """
+opened: A step of arithmetic as a sum, where it can be one.
+"""
 def opened(f, made, ints, v, i)
   a = form(f, made, ints, i["args"][0])
   b = form(f, made, ints, i["args"][1])
@@ -269,6 +314,9 @@ def dominators(count, moves)
   )
 end
 
+@doc """
+settle_dominators: The blocks that every path to a block must cross, worked out until nothing moves.
+"""
 def settle_dominators(doms, moves)
   next = map(
     fn(b)
@@ -344,6 +392,9 @@ def said_by(f, made, ints, lists, asked, taken)
   end
 end
 
+@doc """
+no_items?: Whether a value is known to be an empty list.
+"""
 def no_items?(made, v)
   i = get(made, v)
   i != nil and i["op"] == "list" and i["args"] == []
@@ -368,6 +419,9 @@ def beside_none(made, lists, sides, same)
   end
 end
 
+@doc """
+EXACT: The largest whole number that a number with a point still holds exactly.
+"""
 EXACT = 9_007_199_254_740_992
 
 @doc """
@@ -381,6 +435,9 @@ def exact?(x)
   x[:of] == {} and x[:k][0] == 0 and x[:k][1] <= EXACT and x[:k][1] >= -EXACT
 end
 
+@doc """
+compared: What a comparison shows when it came out one way.
+"""
 def compared(f, made, ints, i, taken)
   a = i["args"][0]
   b = i["args"][1]
@@ -412,6 +469,9 @@ def compared(f, made, ints, i, taken)
   end
 end
 
+@doc """
+ordered: The claim that one sum is below another, as sharp as whole numbers allow.
+"""
 def ordered(low, high, strict, both)
   if strict and both
     at_least(high, sum(low, constant(1)))
@@ -422,6 +482,9 @@ def ordered(low, high, strict, both)
   end
 end
 
+@doc """
+in_range: The claims that a sum fits in a whole number.
+"""
 def in_range(x)
   [
     at_least(x, constant(-9_223_372_036_854_775_807 - 1)),
@@ -468,6 +531,9 @@ def about(f, made, ints, lists, goal, v)
   end
 end
 
+@doc """
+remainder: What is known about the rest of a division.
+"""
 def remainder(f, made, ints, v, i)
   by = form(f, made, ints, i["args"][1])
   if by[:of] == {} and k_sign(by[:k]) == 1
@@ -480,6 +546,9 @@ def remainder(f, made, ints, v, i)
   end
 end
 
+@doc """
+reads: Every value that a value is made from.
+"""
 def reads(made, v, seen)
   if member?(v, seen)
     seen
@@ -554,6 +623,9 @@ def lists_at(f, made, goal)
   }
 end
 
+@doc """
+ints_at: The values that are whole numbers where a goal stands.
+"""
 def ints_at(f, made, goal)
   append(
     taken_for_ints(made, goal),
@@ -617,6 +689,9 @@ def denials(f, goal)
   end
 end
 
+@doc """
+outside: The ways a sum can lie outside a range.
+"""
 def outside(x, low, high, whole)
   if whole
     [
@@ -700,6 +775,9 @@ end
 
 # The search. ────────────────────────────────────────────────────────────
 
+@doc """
+weighted: The claims, each marked with where it came from.
+"""
 def weighted(constraints)
   map(
     (at) -> assoc(constraints[at], :from, {at => 1}),
@@ -707,6 +785,9 @@ def weighted(constraints)
   )
 end
 
+@doc """
+joined: Two claims added so that one unknown falls away.
+"""
 def joined(x, y, atom)
   a = get(x[:of], atom)
   b = -get(y[:of], atom)
@@ -726,6 +807,9 @@ def joined(x, y, atom)
   {**added, strict: x[:strict] or y[:strict], from:}
 end
 
+@doc """
+found_in: The claim that cannot be true, or nil.
+"""
 def found_in(rows)
   hit = find(
     rows,
@@ -748,6 +832,9 @@ def search(constraints)
   removed(weighted(constraints), 0)
 end
 
+@doc """
+removed: Takes the unknowns out one by one until a claim cannot be true.
+"""
 def removed(rows, round)
   hit = found_in(rows)
   atoms = distinct(flat_map(rows, (r) -> map((e) -> e[0], map_entries(r[:of]))))
@@ -776,6 +863,9 @@ def removed(rows, round)
   end
 end
 
+@doc """
+parted: The claims by which way they bound one unknown.
+"""
 def parted(rows, atom)
   weight = (r) -> get(r[:of], atom) or 0
   low = filter((r) -> weight(r) > 0, rows)
@@ -808,6 +898,9 @@ end
 
 # What needs no sum: a claim read off the value it is about. ─────────────
 
+@doc """
+READERS: The words that read a text, by what they expect in it.
+"""
 READERS = {
   "an integer" => [to_int!],
   "JSON" => [json_parse, json_read, json_canonical],
@@ -826,6 +919,9 @@ def reads_as?(text, what)
   readers != [] and every?((read) -> takes?(read, text), readers)
 end
 
+@doc """
+takes?: Whether a reader accepts a text.
+"""
 def takes?(read, text)
   read(text)
   true
@@ -864,6 +960,9 @@ def read_off?(f, goal)
   end
 end
 
+@doc """
+a_byte: The goal that a value fits in one byte.
+"""
 def a_byte(v, block)
   {
     "kind" => "within",
@@ -876,6 +975,9 @@ end
 
 # What the prover says. ──────────────────────────────────────────────────
 
+@doc """
+READ: The steps that the prover understands.
+"""
 READ = %w[
   +
   -
@@ -918,6 +1020,9 @@ def seen?(f, made, v)
   end
 end
 
+@doc """
+const?: Whether a value is written in the program.
+"""
 def const?(made, v)
   i = get(made, v)
   i != nil and i["op"] == "const"
@@ -1034,14 +1139,23 @@ end
 # The tests' own functions: a tree of comparisons over two Ints with one goal
 # at each leaf, built as blocks for the prover and run directly for the truth.
 
+@doc """
+const_of: A step that gives a number.
+"""
 def const_of(n)
   {"op" => "const", "value" => n}
 end
 
+@doc """
+roll: A number below a limit, drawn from a seed.
+"""
 def roll(seed, n)
   floor(seed / 65536) % n
 end
 
+@doc """
+some_operand: A made-up value to compare, drawn from a seed.
+"""
 def some_operand(seed)
   k = roll(seed, 5)
   if k < 2
@@ -1055,6 +1169,9 @@ def some_operand(seed)
   end
 end
 
+@doc """
+worth: What a made-up value is for two given numbers.
+"""
 def worth(o, a, b)
   if o[0] == "param"
     [a, b][o[1]]
@@ -1090,6 +1207,9 @@ def some_product(seed)
   end
 end
 
+@doc """
+holds_between: Whether a comparison holds between two values.
+"""
 def holds_between(op, x, y)
   if op == "<"
     x < y
@@ -1106,8 +1226,14 @@ def holds_between(op, x, y)
   end
 end
 
+@doc """
+OPS: The comparisons that the tests draw from.
+"""
 OPS = %w[< > <= >= equal? not=]
 
+@doc """
+some_tree: A made-up program of tests and goals, drawn from a seed.
+"""
 def some_tree(seed, depth)
   some_tree_of(seed, depth, some_operand, 2)
 end
@@ -1140,6 +1266,9 @@ def some_tree_of(seed, depth, pick, kinds)
   end
 end
 
+@doc """
+told: The code with one more step.
+"""
 def told(code, made)
   assoc(
     assoc(code, :insts, append(code[:insts], [assoc(made, "to", code[:next])])),
@@ -1148,6 +1277,9 @@ def told(code, made)
   )
 end
 
+@doc """
+operand_in: The code that makes a value, and where the value is.
+"""
 def operand_in(code, o)
   if o[0] == "param"
     [code, o[1]]
@@ -1163,6 +1295,9 @@ def operand_in(code, o)
   end
 end
 
+@doc """
+closed: The code with its current block ended.
+"""
 def closed(code, term)
   {
     **code,
@@ -1175,6 +1310,9 @@ def closed(code, term)
   }
 end
 
+@doc """
+laid: The code of a whole made-up program.
+"""
 def laid(code, tree, path)
   if tree[:goal] != nil
     put = operand_in(code, tree[:goal])
@@ -1224,10 +1362,16 @@ def laid(code, tree, path)
   end
 end
 
+@doc """
+built: A made-up program as the prover reads it, with its goals.
+"""
 def built(tree)
   built_on({insts: [], blocks: {}, next: 2, at: 0, count: 1, goals: []}, tree)
 end
 
+@doc """
+built_on: The same, after the code that is already there.
+"""
 def built_on(start, tree)
   code = laid(start, tree, [])
   {
@@ -1239,6 +1383,9 @@ def built_on(start, tree)
   }
 end
 
+@doc """
+asks: A block that tests something and goes one of two ways.
+"""
 def asks(op, args, then, otherwise)
   {
     "insts" => [{"to" => then + 1, "op" => op, "args" => args}],
@@ -1252,6 +1399,9 @@ def asks(op, args, then, otherwise)
   }
 end
 
+@doc """
+LEAVES: A block where the program ends.
+"""
 LEAVES = {"insts" => [], "term" => {"kind" => "leaves"}, "catch" => nil}
 
 @doc """
@@ -1275,8 +1425,14 @@ def built_for_ints(tree)
   )
 end
 
+@doc """
+SPAN: The numbers that every made-up program is run with.
+"""
 SPAN = [-7, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 8]
 
+@doc """
+WHOLE_EDGES: The whole numbers where arithmetic goes wrong first.
+"""
 WHOLE_EDGES = [
   -9_223_372_036_854_775_807,
   -9_007_199_254_740_993,
@@ -1289,6 +1445,9 @@ WHOLE_EDGES = [
   9_223_372_036_854_775_807
 ]
 
+@doc """
+edges_of_numbers: The numbers where arithmetic goes wrong first, with and without a point.
+"""
 def edges_of_numbers()
   huge = 1.0e308 * 10
   append(
@@ -1316,6 +1475,9 @@ rescue _
   false
 end
 
+@doc """
+leaf_broken?: Whether two numbers break a goal.
+"""
 def leaf_broken?(leaf, a, b)
   if leaf[:kind] == 2
     a_run(() -> worth(leaf[:goal], a, b)) == "integer_overflow"
@@ -1329,14 +1491,23 @@ def leaf_broken?(leaf, a, b)
   end
 end
 
+@doc """
+broken_in?: Whether some pair from two lists breaks a goal.
+"""
 def broken_in?(g, firsts, seconds)
   any?((a) -> any?((b) -> broken_by?(g, a, b), seconds), firsts)
 end
 
+@doc """
+broken_somewhere?: Whether some pair of small numbers breaks a goal.
+"""
 def broken_somewhere?(g)
   broken_in?(g, SPAN, SPAN)
 end
 
+@doc """
+seeds_from: A list of seeds, each made from the one before.
+"""
 def seeds_from(from, n)
   get(
     reduce(
@@ -1412,6 +1583,9 @@ def at_the_edges(tree)
   end
 end
 
+@doc """
+built_for_one_int: A made-up program whose first value is known to be a whole number.
+"""
 def built_for_one_int(tree)
   built_on(
     {
@@ -1426,6 +1600,9 @@ def built_for_one_int(tree)
   )
 end
 
+@doc """
+jumps: A block that only goes on to another.
+"""
 def jumps(to)
   {"insts" => [], "term" => {"kind" => "jump", "to" => to}, "catch" => nil}
 end
@@ -1481,6 +1658,9 @@ test "no goal over products and remainders is proved that a run breaks, nor one 
   assert map((k) -> of(k, :broken) > 5, [0, 1, 2]) == [true, true, true]
 end
 
+@doc """
+a_run: Whether a call held, or the kind of error it raised.
+"""
 def a_run(f)
   f()
   "held"
@@ -1559,6 +1739,9 @@ test "a declared Int that no test has shown proves nothing: a caller may hand ov
   assert certificate(f, {"kind" => "nonzero", "value" => 6, "block" => 1}).nil?
 end
 
+@doc """
+only_block: A program of one block.
+"""
 def only_block(types, insts)
   {
     "types" => types,
@@ -1568,6 +1751,9 @@ def only_block(types, insts)
   }
 end
 
+@doc """
+fits: The goal that a value fits in a whole number.
+"""
 def fits(v)
   {"kind" => "fits", "value" => v, "block" => 0}
 end
@@ -1762,6 +1948,9 @@ def branched(insts, asked)
   }
 end
 
+@doc """
+nonzero_in: The goal that the first value is not zero in a block.
+"""
 def nonzero_in(block)
   {"kind" => "nonzero", "value" => 0, "block" => block}
 end
@@ -1814,12 +2003,18 @@ test "a remainder by a number below zero proves nothing it does not say"
   assert certificate(f, within).nil?
 end
 
+@doc """
+between: A function that fails only for a number between zero and one.
+"""
 def between(a)
   if a > 0 and a < 1
     1 / 0
   end
 end
 
+@doc """
+through_an_equal: A function that fails only where two numbers compare equal without being the same.
+"""
 def through_an_equal(a, b)
   if integer?(a) and a == b and b == 9_007_199_254_740_992
     1 / (9_007_199_254_740_993 - a)
@@ -1829,6 +2024,9 @@ end
 # The same for lists: two tests on a value the caller gives, or on that value
 # with one item before it, then a goal, run over what is a list and what is not.
 
+@doc """
+THINGS: The values that the tests on lists are run with.
+"""
 THINGS = [
   [],
   [1],
@@ -1847,6 +2045,9 @@ THINGS = [
   true
 ]
 
+@doc """
+thing_at: What each value of the made-up program is, for one input.
+"""
 def thing_at(id, x)
   if id == 0
     x
@@ -1863,6 +2064,9 @@ def thing_at(id, x)
   end
 end
 
+@doc """
+THING_INSTS: The steps that make those values.
+"""
 THING_INSTS = append(
   [
     {"to" => 1, "op" => "list", "args" => []},
@@ -1885,6 +2089,9 @@ THING_INSTS = append(
   )
 )
 
+@doc """
+list_test: A made-up test on a list, drawn from a seed.
+"""
 def list_test(seed)
   k = roll(seed, 10)
   s = next_seed(seed)
@@ -1899,6 +2106,9 @@ def list_test(seed)
   end
 end
 
+@doc """
+list_goal: A made-up goal on a list, drawn from a seed.
+"""
 def list_goal(seed)
   s = next_seed(seed)
   if roll(seed, 2) == 0
@@ -1912,6 +2122,9 @@ def list_goal(seed)
   end
 end
 
+@doc """
+came_out: How a test comes out for one input.
+"""
 def came_out(t, x)
   a = thing_at(t[:args][0], x)
   if t[:op] == "empty?"
@@ -1939,6 +2152,9 @@ rescue _
   false
 end
 
+@doc """
+list_case: A made-up program of two tests and a goal on a list.
+"""
 def list_case(seed)
   s = seeds_from(seed, 5)
   steps = [
@@ -1991,6 +2207,9 @@ def list_case(seed)
   }
 end
 
+@doc """
+MAKERS: The ways to make a list, by the step that makes it.
+"""
 MAKERS = {
   "list" => [(x) -> [x]],
   "cons" => [(x) -> cons(1, x)],
@@ -2021,6 +2240,9 @@ test "each word that makes lists answers a list whatever it is given, or raises"
   assert filter((a) -> not list?(a), answers) == []
 end
 
+@doc """
+after_tests: A program that reaches its goal only after some tests.
+"""
 def after_tests(insts, tests, goal)
   steps = map(
     fn(i)
@@ -2086,6 +2308,9 @@ test "no goal about a list is proved that a run breaks, over lists, texts, maps,
   assert length(filter((j) -> j[:broken] != [], js)) > 200
 end
 
+@doc """
+one_block: What the prover answers to a claim in a program of one block.
+"""
 def one_block(insts, claim)
   answer(
     {
@@ -2248,6 +2473,9 @@ test "a field is proved to be in a map exactly when the map a run makes has it, 
   assert filter((a) -> a[0] != a[1], answers) == []
 end
 
+@doc """
+ops_of: Every kind of step that a program takes.
+"""
 def ops_of(f)
   flat_map(f["blocks"], (b) -> map((i) -> i["op"], b["insts"]))
 end

@@ -12,6 +12,9 @@ use("eigyou/shisei", [:silent])
 
 use("gamen", %i[page theme view])
 
+@doc """
+shell: A page with a title and a body.
+"""
 def shell(title, body)
   page(
     {
@@ -37,6 +40,9 @@ def shell(title, body)
   )
 end
 
+@doc """
+site: The pages of the site, by path.
+"""
 def site()
   router(
     [
@@ -71,15 +77,24 @@ def site()
   )
 end
 
+@doc """
+handler: The site behind its defences.
+"""
 def handler()
   app = site
   defended([], silent, (req) -> dispatch(app, req))[:handler]
 end
 
+@doc """
+visit: What the site answers to one request.
+"""
 def visit(method, path)
   answer(request(method, path, ""), "/healthz", handler)
 end
 
+@doc """
+addr: The address to serve on, or nil to only run the tests.
+"""
 addr = getenv("BLUE_SITE")
 
 if addr != nil

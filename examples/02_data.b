@@ -9,25 +9,40 @@ use("kazu", [:sum])
 use("moji", %i[is_blank lines trim])
 use("retsu", %i[first rest size])
 
+@doc """
+order_of: One order from a line of text.
+"""
 def order_of(line)
   fields = split(line, ",")
   {id: fields[0], item: trim(fields[1]), qty: to_int(trim(fields[2]))}
 end
 
 # Every order in a CSV text with a header line; blank lines are skipped.
+@doc """
+orders_of: Every order in a text, without its header.
+"""
 def orders_of(text)
   rows = filter((l) -> not is_blank(l), rest(lines(text)))
   map(order_of, rows)
 end
 
+@doc """
+bad_orders: The orders whose quantity is not a number.
+"""
 def bad_orders(orders)
   filter((o) -> o[:qty].nil?, orders)
 end
 
+@doc """
+total_qty: How many items the orders ask for together.
+"""
 def total_qty(orders)
   sum(map((o) -> o[:qty], orders))
 end
 
+@doc """
+csv: Three orders as text, one with a quantity that is no number.
+"""
 csv = unlines(["id,item,qty", "a1,apple,3", "a2,pear,x", "a3,apple,4"])
 
 test "text becomes records"

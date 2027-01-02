@@ -9,8 +9,14 @@ use("moji", %i[capitalize drop_chars take_chars])
 use("retsu", %i[first flat_map is_empty push size])
 use("shomei", [:ct_root])
 
+@doc """
+LIMIT: The most matches of one kind that are shown.
+"""
 LIMIT = 12
 
+@doc """
+meaning: What it means that two definitions match at this tier.
+"""
 def meaning(tier)
   if tier == "T0"
     "an exact copy of"
@@ -21,10 +27,16 @@ def meaning(tier)
   end
 end
 
+@doc """
+import_line: The line that brings the matching word into reach.
+"""
 def import_line(h)
   "use(\"#{h["package"]}\", [:#{h["name"]}])"
 end
 
+@doc """
+advice: What to do about a match: use the word, or move the shape down first.
+"""
 def advice(h)
   if h["fix"] == "import"
     "use the word: #{import_line(h)}"
@@ -33,11 +45,17 @@ def advice(h)
   end
 end
 
+@doc """
+hit_line: One match as a line, with its place and the advice.
+"""
 def hit_line(file, d, h)
   id = h["id"] or h["word"]
   "#{file}:#{to_s(d["line"])}: def #{d["name"]} is #{meaning(h["tier"])} #{h["word"]} (#{h["tier"]}, #{id}); #{advice(h)}"
 end
 
+@doc """
+hit_lines: A line for every match in a file.
+"""
 def hit_lines(facts)
   flat_map(
     facts["defs"],
@@ -45,6 +63,9 @@ def hit_lines(facts)
   )
 end
 
+@doc """
+like_text: What the search for copies found, for a person to read.
+"""
 def like_text(facts)
   if facts["outcome"] == "blind"
     ["arika: blind on #{facts["file"]}: #{facts["why"]}"]
@@ -57,6 +78,9 @@ def like_text(facts)
   end
 end
 
+@doc """
+like_hook: The same matches as advice for an editor, and nothing when there are none.
+"""
 def like_hook(facts)
   if facts["outcome"] == "found"
     append(
@@ -68,10 +92,16 @@ def like_hook(facts)
   end
 end
 
+@doc """
+bare: A word without the name of its package.
+"""
 def bare(word)
   retsu::last(split(word, "::"))
 end
 
+@doc """
+catalog_row: The word and its meaning from one line of the catalogue, or nil.
+"""
 def catalog_row(line)
   cells = split(line, "|")
   if size(cells) < 3 or not starts_with?(trim(cells[1]), "`")
@@ -86,18 +116,30 @@ def catalog_row(line)
   end
 end
 
+@doc """
+catalog_rows: Every word that the catalogue lists.
+"""
 def catalog_rows(text)
   filter((r) -> r != nil, map(catalog_row, split(text, line_break)))
 end
 
+@doc """
+has?: Whether a text holds another, whatever the capitals.
+"""
 def has?(text, q)
   contains?(downcase(text), downcase(q))
 end
 
+@doc """
+by_name: The words that are called exactly this.
+"""
 def by_name(words, q)
   filter((w) -> w["word"] == q or bare(w["word"]) == q, words)
 end
 
+@doc """
+by_part: The words whose name holds the query but is not the query.
+"""
 def by_part(words, q)
   filter(
     (w) -> has?(bare(w["word"]), q) and bare(w["word"]) != q and w["word"] != q,
@@ -105,14 +147,23 @@ def by_part(words, q)
   )
 end
 
+@doc """
+by_old: The words that once had this name.
+"""
 def by_old(moves, q)
   filter((m) -> m["old"] == q or bare(m["old"]) == q, moves)
 end
 
+@doc """
+by_gloss: The words whose meaning holds the query but whose name does not.
+"""
 def by_gloss(rows, q)
   filter((r) -> has?(r["gloss"], q) and not has?(bare(r["word"]), q), rows)
 end
 
+@doc """
+kind: Whether a word belongs to the foundation or to a domain.
+"""
 def kind(w)
   if w["foundation"]
     "foundation"
@@ -121,6 +172,9 @@ def kind(w)
   end
 end
 
+@doc """
+word_matches: Everything that answers a query, by how it matched.
+"""
 def word_matches(facts, rows)
   q = facts["query"]
   {
@@ -138,6 +192,9 @@ def word_matches(facts, rows)
   }
 end
 
+@doc """
+word_text: The matches of a query, for a person to read.
+"""
 def word_text(m)
   q = m["query"]
   out = append(
@@ -165,6 +222,9 @@ def word_text(m)
   end
 end
 
+@doc """
+read_catalog: The meanings of the words, from the facts or from the catalogue file.
+"""
 def read_catalog(facts)
   if facts["glosses"] != nil
     facts["glosses"]
@@ -175,6 +235,9 @@ def read_catalog(facts)
   end
 end
 
+@doc """
+main: Answers one search, or lists the tools that an assistant can call.
+"""
 def main()
   if size(argv) > 0 and argv[0] == "tools"
     write_stdout(unlines([json_stringify(tool_list)]))
@@ -192,6 +255,9 @@ def main()
   end
 end
 
+@doc """
+answer: Prints the answer of one search in the form that was asked for.
+"""
 def answer(verb, mode, facts, why)
   if why != nil
     refuse(mode, facts, why)
@@ -220,6 +286,9 @@ def answer(verb, mode, facts, why)
   true
 end
 
+@doc """
+refusal: The answer when the facts cannot be trusted, with the reason.
+"""
 def refusal(facts, why)
   {
     "outcome" => "blind",
@@ -231,6 +300,9 @@ def refusal(facts, why)
   }
 end
 
+@doc """
+refuse: Prints that the search is blind, and why.
+"""
 def refuse(mode, facts, why)
   r = refusal(facts, why)
   if mode == "--json"
@@ -240,6 +312,9 @@ def refuse(mode, facts, why)
   end
 end
 
+@doc """
+stale: Why the facts do not match their own header, or nil when they do.
+"""
 def stale(check)
   root = "b3:#{snapshot_root_of(units_of(check["rows"]))}"
   if root == check["root"]
@@ -249,10 +324,16 @@ def stale(check)
   end
 end
 
+@doc """
+leaf_of: The hash of one row of facts.
+"""
 def leaf_of(row)
   blake3_hex(json_stringify(row))
 end
 
+@doc """
+unit_of: The rows of one package with the hash over all of them.
+"""
 def unit_of(entry)
   rows = entry[1]
   {
@@ -263,31 +344,52 @@ def unit_of(entry)
   }
 end
 
+@doc """
+units_of: The rows of facts, package by package.
+"""
 def units_of(rows)
   map(unit_of, map_entries(blue::group_by(rows, (r) -> r["package"])))
 end
 
+@doc """
+hex_of: A hash without the name of its kind.
+"""
 def hex_of(b3)
   retsu::last(split(b3, ":"))
 end
 
+@doc """
+snapshot_root_of: One hash over the facts of every package.
+"""
 def snapshot_root_of(units)
   ct_root(map((u) -> hex_of(u["unit_root"]), units))
 end
 
+@doc """
+unit_line: One package as a line of the header.
+"""
 def unit_line(u)
   "{\"leaves\":#{to_s(u["leaves"])},\"package\":#{json_stringify(u["package"])},\"unit_root\":\"#{u["unit_root"]}\"}"
 end
 
+@doc """
+header_text: The header that says what the facts hold and what they hash to.
+"""
 def header_text(facts, units)
   head = "{\"blind\":#{json_stringify(facts["blind"])},\"definitions\":#{to_s(facts["definitions"])},\"format\":\"arika/1\",\"leaves\":#{to_s(size(facts["rows"]))},\"repo\":#{json_stringify(facts["repo"])},\"shape_root\":#{json_stringify(facts["shape_root"])},\"shapes\":#{to_s(facts["shapes"])},\"snapshot_root\":\"b3:#{snapshot_root_of(units)}\",\"units\":["
   "#{head}#{line_break}#{join(map(unit_line, units), ",#{line_break}")}#{line_break}]}#{line_break}"
 end
 
+@doc """
+facts_text: Every row of facts, one per line.
+"""
 def facts_text(units)
   unlines(map(json_stringify, flat_map(units, (u) -> u["rows"])))
 end
 
+@doc """
+covered!: Refuses facts that hold fewer or more rows than there are definitions.
+"""
 def covered!(facts)
   if size(facts["rows"]) != facts["definitions"]
     raise(
@@ -297,6 +399,9 @@ def covered!(facts)
   end
 end
 
+@doc """
+emit: Writes the header, and the facts beside it when asked.
+"""
 def emit(header, facts, facts_out)
   covered!(facts)
   units = units_of(facts["rows"])
@@ -874,10 +979,16 @@ def written_needle(row)
   end
 end
 
+@doc """
+short_oid: The first twelve characters of a commit's name.
+"""
 def short_oid(oid)
   take_chars(oid, 12)
 end
 
+@doc """
+commit_reason: The line of a commit that says why a word exists, or nil.
+"""
 def commit_reason(dir, c, row)
   m = gitto::message(dir, c.oid) or ""
   if names_word?(m, row["package"], row["name"])
@@ -896,6 +1007,9 @@ def commit_reason(dir, c, row)
   end
 end
 
+@doc """
+plan_evidence: What the plans say about a word, or why a plan could not be read.
+"""
 def plan_evidence(dir, row)
   map(
     fn(p)
@@ -910,6 +1024,9 @@ def plan_evidence(dir, row)
   )
 end
 
+@doc """
+history_evidence: What the commits say about a word.
+"""
 def history_evidence(dir, row)
   tail = package_tail(row["package"])
   name = row["name"]
@@ -1572,6 +1689,9 @@ def over_facts(verb, mode, q, check)
   true
 end
 
+@doc """
+hit: A made-up match for the tests.
+"""
 def hit(tier, fix)
   {
     "word" => "retsu::running_sum",
@@ -1584,6 +1704,9 @@ def hit(tier, fix)
   }
 end
 
+@doc """
+found: A made-up answer with these matches, for the tests.
+"""
 def found(hits)
   {
     "outcome" => "found",

@@ -7,6 +7,9 @@ repair: the fixes of blue's own rules, written in blue. The check stage hands it
 use("moji", [:text_of])
 use("retsu", %i[first last rest zip])
 
+@doc """
+UNWRITTEN: What stands where a repair leaves something for the author to say.
+"""
 UNWRITTEN = ":unwritten"
 
 @doc """
@@ -177,10 +180,16 @@ def head(tree)
   end
 end
 
+@doc """
+every_node: Every node of a file, inside one another.
+"""
 def every_node(file)
   file["nodes"] or append(*cons([], map(nodes, file["forms"])))
 end
 
+@doc """
+holds?: Whether a form reaches around the place of a finding.
+"""
 def holds?(tree, d)
   tree["from"] <= d["from"] and d["to"] <= tree["to"]
 end
@@ -223,10 +232,16 @@ def node_at(file, d)
   )
 end
 
+@doc """
+source: The text of one node.
+"""
 def source(file, tree)
   cut(file["cs"], tree["from"], tree["to"])
 end
 
+@doc """
+said: The text a finding points at.
+"""
 def said(file, d)
   cut(file["cs"], d["from"], d["to"])
 end
@@ -258,6 +273,9 @@ def line_end(file, at)
   end
 end
 
+@doc """
+indent: The spaces before the line that holds a place.
+"""
 def indent(file, at)
   from = line_start(file, at)
   line = cut(file["cs"], from, at)
@@ -298,6 +316,9 @@ def end_of_text(file)
   file["end"] or count(chars(trim("x#{file["text"]}"))) - 1
 end
 
+@doc """
+drop_lines: The edit that takes out the lines of a form.
+"""
 def drop_lines(file, d)
   edit(line_start(file, d["from"]), line_end(file, d["to"] - 1), "")
 end
@@ -316,6 +337,9 @@ def fresh(name, taken, mark)
   end
 end
 
+@doc """
+titles: The names of the tests in a file.
+"""
 def titles(file)
   file["titles"] or
     map(
@@ -347,6 +371,9 @@ def stands_alone(lines, i)
   end
 end
 
+@doc """
+shown_in: The examples that one description shows.
+"""
 def shown_in(file, span, above)
   lines = split(cut(file["cs"], span[0], span[1]), line_break)
   told = filter(
@@ -477,6 +504,9 @@ def from_example(e)
   "assert #{e["expr"]} == #{e["value"]}"
 end
 
+@doc """
+tested_by: A test made from the examples a description shows, when it shows some.
+"""
 def tested_by(file, title, examples)
   if empty?(examples)
     []
@@ -513,6 +543,9 @@ def scaffold(file, title, options, lines)
   )
 end
 
+@doc """
+answers: A line of a test that waits for the author to say what a call answers.
+"""
 def answers(name, call)
   "assert #{unwritten("say what #{name} answers")} == #{call}"
 end
@@ -528,6 +561,9 @@ def listed(tree)
   end
 end
 
+@doc """
+uses: The imports of a file that list names.
+"""
 def uses(file)
   file["uses"] or
     filter((f) -> head(f) == "use" and count(f["of"]) > 1, file["forms"])
@@ -547,6 +583,9 @@ def keywords(names)
   end
 end
 
+@doc """
+unlist: The edit that takes one name out of an import.
+"""
 def unlist(file, tree, name)
   left = filter((n) -> n != name, listed(tree))
   if empty?(left)
@@ -686,6 +725,9 @@ def one_of_each(file, d)
   end
 end
 
+@doc """
+return_type: Ways to settle a function that answers another type than it says.
+"""
 def return_type(file, d)
   declared = between(d["message"], "returns ", ",")
   found = last(split(d["message"], "produces "))
@@ -716,6 +758,9 @@ def return_type(file, d)
   end
 end
 
+@doc """
+operand_type: Ways to type a parameter so that an operator can take it.
+"""
 def operand_type(file, d)
   name = said(file, d)
   wanted = first(split(between(d["message"], "expects ", ",") or "", " or "))
@@ -743,8 +788,14 @@ def operand_type(file, d)
   end
 end
 
+@doc """
+OPENERS: The words that open a block.
+"""
 OPENERS = %w[def defmacro fn if unless case begin test quote]
 
+@doc """
+CLOSERS: The mark that closes each opening mark.
+"""
 CLOSERS = {"(" => ")", "[" => "]", "{" => "}"}
 
 @doc """
@@ -777,6 +828,9 @@ def opened(text)
   )
 end
 
+@doc """
+ambiguous: One repair for each package that a name could come from.
+"""
 def ambiguous(file, d)
   names = quoted(d["message"])
   name = first(names)
@@ -802,6 +856,9 @@ def ambiguous(file, d)
   )
 end
 
+@doc """
+not_imported: Brings a word into reach that its file calls but does not import.
+"""
 def not_imported(file, d)
   parts = split(said(file, d), "::")
   level = join(butlast(parts), "/")
@@ -817,6 +874,9 @@ def not_imported(file, d)
   end
 end
 
+@doc """
+never_read: Takes a name out of an import that nothing uses.
+"""
 def never_read(file, d)
   tree = first(filter((u) -> holds?(u, d), uses(file)))
   name = first(
@@ -844,6 +904,9 @@ def defines?(form, name)
   )
 end
 
+@doc """
+twice: Settles a name that is defined twice.
+"""
 def twice(file, d)
   name = said(file, d)
   second_one = form_of(file, d)
@@ -880,6 +943,9 @@ def blank_after(file, at)
   end
 end
 
+@doc """
+as_value: Names a value inside a package where the package itself was written.
+"""
 def as_value(file, d)
   name = said(file, d)
   written = replace(name, "/", "::")
@@ -894,16 +960,25 @@ def as_value(file, d)
   )
 end
 
+@doc """
+swallowed: Drops the name of an error that nobody reads.
+"""
 def swallowed(_file, d)
   [settle("write `rescue _`", [edit(d["from"], d["to"], "_")])]
 end
 
+@doc """
+same_title: Gives a test a name that no other test has.
+"""
 def same_title(file, d)
   old = replace(said(file, d), "\"", "")
   new = "\"#{fresh(old, titles(file), " ")}\""
   [suggest("name it #{new}", [edit(d["from"], d["to"], new)])]
 end
 
+@doc """
+renamed: Writes a name the way the rule asks, everywhere it stands.
+"""
 def renamed(file, d)
   old = said(file, d)
   new = first(quoted(d["help"]))
@@ -931,6 +1006,9 @@ def renamed(file, d)
   end
 end
 
+@doc """
+near_field: Writes the field that was most likely meant.
+"""
 def near_field(file, d)
   meant = between(d["help"] or "", "did you mean `", "`")
   if meant.nil?
@@ -942,6 +1020,9 @@ def near_field(file, d)
   end
 end
 
+@doc """
+discarded: Keeps the value of a call that changes nothing by itself.
+"""
 def discarded(file, d)
   call = node_at(file, d)
   subject = if call != nil and count(call["of"] or []) > 1
@@ -978,6 +1059,9 @@ def likeness(a, b)
   end
 end
 
+@doc """
+evaluator_name: Renames a definition that takes the name of a builtin.
+"""
 def evaluator_name(file, d)
   name = said(file, d)
   new = "own_#{name}"
@@ -989,10 +1073,16 @@ def evaluator_name(file, d)
   ]
 end
 
+@doc """
+number_in: The number a text holds, or nil.
+"""
 def number_in(text)
   to_int(trim(text or ""))
 end
 
+@doc """
+literal_use: Writes the name of a package where a use was given a value.
+"""
 def literal_use(file, d)
   form = form_of(file, d)
   arg = if form != nil and count(form["of"] or []) > 1
@@ -1045,6 +1135,9 @@ def literal_use(file, d)
   end
 end
 
+@doc """
+missing_arms: Adds the arms that a case leaves out, each red until it is written.
+"""
 def missing_arms(file, d)
   arms = rest(quoted(d["message"]))
   at = d["to"] - 3
@@ -1093,6 +1186,9 @@ def all_typed(form)
     not any?((n) -> n["k"] == "sym" and not member?(n["v"], known), body)
 end
 
+@doc """
+untyped: Gives a function the type that the checker can hold it to.
+"""
 def untyped(file, d)
   after = cut(file["cs"], d["to"], d["to"] + 1)
   at = if after == "("
@@ -1128,6 +1224,9 @@ def untyped(file, d)
   )
 end
 
+@doc """
+untested_point: Adds a test for a definition that reaches the host.
+"""
 def untested_point(file, d)
   name = first(quoted(d["message"]))
   allow = between(d["help"], "allow: [", "]") or ""
@@ -1141,6 +1240,9 @@ def untested_point(file, d)
   ]
 end
 
+@doc """
+untested_program: Adds a test of the kind that a program must have.
+"""
 def untested_program(file, d)
   kind = last(split(last(quoted(d["message"])), ":"))
   [
@@ -1155,6 +1257,9 @@ def untested_program(file, d)
   ]
 end
 
+@doc """
+test_body: The lines inside a test.
+"""
 def test_body(file, d)
   form = form_of(file, d)
   body = if form != nil and head(form) == "deftest"
@@ -1169,6 +1274,9 @@ def test_body(file, d)
   end
 end
 
+@doc """
+asserts_nothing: Turns the last call of a test into an assertion.
+"""
 def asserts_nothing(file, d)
   end_of_test = last(test_body(file, d))
   if end_of_test.nil? or head(end_of_test) == "define"
@@ -1200,6 +1308,9 @@ def asserts_nothing(file, d)
   end
 end
 
+@doc """
+tautology: Makes an assertion compare the code with an answer, not with itself.
+"""
 def tautology(file, d)
   checks = filter(
     (n) -> head(n) == "blue-assert",
@@ -1250,6 +1361,9 @@ def tautology(file, d)
   end
 end
 
+@doc """
+params_of: The parameters of a definition.
+"""
 def params_of(file, d)
   form = form_of(file, d)
   signature = first(
@@ -1269,6 +1383,9 @@ def params_of(file, d)
   end
 end
 
+@doc """
+untargeted: Adds a test for a definition that no test names.
+"""
 def untargeted(file, d)
   name = said(file, d)
   form = form_of(file, d)
@@ -1286,6 +1403,9 @@ def untargeted(file, d)
   append(tested_by(file, name, take(1, own)), [gap])
 end
 
+@doc """
+unexpected: Adds a test for an error that no test expects.
+"""
 def unexpected(file, d)
   names = quoted(d["message"])
   tag = names[1]
@@ -1309,6 +1429,9 @@ def unexpected(file, d)
   )
 end
 
+@doc """
+reads_no_code: Makes an assertion call the code it is about.
+"""
 def reads_no_code(file, d)
   e = node_at(file, d)
   if e.nil? or count(e["of"] or []) != 3
@@ -1324,6 +1447,9 @@ def reads_no_code(file, d)
   end
 end
 
+@doc """
+unbuilt: Adds a test that builds a record nobody builds.
+"""
 def unbuilt(file, d)
   name = said(file, d)
   after = cut(file["cs"], d["to"], count(file["cs"]))
@@ -1348,6 +1474,9 @@ def unbuilt(file, d)
   )
 end
 
+@doc """
+optional_shapes: Adds a test that calls a definition with and without its optional parts.
+"""
 def optional_shapes(file, d)
   name = said(file, d)
   params = params_of(file, d)
@@ -1377,6 +1506,9 @@ def optional_shapes(file, d)
   end
 end
 
+@doc """
+one_state: Adds a test for the state of a switch that no test sets.
+"""
 def one_state(file, d)
   name = said(file, d)
   form = form_of(file, d)
@@ -1404,6 +1536,9 @@ def one_state(file, d)
   end
 end
 
+@doc """
+fake_unmet: Settles a test that fakes something its code never reaches.
+"""
 def fake_unmet(file, d)
   form = form_of(file, d)
   written = source(file, form)
@@ -1428,6 +1563,9 @@ def fake_unmet(file, d)
   end
 end
 
+@doc """
+comment_form: Turns a call that only says something into a comment.
+"""
 def comment_form(file, d)
   call = node_at(file, d)
   alone = trim(cut(file["cs"], line_start(file, d["from"]), d["from"])) ==
@@ -1503,6 +1641,9 @@ def control_near(word, catalogs)
   join(append([catalog, family], map(to_s, numbered)), "_")
 end
 
+@doc """
+test_declaration: Writes what a test declares as the rule asks.
+"""
 def test_declaration(file, d)
   written = said(file, d)
   if contains?(d["message"], "is not a host capability")
@@ -1551,6 +1692,9 @@ def test_declaration(file, d)
   end
 end
 
+@doc """
+swapped: Writes another text in the place of a finding.
+"""
 def swapped(d, new)
   suggest("write `#{new}`", [edit(d["from"], d["to"], new)])
 end
@@ -1566,6 +1710,9 @@ def defined_by(form)
   end
 end
 
+@doc """
+argument_kind: Writes an argument as the kind of value that the call takes.
+"""
 def argument_kind(file, d)
   written = said(file, d)
   wants = between(d["message"], " takes ", ", and this is ")
@@ -1670,10 +1817,16 @@ def option(manifest, row, written)
   end
 end
 
+@doc """
+in_file: The same edit, made in another file.
+"""
 def in_file(home, e)
   assoc(e, "in", home)
 end
 
+@doc """
+manifest_of: The Bluefile above a file, or an error that says there is none.
+"""
 def manifest_of(file, home)
   text = get(file, home)
   if text.nil?
@@ -1682,6 +1835,9 @@ def manifest_of(file, home)
   assoc(text, "cs", chars(text["text"]))
 end
 
+@doc """
+unstaged: Says in the Bluefile at which stage a check runs.
+"""
 def unstaged(file, d)
   manifest = manifest_of(file, "project")
   name = between(d["message"], "check(\"", "\"")
@@ -1699,6 +1855,9 @@ def unstaged(file, d)
   ]
 end
 
+@doc """
+undeclared: Declares a service in the Bluefile with what it reaches.
+"""
 def undeclared(file, d)
   manifest = manifest_of(file, "project")
   name = between(d["message"], "service(\"", "\"")
@@ -1722,6 +1881,9 @@ def undeclared(file, d)
   ]
 end
 
+@doc """
+relocked: Brings the lock and the Bluefile back together.
+"""
 def relocked(file, d)
   names = quoted(d["message"])
   if contains?(d["message"], "does not record it")
@@ -1783,6 +1945,9 @@ def doc_spans(file)
     )
 end
 
+@doc """
+marks_from: Every place after a mark in the text.
+"""
 def marks_from(file, mark, at)
   i = text_index(file["text"], mark, at)
   if i < 0
@@ -1792,6 +1957,9 @@ def marks_from(file, mark, at)
   end
 end
 
+@doc """
+quoted_span: Where the quoted text at a place begins and ends.
+"""
 def quoted_span(file, at)
   mark = if cut(file["cs"], at, at + 3) == "\"\"\""
     "\"\"\""
@@ -1805,6 +1973,9 @@ def quoted_span(file, at)
   end
 end
 
+@doc """
+top_names: The names that a file defines.
+"""
 def top_names(file)
   file["tops"] or
     distinct(filter((n) -> n != nil, map(defined_by, file["forms"])))
@@ -1898,6 +2069,9 @@ def unprefixed(file, _d)
   ]
 end
 
+@doc """
+rename_everywhere: The edits that rename a word in code and in descriptions.
+"""
 def rename_everywhere(file, old, new)
   code = filter(
     (n) -> n["k"] == "sym" and n["v"] == old and source(file, n) == old,
@@ -1943,15 +2117,24 @@ def old_names(file, given)
   append(lines, add_rows(file, map((g) -> row(file, g[0], g[1]), left), nil))
 end
 
+@doc """
+row: One line that says where an old name went.
+"""
 def row(file, old, new)
   "[\"#{old}\", \"#{replace(file["package"], "/", "::")}::#{new}\", \"\"]"
 end
 
+@doc """
+version_of: The version of the package, or an error that says it states none.
+"""
 def version_of(file)
   file["version"] or
     raise(:no_version, "the bidama's Bluefile states no version")
 end
 
+@doc """
+declaration: The edit that declares the old names of a package.
+"""
 def declaration(file, names)
   line = "legacy_names(\"#{version_of(file)}\", #{names})"
   if empty?(uses(file))
@@ -1983,6 +2166,9 @@ def kind_of_names(form)
   end
 end
 
+@doc """
+declarations: The declarations of old names of one kind.
+"""
 def declarations(file, kind)
   filter(
     (f) -> head(f) == "legacy_names" and kind_of_names(f) == kind,
@@ -1990,6 +2176,9 @@ def declarations(file, kind)
   )
 end
 
+@doc """
+declared: The first declaration of old names of one kind.
+"""
 def declared(file, kind)
   first(declarations(file, kind))
 end
@@ -2025,10 +2214,16 @@ def add_rows(file, written, replaced)
   end
 end
 
+@doc """
+items: The names that a declaration lists.
+"""
 def items(form)
   rest(form["of"][2]["of"])
 end
 
+@doc """
+keep_items: The edit that leaves only some names in a declaration.
+"""
 def keep_items(file, form, kept)
   what = form["of"][2]
   if empty?(kept)
@@ -2064,6 +2259,9 @@ def prefix_rows(file, prefix)
   )
 end
 
+@doc """
+misdeclared: Settles a declaration of old names that cannot stand as it is.
+"""
 def misdeclared(file, d)
   form = form_of(file, d)
   message = d["message"]
@@ -2093,6 +2291,9 @@ def misdeclared(file, d)
   end
 end
 
+@doc """
+merged_into_first: Puts the names of a second declaration into the first.
+"""
 def merged_into_first(file, form, kind)
   one = declared(file, kind)
   known = map((i) -> source(file, i), items(one))
@@ -2103,6 +2304,9 @@ def merged_into_first(file, form, kind)
   )
 end
 
+@doc """
+flat_names: Settles a list of names from before packages had their own.
+"""
 def flat_names(file, d, form)
   if contains?(d["message"], "declares its flat-era names twice")
     [merged_into_first(file, form, :flat)]
@@ -2113,6 +2317,9 @@ def flat_names(file, d, form)
   end
 end
 
+@doc """
+moved_names: Settles a list of names that went to another package.
+"""
 def moved_names(file, d, form)
   message = d["message"]
   if contains?(message, "declares its moved names twice")
@@ -2130,6 +2337,9 @@ def moved_names(file, d, form)
   end
 end
 
+@doc """
+moved_row: Settles one name whose new home is not right.
+"""
 def moved_row(file, message, form, all, at)
   old = at["of"][1]["v"]
   target = at["of"][2]["v"]
@@ -2189,6 +2399,9 @@ def moved_row(file, message, form, all, at)
   end
 end
 
+@doc """
+prefix_names: Settles the prefix that the names of a package once had.
+"""
 def prefix_names(file, d, form)
   what = form["of"][2]
   prefix = what["v"]
@@ -2246,6 +2459,9 @@ def label_text(value)
   "#{upcase(first(chars(words)))}#{join(rest(chars(words)), "")}"
 end
 
+@doc """
+mirrored: Takes the labels of a choice from one place instead of writing them again.
+"""
 def mirrored(file, d)
   node = node_at(file, d)
   enum = first(quoted(d["message"]))
@@ -2363,6 +2579,9 @@ def selection_open(words, _at)
   end
 end
 
+@doc """
+item_end: Where the name of one item in a query ends.
+"""
 def item_end(words)
   start = if words[0] == "..." and count(words) > 1 and words[1] == "on"
     3
@@ -2376,6 +2595,9 @@ def item_end(words)
   past_marks(words, start)
 end
 
+@doc """
+past_marks: The place after the arguments and the marks of an item.
+"""
 def past_marks(words, at)
   if at >= count(words)
     count(words)
@@ -2388,6 +2610,9 @@ def past_marks(words, at)
   end
 end
 
+@doc """
+field_item: One item of a query as blue writes it.
+"""
 def field_item(item, body)
   name = item[0]
   plain = if body.nil?
@@ -2409,6 +2634,9 @@ def field_item(item, body)
   end
 end
 
+@doc """
+ROOTS: The type that each kind of operation starts from.
+"""
 ROOTS = {
   "query" => "Query",
   "mutation" => "Mutation",
@@ -2449,6 +2677,9 @@ def graph_parts(words)
   end
 end
 
+@doc """
+opens_outside: The places that stand outside any round brackets.
+"""
 def opens_outside(words, at)
   if at >= count(words)
     []
@@ -2459,6 +2690,9 @@ def opens_outside(words, at)
   end
 end
 
+@doc """
+operation_text: Writes a query that was text as a query that is checked.
+"""
 def operation_text(file, d)
   node = node_at(file, d)
   parts = graph_parts(graph_words(node["v"]))
@@ -2507,6 +2741,9 @@ def operation_text(file, d)
   ]
 end
 
+@doc """
+NOT_WRITTEN: What a description says until its author writes it.
+"""
 NOT_WRITTEN = "not written yet"
 
 @doc """
@@ -2517,6 +2754,9 @@ def red_example(file, name)
   "    #{sample_call(form, name)} #=> #{unwritten("say what #{name} is for and what this answers")}"
 end
 
+@doc """
+sample_call: A call of a definition with a value for each parameter it needs.
+"""
 def sample_call(form, name)
   signature = if form != nil and form["of"][1]["of"] != nil
     rest(form["of"][1]["of"])
@@ -2539,12 +2779,18 @@ def sample_call(form, name)
   end
 end
 
+@doc """
+scaffold_doc: A description with an example, both still to be written.
+"""
 def scaffold_doc(word, name, example)
   join_lines(
     ["#{word} \"\"\"", "#{name}: #{NOT_WRITTEN}.", "", example, "\"\"\"", ""]
   )
 end
 
+@doc """
+module_example: An example for a whole package, still to be written.
+"""
 def module_example(file)
   names = top_names(file)
   if empty?(names)
@@ -2583,6 +2829,9 @@ def rewrite_doc(file, span, lines)
   )
 end
 
+@doc """
+doc_lines: The lines of a description, without the empty ones around them.
+"""
 def doc_lines(file, span)
   lines = split(cut(file["cs"], span[0], span[1]), line_break)
   said_at = filter((i) -> trim(lines[i]) != "", range(count(lines)))
@@ -2593,6 +2842,9 @@ def doc_lines(file, span)
   end
 end
 
+@doc """
+with_example: Adds an example to a description.
+"""
 def with_example(file, span, example)
   suggest(
     "add an example, red until you write what it answers",
@@ -2600,6 +2852,9 @@ def with_example(file, span, example)
   )
 end
 
+@doc """
+undocumented: Adds a description to a definition that has none.
+"""
 def undocumented(file, d)
   name = first(quoted(d["message"]))
   if contains?(d["message"], "does not start with its name")
@@ -2619,12 +2874,18 @@ def undocumented(file, d)
   end
 end
 
+@doc """
+no_example: Adds an example to a description that shows none.
+"""
 def no_example(file, d)
   name = first(quoted(d["message"]))
   span = doc_at(file, form_of(file, d)["from"], d["from"])
   [with_example(file, span, red_example(file, name))]
 end
 
+@doc """
+undocumented_bidama: Adds a description to a package that has none.
+"""
 def undocumented_bidama(file, d)
   if contains?(d["message"], "no whole example")
     [with_example(file, doc_at(file, d["from"], d["to"]), module_example(file))]
@@ -2650,6 +2911,9 @@ def undocumented_bidama(file, d)
   end
 end
 
+@doc """
+placeholder: Replaces a description that was never written with one that stops the build.
+"""
 def placeholder(file, d)
   own = contains?(d["message"], "`@moduledoc`")
   name = if own
@@ -2687,6 +2951,9 @@ def placeholder(file, d)
   ]
 end
 
+@doc """
+LOCATORS: The settings that say where other settings are.
+"""
 LOCATORS = %w[config config_format defaults]
 
 @doc """
@@ -2719,6 +2986,9 @@ def setting_of(name, package)
   end
 end
 
+@doc """
+environment_read: Turns a read of the environment into a declared setting.
+"""
 def environment_read(file, d)
   call = first(
     filter(
@@ -2745,6 +3015,9 @@ def environment_read(file, d)
   }
 end
 
+@doc """
+knob_text: One setting as it is declared.
+"""
 def knob_text(file, r)
   about = "read from #{r["env"]}"
   if r["text"]
@@ -2756,6 +3029,9 @@ def knob_text(file, r)
   end
 end
 
+@doc """
+reading: The code that reads the settings of one app.
+"""
 def reading(file, r, model)
   app = r["app"]
   config = if not r["same"]
@@ -2774,6 +3050,9 @@ def reading(file, r, model)
   end
 end
 
+@doc """
+model_name: The name under which a package declares its settings.
+"""
 def model_name(file, app)
   if app == last(split(file["package"], "/"))
     "settings"
@@ -2819,6 +3098,9 @@ def modelled(file, _d)
   ]
 end
 
+@doc """
+model_edits: The edits that declare the settings a file reads.
+"""
 def model_edits(file, app, reads)
   name = model_name(file, app)
   held = first(filter((f) -> defined_by(f) == name, file["forms"]))
@@ -2892,6 +3174,9 @@ def converted(wants, got, text)
   end
 end
 
+@doc """
+in_place: Writes another text in the place of a finding.
+"""
 def in_place(_file, d, new)
   suggest("write `#{new}`", [edit(d["from"], d["to"], new)])
 end
@@ -2911,6 +3196,9 @@ def retyped(form, old, new)
   map((n) -> edit(n["of"][1]["from"], n["of"][1]["to"], new), typed)
 end
 
+@doc """
+operand_width: Makes an operand fit the size of number it is used with.
+"""
 def operand_width(file, d)
   message = d["message"]
   if contains?(message, " mixes ")
@@ -2922,6 +3210,9 @@ def operand_width(file, d)
   end
 end
 
+@doc """
+operand: Makes an operand the type that its operator takes.
+"""
 def operand(file, d)
   if not contains?(d["message"], " expects ")
     operand_width(file, d)
@@ -2940,6 +3231,9 @@ def operand(file, d)
   end
 end
 
+@doc """
+argument: Makes an argument the type that its call takes.
+"""
 def argument(file, d)
   if contains?(d["message"], "does not fit ")
     fits = last(split(d["message"], "does not fit "))
@@ -2988,6 +3282,9 @@ def changed_places(file, d)
   )
 end
 
+@doc """
+returned: Makes what a function answers and what it says it answers the same.
+"""
 def returned(file, d)
   if contains?(d["message"], "does not fit ")
     width = first(split(last(split(d["message"], "does not fit ")), " "))
@@ -3090,11 +3387,17 @@ def defined_here(file, d, name, edits)
   end
 end
 
+@doc """
+unbound: Defines a name that nothing defines.
+"""
 def unbound(file, d)
   name = quoted(d["message"])[0]
   [defined_here(file, d, name, [])]
 end
 
+@doc """
+unlisted_name: Settles a name that an import asks for and nobody has.
+"""
 def unlisted_name(file, d, name)
   own = replace(name, "/", "_")
   tree = first(filter((u) -> holds?(u, d), uses(file)))
@@ -3105,6 +3408,9 @@ def unlisted_name(file, d, name)
   end
 end
 
+@doc """
+not_a_definition: Settles a name that reaches nothing that can be called.
+"""
 def not_a_definition(file, d)
   message = d["message"]
   names = quoted(message)
@@ -3142,6 +3448,9 @@ def not_a_definition(file, d)
   end
 end
 
+@doc """
+imported: Brings a name into reach, or names the nearest one that exists.
+"""
 def imported(file, d)
   done = not_imported(file, d)
   parts = split(said(file, d), "::")
@@ -3164,6 +3473,9 @@ def imported(file, d)
   end
 end
 
+@doc """
+level_as_value: Names a value where a package was written, or leaves that to the author.
+"""
 def level_as_value(file, d)
   done = as_value(file, d)
   if empty?(done)
@@ -3173,6 +3485,9 @@ def level_as_value(file, d)
   end
 end
 
+@doc """
+respelled: Writes a name as the rule asks, or only where it is safe.
+"""
 def respelled(file, d)
   done = renamed(file, d)
   old = said(file, d)
@@ -3191,6 +3506,9 @@ def respelled(file, d)
   end
 end
 
+@doc """
+main_guard: Moves what a file runs into its main.
+"""
 def main_guard(file, d)
   guard = form_of(file, d)
   body = guard["of"][2]
@@ -3213,6 +3531,9 @@ def main_guard(file, d)
   ]
 end
 
+@doc """
+script_prefix: Takes a repeated prefix off the names of a file.
+"""
 def script_prefix(file, d)
   prefix = first(quoted(d["message"]))
   held = filter((n) -> starts_with?(n, prefix) and n != prefix, top_names(file))
@@ -3253,6 +3574,9 @@ def fragment_word(file)
   end
 end
 
+@doc """
+titled: A word that starts with a capital.
+"""
 def titled(word)
   letters = chars(word)
   "#{upcase(first(letters))}#{join(rest(letters), "")}"
@@ -3277,6 +3601,9 @@ def unread(file, d)
   ]
 end
 
+@doc """
+unspread: Settles a fragment that a query names or leaves unused.
+"""
 def unspread(file, d)
   if contains?(d["message"], "no fragment")
     spread_of_none(file, d)
@@ -3291,6 +3618,9 @@ def unspread(file, d)
   end
 end
 
+@doc """
+spread_of_none: Adds the fragment that a query names and nobody wrote.
+"""
 def spread_of_none(file, d)
   name = replace(last(quoted(d["message"])), "...", "")
   types = map(first, map_entries((file["schema"] or {})["types"] or {}))
@@ -3379,6 +3709,9 @@ def drop_entry(tree, at)
   end
 end
 
+@doc """
+keys_in: The keys of a map.
+"""
 def keys_in(tree)
   kids = tree["of"]
   map((i) -> kids[i]["v"], filter((i) -> i % 2 == 1, range(count(kids))))
@@ -3415,6 +3748,9 @@ def key_meant(file, d, old, known)
   end
 end
 
+@doc """
+in_schema: Writes the name that the schema has for a field, a type or an argument.
+"""
 def in_schema(file, d)
   message = d["message"]
   schema = file["schema"] or {}
@@ -3449,6 +3785,9 @@ def in_schema(file, d)
   end
 end
 
+@doc """
+key_near: Writes the known name that is nearest to the one written.
+"""
 def key_near(file, d, old, known)
   if empty?(known)
     raise(:no_schema, "the schema table defines nothing to choose from")
@@ -3467,6 +3806,9 @@ def key_near(file, d, old, known)
   ]
 end
 
+@doc """
+kept_value: Keeps a value that was thrown away.
+"""
 def kept_value(file, d)
   done = discarded(file, d)
   if empty?(done)
@@ -3483,6 +3825,9 @@ def kept_value(file, d)
   end
 end
 
+@doc """
+option_read: Settles an option that is read and not declared, or declared and not read.
+"""
 def option_read(file, d)
   message = d["message"]
   if contains?(message, "does not declare")
@@ -3542,6 +3887,9 @@ def wanted_counts(text)
   end
 end
 
+@doc """
+argument_count: Gives a call the number of arguments it takes.
+"""
 def argument_count(file, d)
   call = node_at(file, d)
   takes = between(d["message"], "takes ", " argument") or
@@ -3590,6 +3938,9 @@ def argument_count(file, d)
   end
 end
 
+@doc """
+fields_given: Gives a record the fields it has, each of the right type.
+"""
 def fields_given(file, d)
   message = d["message"]
   if contains?(message, " has no field ")
@@ -3622,6 +3973,9 @@ def fields_given(file, d)
   end
 end
 
+@doc """
+path_in_code: Moves a package named in the middle of the code to the top of the file.
+"""
 def path_in_code(file, d)
   done = literal_use(file, d)
   if empty?(done)
@@ -3643,6 +3997,9 @@ def path_in_code(file, d)
   end
 end
 
+@doc """
+stray_return: Takes out a return where a value already answers.
+"""
 def stray_return(file, d)
   after = cut(file["cs"], d["to"], d["to"] + 1)
   [
@@ -3668,6 +4025,9 @@ def last_line(file, d, line)
   edit(at, at, unlines(["  #{line}"]))
 end
 
+@doc """
+asserted: Gives a test something to assert.
+"""
 def asserted(file, d)
   done = asserts_nothing(file, d)
   if empty?(done) or done[0]["edits"][0]["from"] == done[0]["edits"][0]["to"]
@@ -3682,6 +4042,9 @@ def asserted(file, d)
   end
 end
 
+@doc """
+always_true: Settles an assertion that cannot fail.
+"""
 def always_true(file, d)
   done = tautology(file, d)
   checks = filter(
@@ -3743,10 +4106,16 @@ def states_shown(file, d)
   end
 end
 
+@doc """
+both_states: Adds tests for a switch that is on and a switch that is off.
+"""
 def both_states(file, d)
   append(states_shown(file, d), states_unwritten(file, d))
 end
 
+@doc """
+states_unwritten: Adds those tests where the author must still say what to call.
+"""
 def states_unwritten(file, d)
   params = params_of(file, d)
   if count(params) == 1
@@ -3829,6 +4198,9 @@ def reaching(tree, name)
   end
 end
 
+@doc """
+in_a_cell: Holds a value that changes in a cell.
+"""
 def in_a_cell(file, d)
   name = first(quoted(d["message"]))
   form = form_of(file, d)
@@ -3906,6 +4278,9 @@ def in_a_cell(file, d)
   ]
 end
 
+@doc """
+note: Turns a call that does nothing into a comment or a value.
+"""
 def note(file, d)
   done = comment_form(file, d)
   call = node_at(file, d)
@@ -3978,6 +4353,9 @@ def next_at(file, mark, at)
   end
 end
 
+@doc """
+last_at: The last place of a mark before another place, or nil.
+"""
 def last_at(file, mark, at)
   i = text_last_index(file["text"], mark, at)
   if i >= 0
@@ -4027,10 +4405,16 @@ def line_stop(file, at)
   end
 end
 
+@doc """
+line_text: The text of the line that holds a place.
+"""
 def line_text(file, at)
   trim(cut(file["cs"], line_start(file, at), line_stop(file, at)))
 end
 
+@doc """
+quiet: A text without the marks that would end or change a string.
+"""
 def quiet(text)
   replace(replace(text, "\\", " "), "\"", "'")
 end
@@ -4068,6 +4452,9 @@ def bare(text)
   join(reverse(done[0]), "")
 end
 
+@doc """
+blank: A space for every character but a line break.
+"""
 def blank(c)
   if c == line_break
     c
@@ -4076,6 +4463,9 @@ def blank(c)
   end
 end
 
+@doc """
+name_or_mark?: Whether a character can stand in a name or before one.
+"""
 def name_or_mark?(c)
   name_char?(c) or member?(c, %w[: . $ %])
 end
@@ -4202,6 +4592,9 @@ def drop_piece(file, at)
   end
 end
 
+@doc """
+drop_option: The edit that takes an empty list of options out of a call.
+"""
 def drop_option(file, open, close)
   comma = last_at(file, ",", open)
   if comma != nil and trim(cut(file["cs"], comma + 1, open)) == ""
@@ -4211,6 +4604,9 @@ def drop_option(file, open, close)
   end
 end
 
+@doc """
+blanks_at: How many blanks follow a place.
+"""
 def blanks_at(file, at)
   count(spaces(cut(file["cs"], at, line_end(file, at))))
 end
@@ -4334,6 +4730,9 @@ def second_ifs(file)
   end
 end
 
+@doc """
+ended: Closes what the file leaves open at its end.
+"""
 def ended(file, d)
   text = bare(file["text"])
   missing = opened(text)
@@ -4374,6 +4773,9 @@ def ended(file, d)
   end
 end
 
+@doc """
+not_a_character: Settles a character that blue does not read.
+"""
 def not_a_character(file, d)
   line_to = line_stop(file, d["from"])
   c = said(file, d)
@@ -4394,6 +4796,9 @@ def not_a_character(file, d)
   end
 end
 
+@doc """
+on_its_own_line: Starts a new line where two things stand on one.
+"""
 def on_its_own_line(file, d)
   pad = indent(file, d["from"])
   back = count(
@@ -4417,6 +4822,9 @@ def on_its_own_line(file, d)
   ]
 end
 
+@doc """
+text_unclosed: Closes a text that was left open.
+"""
 def text_unclosed(file, d)
   message = d["message"]
   stop = line_stop(file, d["from"])
@@ -4458,6 +4866,9 @@ def hex_stop(file, at)
   end
 end
 
+@doc """
+code_point: Writes a character by its number the way blue reads it.
+"""
 def code_point(file, d)
   at = text_index(file["text"], "\\u", d["from"]) + 2
   braced = cut(file["cs"], at, at + 1) == "{"
@@ -4483,12 +4894,18 @@ def code_point(file, d)
   end
 end
 
+@doc """
+unknown_escape: Writes a backslash as itself where it escapes nothing.
+"""
 def unknown_escape(file, d)
   mark = last(split(d["message"], " "))
   at = text_index(file["text"], mark, d["from"])
   [suggest("write the backslash itself", [edit(at, at, "\\")])]
 end
 
+@doc """
+unknown_mark: Settles a mark with an at sign that blue does not know.
+"""
 def unknown_mark(file, d)
   name = replace(first(quoted(d["message"])), "@", "")
   if starts_with?(
@@ -4507,6 +4924,9 @@ def unknown_mark(file, d)
   end
 end
 
+@doc """
+block_text: Puts the text of a description on lines of its own.
+"""
 def block_text(file, d)
   word = first(quoted(d["message"]))
   from = d["from"] + count(chars(word))
@@ -4520,6 +4940,9 @@ def block_text(file, d)
   ]
 end
 
+@doc """
+block_text_open: Closes a description before the next definition starts.
+"""
 def block_text_open(file, d)
   starts = filter(
     fn(i)
@@ -4546,6 +4969,9 @@ def block_text_open(file, d)
   end
 end
 
+@doc """
+block_text_indent: Moves the lines of a description in to where its end stands.
+"""
 def block_text_indent(file, d)
   opening = text_index(file["text"], "\"\"\"", d["from"])
   closing = text_index(file["text"], "\"\"\"", opening + 3)
@@ -4568,6 +4994,9 @@ def block_text_indent(file, d)
   ]
 end
 
+@doc """
+block_text_marks: Gives the closing marks of a description a line of their own.
+"""
 def block_text_marks(file, d)
   at = first(
     filter(
@@ -4582,17 +5011,26 @@ def block_text_marks(file, d)
   [suggest("write `'''` in the text", [edit(at, at + 3, "'''")])]
 end
 
+@doc """
+words_unclosed: Closes a list of words that was left open.
+"""
 def words_unclosed(file, d)
   at = line_stop(file, d["from"])
   [suggest("close the list: `]`", [edit(at, at, "]")])]
 end
 
+@doc """
+words_commas: Takes the commas out of a list of words.
+"""
 def words_commas(file, d)
   close = text_index(file["text"], "]", d["from"])
   commas = filter((i) -> file["cs"][i] == ",", range(d["from"], close))
   [settle("leave the commas out", map((i) -> edit(i, i + 1, ""), commas))]
 end
 
+@doc """
+number_too_big: Writes a number that is too large as one with a point.
+"""
 def number_too_big(_file, d)
   [
     suggest(
@@ -4614,6 +5052,9 @@ def after_mark(file, d)
   end
 end
 
+@doc """
+nothing_below: Adds the definition that a mark was written for.
+"""
 def nothing_below(file, d)
   at = after_mark(file, d)
   [
@@ -4638,6 +5079,9 @@ def nothing_below(file, d)
   ]
 end
 
+@doc """
+bad_posture: Writes what a proof mark may say.
+"""
 def bad_posture(file, d)
   message = d["message"]
   line = line_start(file, d["from"])
@@ -4691,6 +5135,9 @@ def waiver_line(written)
   "@waive #{code}, \"#{said_why}\""
 end
 
+@doc """
+moved_first: Moves a mark to the top of the file.
+"""
 def moved_first(file, d)
   to = line_end(file, after_mark(file, d) - 1)
   text = cut(file["cs"], line_start(file, d["from"]), to)
@@ -4705,6 +5152,9 @@ def moved_first(file, d)
   ]
 end
 
+@doc """
+moved_above: Moves a mark above its definition.
+"""
 def moved_above(file, d)
   to = line_end(file, after_mark(file, d) - 1)
   text = trim(cut(file["cs"], line_start(file, d["from"]), to))
@@ -4717,8 +5167,14 @@ def moved_above(file, d)
   ]
 end
 
+@doc """
+LOOPS: The word blue has for each loop of other languages.
+"""
 LOOPS = {"for" => "map", "foreach" => "map"}
 
+@doc """
+called: Writes a call, or a word of another language, as blue has it.
+"""
 def called(file, d)
   word = chunk(file, line_stop_before(file, d["from"]) - 1)
   callee = cut(file["cs"], word[0], word[1])
@@ -4830,6 +5286,9 @@ def again(file, d, word, held)
   ]
 end
 
+@doc """
+branch_words: Puts each part of a branch on lines of its own.
+"""
 def branch_words(file, d)
   pad = indent(file, d["from"])
   at = last_at(file, " then", d["from"])
@@ -4868,6 +5327,9 @@ def block_params(text)
   end
 end
 
+@doc """
+FUNCTION_FIRST: The words that take their function before the list.
+"""
 FUNCTION_FIRST = %w[map filter flat_map reduce sort_keyed]
 
 @doc """
@@ -4886,6 +5348,9 @@ def first_when_asked(callee, given, written)
   end
 end
 
+@doc """
+as_argument: Moves a block after a call into the call as a function.
+"""
 def as_argument(file, d)
   before = line_stop_before(file, d["from"])
   open = if cut(file["cs"], before - 1, before) == ")"
@@ -4941,13 +5406,22 @@ def as_argument(file, d)
   end
 end
 
+@doc """
+touching_index: Takes out the space between a list and its index.
+"""
 def touching_index(file, d)
   before = line_stop_before(file, d["from"])
   [settle("write the index touching its list", [edit(before, d["from"], "")])]
 end
 
+@doc """
+ASSIGNERS: The marks that change a name in other languages.
+"""
 ASSIGNERS = %w[+= -= *= /=]
 
+@doc """
+next_statement: Settles text that stands where a new line should start.
+"""
 def next_statement(file, d)
   found = said(file, d)
   stop = line_stop(file, d["from"])
@@ -5041,6 +5515,9 @@ def all_name?(text)
     to_int(first(cs)).nil?
 end
 
+@doc """
+too_deep: Moves the innermost part of deep code into a definition of its own.
+"""
 def too_deep(file, d)
   blocks = blocks_around(file, d["from"])
   top = top_line(file, last(blocks) or d["from"])
@@ -5166,6 +5643,9 @@ def blocks_around(file, at)
   )
 end
 
+@doc """
+as_record: Writes a class or a struct as a record.
+"""
 def as_record(file, d)
   stop = line_stop(file, d["from"])
   words = split(cut(file["cs"], d["to"] + 1, stop), " ")
@@ -5200,6 +5680,9 @@ def as_record(file, d)
   [suggest("write `#{new}`", [edit(line_start(file, d["from"]), to, new)])]
 end
 
+@doc """
+declared_above: Moves a declaration out of the form that holds it.
+"""
 def declared_above(file, d)
   from = line_start(file, d["from"])
   to = line_end(file, d["from"])
@@ -5215,12 +5698,18 @@ def declared_above(file, d)
   ]
 end
 
+@doc """
+unmarked: Takes the question or exclamation mark off a name.
+"""
 def unmarked(file, d)
   name = said(file, d)
   new = replace(replace(name, "?", ""), "!", "")
   [suggest("write `#{new}`", [edit(d["from"], d["to"], new)])]
 end
 
+@doc """
+arm_expected: Writes an arm where a union has none.
+"""
 def arm_expected(file, d)
   to = chunk(file, d["from"])[1]
   [
@@ -5231,6 +5720,9 @@ def arm_expected(file, d)
   ]
 end
 
+@doc """
+second_name: Gives a name that is used twice another one.
+"""
 def second_name(file, d)
   old = said(file, d)
   words = split(
@@ -5245,6 +5737,9 @@ def second_name(file, d)
   [suggest("name it `#{new}`", [edit(d["from"], d["to"], new)])]
 end
 
+@doc """
+no_field: Gives a record the field it must have.
+"""
 def no_field(file, d)
   after = cut(file["cs"], d["to"], d["to"] + 2)
   to = if after == "()"
@@ -5255,6 +5750,9 @@ def no_field(file, d)
   [suggest("give it a field", [edit(d["to"], to, "(value)")])]
 end
 
+@doc """
+name_here: The repair that writes a given name where one is missing.
+"""
 def name_here(name)
   fn(file, d)
     whole = chunk(file, d["from"])
@@ -5285,20 +5783,32 @@ def in_text(file, d)
   ]
 end
 
+@doc """
+as_fn: Writes fn where another word for a function stands.
+"""
 def as_fn(_file, d)
   [settle("write `fn`", [edit(d["from"], d["to"], "fn")])]
 end
 
+@doc """
+joins_nothing: Leaves out a word that joins nothing.
+"""
 def joins_nothing(file, d)
   word = first(quoted(d["message"]))
   to = d["to"] + blanks_at(file, d["to"])
   [suggest("leave `#{word}` out", [edit(d["from"], to, "")])]
 end
 
+@doc """
+no_package: Leaves out the marks of a package where none is named.
+"""
 def no_package(_file, d)
   [suggest("leave `::` out", [edit(d["from"], d["to"], "")])]
 end
 
+@doc """
+protected: Writes a value that is missing before a word.
+"""
 def protected(file, d)
   start = line_start(file, d["from"])
   at = start + blanks_at(file, start)
@@ -5342,6 +5852,9 @@ def protected(file, d)
   end
 end
 
+@doc """
+loose_do: Takes out a block that belongs to no call.
+"""
 def loose_do(file, d)
   close = block_stop(file, d["from"], ["end"])
   if line_text(file, d["from"]) == "do"
@@ -5363,6 +5876,9 @@ def loose_do(file, d)
   end
 end
 
+@doc """
+loose_end: Closes what is open before an end, or takes the end out.
+"""
 def loose_end(file, d)
   open = holder(file, d["from"])
   if open != nil
@@ -5380,6 +5896,9 @@ def loose_end(file, d)
   end
 end
 
+@doc """
+value_expected: Writes a value where one is missing.
+"""
 def value_expected(file, d)
   c = said(file, d)
   before = line_stop_before(file, d["from"])
@@ -5417,6 +5936,9 @@ def value_expected(file, d)
   end
 end
 
+@doc """
+red_name: Asks for a name, with one that stops the build until it is given.
+"""
 def red_name(file, d)
   whole = chunk(file, d["from"])
   written = cut(file["cs"], whole[0], whole[1])
@@ -5434,6 +5956,9 @@ def red_name(file, d)
   ]
 end
 
+@doc """
+reserved_key: Reads a field by its key where its name is a word of the language.
+"""
 def reserved_key(file, d)
   word = first(quoted(d["message"]))
   dot = text_last_index(file["text"], ".#{word}", d["from"])
@@ -5445,6 +5970,9 @@ def reserved_key(file, d)
   ]
 end
 
+@doc """
+number_key: Reads an item by its place where a field was written.
+"""
 def number_key(file, d)
   whole = chunk(file, d["from"])
   digits = cut(file["cs"], d["from"], whole[1])
@@ -5461,6 +5989,9 @@ def number_key(file, d)
   end
 end
 
+@doc """
+splat_last: Moves a spread list to the end of the call.
+"""
 def splat_last(file, d)
   open = holder(file, d["from"])
   close = partner(file, open)
@@ -5476,6 +6007,9 @@ def splat_last(file, d)
   ]
 end
 
+@doc """
+as_map: Puts the named values of a call into a map.
+"""
 def as_map(file, d)
   close = partner(file, holder(file, d["from"]))
   [
@@ -5486,6 +6020,9 @@ def as_map(file, d)
   ]
 end
 
+@doc """
+stray_in_case: Makes a loose line of a case into an arm.
+"""
 def stray_in_case(file, d)
   line = line_text(file, d["from"])
   start = line_start(file, d["from"])
@@ -5510,6 +6047,9 @@ def stray_in_case(file, d)
   ]
 end
 
+@doc """
+no_arm: Adds an arm to a case that has none.
+"""
 def no_arm(file, d)
   at = text_last_index(file["text"], "end", d["to"])
   pad = indent(file, at)
@@ -5529,6 +6069,9 @@ def no_arm(file, d)
   ]
 end
 
+@doc """
+made_optional: Makes a parameter optional when the one before it is.
+"""
 def made_optional(file, d)
   name = quoted(d["message"])[0]
   at = text_last_index(file["text"], name, d["to"])
@@ -5536,6 +6079,9 @@ def made_optional(file, d)
   [suggest("make `#{name}` optional too", [edit(to, to, "?")])]
 end
 
+@doc """
+rest_last: Moves the parameter that takes the rest to the end.
+"""
 def rest_last(file, d)
   star = text_last_index(file["text"], "*", d["from"])
   close = partner(file, holder(file, star))
@@ -5546,6 +6092,9 @@ def rest_last(file, d)
   [suggest("put `#{taken}` last", [edit(from, close, "#{after}, #{taken}")])]
 end
 
+@doc """
+none_optional: Makes the parameters before the rest required.
+"""
 def none_optional(file, d)
   open = holder(file, d["from"])
   marks = filter((i) -> file["cs"][i] == "?", range(open, d["from"]))
@@ -5557,6 +6106,9 @@ def none_optional(file, d)
   ]
 end
 
+@doc """
+test_named: Gives a test its name as text, or as a key inside a call.
+"""
 def test_named(file, d)
   word = said(file, d)
   before = line_stop_before(file, d["from"])
@@ -5567,6 +6119,9 @@ def test_named(file, d)
   end
 end
 
+@doc """
+test_unnamed: Gives a test a name.
+"""
 def test_unnamed(word, d)
   new = if all_name?(word)
     "\"#{word}\""
@@ -5576,6 +6131,9 @@ def test_unnamed(word, d)
   [suggest("name the test #{new}", [edit(d["from"], d["to"], new)])]
 end
 
+@doc """
+no_declaration: Settles what follows the name of a test when it declares nothing.
+"""
 def no_declaration(file, d)
   word = text_last_index(file["text"], "test \"", d["from"])
   if word != nil and word >= 0 and holder(file, word) != nil
@@ -5585,6 +6143,9 @@ def no_declaration(file, d)
   end
 end
 
+@doc """
+without_declaration: Takes an empty declaration off a test.
+"""
 def without_declaration(file, d)
   comma = last_at(file, ",", d["from"])
   to = if said(file, d) == "{}"
@@ -5595,10 +6156,16 @@ def without_declaration(file, d)
   [settle("leave the declaration out", [edit(comma, to, "")])]
 end
 
+@doc """
+drop_key: Leaves a key out.
+"""
 def drop_key(file, d)
   [suggest("leave it out", [drop_piece(file, d["from"])])]
 end
 
+@doc """
+as_target: Names the definition that a test is for.
+"""
 def as_target(file, d)
   name = replace(said(file, d), "\"", "")
   if all_name?(name)
@@ -5608,6 +6175,9 @@ def as_target(file, d)
   end
 end
 
+@doc """
+kind_meant: Writes the kind of test that was most likely meant.
+"""
 def kind_meant(file, d)
   known = map(
     (w) -> replace(trim(w), ":", ""),
@@ -5617,6 +6187,9 @@ def kind_meant(file, d)
   [suggest("write `#{new}`", [edit(d["from"], d["to"], new)])]
 end
 
+@doc """
+owed_to: Asks for the unit that a test is owed to.
+"""
 def owed_to(_file, d)
   [
     suggest(
@@ -5626,6 +6199,9 @@ def owed_to(_file, d)
   ]
 end
 
+@doc """
+key_known: Writes the key that was most likely meant, or leaves it out.
+"""
 def key_known(file, d)
   known = map(
     (w) -> replace(w, ":", ""),
@@ -5645,6 +6221,9 @@ def key_known(file, d)
   end
 end
 
+@doc """
+as_list: Puts a single word into a list, where a list is asked for.
+"""
 def as_list(file, d)
   written = said(file, d)
   if starts_with?(written, ":")
@@ -5654,6 +6233,9 @@ def as_list(file, d)
   end
 end
 
+@doc """
+as_keyword: Writes a text as a keyword.
+"""
 def as_keyword(file, d)
   word = replace(said(file, d), "\"", "")
   if all_name?(word)
@@ -5663,6 +6245,9 @@ def as_keyword(file, d)
   end
 end
 
+@doc """
+listed_once: Takes out a word that a list already has.
+"""
 def listed_once(file, d)
   word = said(file, d)
   bare_word = replace(word, ":", "")
@@ -5686,6 +6271,9 @@ def listed_once(file, d)
   end
 end
 
+@doc """
+words_twice: Says each word of a list once.
+"""
 def words_twice(file, d)
   written = said(file, d)
   if starts_with?(written, "%i[")
@@ -5701,12 +6289,18 @@ def words_twice(file, d)
   end
 end
 
+@doc """
+untyped_macro: Takes the type off a parameter of a macro.
+"""
 def untyped_macro(file, d)
   part = piece(file, d["from"])
   colon = text_index(file["text"], ":", part[0])
   [settle("leave the type out", [edit(colon, part[1], "")])]
 end
 
+@doc """
+no_return_type: Takes the type off what a macro answers.
+"""
 def no_return_type(file, d)
   [
     settle(
@@ -5716,6 +6310,9 @@ def no_return_type(file, d)
   ]
 end
 
+@doc """
+protects_nothing: Adds the part that says nothing runs after a block.
+"""
 def protects_nothing(file, d)
   at = text_last_index(file["text"], "end", d["to"])
   pad = indent(file, at)
@@ -5731,6 +6328,9 @@ def protects_nothing(file, d)
   end
 end
 
+@doc """
+clause_before: Moves a part of a block in front of another.
+"""
 def clause_before(file, d, word)
   from = line_start(file, d["from"])
   to = block_stop(file, d["from"], %w[rescue ensure end])
@@ -5753,6 +6353,9 @@ def clause_before(file, d, word)
   ]
 end
 
+@doc """
+catches: Makes a rescue say that it catches every error.
+"""
 def catches(_file, d)
   [
     settle(
@@ -5762,16 +6365,25 @@ def catches(_file, d)
   ]
 end
 
+@doc """
+own_name: Gives a definition a name that the language does not use.
+"""
 def own_name(_file, d)
   word = first(quoted(d["message"]))
   [suggest("name it `own_#{word}`", [edit(d["from"], d["to"], "own_#{word}")])]
 end
 
+@doc """
+one_item: Matches a single item where a pattern takes the rest.
+"""
 def one_item(file, d)
   star = text_index(file["text"], "*", d["from"])
   [suggest("match one item there", [edit(star, star + 1, "")])]
 end
 
+@doc """
+bound_by_pattern: Binds a value to a name before it is taken apart.
+"""
 def bound_by_pattern(file, d)
   start = line_start(file, d["from"]) +
     blanks_at(file, line_start(file, d["from"]))
@@ -5784,6 +6396,9 @@ def bound_by_pattern(file, d)
   end
 end
 
+@doc """
+joined_list: Joins lists where one was spread into another.
+"""
 def joined_list(file, d)
   open = holder(file, d["from"])
   close = partner(file, open)
@@ -5800,6 +6415,9 @@ def joined_list(file, d)
   [settle("write `#{quiet(new)}`", [edit(open, close + 1, new)])]
 end
 
+@doc """
+no_refusal: Leaves out the mark that passes a refusal on.
+"""
 def no_refusal(_file, d)
   at = d["to"] - 1
   [
@@ -5810,6 +6428,9 @@ def no_refusal(_file, d)
   ]
 end
 
+@doc """
+runs_after: Leaves out a return that stops what follows it.
+"""
 def runs_after(file, d)
   at = text_last_index(file["text"], "return", d["from"])
   [
@@ -5820,6 +6441,9 @@ def runs_after(file, d)
   ]
 end
 
+@doc """
+pattern_equals: Writes the sign between a pattern and its value.
+"""
 def pattern_equals(file, d)
   before = line_stop_before(file, d["from"])
   eq = text_index(file["text"], "=", before)
@@ -5830,6 +6454,9 @@ def pattern_equals(file, d)
   end
 end
 
+@doc """
+types_a_name?: Whether a text stands where a type was written the way other languages do.
+"""
 def types_a_name?(file, before, found)
   letter = first(chars(found))
   line = line_text(file, before)
@@ -5923,6 +6550,9 @@ def example_unread(file, d)
   ]
 end
 
+@doc """
+SYNTAX: What to do about each thing the reader says, the first that fits.
+"""
 SYNTAX = [
   ["does not parse", example_unread],
   ["end of the file", ended],
@@ -6099,8 +6729,14 @@ def sent(file, d)
   [suggest("write `#{quiet(new)}`", [edit(from, close + 1, new)])]
 end
 
+@doc """
+CLAUSES: The words that start the next part of a block.
+"""
 CLAUSES = %w[else elsif when rescue ensure]
 
+@doc """
+SHUTTERS: The marks and the word that close something.
+"""
 SHUTTERS = [")", "]", "}", "end"]
 
 @doc """
@@ -6165,6 +6801,9 @@ def unclosed(words)
   end
 end
 
+@doc """
+put: The repair that writes a closing mark at a place.
+"""
 def put(at, new, word)
   suggest("close it with `#{word}`", [edit(at, at, new)])
 end
@@ -6247,8 +6886,14 @@ def named_by?(top, words, own)
   empty?(own) and count(line) == 2 and line[0]["v"] == "def"
 end
 
+@doc """
+LEADING: The words and marks that need a value before them.
+"""
 LEADING = %w[== != < > <= >= . and or rescue]
 
+@doc """
+COMPARING: The marks that compare two values.
+"""
 COMPARING = %w[== != < > <= >=]
 
 @doc """
@@ -6370,8 +7015,14 @@ def stopped(held)
   end
 end
 
+@doc """
+JOINING: The words that join two questions.
+"""
 JOINING = %w[and or not]
 
+@doc """
+FOLLOWING: The words that come after a value.
+"""
 FOLLOWING = %w[and or rescue else elsif when end]
 
 @doc """
@@ -6407,6 +7058,9 @@ def quotes_in(line)
   reverse(done[0])
 end
 
+@doc """
+opens_well?: Whether a quote stands where a text can begin.
+"""
 def opens_well?(line, i)
   after = i + 1 < count(line) and
     line[i + 1] != " " and
@@ -6414,6 +7068,9 @@ def opens_well?(line, i)
   after and (i == 0 or member?(line[i - 1], [" ", "(", "[", "{"]))
 end
 
+@doc """
+closes_well?: Whether a quote stands where a text can end.
+"""
 def closes_well?(line, i)
   after = i + 1 >= count(line) or
     member?(line[i + 1], [" ", ",", ")", "]", "}", ".", ":"])
@@ -6421,6 +7078,9 @@ def closes_well?(line, i)
   after and (not before or i > 1 and line[i - 2] == "\"")
 end
 
+@doc """
+BESIDE: The words that another word can stand beside.
+"""
 BESIDE = %w[
   and
   or
@@ -6452,6 +7112,9 @@ def word_at(line, i, way)
   end
 end
 
+@doc """
+take_names: The characters of the name at the start of a text.
+"""
 def take_names(cs)
   end_at = filter((i) -> not name_char?(cs[i]), range(count(cs)))
   take(first(end_at) or count(cs), cs)
@@ -6531,6 +7194,9 @@ def ill_quoted(line)
   end
 end
 
+@doc """
+ill_when: What it costs when a quote stands in an unlikely place.
+"""
 def ill_when(well)
   if well
     0
@@ -6539,6 +7205,9 @@ def ill_when(well)
   end
 end
 
+@doc """
+cut_of: Some characters of a line.
+"""
 def cut_of(line, from, to)
   take(to - from, drop(from, line))
 end
@@ -6630,6 +7299,9 @@ def mends(file)
   end
 end
 
+@doc """
+OF_THE_FILE: What the reader says about a whole file and not about one place.
+"""
 OF_THE_FILE = [
   "nests deeper",
   "is the first form of a file",
@@ -6790,6 +7462,9 @@ def stepped_in(words, place)
   map((line) -> last(line), append(take(1, lines), take(4, open)))
 end
 
+@doc """
+endings: The repair that gives every open block its end.
+"""
 def endings(words, at)
   above = filter((w) -> w["to"] <= at["to"], words)
   open = left(above)[0]
@@ -6856,6 +7531,9 @@ def endings(words, at)
   )
 end
 
+@doc """
+ending_said: What that repair does, in words.
+"""
 def ending_said(at, closers)
   if closers == ""
     "leave the last `#{at["v"]}` out"
@@ -6864,6 +7542,9 @@ def ending_said(at, closers)
   end
 end
 
+@doc """
+JOINTS: What may be missing between two pieces of code, the likeliest first.
+"""
 JOINTS = ["", " ", ", ", " => ", " = ", " #{unwritten("write the value")}, "]
 
 @doc """
@@ -6964,6 +7645,9 @@ def openings(at, marks)
   end
 end
 
+@doc """
+opening: The mark that opens what another mark closes.
+"""
 def opening(mark, block, called)
   if mark == "end"
     block
@@ -6978,10 +7662,16 @@ def opening(mark, block, called)
   end
 end
 
+@doc """
+or_nothing: The repairs of a reading error, or none when they cannot be worked out.
+"""
 def or_nothing(file, d)
   syntax(file, d) rescue []
 end
 
+@doc """
+FIXERS: The word that repairs each rule.
+"""
 FIXERS = {
   "B0028" => sent,
   "B0074" => moved_need,
@@ -7192,6 +7882,9 @@ def repairs(facts)
   )
 end
 
+@doc """
+fixed_once: The text after the first repair of one finding, for the tests.
+"""
 def fixed_once(text, code, message, from, to)
   fixes = repairs(
     {
@@ -7266,6 +7959,9 @@ test "a finding with no fixer is answered with no fix"
   ) == []
 end
 
+@doc """
+read_as: The repairs for one thing the reader says, for the tests.
+"""
 def read_as(text, code, message, help, at, more)
   facts = {
     "text" => text,
@@ -7284,6 +7980,9 @@ def read_as(text, code, message, help, at, more)
   first(repairs({**facts, **more}))
 end
 
+@doc """
+said_in: The new texts that a repair writes.
+"""
 def said_in(fix)
   map((e) -> e["new"], fix["edits"])
 end
@@ -7364,26 +8063,44 @@ test "a fixer with no Bluefile to edit says so"
   assert contains?(fix["raised"], "no Bluefile")
 end
 
+@doc """
+leaf_at: A single word of a made-up tree.
+"""
 def leaf_at(kind, word)
   {"src" => word, "k" => kind, "v" => word}
 end
 
+@doc """
+sym_at: A name in a made-up tree.
+"""
 def sym_at(word)
   leaf_at("sym", word)
 end
 
+@doc """
+str_at: A text in a made-up tree.
+"""
 def str_at(word)
   {"src" => "\"#{word}\"", "k" => "str", "v" => word}
 end
 
+@doc """
+key_at: A keyword in a made-up tree.
+"""
 def key_at(word)
   leaf_at("key", word)
 end
 
+@doc """
+made: A name in a made-up tree that the source does not show.
+"""
 def made(word)
   {"src" => nil, "k" => "sym", "v" => word}
 end
 
+@doc """
+list_at: A form in a made-up tree.
+"""
 def list_at(src, kids)
   {"src" => src, "kids" => kids}
 end
@@ -7418,12 +8135,18 @@ def placed(text, shape, at)
   end
 end
 
+@doc """
+assert_found: Refuses a made-up tree that does not match its text.
+"""
 def assert_found(from, shape)
   if from < 0
     raise(:bad_shape, "`#{shape["src"]}` is not in the text")
   end
 end
 
+@doc """
+program: A made-up file with each form at its place in the text.
+"""
 def program(text, shapes)
   done = reduce(
     fn(acc, shape)
@@ -7436,6 +8159,9 @@ def program(text, shapes)
   {"text" => text, "forms" => done[0], "levels" => {}, "version" => "0.3.0"}
 end
 
+@doc """
+finding: A made-up finding for the tests.
+"""
 def finding(text, code, message, src)
   from = text_index(text, src, 0)
   {
@@ -7468,6 +8194,9 @@ def applied(text, edits)
   "#{parts[0]}#{cut(cs, parts[1], count(cs))}"
 end
 
+@doc """
+fixed: The text after the first repair of some findings, or an error when there is none.
+"""
 def fixed(facts, found)
   fixes = repairs({**facts, "found" => found})
   if empty?(fixes) or fixes[0]["raised"] != nil
@@ -7476,6 +8205,9 @@ def fixed(facts, found)
   applied(facts["text"], fixes[0]["edits"])
 end
 
+@doc """
+value_def: A made-up definition of one value.
+"""
 def value_def(src, name)
   list_at(
     src,
@@ -7483,10 +8215,16 @@ def value_def(src, name)
   )
 end
 
+@doc """
+legacy_of: A made-up declaration of old names.
+"""
 def legacy_of(src, since, what)
   list_at(src, [sym_at("legacy_names"), str_at(since), what])
 end
 
+@doc """
+pair_of: A made-up row with an old and a new name.
+"""
 def pair_of(old, new)
   list_at("[\"#{old}\", \"#{new}\"]", [made("list"), str_at(old), str_at(new)])
 end

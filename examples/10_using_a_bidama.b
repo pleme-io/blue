@@ -10,6 +10,9 @@
 use("kazoe", [:kz_counts])
 use("retsu", [:first])
 
+@doc """
+top_word: The word that appears most often in a text.
+"""
 def top_word(text)
   first(first(kz_counts(text)))
 end

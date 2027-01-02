@@ -12,7 +12,14 @@ use("baito", [:int_bytes])
 use("kaaneru/bpf", %i[compile packet_int packet_len xdp_drop xdp_pass])
 use("retsu", [:repeat])
 
+@doc """
+DENIED_PORT: The port that the edge never lets in.
+"""
 DENIED_PORT = 23
+
+@doc """
+HEADER: The fewest bytes a packet needs to be read.
+"""
 HEADER = 4
 
 @doc """
@@ -26,6 +33,9 @@ def admits?(len, port)
   len >= HEADER and port != DENIED_PORT
 end
 
+@doc """
+edge: Lets a packet pass only when the rule admits it.
+"""
 def edge(ctx)
   if packet_len(ctx) >= HEADER and
       admits?(packet_len(ctx), packet_int(ctx, 0, 2))
@@ -70,6 +80,9 @@ def verdicts(kernel, pairs)
   end
 end
 
+@doc """
+main: Says for each packet whether it passes, in blue or as the kernel would.
+"""
 def main()
   kernel = argv[0] == "--kernel"
   nums = map(

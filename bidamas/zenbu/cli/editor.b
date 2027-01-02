@@ -6,12 +6,24 @@ editor: what the language server answers about a page while a person writes it, 
 
 use("retsu", %i[drop_while enumerate first last rest take_while])
 
+@doc """
+CLOSING: The words and marks that close what was opened.
+"""
 CLOSING = ["end", ")", "]", "}"]
 
+@doc """
+CARRIES: The words that show a line goes on to the next one.
+"""
 CARRIES = %w[and or not + - * / == != < > <= >= = |> rescue]
 
+@doc """
+MIDDLE: The words that close one part of a form and open the next.
+"""
 MIDDLE = %w[else elsif when rescue ensure]
 
+@doc """
+FORMS: The forms an editor can offer, with what each one is for.
+"""
 FORMS = [
   {
     "label" => "def",
@@ -66,6 +78,9 @@ def leads?(line, words)
   any?((w) -> starts_with?(said, w) and stands_alone?(said, w), words)
 end
 
+@doc """
+stands_alone?: Whether a text begins with this word and not with a longer one.
+"""
 def stands_alone?(said, word)
   size = count(chars(word))
   cs = take(size + 1, chars(said))
@@ -209,6 +224,9 @@ def starts?(line)
     not leads?(line, append(CLOSING, MIDDLE))
 end
 
+@doc """
+quiet_above: The nearest line above where a definition starts, outside any description.
+"""
 def quiet_above(was, lines, at)
   if at <= 0
     0
@@ -219,6 +237,9 @@ def quiet_above(was, lines, at)
   end
 end
 
+@doc """
+quiet_below: The nearest line below where a definition starts, outside any description.
+"""
 def quiet_below(was, lines, at, moved)
   if at >= count(lines)
     count(lines)
@@ -229,14 +250,23 @@ def quiet_below(was, lines, at, moved)
   end
 end
 
+@doc """
+in_doc?: Whether a line lies inside a description.
+"""
 def in_doc?(was, at)
   any?((f) -> f["kind"] == "doc" and f["from"] < at and at <= f["to"], was)
 end
 
+@doc """
+odd_quotes?: Whether a line opens or closes a description without doing both.
+"""
 def odd_quotes?(line)
   count(split(line, "\"\"\"")) % 2 == 0
 end
 
+@doc """
+folded: What can be folded so far, after one more line.
+"""
 def folded(at, n, line)
   quotes = contains?(line, "\"\"\"")
   if at[:doc] != nil
@@ -274,6 +304,9 @@ def folded(at, n, line)
   end
 end
 
+@doc """
+found: Adds one piece that can be folded.
+"""
 def found(at, from, to, kind)
   assoc(
     at,
@@ -302,6 +335,9 @@ def grown(forms, at)
   end
 end
 
+@doc """
+narrowest: The smallest of the forms, or nil.
+"""
 def narrowest(forms)
   size = (f) -> f["to"] - f["from"]
   reduce(
@@ -409,6 +445,9 @@ def menu(ask)
   {"calls" => calls, "fields" => shown, "forms" => forms}
 end
 
+@doc """
+drop_last: A text without its last characters.
+"""
 def drop_last(text, n)
   cs = chars(text)
   join(take(count(cs) - n, cs), "")
@@ -471,6 +510,9 @@ def shape_of(name, lines)
   last(filter((s) -> s != nil, map((l) -> shape_in(name, l), lines)))
 end
 
+@doc """
+shape_in: The type that a line gives a name, or nil.
+"""
 def shape_in(name, line)
   typed = after_name("#{name}: ", line)
   made = after_name("#{name} = ", line)
@@ -484,6 +526,9 @@ def shape_in(name, line)
   end
 end
 
+@doc """
+after_name: What follows a mark in a line, when the mark stands at the start of a word.
+"""
 def after_name(mark, line)
   parts = split(line, mark)
   left = first(parts)
@@ -492,6 +537,9 @@ def after_name(mark, line)
   end
 end
 
+@doc """
+leading: The name at the start of a text.
+"""
 def leading(text)
   join(
     take_while((c) -> c == ":" or c != "?" and word_part?(c), chars(text)),

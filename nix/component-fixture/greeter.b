@@ -4,6 +4,9 @@ use("aisatsu", [:salute])
 use("eigyou/kyuuji")
 use("settei")
 
+@doc """
+answer: Greets on the front page and says not found anywhere else.
+"""
 def answer(s, req)
   if req[:path] == "/"
     line = salute(settei::setting(s, "greeting"), settei::setting(s, "subject"))

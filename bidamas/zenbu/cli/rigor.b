@@ -13,10 +13,19 @@ posture around it says why, or that def is refused.
     resolved(nil, nil, "strict", "off") #=> {"at" => "project", "mode" => "strict", "why" => nil}
 """
 
+@doc """
+IMPLICIT: The mode when nobody chose one.
+"""
 IMPLICIT = "off"
 
+@doc """
+MODES: The modes, from the loosest to the strictest.
+"""
 MODES = %w[off audit strict]
 
+@doc """
+LEVELS: Where a mode can be set, from the closest to the widest.
+"""
 LEVELS = %w[def file project implicit]
 
 @doc """
@@ -292,6 +301,9 @@ def judge(text)
   json_stringify(verdict(json_read(text), IMPLICIT))
 end
 
+@doc """
+facts_of: A made-up file for the tests.
+"""
 def facts_of(project, file, defs, goals, unlowered)
   {
     "file" => "f.b",
@@ -304,10 +316,16 @@ def facts_of(project, file, defs, goals, unlowered)
   }
 end
 
+@doc """
+def_of: A made-up definition for the tests.
+"""
 def def_of(name, line, proof)
   {"name" => "%root/#{name}", "line" => line, "proof" => proof}
 end
 
+@doc """
+overflow_in: The goal that a function's result fits.
+"""
 def overflow_in(name)
   {
     "function" => "%root/#{name}",
@@ -316,10 +334,16 @@ def overflow_in(name)
   }
 end
 
+@doc """
+refused_names: The definitions that a verdict refuses.
+"""
 def refused_names(v)
   map((r) -> r["def"], v["refused"])
 end
 
+@doc """
+at: The facts when one mode is set at one level.
+"""
 def at(mode, level)
   p = {"mode" => mode, "why" => "a row of the matrix"}
   if level == "def"
@@ -333,6 +357,9 @@ def at(mode, level)
   end
 end
 
+@doc """
+ROWS: What each mode must refuse at each level.
+"""
 ROWS = [
   ["off", "def", []],
   ["audit", "def", []],

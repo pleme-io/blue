@@ -11,8 +11,14 @@ use(
 
 use("retsu", [:repeat])
 
+@doc """
+COUNTS: How many packets of each protocol were seen.
+"""
 COUNTS = declare_map(:counts, :array, 4, 8, 256)
 
+@doc """
+count_packets: Counts a packet under its protocol and lets it pass.
+"""
 def count_packets(ctx)
   if packet_len(ctx) >= 34
     map_add(COUNTS, packet_int(ctx, 23, 1), 1)
@@ -20,6 +26,9 @@ def count_packets(ctx)
   xdp_pass
 end
 
+@doc """
+program: The counter as a kernel program.
+"""
 def program()
   compile(
     "14_kernel_counter.b",
@@ -27,6 +36,9 @@ def program()
   )
 end
 
+@doc """
+frame: A packet of one protocol, with nothing else in it.
+"""
 def frame(protocol)
   append(*[repeat(0, 23), [protocol], repeat(0, 10)])
 end

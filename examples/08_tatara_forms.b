@@ -17,6 +17,9 @@ defsm(
   [%i[closed open opened], %i[opened close closed]]
 )
 
+@doc """
+twice: Writes an expression two times, in a list.
+"""
 defmacro twice(e)
   quote
     [unquote(e), unquote(e)]

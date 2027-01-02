@@ -15,16 +15,25 @@ record trip(name: Str, legs: List(leg))
 
 record stop(name: Str, at: point)
 
+@doc """
+length_of: How long a trip is, over all its legs.
+"""
 def length_of(t)
   reduce((n, l) -> n + chizu::span(l), 0, t.legs)
 end
 
+@doc """
+outing: A trip to the shop and back.
+"""
 def outing()
   home = point(0, 0)
   shop = point({x: 3, y: 4})
   trip("errand", [leg(home, shop), leg(shop, home)])
 end
 
+@doc """
+label: What a stop or a trip is called.
+"""
 def label(x)
   case x
   when stop?
@@ -36,6 +45,9 @@ def label(x)
   end
 end
 
+@doc """
+mover: A process that sends back the stop it gets under another name.
+"""
 def mover(parent)
   send(parent, stop(**receive(), name: "there"))
 end

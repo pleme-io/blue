@@ -220,6 +220,9 @@ def tally_of(text)
   end
 end
 
+@doc """
+verdict_of: Whether a generated file is what its program writes today.
+"""
 def verdict_of(dir, tmp, row)
   fresh = path_join(tmp, "#{first(row)}.out")
   cap = exec_with_env(
@@ -243,6 +246,9 @@ def verdict_of(dir, tmp, row)
   end
 end
 
+@doc """
+renderings_of: Every generated file of a project with its verdict.
+"""
 def renderings_of(dir, manifest)
   tmp = temp_dir("blue-status")
   map(
@@ -251,6 +257,9 @@ def renderings_of(dir, manifest)
   )
 end
 
+@doc """
+check_of: How many files a project has and what the checker says about them.
+"""
 def check_of(dir)
   caps = map(
     (f) -> exec_capture(blue_exe, "check", "--format", "json", f),
@@ -262,15 +271,24 @@ def check_of(dir)
   }
 end
 
+@doc """
+block_count: How many tests a project holds.
+"""
 def block_count(dir)
   reduce((n, f) -> n + tests_in_text(read_or(f, "")), 0, b_files(dir))
 end
 
+@doc """
+suite_of: How the tests of a project came out.
+"""
 def suite_of(dir)
   cap = exec_capture(blue_exe, "test", dir)
   {ran: status_of(cap), tally: tally_of(stdout_of(cap))}
 end
 
+@doc """
+lock_of: Whether the lock still says what the Bluefile says.
+"""
 def lock_of(dir, manifest)
   cap = exec_capture(
     blue_exe,
@@ -294,6 +312,9 @@ def lock_of(dir, manifest)
   }
 end
 
+@doc """
+report_of: Everything there is to say about the state of a project.
+"""
 def report_of(dir)
   manifest = manifest_at(dir)
   {
@@ -418,6 +439,9 @@ def healthy?(report)
     report[:suite][:tally][:failed] == 0
 end
 
+@doc """
+main: Prints the state of a project, as text or as JSON.
+"""
 def main(args)
   plain = filter((a) -> not starts_with?(a, "--"), args)
   dir = if is_empty(plain)

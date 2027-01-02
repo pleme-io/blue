@@ -9,6 +9,9 @@ on a native door; the monolith answers the same traffic with edge.b's
 use("retsu", [:flat_map])
 use("shisutemu", %i[blue_exe status_of stderr_of stdout_of])
 
+@doc """
+TRAFFIC: The packets and requests the proof sends through.
+"""
 TRAFFIC = [
   [64, 443, "a", "GET /index.html"],
   [64, 23, "a", "GET /telnet"],
@@ -19,6 +22,9 @@ TRAFFIC = [
   [64, 443, "b", "PUT /x"]
 ]
 
+@doc """
+SERVED: What the gateway must answer to them.
+"""
 SERVED = "[\"GET /index.html\", \"refused\", \"GET /a\", \"limited\", \"refused\"]"
 
 @doc """

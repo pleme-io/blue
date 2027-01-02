@@ -65,6 +65,9 @@ def run_line(plan)
   "blue test#{join(allow, "")} #{plan.file}"
 end
 
+@doc """
+immunize: Writes a crash down as a test, so that it cannot come back unseen.
+"""
 def immunize(plan)
   write_program(
     plan.file,
@@ -79,6 +82,9 @@ def immunize(plan)
   true
 end
 
+@doc """
+main: Turns a recorded crash into a test.
+"""
 def main()
   if argv[0] == "immunize"
     immunize(json_parse(argv[1]))

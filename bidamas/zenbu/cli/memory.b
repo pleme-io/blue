@@ -79,6 +79,9 @@ def hint_lines(facts, definitions, reads)
   filter((h) -> h != nil, placed)
 end
 
+@doc """
+main: Explains where a file uses memory, with advice when asked.
+"""
 def main(args)
   if is_empty(args)
     write_stderr(unlines(["usage: blue explain --memory FILE [--hints]"]))

@@ -7,6 +7,9 @@ use("moji", [:lines])
 use("retsu", [:size])
 use("shisutemu", [:read_or])
 
+@doc """
+scratch_dir: A fresh, empty directory for this example.
+"""
 def scratch_dir(name)
   dir = path_join(getenv("TMPDIR", "/tmp"), "blue-example-#{name}")
   rm_rf(dir)
@@ -15,6 +18,9 @@ def scratch_dir(name)
 end
 
 # Append one line per entry, then read the file back as a list of lines.
+@doc """
+log_lines: Adds each entry to a file and answers all its lines.
+"""
 def log_lines(path, entries)
   map((e) -> append_file(path, unlines([e])), entries)
   lines(read_file(path))

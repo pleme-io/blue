@@ -12,6 +12,9 @@
 use("retsu", [:is_empty])
 
 # The arguments as one shouted line, or how to call the script.
+@doc """
+shout: The words in capitals, or how to call the script when there are none.
+"""
 def shout(args)
   if is_empty(args)
     "usage: 00_script.b WORD..."

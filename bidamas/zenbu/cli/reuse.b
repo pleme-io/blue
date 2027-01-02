@@ -6,10 +6,19 @@ use(
 use("retsu", %i[first flat_map is_empty size])
 use("shisutemu", [:read_or])
 
+@doc """
+KIND: The ledger's name for copies.
+"""
 KIND = "reuse-copy"
 
+@doc """
+REPORT: The flag that carries the report.
+"""
 REPORT = "--report"
 
+@doc """
+flag_value: The word after a flag, or nil.
+"""
 def flag_value(args, flag)
   at = filter((i) -> args[i] == flag, range(size(args)))
   if is_empty(at) or first(at) + 1 >= size(args)
@@ -19,6 +28,9 @@ def flag_value(args, flag)
   end
 end
 
+@doc """
+homed: The definitions that copy a word with a home, unless waived.
+"""
 def homed(facts)
   map(
     (f) -> assoc(assoc(f, "copy_of", f["home"]), "fix", f["fix"]),
@@ -26,16 +38,25 @@ def homed(facts)
   )
 end
 
+@doc """
+twin_groups: The shapes that stand in more than one place and have no home.
+"""
 def twin_groups(facts)
   free = filter((f) -> f["home"].nil? and not f["word"], facts)
   groups = map_entries(blue::group_by(free, (f) -> f["shape"]))
   filter((g) -> size(distinct(map((f) -> f["scope"], g[1]))) > 1, groups)
 end
 
+@doc """
+label: A definition with the place it stands in.
+"""
 def label(f)
   "#{f["scope"]}::#{f["name"]}"
 end
 
+@doc """
+twins: The copies that need a home first, with their twins.
+"""
 def twins(facts)
   flat_map(
     twin_groups(facts),
@@ -51,6 +72,9 @@ def twins(facts)
   )
 end
 
+@doc """
+copies: Every copy, in order.
+"""
 def copies(facts)
   sort_keyed(
     (c) -> "#{c["scope"]}/#{c["file"]}/#{c["name"]}",
@@ -58,6 +82,9 @@ def copies(facts)
   )
 end
 
+@doc """
+measures: How many copies each place holds.
+"""
 def measures(cs)
   map(
     (e) -> measurement(e[0], size(e[1])),
@@ -65,10 +92,16 @@ def measures(cs)
   )
 end
 
+@doc """
+finding_line: One copy as a line, with what to do about it.
+"""
 def finding_line(c)
   "  #{c["file"]}:#{to_s(c["line"])} def #{c["name"]} [#{c["fix"]}] is #{c["copy_of"]}"
 end
 
+@doc """
+row_state: What the ledger says about the count of one place.
+"""
 def row_state(rows, m)
   j = judge(rows, KIND, m[:key], m[:size])
   {
@@ -79,19 +112,31 @@ def row_state(rows, m)
   }
 end
 
+@doc """
+in_scopes: The copies that stand in some places.
+"""
 def in_scopes(cs, scopes)
   filter((c) -> member?(c["scope"], scopes), cs)
 end
 
+@doc """
+header: The first line of the report, with all the counts.
+"""
 def header(report, cs)
   waived = size(filter((f) -> f["waived"], report["facts"]))
   "reuse: #{to_s(report["files"])} file(s), #{to_s(report["definitions"])} definition(s), #{to_s(size(cs))} copies, #{to_s(waived)} waived, #{to_s(size(report["blind"]))} blind"
 end
 
+@doc """
+blind_lines: The files that could not be read, and why.
+"""
 def blind_lines(report)
   map((b) -> "blind: #{b["file"]}: #{b["why"]}", report["blind"])
 end
 
+@doc """
+record: Writes the counts down, and refuses a higher one without a receipt.
+"""
 def record(path, root, ms, receipt)
   old = read_or(path, "")
   rows = parse(old)
@@ -115,6 +160,9 @@ def record(path, root, ms, receipt)
   end
 end
 
+@doc """
+check: Prints the report and holds the counts to the ledger.
+"""
 def check(path, root, cs, ms, report, every)
   write_stdout(unlines(append([header(report, cs)], blind_lines(report))))
   if every
@@ -135,6 +183,9 @@ def check(path, root, cs, ms, report, every)
   end
 end
 
+@doc """
+judge_rows: Says which counts moved away from the ledger, and whether they all held.
+"""
 def judge_rows(rows, path, root, cs, ms, every)
   bad = failures(rows, KIND, ms)
   low = shrunk(rows, KIND, ms)
@@ -170,6 +221,9 @@ def judge_rows(rows, path, root, cs, ms, every)
   end
 end
 
+@doc """
+json_row: The state of one place, for JSON.
+"""
 def json_row(s)
   {
     scope: s[:scope],
@@ -179,6 +233,9 @@ def json_row(s)
   }
 end
 
+@doc """
+as_json: The whole report as JSON.
+"""
 def as_json(path, cs, ms, report)
   text = read_or(path, nil)
   rows = parse(text or "")
@@ -225,6 +282,9 @@ def as_json(path, cs, ms, report)
   size(broken) == 0
 end
 
+@doc """
+main: Holds the copies to their recorded count, or records them.
+"""
 def main(args)
   if first(args) != REPORT
     true
@@ -245,6 +305,9 @@ def main(args)
   end
 end
 
+@doc """
+fact: A made-up definition for the tests.
+"""
 def fact(scope, name, shape)
   {
     "scope" => scope,

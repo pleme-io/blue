@@ -21,10 +21,16 @@ use("retsu", %i[first index_of is_empty last size])
 use("settei")
 use("shisutemu", %i[read_or status_of stderr_of stdout_of])
 
+@doc """
+json_lines: Every line of a file, read as JSON.
+"""
 def json_lines(path)
   map(json_read, filter((l) -> trim(l) != "", lines(read_file(path))))
 end
 
+@doc """
+debts_line: The debt of each rule on one line, in order.
+"""
 def debts_line(debts)
   join(
     map(
@@ -35,10 +41,16 @@ def debts_line(debts)
   )
 end
 
+@doc """
+debts_of: The debt of each rule, by its code.
+"""
 def debts_of(rules)
   reduce((acc, r) -> assoc(acc, r["code"], r["debt"]), {}, rules)
 end
 
+@doc """
+discover: Says which obligations the registry does not hold yet.
+"""
 def discover(args)
   root = args[1]
   facts = json_lines(args[2])
@@ -160,6 +172,9 @@ def discover(args)
   end
 end
 
+@doc """
+scan_rules: The debt of each rule, read from the text of the rules.
+"""
 def scan_rules(text)
   get(
     reduce(
@@ -190,6 +205,9 @@ def scan_rules(text)
   )
 end
 
+@doc """
+scan_held: The debt that is held for each rule, read from the text of the obligations.
+"""
 def scan_held(text)
   get(
     reduce(
@@ -226,6 +244,9 @@ def scan_held(text)
   )
 end
 
+@doc """
+debts_at: The debt of each rule as two texts of the past had it.
+"""
 def debts_at(rules_text, obligations_text)
   held = scan_held(obligations_text)
   reduce(
@@ -235,6 +256,9 @@ def debts_at(rules_text, obligations_text)
   )
 end
 
+@doc """
+git_text: A file as it was at a commit, or an empty text.
+"""
 def git_text(rev, path)
   r = exec_capture("git", "show", "#{rev}:#{path}")
   if status_of(r) == 0
@@ -244,6 +268,9 @@ def git_text(rev, path)
   end
 end
 
+@doc """
+backfill: The debt at every commit that moved it.
+"""
 def backfill()
   log = exec_capture(
     "git",
@@ -273,8 +300,14 @@ def backfill()
   )
 end
 
+@doc """
+HEADER: The first line of the history, which says what its columns are.
+"""
 HEADER = "# seq\torigin\tdebt per code (ratchet + held), one row per change that moved one; gen/obligation-debt.b appends, blue obligations history --backfill rebuilds from git"
 
+@doc """
+history: How the debt moved over time, up to now.
+"""
 def history(args)
   now = debts_of(json_lines(args[2]))
   kept = if member?("--backfill", args)
@@ -320,6 +353,9 @@ def history(args)
   true
 end
 
+@doc """
+main: Shows the history of the debt, or what is still to discover.
+"""
 def main(args)
   if first(args) == "history"
     history(args)

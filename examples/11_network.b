@@ -6,6 +6,9 @@
 # timeout and answers nil when nothing came, so a daemon is a loop over it.
 # Build each request and read each message as data, and the tests need no
 # server: here a bus message becomes a Home Assistant service call.
+@doc """
+service_call: The request that asks a home server to do something to a device.
+"""
 def service_call(base, token, domain, service, entity)
   [
     "POST",
@@ -15,12 +18,18 @@ def service_call(base, token, domain, service, entity)
   ]
 end
 
+@doc """
+send: Sends a request and says whether it was accepted.
+"""
 def send(req)
   r = http_request(req[0], req[1], req[2], req[3], 5000)
   r[:status] < 300
 end
 
 # "home.light.kitchen" with payload "on" is light.turn_on for light.kitchen.
+@doc """
+command_of: The domain, the action and the device that a message names.
+"""
 def command_of(m)
   parts = split(m[:subject], ".")
   service = if m[:payload] == "on"
@@ -32,6 +41,9 @@ def command_of(m)
 end
 
 # One turn of the daemon's loop: the next message applied, or nil when quiet.
+@doc """
+serve_once: Waits for one message and passes it on, or answers nil when none came.
+"""
 def serve_once(sub, base, token)
   m = nats_next_message(sub, 1000)
   if m.nil?
@@ -42,6 +54,9 @@ def serve_once(sub, base, token)
   end
 end
 
+@doc """
+serve: Listens for messages and passes each one on to the home server.
+"""
 def serve(url, base, token)
   sub = nats_subscribe(nats_connect(url), "home.>")
   reduce((_acc, _i) -> serve_once(sub, base, token), nil, range(0, 3600))

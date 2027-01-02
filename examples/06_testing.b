@@ -8,6 +8,9 @@
 use("kazu", [:sum])
 use("retsu", %i[is_empty size])
 
+@doc """
+mean: The mean of some numbers, or nil when there are none.
+"""
 def mean(xs)
   if is_empty(xs)
     nil
@@ -16,6 +19,9 @@ def mean(xs)
   end
 end
 
+@doc """
+variance: How far the numbers spread around their mean, or nil when there are none.
+"""
 def variance(xs)
   m = mean(xs)
   if m.nil?

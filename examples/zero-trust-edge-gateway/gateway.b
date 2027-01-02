@@ -12,6 +12,9 @@ it. The supervisor restarts it, and the crash's trace replays with
 
 use("sekisho", %i[sk_safe? sk_within?])
 
+@doc """
+LIMIT: How many requests one client may make.
+"""
 LIMIT = 2
 
 @doc """
@@ -65,6 +68,9 @@ def step(sup, acc, pair)
   end
 end
 
+@doc """
+main: Answers the requests in turn, with a worker that is started again when it fails.
+"""
 def main()
   sup = supervisor(:one_for_one, [[worker, [self]]], 3)
   out = reduce(

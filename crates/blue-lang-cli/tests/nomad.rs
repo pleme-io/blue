@@ -45,7 +45,7 @@ const HIKKOSHI: &str = "def away(pid, wire, peer)\n  evict(pid, wire, peer)\nend
 
 fn reaching(call: &str) -> String {
     format!(
-        "use(\"hikkoshi\", %i[arrive away])\n\ndef keep(msg, n)\n  n\nend\n\ndef main()\n  s = spawn_server(keep, 0)\n  {call} rescue write_stdout(\"swallowed\")\n  write_stdout(\"after\")\nend\n"
+        "use(\"hikkoshi\", %i[arrive away])\n\n@doc \"\"\"\nkeep: Keeps its number.\n\"\"\"\ndef keep(msg, n)\n  n\nend\n\n@doc \"\"\"\nmain: Moves the server and prints what it kept.\n\"\"\"\ndef main()\n  s = spawn_server(keep, 0)\n  {call} rescue write_stdout(\"swallowed\")\n  write_stdout(\"after\")\nend\n"
     )
 }
 
@@ -98,7 +98,7 @@ fn eviction_without_comm_scavenger_is_a_fatal_breach_no_rescue_sees() {
 
     put(
         &dir.join("named.b"),
-        "def keep(msg, n)\n  n\nend\n\ndef main()\n  s = spawn_server(keep, 0)\n  write_stdout(\"ran\")\n  evict(s, nil, \"127.0.0.1:9\")\nend\n",
+        "@doc \"\"\"\nkeep: Keeps its number.\n\"\"\"\ndef keep(msg, n)\n  n\nend\n\n@doc \"\"\"\nmain: Moves the server and prints what it kept.\n\"\"\"\ndef main()\n  s = spawn_server(keep, 0)\n  write_stdout(\"ran\")\n  evict(s, nil, \"127.0.0.1:9\")\nend\n",
     );
     let o = run_allowing(&dir, "named.b", &["none"]);
     assert!(!o.status.success());
@@ -115,7 +115,10 @@ fn eviction_without_comm_scavenger_is_a_fatal_breach_no_rescue_sees() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-const MOVING: &str = r#"def witness(msg, seen)
+const MOVING: &str = r#"@doc """
+witness: Keeps every number it is told, and the process that told it.
+"""
+def witness(msg, seen)
   if msg[0] == :inc
     append(seen, [[msg[1], self]])
   else
@@ -124,6 +127,9 @@ const MOVING: &str = r#"def witness(msg, seen)
   end
 end
 
+@doc """
+main: Moves the server and prints what it kept.
+"""
 def main()
   a = tide_open("127.0.0.1:PORT_A")
   b = tide_open("127.0.0.1:PORT_B")
@@ -205,6 +211,9 @@ fn an_idle_server_moves_over_the_loopback_tide_under_allow_none_and_touches_no_s
 
 const LEDGER: &str = r##"use("shisutemu", [:read_or])
 
+@doc """
+ledger: Keeps what it is sent.
+"""
 def ledger(parent)
   t0 = now_ms
   a = receive()
@@ -216,6 +225,9 @@ def ledger(parent)
   send(parent, read_or(c, "") rescue "swallowed")
 end
 
+@doc """
+main: Moves the server and prints what it kept.
+"""
 def main()
   a = tide_open("127.0.0.1:0")
   b = tide_open("127.0.0.1:0")
@@ -246,6 +258,9 @@ def till(msg, total)
   end
 end
 
+@doc """
+main: Moves the server and prints what it kept.
+"""
 def main()
   a = tide_open("127.0.0.1:0")
   b = tide_open("127.0.0.1:0")

@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const GREEN: &str = "def one()\n  1\nend\n\ntest \"one\"\n  assert one == 1\nend\n";
-const RED: &str = "def one()\n  1\nend\n\ntest \"one\"\n  assert one == 2\nend\n";
+const GREEN: &str = "@doc \"\"\"\none: The number one.\n\"\"\"\ndef one()\n  1\nend\n\ntest \"one\"\n  assert one == 1\nend\n";
+const RED: &str = "@doc \"\"\"\none: The number one.\n\"\"\"\ndef one()\n  1\nend\n\ntest \"one\"\n  assert one == 2\nend\n";
 
 struct Project(PathBuf);
 

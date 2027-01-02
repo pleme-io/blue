@@ -158,7 +158,7 @@ fn a_list_length_law_is_proved_and_a_false_one_is_red_at_a_built_list() {
 /// does a proved law with draws off, its block asserting nothing.
 #[test]
 fn an_unchecked_law_and_a_proof_without_draws_leave_the_file_running() {
-    let src = "def law_float(a: Int, f: Float) -> Bool\n  a + 1 > a or f == f\nend\n";
+    let src = "@doc \"\"\"\nlaw_float: A law that no solver here can take.\n\"\"\"\ndef law_float(a: Int, f: Float) -> Bool\n  a + 1 > a or f == f\nend\n";
     let o = test("unchecked", src, None);
     let out = text(&o);
     assert!(o.status.success(), "{out}");

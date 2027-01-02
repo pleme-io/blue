@@ -135,7 +135,7 @@ fn every_sense_word_under_a_hold_without_its_bundle_is_a_fatal_breach_no_rescue_
         let file = dir.join(format!("{name}.b"));
         put(
             &file,
-            &format!("use(\"kankaku\", [:{name}])\n\ndef main()\n  {name}() rescue write_stdout(\"swallowed\")\n  write_stdout(\"after\")\nend\n"),
+            &format!("use(\"kankaku\", [:{name}])\n\n@doc \"\"\"\nmain: Calls the senses of the machine.\n\"\"\"\ndef main()\n  {name}() rescue write_stdout(\"swallowed\")\n  write_stdout(\"after\")\nend\n"),
         );
         let others: Vec<&str> = ["audio_out", "audio_in", "display"]
             .into_iter()
@@ -165,7 +165,7 @@ fn every_sense_word_under_a_hold_without_its_bundle_is_a_fatal_breach_no_rescue_
         let named = dir.join(format!("named_{name}.b"));
         put(
             &named,
-            &format!("def main()\n  {call} rescue write_stdout(\"swallowed\")\nend\n"),
+            &format!("@doc \"\"\"\nmain: Calls the senses of the machine.\n\"\"\"\ndef main()\n  {call} rescue write_stdout(\"swallowed\")\nend\n"),
         );
         let o = run(&named, &["none"]);
         assert_eq!(o.status.code(), Some(1), "{word}: {}{}", out(&o), err(&o));
@@ -184,7 +184,7 @@ fn every_sense_word_under_a_hold_without_its_bundle_is_a_fatal_breach_no_rescue_
 const ROUND_TRIP: &str = moduledoc!(
     "virtualapp plays two clips, hears them back, draws a frame, and writes it all as JSON.",
     "json_stringify([1, 2]) #=> \"[1,2]\"",
-    "def main()
+    "@doc \"\"\"\nmain: Calls the senses of the machine.\n\"\"\"\ndef main()
   play_audio({rate: 8000, channels: 2, samples: [0.5, -0.25, 1, 0]})
   play_audio({rate: 8000, channels: 2, samples: [-1.0, 0.125]})
   heard = capture_audio(4, {rate: 8000, channels: 2})
@@ -267,7 +267,7 @@ fn the_virtual_senses_play_into_a_sink_a_monitor_reads_back_and_a_framebuffer_sh
         moduledoc!(
             "seededapp writes three frames it hears from seeded noise, as JSON.",
             "json_stringify([1, 2]) #=> \"[1,2]\"",
-            "def main()\n  write_stdout(\n    json_stringify(capture_audio(3, {rate: 16000, channels: 2}).samples)\n  )\nend\n"
+            "@doc \"\"\"\nmain: Calls the senses of the machine.\n\"\"\"\ndef main()\n  write_stdout(\n    json_stringify(capture_audio(3, {rate: 16000, channels: 2}).samples)\n  )\nend\n"
         ),
     );
     locked(&seeded);
@@ -304,7 +304,7 @@ fn a_host_with_no_audio_system_and_no_canvas_server_answers_each_word_with_a_nam
     let file = dir.join("absent.b");
     put(
         &file,
-        "def kind(f)\n  f()\n  \"ran\"\nrescue e\n  to_s(e.kind)\nend\n\ndef main()\n  kinds = [\n    kind(() -> play_audio({rate: 8000, channels: 1, samples: [0.0]})),\n    kind(() -> play_audio({rate: 8000, channels: 1, samples: []})),\n    kind(() -> capture_audio(1, {rate: 8000, channels: 1})),\n    kind(() -> canvas_open({width: 4, height: 4}))\n  ]\n  write_stdout(json_stringify([kinds, audio_out_format, audio_in_format]))\nend\n",
+        "@doc \"\"\"\nkind: The kind of error a call ends in, or that it ran.\n\"\"\"\ndef kind(f)\n  f()\n  \"ran\"\nrescue e\n  to_s(e.kind)\nend\n\n@doc \"\"\"\nmain: Calls the senses of the machine.\n\"\"\"\ndef main()\n  kinds = [\n    kind(() -> play_audio({rate: 8000, channels: 1, samples: [0.0]})),\n    kind(() -> play_audio({rate: 8000, channels: 1, samples: []})),\n    kind(() -> capture_audio(1, {rate: 8000, channels: 1})),\n    kind(() -> canvas_open({width: 4, height: 4}))\n  ]\n  write_stdout(json_stringify([kinds, audio_out_format, audio_in_format]))\nend\n",
     );
     let o = run(&file, &["audio_out", "audio_in", "display"]);
     assert!(o.status.success(), "{}{}", out(&o), err(&o));
@@ -324,7 +324,7 @@ fn a_host_with_no_audio_system_and_no_canvas_server_answers_each_word_with_a_nam
 
 #[test]
 fn the_lock_records_each_sense_and_refuses_it_under_a_ceiling_without_it() {
-    let program = "def main()\n  play_audio({rate: 8000, channels: 1, samples: []})\n  capture_audio(0, {rate: 8000, channels: 1})\n  canvas_close(canvas_open({width: 1, height: 1}))\nend\n";
+    let program = "@doc \"\"\"\nmain: Calls the senses of the machine.\n\"\"\"\ndef main()\n  play_audio({rate: 8000, channels: 1, samples: []})\n  capture_audio(0, {rate: 8000, channels: 1})\n  canvas_close(canvas_open({width: 1, height: 1}))\nend\n";
     let project = |name: &str, allow: &str| {
         let dir = scratch(name);
         put(

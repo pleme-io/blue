@@ -30,7 +30,7 @@ fn project(name: &str, bluefile: &str, rede: &str, rede_bluefile: &str) -> PathB
     put(&dir.join("Bluefile"), bluefile);
     put(
         &dir.join("main.b"),
-        "use(\"porta\", [:fetch])\n\ndef main()\n  fetch(\"x\")\nend\n",
+        "use(\"porta\", [:fetch])\n\n@doc \"\"\"\nmain: Runs the program.\n\"\"\"\ndef main()\n  fetch(\"x\")\nend\n",
     );
     put(
         &dir.join("bidamas/porta/Bluefile"),
@@ -89,9 +89,9 @@ fn with_pure_and_host_words(name: &str, bluefile: &str, main: &str) -> PathBuf {
 }
 
 const CALLS_TIDY: &str =
-    "use(\"porta\", [:tidy])\n\ndef main()\n  write_stdout(tidy(\"pure\"))\nend\n";
+    "use(\"porta\", [:tidy])\n\n@doc \"\"\"\nmain: Runs the program.\n\"\"\"\ndef main()\n  write_stdout(tidy(\"pure\"))\nend\n";
 const CALLS_FETCH: &str =
-    "use(\"porta\", %i[fetch tidy])\n\ndef main()\n  write_stdout(tidy(fetch(\"x\")))\nend\n";
+    "use(\"porta\", %i[fetch tidy])\n\n@doc \"\"\"\nmain: Runs the program.\n\"\"\"\ndef main()\n  write_stdout(tidy(fetch(\"x\")))\nend\n";
 
 #[test]
 fn a_root_that_reaches_only_a_pure_word_resolves_under_allow_none() {
@@ -160,7 +160,7 @@ fn a_root_that_reaches_the_host_word_is_refused_with_the_definitions_on_the_way(
 
     put(
         &dir.join("main.b"),
-        "use(\"porta\", [:tidy])\n\ndef main()\n  write_stdout(tidy(\"#{now_ms}\"))\nend\n",
+        "use(\"porta\", [:tidy])\n\n@doc \"\"\"\nmain: Runs the program.\n\"\"\"\ndef main()\n  write_stdout(tidy(\"#{now_ms}\"))\nend\n",
     );
     let o = lock(&dir);
     assert!(!o.status.success());
@@ -245,7 +245,7 @@ fn an_evaled_host_word_is_counted_when_written_and_stopped_by_the_hold_when_the_
     let dir = with_pure_and_host_words(
         "dynamic",
         NONE,
-        "use(\"porta\", [:sneak])\n\ndef main()\n  write_stdout(\"before \")\n  write_stdout(sneak)\nend\n",
+        "use(\"porta\", [:sneak])\n\n@doc \"\"\"\nmain: Runs the program.\n\"\"\"\ndef main()\n  write_stdout(\"before \")\n  write_stdout(sneak)\nend\n",
     );
     put(
         &dir.join("bidamas/porta/porta.b"),
@@ -372,7 +372,7 @@ fn a_root_that_imports_tesuto_only_for_raises_no_longer_inherits_its_disk_and_en
     );
     put(
         &dir.join("main.b"),
-        "use(\"tesuto\", [:raises?])\n\ndef main()\n  write_stdout(\"#{raises?(:boom, fn() raise(:boom, \"x\") end)}\")\nend\n",
+        "use(\"tesuto\", [:raises?])\n\n@doc \"\"\"\nmain: Runs the program.\n\"\"\"\ndef main()\n  write_stdout(\"#{raises?(:boom, fn() raise(:boom, \"x\") end)}\")\nend\n",
     );
     let bidamas = blue_lang_pkg::load_path::blue_path_of(
         &Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
@@ -416,7 +416,7 @@ fn a_compiled_in_package_is_followed_by_definition_and_a_leaf_by_package() {
     put(&dir.join("Bluefile"), bluefile);
     put(
         &dir.join("main.b"),
-        "use(\"tesuto\", [:raises?])\n\ndef main()\n  write_stdout(\"#{raises?(:boom, fn() raise(:boom, \"x\") end)}\")\nend\n",
+        "use(\"tesuto\", [:raises?])\n\n@doc \"\"\"\nmain: Runs the program.\n\"\"\"\ndef main()\n  write_stdout(\"#{raises?(:boom, fn() raise(:boom, \"x\") end)}\")\nend\n",
     );
     let locked = |dir: &Path| {
         blue()
@@ -566,7 +566,7 @@ fn blue_run_holds_a_program_to_its_projects_allow_and_providers() {
     );
     put(
         &dir.join("main.b"),
-        "use(\"porta\", [:fetch])\n\ndef main()\n  write_stdout(\"#{fetch(\"x\")} #{now_ms}\")\nend\n",
+        "use(\"porta\", [:fetch])\n\n@doc \"\"\"\nmain: Runs the program.\n\"\"\"\ndef main()\n  write_stdout(\"#{fetch(\"x\")} #{now_ms}\")\nend\n",
     );
     for leaf in ["bidamas/rede", "bidamas/porta"] {
         let o = lock(&dir.join(leaf));
@@ -631,7 +631,7 @@ fn every_using_spelling_locks_and_runs_its_provider() {
     );
     put(
         &dir.join("main.b"),
-        "use(\"porta\", [:fetch])\n\ndef main()\n  write_stdout(fetch(\"x\"))\nend\n",
+        "use(\"porta\", [:fetch])\n\n@doc \"\"\"\nmain: Runs the program.\n\"\"\"\ndef main()\n  write_stdout(fetch(\"x\"))\nend\n",
     );
     lock_leaves(&dir);
     let o = lock(&dir);
@@ -708,7 +708,7 @@ fn a_scoped_clock_serves_its_leaf_and_not_the_root_or_an_unscoped_package() {
     let dir = project("scoped", SCOPED_CLOCK, CLOCK, REDE);
     put(
         &dir.join("main.b"),
-        "use(\"porta\", [:fetch])\n\ndef main()\n  write_stdout(\"#{fetch(\"x\")} #{fetch(\"y\")}\")\nend\n",
+        "use(\"porta\", [:fetch])\n\n@doc \"\"\"\nmain: Runs the program.\n\"\"\"\ndef main()\n  write_stdout(\"#{fetch(\"x\")} #{fetch(\"y\")}\")\nend\n",
     );
     lock_leaves(&dir);
     let o = lock(&dir);
@@ -726,7 +726,7 @@ fn a_scoped_clock_serves_its_leaf_and_not_the_root_or_an_unscoped_package() {
 
     put(
         &dir.join("main.b"),
-        "use(\"porta\", [:fetch])\n\ndef main()\n  write_stdout(\"#{fetch(\"x\")} #{now_ms}\")\nend\n",
+        "use(\"porta\", [:fetch])\n\n@doc \"\"\"\nmain: Runs the program.\n\"\"\"\ndef main()\n  write_stdout(\"#{fetch(\"x\")} #{now_ms}\")\nend\n",
     );
     let o = run(&dir, &[]);
     assert!(!o.status.success(), "the root's own now_ms is not rede's");
@@ -739,7 +739,7 @@ fn a_scoped_clock_serves_its_leaf_and_not_the_root_or_an_unscoped_package() {
 
     put(
         &dir.join("main.b"),
-        "use(\"porta\", [:fetch])\n\ndef main()\n  write_stdout(\"before \")\n  write_stdout(fetch(\"x\"))\nend\n",
+        "use(\"porta\", [:fetch])\n\n@doc \"\"\"\nmain: Runs the program.\n\"\"\"\ndef main()\n  write_stdout(\"before \")\n  write_stdout(fetch(\"x\"))\nend\n",
     );
     put(
         &dir.join("bidamas/porta/porta.b"),
@@ -804,7 +804,7 @@ fn allow_none_still_runs_a_leaf_its_project_virtualizes() {
     lock_leaves(&dir);
     put(
         &dir.join("main.b"),
-        "use(\"porta\", [:fetch])\n\ndef main()\n  write_stdout(\"#{fetch(\"x\")}\")\nend\n",
+        "use(\"porta\", [:fetch])\n\n@doc \"\"\"\nmain: Runs the program.\n\"\"\"\ndef main()\n  write_stdout(\"#{fetch(\"x\")}\")\nend\n",
     );
     let o = run(&dir, &["--allow", "none"]);
     assert!(o.status.success(), "{}", err(&o));
@@ -879,7 +879,7 @@ fn a_project_with_no_packages_root_is_still_held_to_its_allow() {
         moduledoc!(
             "app writes the clock, which its project does not allow.",
             "\"#{1}\" #=> \"1\"",
-            "def main()\n  write_stdout(\"#{now_ms}\")\nend\n"
+            "@doc \"\"\"\nmain: Runs the program.\n\"\"\"\ndef main()\n  write_stdout(\"#{now_ms}\")\nend\n"
         ),
     );
     let o = run(&dir, &[]);

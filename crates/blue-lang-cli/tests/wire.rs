@@ -71,10 +71,16 @@ const PACED: &str = "package(\"wire-paced\", \"0.1.0\")\nallow(%i[comm_flash com
 const FLASH: &str = r#"use("kodou", %i[address emit link])
 use("retsu", %i[first last push])
 
+@doc """
+payload: The bytes of one message.
+"""
 def payload(i)
   join(map((_k) -> "x", range(i * 397 % 1280)), "")
 end
 
+@doc """
+main: Runs the exchange and prints what came of it.
+"""
 def main()
   a = link("127.0.0.1:0", {channels: [:flash]})
   b = link("127.0.0.1:0", {channels: [:flash]})
@@ -120,11 +126,17 @@ const TIDE: &str = r#"use("ibuki", %i[floor_window queuing])
 use("kodou", %i[address link pump queue take])
 use("retsu", %i[push])
 
+@doc """
+stocked: Queues chunks until the link holds enough.
+"""
 def stocked(l, peer, chunk)
   short = blue::max(0, 24 - tide_stats(l.wire).queued)
   reduce((acc, _i) -> queue(acc, peer, chunk), l, range(short))
 end
 
+@doc """
+drained: Takes the sent chunks off and fills the link again.
+"""
 def drained(l, refill)
   reduce(
     fn(acc, _i)
@@ -145,6 +157,9 @@ def drained(l, refill)
   ).link
 end
 
+@doc """
+round: One turn of sending and receiving.
+"""
 def round(acc, d, peer, chunk)
   a = pump(stocked(acc.a, peer, chunk))
   sleep_ms(d)
@@ -157,6 +172,9 @@ def round(acc, d, peer, chunk)
   }
 end
 
+@doc """
+main: Runs the exchange and prints what came of it.
+"""
 def main()
   a = link("127.0.0.1:0", {channels: [:tide]})
   b = link("127.0.0.1:0", {channels: [:tide]})
@@ -231,13 +249,19 @@ const AGREED: &str = "package(\"wire-agreed\", \"0.1.0\")\nallow(%i[comm_flash])
 
 fn bursting(port: u16) -> String {
     format!(
-        r#"def attempt(w, peer, big)
+        r#"@doc """
+attempt: Tries one send and says whether the host let it through.
+"""
+def attempt(w, peer, big)
   flash_put(w, peer, big)
   "sent"
 rescue :rate_limited as e
   "refused #{{to_s(e.data.wait_ms)}}"
 end
 
+@doc """
+main: Runs the exchange and prints what came of it.
+"""
 def main()
   w = flash_open("127.0.0.1:0")
   peer = "127.0.0.1:{port}"
@@ -326,6 +350,9 @@ fn agreeing(schedule: &[(u64, u64)]) -> String {
         r##"use("ibuki", %i[flash flash_send])
 use("retsu", [:push])
 
+@doc """
+step: One turn of the bucket beside the host.
+"""
 def step(acc, s)
   sleep_ms(nth(1, s))
   bytes = nth(0, s)
@@ -346,6 +373,9 @@ def step(acc, s)
   {{**acc, bucket: r.bucket, rows: push(acc.rows, "#{{model}}|#{{host}}")}}
 end
 
+@doc """
+main: Runs the exchange and prints what came of it.
+"""
 def main()
   start = {{wire: flash_open("127.0.0.1:0"), bucket: flash({{}}), rows: []}}
   done = reduce(step, start, [{rows}])
@@ -392,7 +422,10 @@ const LOOPED: &str = "package(\"wire-looped\", \"0.1.0\")\nallow([])\nvirtualize
 
 fn looping(held: u16, closed: u16) -> String {
     format!(
-        r#"def main()
+        r#"@doc """
+main: Runs the exchange and prints what came of it.
+"""
+def main()
   a = tide_open(flash_open("127.0.0.1:{held}"))
   b = tide_open(flash_open("127.0.0.1:0"))
   to = flash_stats(b).address
@@ -541,7 +574,7 @@ fn heard(l: &UdpSocket) -> Vec<Vec<u8>> {
 
 fn breaching(port: u16) -> String {
     format!(
-        "use(\"kodou\", %i[emit link pump queue])\n\ndef main()\n  peer = \"127.0.0.1:{port}\"\n  l = link(\"127.0.0.1:0\", {{channels: [:tide]}})\n  sent = pump(queue(l, peer, \"control\"))\n  alerting = link(sent.wire, {{channels: [:flash]}})\n  emit(alerting, peer, \"alert\") rescue write_stdout(\"swallowed\")\n  write_stdout(\"after\")\nend\n"
+        "use(\"kodou\", %i[emit link pump queue])\n\n@doc \"\"\"\nmain: Runs the exchange and prints what came of it.\n\"\"\"\ndef main()\n  peer = \"127.0.0.1:{port}\"\n  l = link(\"127.0.0.1:0\", {{channels: [:tide]}})\n  sent = pump(queue(l, peer, \"control\"))\n  alerting = link(sent.wire, {{channels: [:flash]}})\n  emit(alerting, peer, \"alert\") rescue write_stdout(\"swallowed\")\n  write_stdout(\"after\")\nend\n"
     )
 }
 
@@ -641,9 +674,9 @@ fn digest(entries: &Json) -> String {
     b3(&bytes)
 }
 
-const BREACHING: &str = "use(\"shisutemu\", [:read_or])\n\ndef reader(parent)\n  path = receive()\n  send(parent, read_or(path, \"\") rescue \"swallowed\")\nend\n\ndef main()\n  pid = spawn(reader, [self])\n  monitor(pid)\n  send(pid, \"/etc/hosts\")\n  write_stdout(to_s(receive(:_, 5000)))\nend\n";
+const BREACHING: &str = "use(\"shisutemu\", [:read_or])\n\n@doc \"\"\"\nreader: Reads a file that it may not read.\n\"\"\"\ndef reader(parent)\n  path = receive()\n  send(parent, read_or(path, \"\") rescue \"swallowed\")\nend\n\n@doc \"\"\"\nmain: Runs the exchange and prints what came of it.\n\"\"\"\ndef main()\n  pid = spawn(reader, [self])\n  monitor(pid)\n  send(pid, \"/etc/hosts\")\n  write_stdout(to_s(receive(:_, 5000)))\nend\n";
 
-const FLASH_BREACHING: &str = "use(\"kodou\", [:link])\n\ndef flasher(parent)\n  addr = receive()\n  send(parent, link(addr, {channels: [:flash]}) rescue \"swallowed\")\nend\n\ndef main()\n  pid = spawn(flasher, [self])\n  monitor(pid)\n  send(pid, \"127.0.0.1:0\")\n  write_stdout(to_s(receive(:_, 5000)))\nend\n";
+const FLASH_BREACHING: &str = "use(\"kodou\", [:link])\n\n@doc \"\"\"\nflasher: Opens a link past its rate.\n\"\"\"\ndef flasher(parent)\n  addr = receive()\n  send(parent, link(addr, {channels: [:flash]}) rescue \"swallowed\")\nend\n\n@doc \"\"\"\nmain: Runs the exchange and prints what came of it.\n\"\"\"\ndef main()\n  pid = spawn(flasher, [self])\n  monitor(pid)\n  send(pid, \"127.0.0.1:0\")\n  write_stdout(to_s(receive(:_, 5000)))\nend\n";
 
 fn fresh_crash(dir: &Path) -> PathBuf {
     crash_from(dir, BREACHING)
@@ -677,7 +710,7 @@ fn gossip(crashes: &[&Path], immunity: &Path, rounds: usize) -> String {
         .map(|c| format!("read_file(\"{}\")", c.display()))
         .collect();
     format!(
-        "use(\"kodou\", %i[address link node publish step])\nuse(\"retsu\", %i[first last])\n\ndef main()\n  la = link(\"127.0.0.1:0\", {{}})\n  lb = link(\"127.0.0.1:0\", {{}})\n  a = reduce((n, text) -> publish(n, address(lb), text), node(la, \"{a}\"), [{reads}])\n  done = reduce(\n    (acc, _i) -> [step(first(acc), 50, 16), step(last(acc), 50, 16)],\n    [a, node(lb, \"{b}\")],\n    range({rounds})\n  )\n  b = last(done)\n  write_stdout(json_stringify({{known: b.known, refused: b.refused, wanted: length(map_entries(b.wanted))}}))\nend\n",
+        "use(\"kodou\", %i[address link node publish step])\nuse(\"retsu\", %i[first last])\n\n@doc \"\"\"\nmain: Runs the exchange and prints what came of it.\n\"\"\"\ndef main()\n  la = link(\"127.0.0.1:0\", {{}})\n  lb = link(\"127.0.0.1:0\", {{}})\n  a = reduce((n, text) -> publish(n, address(lb), text), node(la, \"{a}\"), [{reads}])\n  done = reduce(\n    (acc, _i) -> [step(first(acc), 50, 16), step(last(acc), 50, 16)],\n    [a, node(lb, \"{b}\")],\n    range({rounds})\n  )\n  b = last(done)\n  write_stdout(json_stringify({{known: b.known, refused: b.refused, wanted: length(map_entries(b.wanted))}}))\nend\n",
         a = immunity.with_extension("a.json").display(),
         b = immunity.display(),
         reads = reads.join(", ")
@@ -953,10 +986,19 @@ fn a_record_crosses_the_wire_as_json_and_comes_back_equal() {
     let file = dir.join("record.b");
     put(
         &file,
-        r#"record point(x: Int, y: Int)
+        r#"@doc """
+point: A place on a plane.
+"""
+record point(x: Int, y: Int)
 
+@doc """
+seg: A line between two places.
+"""
 record seg(a: point, b: point)
 
+@doc """
+main: Runs the exchange and prints what came of it.
+"""
 def main()
   a = flash_open("127.0.0.1:0")
   b = flash_open("127.0.0.1:0")

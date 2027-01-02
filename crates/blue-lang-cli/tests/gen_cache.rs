@@ -9,6 +9,9 @@ const GENERATOR: &str = moduledoc!(
     "to_s(1) #=> \"1\"",
     "use(\"zed\", [:shout])
 
+@doc \"\"\"
+main: Writes the note in a louder voice and logs the run.
+\"\"\"
 def main()
   append_file(getenv(\"RUNS_LOG\", \"runs.log\"), \"ran\\n\")
   write_file(

@@ -47,7 +47,7 @@ fn blue(dir: &Path, args: &[&str], env: &[(&str, &str)]) -> (bool, String) {
     )
 }
 
-const MIXED: &str = "def one()\n  1\nend\n\ntest \"holds\"\n  assert one == 1\nend\n\ntest \"fails\"\n  assert one == 2\nend\n";
+const MIXED: &str = "@doc \"\"\"\none: The number one.\n\"\"\"\ndef one()\n  1\nend\n\ntest \"holds\"\n  assert one == 1\nend\n\ntest \"fails\"\n  assert one == 2\nend\n";
 
 /// **`--junit FILE` writes every test of the run as JUnit XML**: a suite per
 /// file, a case per test, the failed one with its failure.
@@ -106,7 +106,7 @@ fn a_test_that_flips_between_runs_is_flaky() {
     p.write(
         "t.b",
         &format!(
-            "def mark()\n  \"{}\"\nend\n\ntest \"flips\"\n  seen = path_exists(mark)\n  write_file(mark, \"x\")\n  assert not seen\nend\n",
+            "@doc \"\"\"\nmark: The file that shows the test ran before.\n\"\"\"\ndef mark()\n  \"{}\"\nend\n\ntest \"flips\"\n  seen = path_exists(mark)\n  write_file(mark, \"x\")\n  assert not seen\nend\n",
             mark.display()
         ),
     );

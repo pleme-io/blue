@@ -94,7 +94,7 @@ fn both(log: &Path) -> String {
 
 fn spills(log: &Path, word: &str) -> String {
     let l = log.display();
-    format!("use(\"spill\", [:{word}])\n\ndef main()\n  append_log(\"{l}\", \"three\")\n  {word}(\"{l}\") rescue write_stdout(\"swallowed\")\n  write_stdout(\"after\")\nend\n")
+    format!("use(\"spill\", [:{word}])\n\n@doc \"\"\"\nmain: Writes to the log and then tries more than it may.\n\"\"\"\ndef main()\n  append_log(\"{l}\", \"three\")\n  {word}(\"{l}\") rescue write_stdout(\"swallowed\")\n  write_stdout(\"after\")\nend\n")
 }
 
 #[test]
@@ -146,7 +146,7 @@ fn a_program_held_to_storage_append_appends_and_reads_and_a_write_or_rm_is_a_fat
     put(
         &named,
         &format!(
-            "def main()\n  write_file(\"{}\", \"gone\") rescue \"swallowed\"\nend\n",
+            "@doc \"\"\"\nmain: Writes to the log and then tries more than it may.\n\"\"\"\ndef main()\n  write_file(\"{}\", \"gone\") rescue \"swallowed\"\nend\n",
             log.display()
         ),
     );
@@ -335,7 +335,7 @@ fn the_lock_records_the_storage_append_bundle_and_refuses_it_under_a_ceiling_wit
         "lock-narrower",
         "storage_append",
         &format!(
-            "def main()\n  write_file(\"{}\", \"x\")\nend\n",
+            "@doc \"\"\"\nmain: Writes to the log and then tries more than it may.\n\"\"\"\ndef main()\n  write_file(\"{}\", \"x\")\nend\n",
             log.display()
         ),
     );

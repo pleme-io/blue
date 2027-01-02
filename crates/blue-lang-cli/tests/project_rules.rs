@@ -79,7 +79,7 @@ fn a_project_finding_is_a_json_diagnostic_with_its_fix() {
     assert_eq!(v["code"], "FX0001");
     assert_eq!(v["slug"], "loud-call");
     assert_eq!(v["severity"], "error");
-    assert_eq!(v["line"], 10);
+    assert_eq!(v["line"], 19);
     assert_eq!(v["fixes"][0]["applicability"], "machine-applicable");
     assert_eq!(v["fixes"][0]["edits"][0]["original"], "loud(x)");
     assert_eq!(v["fixes"][0]["edits"][0]["replacement"], "quiet(x)");

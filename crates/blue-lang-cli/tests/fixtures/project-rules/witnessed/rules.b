@@ -1,3 +1,6 @@
+@doc """
+called?: Whether a form calls a word of this name.
+"""
 def called?(form, name)
   list?(form) and
     form != nil and
@@ -5,6 +8,9 @@ def called?(form, name)
     to_s(first(form)) == name
 end
 
+@doc """
+loud_call: Finds a call of the loud word and quiets it.
+"""
 def loud_call(form)
   if called?(form, "loud")
     [
@@ -21,6 +27,9 @@ def loud_call(form)
   end
 end
 
+@doc """
+still_loud: Finds the same call, with a repair that leaves it loud.
+"""
 def still_loud(form)
   if called?(form, "loud")
     [

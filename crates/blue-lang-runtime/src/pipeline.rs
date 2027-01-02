@@ -1863,17 +1863,18 @@ fn forwarding_fix(
     })
 }
 
-/// The documentation rules (B0056–B0060) over the entry file, when it is a
-/// bidama's: a bidama is judged at its own check, as its form is; an importer
-/// is not answerable for a dependency's documentation.
+/// The documentation rules over the entry file: B0056–B0060 when it is a
+/// bidama's, B0104 when it is a program that is kept. A file is judged at its
+/// own check, as its form is; an importer is not answerable for a dependency's
+/// documentation.
 fn doc_diagnostics(program: &crate::uses::ResolvedProgram) -> Vec<blue_lang_check::Diagnostic> {
     use crate::uses::ResolvedProgram;
     let Some(file) = program.file(ResolvedProgram::ENTRY) else {
         return Vec::new();
     };
-    let Some(package) = file.package.as_deref() else {
+    if file.package.is_none() && !program.kept() {
         return Vec::new();
-    };
+    }
     let forms: Vec<(usize, &tatara_lisp::Spanned)> = program
         .forms()
         .iter()
@@ -1883,6 +1884,16 @@ fn doc_diagnostics(program: &crate::uses::ResolvedProgram) -> Vec<blue_lang_chec
                 && !blue_lang_syntax::doc::is_doctest(f)
         })
         .collect();
+    let Some(package) = file.package.as_deref() else {
+        return blue_lang_check::doc_rules::check_program(
+            &file.text,
+            &forms,
+            &blue_lang_check::doc_rules::Sources {
+                meaning: &|_| None,
+                names_line: &|_| None,
+            },
+        );
+    };
     let graph = file.path.as_deref().map(crate::doc_sources::graph_meanings);
     let meaning = |name: &str| {
         graph

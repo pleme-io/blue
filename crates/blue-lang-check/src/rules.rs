@@ -101,8 +101,8 @@ pub struct Rule {
     /// rule no longer fires on the result.
     pub fixes: Option<&'static str>,
     /// The entry's role in its project when the rule judges one
-    /// (`generator`, `service`, `binding`): the witness is checked as that
-    /// program.
+    /// (`generator`, `service`, `binding`), or `kept` for a program a repository
+    /// holds: the witness is checked as that program.
     pub role: Option<&'static str>,
     /// The Bluefile the witness stands beside, when the rule judges a row of
     /// one or the lock it derives: the fix may edit it, and `blue explain`
@@ -2223,6 +2223,32 @@ rule reads and no tree carries. Write the text as a `#` line above the code
 it explains; where the call stood as a value, write `nil`. The rule follows
 resolution, so a program's own `comment` is left alone. No fix is applied,
 because only the author knows where the note belongs.",
+    }
+    B0104 {
+        slug: "undocumented-program",
+        severity: Error,
+        fix: Machine,
+        law: "a definition of a program that is kept has a `@doc`",
+        witness: "# kagi is one.\ndef kagi()\n  1\nend\n",
+        waivable: true,
+        role: "kept",
+        explanation: "\
+A program is read by the next person who changes it, so each of its
+definitions (each top-level `def`, `defmacro` and `name = value`) says what it
+is for: `@doc` above it, one sentence that starts with the definition's name.
+
+    @doc \"\"\"
+    secret: The secret in a file.
+    \"\"\"
+    def secret(path)
+
+An example is welcome and not owed: many programs act when they load, and a
+bidama's words are the ones other files call (B0056 and B0057 hold those).
+
+A program is kept when a git repository or a project with a Bluefile.lock
+holds it. A file outside both, and a program handed over as text, is free to
+say nothing. `blue check --fix` writes the `@doc` from the `#` block directly
+above the definition; where there is none it offers one to fill in.",
     }
 }
 

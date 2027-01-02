@@ -1103,6 +1103,10 @@ impl Loader for LoadPath {
         crate::lock::roles_of(entry)
     }
 
+    fn kept(&self, entry: &Path) -> bool {
+        crate::lock::kept(entry)
+    }
+
     fn entry_package(&self, path: &Path) -> Option<String> {
         let dir = path
             .parent()

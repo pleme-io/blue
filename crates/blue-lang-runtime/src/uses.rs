@@ -131,6 +131,12 @@ pub trait Loader {
         Vec::new()
     }
 
+    /// Whether a repository or a locked project holds the entry: a program
+    /// that is kept says what its definitions are for (B0104).
+    fn kept(&self, _entry: &Path) -> bool {
+        false
+    }
+
     /// The levels one step below `name`, by their full paths, sorted: what a
     /// `use` of `name` brings into reach with it. A bidama with no levels has
     /// none, which is this default.
@@ -476,6 +482,7 @@ pub struct ResolvedProgram {
     versions: std::collections::BTreeMap<String, String>,
     frontend: Option<Frontend>,
     roles: Vec<Role>,
+    kept: bool,
     bridged: Vec<Bridged>,
 }
 
@@ -493,6 +500,7 @@ impl ResolvedProgram {
             versions: std::collections::BTreeMap::new(),
             frontend: None,
             roles: Vec::new(),
+            kept: false,
             bridged: Vec::new(),
         };
         let id = program.intern(
@@ -604,6 +612,11 @@ impl ResolvedProgram {
     #[must_use]
     pub fn roles(&self) -> &[Role] {
         &self.roles
+    }
+
+    #[must_use]
+    pub fn kept(&self) -> bool {
+        self.kept
     }
 
     /// Every top-level form, in evaluation order.
@@ -831,6 +844,7 @@ impl ResolvedProgram {
             "versions": self.versions,
             "frontend": self.frontend.as_ref().map(|f| json!({"table": f.table, "view": f.view})),
             "roles": roles,
+            "kept": self.kept,
             "bridged": bridged,
         }))
     }
@@ -966,6 +980,7 @@ impl ResolvedProgram {
             versions,
             frontend,
             roles,
+            kept: v.get("kept")?.as_bool()?,
             bridged,
         })
     }
@@ -1085,6 +1100,7 @@ pub fn resolve_uses(
     let mut out = ResolvedProgram::new(entry, package.clone());
     out.frontend = entry.path.and_then(|p| loader.frontend(p));
     out.roles = entry.path.map(|p| loader.roles(p)).unwrap_or_default();
+    out.kept = entry.path.is_some_and(|p| loader.kept(p));
     if let Some(p) = &package {
         if let Some(n) = loader.needs(p, entry.path.and_then(Path::parent)) {
             out.needs.insert(p.clone(), n);

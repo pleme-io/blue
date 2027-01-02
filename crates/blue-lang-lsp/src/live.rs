@@ -129,6 +129,7 @@ pub struct Snapshot {
     versions: BTreeMap<String, String>,
     frontend: Option<Frontend>,
     roles: Vec<blue_lang_runtime::uses::Role>,
+    kept: bool,
     moved: BTreeMap<String, blue_lang_runtime::uses::PackageMove>,
 }
 
@@ -163,6 +164,7 @@ impl Snapshot {
             versions: program.versions().clone(),
             frontend: program.frontend().cloned(),
             roles: program.roles().to_vec(),
+            kept: program.kept(),
             moved: program
                 .bridged()
                 .iter()
@@ -197,6 +199,10 @@ impl Loader for Snapshot {
 
     fn roles(&self, _entry: &Path) -> Vec<blue_lang_runtime::uses::Role> {
         self.roles.clone()
+    }
+
+    fn kept(&self, _entry: &Path) -> bool {
+        self.kept
     }
 
     fn moved(&self, name: &str) -> Option<blue_lang_runtime::uses::PackageMove> {

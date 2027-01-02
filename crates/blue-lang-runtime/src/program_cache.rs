@@ -11,7 +11,7 @@ use crate::uses::{Entry, Frontend, Loader, PackageMove, Role};
 
 pub const ENV: &str = "BLUE_PROGRAM_CACHE";
 
-const FORMAT: &[u8] = b"blue program v3";
+const FORMAT: &[u8] = b"blue program v4";
 
 pub fn enabled(value: Option<&str>) -> Result<bool, String> {
     crate::check_cache::switched(ENV, value)
@@ -75,6 +75,7 @@ fn answered(loader: &dyn Loader, method: &str, args: &[Option<String>]) -> Optio
         ("available", []) => sum_of(&loader.available()),
         ("frontend", [Some(p)]) => sum_of(&loader.frontend(Path::new(p))),
         ("roles", [Some(p)]) => sum_of(&loader.roles(Path::new(p))),
+        ("kept", [Some(p)]) => sum_of(&loader.kept(Path::new(p))),
         ("children", [Some(name)]) => sum_of(&loader.children(name)),
         ("moved", [Some(name)]) => sum_of(&loader.moved(name)),
         ("compiled_in", [Some(name)]) => sum_of(&loader.compiled_in(name)),
@@ -185,6 +186,13 @@ impl Loader for Recording<'_> {
         let answer = self.inner.roles(entry);
         let p = self.path(Some(entry));
         self.note("roles", vec![p], sum_of(&answer));
+        answer
+    }
+
+    fn kept(&self, entry: &Path) -> bool {
+        let answer = self.inner.kept(entry);
+        let p = self.path(Some(entry));
+        self.note("kept", vec![p], sum_of(&answer));
         answer
     }
 

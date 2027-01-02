@@ -158,10 +158,10 @@ fn refused(checked: &Checked) -> bool {
 }
 
 /// Can a finding of `code` be why a test or a call goes unseen? A doc that is
-/// missing (B0056 to B0060) or a test that is (B0083 to B0097) hides neither.
+/// missing (B0056 to B0060, B0104) or a test that is (B0083 to B0097) hides neither.
 fn hides(code: Code) -> bool {
     let of = |from: &str, to: &str| (from..=to).contains(&code.as_str());
-    !of("B0056", "B0060") && !of("B0083", "B0097")
+    !of("B0056", "B0060") && !of("B0083", "B0097") && code != Code::B0104
 }
 
 /// How many times one fix of everything rewrites a file. Every round leaves

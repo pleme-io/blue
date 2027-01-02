@@ -102,6 +102,10 @@ impl Loader for World {
         )
     }
 
+    fn kept(&self, _entry: &Path) -> bool {
+        self.role == Some("kept")
+    }
+
     fn load(&self, name: &str) -> Result<Vec<(String, String)>, String> {
         self.imports
             .iter()

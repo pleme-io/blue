@@ -206,6 +206,10 @@ impl Loader for Recording<'_> {
         self.inner.roles(entry)
     }
 
+    fn kept(&self, entry: &Path) -> bool {
+        self.inner.kept(entry)
+    }
+
     fn children(&self, name: &str) -> Vec<String> {
         let below = self.inner.children(name);
         if !below.is_empty() {

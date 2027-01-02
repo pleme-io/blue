@@ -97,6 +97,43 @@ pub fn check_file(
     out
 }
 
+/// B0104 over a program that is kept: each definition that has no `@doc`.
+#[must_use]
+pub fn check_program(
+    text: &str,
+    forms: &[(usize, &Spanned)],
+    sources: &Sources<'_>,
+) -> Vec<Diagnostic> {
+    let Ok(documented) = blue_lang_syntax::parse_program_documented(text) else {
+        return Vec::new();
+    };
+    let comments = blue_lang_syntax::comments(text);
+    let tests = TestAssertions::of(text, &documented);
+    let mut named = std::collections::BTreeSet::new();
+    documented
+        .iter()
+        .filter_map(|f| {
+            let form = d::documented(f).map_or(f, |(_, inner)| inner);
+            let name = d::defined_name(form)?;
+            (named.insert(name) && d::documented(f).is_none()).then_some((f, name))
+        })
+        .filter_map(|(f, name)| {
+            let (top_level, _) = forms.iter().find(|(_, s)| s.span == f.span)?;
+            let at = name_span(f).unwrap_or(f.span);
+            let said = format!("`{name}` has no `@doc`");
+            let diag = Diagnostic::new(Code::B0104, said, at)
+                .at_top_level(*top_level)
+                .with_help("write `@doc \"\"\"` above it: one sentence starting with its name");
+            Some(
+                match fill_definition(text, &comments, None, f, name, &tests, sources) {
+                    Some(fix) => diag.with_fix(fix),
+                    None => diag,
+                },
+            )
+        })
+        .collect()
+}
+
 fn name_span(def: &Spanned) -> Option<Span> {
     blue_lang_syntax::scope::definition(def).map(|d| d.name.span)
 }

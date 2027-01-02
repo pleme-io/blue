@@ -39,6 +39,7 @@ ASKS = {
   "B0056" => "What is `%` for? Say it in its `@doc`.",
   "B0057" => "What does one call of `%` answer? Write `call #=> answer` in its `@doc`.",
   "B0058" => "What is this bidama for? Say it in its `@moduledoc`, with one example.",
+  "B0104" => "What is `%` for? Say it in its `@doc`.",
   "B0059" => "What does `%` do? Its `@doc` still holds the placeholder.",
   "B0062" => "Which value belongs in this call of `%`?",
   "B0072" => "Which arguments does this call of `%` take?",

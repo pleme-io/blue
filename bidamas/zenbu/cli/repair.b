@@ -7051,7 +7051,8 @@ FIXERS = {
     [suggest("delete this waiver", [drop_lines(file, d)])]
   end,
   "B0102" => in_a_cell,
-  "B0103" => note
+  "B0103" => note,
+  "B0104" => undocumented
 }
 
 @doc """

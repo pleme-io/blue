@@ -234,6 +234,10 @@ impl Loader for MemoLoader<'_> {
         self.engine.loader(self.scope).roles(entry)
     }
 
+    fn kept(&self, entry: &Path) -> bool {
+        self.engine.loader(self.scope).kept(entry)
+    }
+
     fn children(&self, name: &str) -> Vec<String> {
         self.engine.loader(self.scope).children(name)
     }

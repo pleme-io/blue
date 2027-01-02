@@ -311,7 +311,8 @@ pub fn written_by_the_door(code: Code) -> bool {
             && code >= Code::B0023
             && !(Code::B0056..=Code::B0060).contains(&code)
             && !(Code::B0076..=Code::B0078).contains(&code)
-            && code != Code::B0101)
+            && code != Code::B0101
+            && code != Code::B0104)
 }
 
 /// An evolution rule whose fix `blue check --fix` does not apply, and why a

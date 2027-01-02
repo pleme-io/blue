@@ -144,6 +144,8 @@ pub const ROWS: &[Row] = &[
     row(Code::B0103, "comment(1 + 1)\n"),
     row(Code::B0103, "comment(\"a\\nb\")\n"),
     row(Code::B0103, "comment(\"a\", \"b\")\n"),
+    Row { role: Some("kept"), ..row(Code::B0104, "def kagi()\n  1\nend\n\ntest \"kagi\"\n  assert kagi == 1\nend\n") },
+    Row { role: Some("kept"), ..row(Code::B0104, "KAGI = 1\n") },
     Row { imports: &[("tree/kid", "def x()\n  1\nend\n")], ..row(Code::B0074, "use(\"kid\")\n\nkid::x\n") },
     Row { package: Some("app"), imports: &[("tree/kid", "def x()\n  1\nend\n")], bluefile: Some("package(\"app\", \"0.1.1\")\n\nneeds(\"kid\", \"^0.1\")\n"), ..row(Code::B0074, "@moduledoc \"\"\"\napp holds x.\n\n    app #=> 1\n\"\"\"\n\nuse(\"kid\", [:x])\n\n@doc \"\"\"\napp is x.\n\n    app #=> 1\n\"\"\"\ndef app()\n  x\nend\n\ntest \"app\"\n  assert app == 1\nend\n") },
     row(Code::B0006, "def f(x)\n  x\n"),

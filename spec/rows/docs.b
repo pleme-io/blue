@@ -366,3 +366,27 @@ row(
   unlines(["def kagi()", "  1", "end"]),
   diagnoses([])
 )
+
+row(
+  "docs.B0104",
+  unlines(["LIMIT = 3", "", "def kagi()", "  LIMIT", "end"]),
+  diagnoses(%w[B0104 B0104]),
+  covers("rule:B0104"),
+  role("kept")
+)
+
+row(
+  "docs.a_kept_program_needs_no_example",
+  unlines(
+    ["@doc \"\"\"", "kagi: One value.", "\"\"\"", "def kagi()", "  1", "end"]
+  ),
+  diagnoses([]),
+  role("kept")
+)
+
+row(
+  "docs.a_name_built_up_is_described_once",
+  unlines(["@doc \"\"\"", "n: A count.", "\"\"\"", "n = 1", "", "n = n + 1"]),
+  diagnoses([]),
+  role("kept")
+)

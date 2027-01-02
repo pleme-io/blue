@@ -653,6 +653,10 @@ impl Loader for View<'_> {
         self.inner.moved(name)
     }
 
+    fn kept(&self, _entry: &Path) -> bool {
+        self.role == Some("kept")
+    }
+
     fn roles(&self, entry: &Path) -> Vec<blue_lang_runtime::uses::Role> {
         match self.role {
             Some(word) => blue_lang_runtime::uses::Role::named(word, "row"),

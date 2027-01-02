@@ -74,4 +74,5 @@
 # receipt: correctness: the HTTP server shuts nobody out for what others only announce, and cuts no answer whose caller keeps reading (M1 and M2 of the fifth reading); 121 of the 287 new lines are tests
 # receipt: correctness: an Int and a float compare as the numbers they are in patterns, member indexes and the numeric words
 # receipt: capability: a function that stops in the middle and goes on later, a number for a cell, and the bits of a float: the words over tatara-lisp's own, which no blue program can write
-rust-lines: crates 179558
+# receipt: capability: the coroutine words (coroutine, coroutine_resume, coroutine_yield, coroutine_done?, coroutine?) and the bits of a Float are seams over tatara-lisp 0.4.37's evaluator; blue decides nothing in Rust
+rust-lines: crates 179585

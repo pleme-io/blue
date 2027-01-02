@@ -13,6 +13,9 @@ identically, text and JSON.
     blue run --quiet abi/corpus/values.b
 """
 
+@doc """
+point: A place on a plane.
+"""
 record point(x, y)
 
 @doc """

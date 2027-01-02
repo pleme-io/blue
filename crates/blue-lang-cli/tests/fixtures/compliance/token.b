@@ -1,5 +1,8 @@
 use("settei")
 
+@doc """
+parse_token: Reads a token from a path that is not allowed, and so refuses.
+"""
 def parse_token(path)
   settei::prescribed("token", path)
 end

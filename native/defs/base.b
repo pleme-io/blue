@@ -1,3 +1,6 @@
+@doc """
+pt: A place on a plane, in whole numbers.
+"""
 record pt(x: Int, y: Int)
 
 @doc """
@@ -175,6 +178,9 @@ def drain(xs: List(Int), acc: Int) -> Int
   end
 end
 
+@doc """
+gauge: A meter that is on or off, with a width and a count.
+"""
 record gauge(on: Bool, w: Float, n: Int)
 
 @doc """
@@ -198,6 +204,9 @@ def lightened(g: gauge, d: Float) -> gauge
   gauge(**g, w: g.w - d)
 end
 
+@doc """
+tag: A label with a number.
+"""
 record tag(label: Str, n: Int)
 
 @doc """
@@ -221,6 +230,9 @@ def relabeled(t: tag, s: Str) -> tag
   tag(**t, label: "#{t.label}#{s}")
 end
 
+@doc """
+bag: A list of numbers with another number beside it.
+"""
 record bag(xs: List(Int), n: Int)
 
 @doc """

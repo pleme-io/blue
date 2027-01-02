@@ -17,7 +17,12 @@ def inc(x: Int) -> Int
 end
 
 inc(1) #=> 2
+
 #      ^ punctuation.special.doctest
 
+@doc """
+s: A text that holds the mark of an example.
+"""
 s = "a #=> b"
+
 #       ^ string

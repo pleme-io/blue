@@ -1,3 +1,6 @@
+@doc """
+item: A thing in stock, with its price and how many there are.
+"""
 record item(name: Str, price: Int, qty: Int)
 
 @doc """

@@ -7,6 +7,9 @@
 # matches anything and a literal compares. A pattern with no name in it
 # compares by value, as before.
 
+@doc """
+point: A place on a plane.
+"""
 record point(x, y)
 
 @doc """

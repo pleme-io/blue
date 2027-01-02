@@ -5,8 +5,19 @@ N: How many shapes are made.
 """
 N = 1_000_000
 
+@doc """
+point: A place on a plane.
+"""
 record point(x, y)
+
+@doc """
+circle: A circle by its radius.
+"""
 record circle(r)
+
+@doc """
+rect: A rectangle by its width and height.
+"""
 record rect(w, h)
 
 @doc """

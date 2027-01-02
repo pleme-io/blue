@@ -1,3 +1,6 @@
+@doc """
+fact: The product of every number up to this one.
+"""
 def fact(n: Int) -> Int
   if n <= 1
     1
@@ -6,6 +9,9 @@ def fact(n: Int) -> Int
   end
 end
 
+@doc """
+even?: Whether a number is even.
+"""
 def even?(n: Int)
   if n == 0
     true
@@ -14,6 +20,9 @@ def even?(n: Int)
   end
 end
 
+@doc """
+odd?: Whether a number is odd.
+"""
 def odd?(n: Int)
   if n == 0
     false

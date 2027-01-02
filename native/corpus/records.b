@@ -1,7 +1,18 @@
 use("kiban", %i[put_byte put_int])
 
+@doc """
+point: A place on a plane.
+"""
 record point(x, y)
+
+@doc """
+circle: A circle by its radius.
+"""
 record circle(r)
+
+@doc """
+rect: A rectangle by its width and height.
+"""
 record rect(w, h)
 
 @doc """

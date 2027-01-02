@@ -8,12 +8,24 @@ with BLUE_NATIVE=on answers a call from the artifact its def_hash names.
 use("retsu", %i[first last])
 use("tesuto", [:literal])
 
+@doc """
+pt: A place on a plane, in whole numbers.
+"""
 record pt(x: Int, y: Int)
 
+@doc """
+gauge: A meter that is on or off, with a width and a count.
+"""
 record gauge(on: Bool, w: Float, n: Int)
 
+@doc """
+tag: A label with a number.
+"""
 record tag(label: Str, n: Int)
 
+@doc """
+bag: A list of numbers with another number beside it.
+"""
 record bag(xs: List(Int), n: Int)
 
 @doc """

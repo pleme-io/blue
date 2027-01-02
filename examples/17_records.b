@@ -11,8 +11,14 @@
 # bidama is reached like any definition, as chizu::point or with a listed name.
 use("chizu", %i[leg point])
 
+@doc """
+trip: A named journey over several legs.
+"""
 record trip(name: Str, legs: List(leg))
 
+@doc """
+stop: A named place on a journey.
+"""
 record stop(name: Str, at: point)
 
 @doc """

@@ -22,7 +22,7 @@ def sum_squares(n: Int, acc: Int) -> Int
 end
 
 @doc """
-fib: A Fibonacci number, the slow way.
+The number at a place of the row where each is the sum of the two before it.
 """
 def fib(n: Int) -> Int
   if n < 2

@@ -17,7 +17,7 @@ def sum_squares(n: Int, acc: Int) -> Int
 end
 
 @doc """
-fibonacci: A Fibonacci number, under another name.
+The number at a place of the row where each is the sum of the two before it.
 """
 def fibonacci(n: Int) -> Int
   if n < 2

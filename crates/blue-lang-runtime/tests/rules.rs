@@ -37,6 +37,10 @@ struct Imports(
 );
 
 impl Loader for Imports {
+    fn kept(&self, _entry: &std::path::Path) -> bool {
+        self.3 == Some("kept")
+    }
+
     /// A rule that judges a project point has its witness checked as the
     /// program of that row: `generator`, `service`, or a `binding` service.
     fn roles(&self, _entry: &std::path::Path) -> Vec<blue_lang_runtime::uses::Role> {

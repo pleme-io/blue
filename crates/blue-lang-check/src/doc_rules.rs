@@ -120,8 +120,7 @@ pub fn check_program(
         .filter_map(|(f, name)| {
             let (top_level, _) = forms.iter().find(|(_, s)| s.span == f.span)?;
             let at = name_span(f).unwrap_or(f.span);
-            let said = format!("`{name}` has no `@doc`");
-            let diag = Diagnostic::new(Code::B0104, said, at)
+            let diag = Diagnostic::new(Code::B0104, format!("`{name}` has no `@doc`"), at)
                 .at_top_level(*top_level)
                 .with_help("write `@doc \"\"\"` above it: one sentence starting with its name");
             Some(
